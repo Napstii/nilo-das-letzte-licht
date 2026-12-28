@@ -8,10 +8,10 @@ Nilo ist ein Blechspielzeug aus einer Schiffslaterne und zwei Keksdosen. Gebaut 
 
 ## Herunterladen
 
-Unter [Releases](https://github.com/Napstii/nilo-das-letzte-licht/releases/latest) liegen beide Fassungen:
+Aktueller Stand: Prototyp 0.3.0
 
-- **Nilo-Windows.zip**: entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **Nilo-Android.apk**: auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (55 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Android.apk)** (71 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
