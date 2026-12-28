@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/surf.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_a.png" id="alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/alb = ExtResource("alb")
+shader_parameter/nrm = ExtResource("nrm")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/tint = Color(0.98, 0.72, 0.38, 1)
+shader_parameter/scale = 0.5
+shader_parameter/rough = 0.34
+shader_parameter/bump = 0.18
+shader_parameter/metal = 1.0
+shader_parameter/grime = 0.55

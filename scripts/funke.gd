@@ -1,0 +1,63 @@
+class_name Funke
+extends Area3D
+## Nilos Flamme. Fliegt auf Knopfdruck voraus, bleibt kurz stehen und dient als Trittstein, Waffe und Schalter.
+
+enum F { HOME, OUT, HOLD, BACK }
+const REACH := 3.7
+var owner_p: Nilo
+var st := F.HOME
+var bounce_ready := true
+var _t := 0.0
+var _from := Vector3.ZERO
+var _goal := Vector3.ZERO
+var _mesh: MeshInstance3D
+var _trail: CPUParticles3D
+var _hit: Array = []
+
+func _ready() -> void:
+	collision_layer = 0; collision_mask = 4 | 8; monitoring = true
+	var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.62; c.shape = s; add_child(c)
+	_mesh = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); _mesh.mesh = q
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
+	m.albedo_texture = load("res://assets/textures/p_star.png"); m.albedo_color = Color(2.2, 1.35, 0.5); _mesh.material_override = m; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_mesh)
+	_trail = CPUParticles3D.new(); _trail.amount = 18; _trail.lifetime = 0.45; _trail.local_coords = false; _trail.gravity = Vector3.UP; _trail.spread = 180; _trail.initial_velocity_max = 0.5; _trail.scale_amount_min = 0.4
+	var q2 := QuadMesh.new(); q2.size = Vector2(0.24, 0.24); q2.material = Fx._mat("p_glow", true); _trail.mesh = q2; _trail.color = Color(1.8, 0.95, 0.35, 0.8)
+	var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0)); _trail.scale_amount_curve = cv; add_child(_trail)
+	area_entered.connect(_touch); body_entered.connect(_touch); snap_home()
+
+func home() -> Vector3: return owner_p.global_position + Vector3(0, 1.35, 0) + owner_p.facing().rotated(Vector3.UP, 2.3) * 0.62 + Vector3.UP * sin(Time.get_ticks_msec() * 0.004) * 0.08
+func snap_home() -> void:
+	st = F.HOME
+	if is_inside_tree(): global_position = home(); reset_physics_interpolation()
+
+func throw(dir: Vector3, speed: float, air: bool) -> bool:
+	if st != F.HOME: return false
+	st = F.OUT; _t = 0; _hit.clear(); _from = owner_p.global_position + Vector3.UP * 0.8
+	_goal = _from + dir * (REACH + speed * 0.10) + Vector3.UP * (-0.55 if air else -0.15)
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_from, _goal, 1))
+	if h: _goal = h.position - dir * 0.35
+	Sfx.play("throw", -2); return true
+
+func _physics_process(dt: float) -> void:
+	if owner_p == null: return
+	_t += dt
+	match st:
+		F.HOME: global_position = global_position.lerp(home(), 1.0 - exp(-dt * 11.0))
+		F.OUT:
+			var k := minf(_t / 0.20, 1.0); global_position = _from.lerp(_goal, 1.0 - pow(1.0 - k, 2.4))
+			if k >= 1.0: st = F.HOLD; _t = 0
+		F.HOLD:
+			if _t > (1.35 if Input.is_action_pressed("throw") else 0.55): st = F.BACK; _t = 0
+		F.BACK:
+			var g := owner_p.global_position + Vector3.UP; global_position = global_position.move_toward(g, (14.0 + _t * 50.0) * dt)
+			if global_position.distance_to(g) < 0.7: st = F.HOME; Sfx.play("funke", -12)
+	var out := st != F.HOME
+	_mesh.scale = _mesh.scale.lerp(Vector3.ONE * ((1.75 + 0.15 * sin(_t * 30)) if out else 0.62), dt * 16.0)
+	if st in [F.HOLD, F.OUT] and (_t > 0.05 or st == F.HOLD) and bounce_ready and not owner_p.is_on_floor() and owner_p.velocity.y < 6.0:
+		var d := owner_p.global_position + Vector3.UP * 0.35 - global_position
+		if Vector2(d.x, d.z).length() < 1.15 and absf(d.y) < 1.15:
+			bounce_ready = false; owner_p.bounce(3.3); Fx.burst("glow", global_position); Fx.ring(global_position, 1.2, 0.3); st = F.BACK; _t = 0
+
+func _touch(n: Node3D) -> void:
+	if st in [F.HOME] or n in _hit: return
+	if n.has_method("hit"): _hit.append(n); n.hit("funke", owner_p); Fx.burst("spark", global_position)

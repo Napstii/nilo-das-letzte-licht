@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/toy.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="detail_n"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/detail_n = ExtResource("detail_n")
+shader_parameter/paint = Color(0.035, 0.035, 0.042, 1)
+shader_parameter/rough = 0.28
+shader_parameter/chips = 0.4
+shader_parameter/scale = 1.8
+shader_parameter/under = Color(0.62, 0.43, 0.25, 1)
+shader_parameter/under_metal = 0.0

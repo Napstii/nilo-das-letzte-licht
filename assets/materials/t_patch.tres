@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/felt.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/col = Color(0.72, 0.42, 0.1, 1)
+shader_parameter/fuzz = Color(0.92, 0.7, 0.36, 1)
+shader_parameter/scale = 6.0
+shader_parameter/stripes = 1.0

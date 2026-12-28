@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=8 format=3]
+
+[ext_resource type="Shader" path="res://shaders/island.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_a.png" id="grass_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_n.png" id="grass_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_a.png" id="rock_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_n.png" id="rock_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_a.png" id="sand_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/grass_a = ExtResource("grass_a")
+shader_parameter/grass_n = ExtResource("grass_n")
+shader_parameter/rock_a = ExtResource("rock_a")
+shader_parameter/rock_n = ExtResource("rock_n")
+shader_parameter/sand_a = ExtResource("sand_a")
+shader_parameter/noise_t = ExtResource("noise_t")

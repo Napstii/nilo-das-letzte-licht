@@ -1,0 +1,68 @@
+extends Node
+## Soundpool und adaptive Musik.
+
+var _s: Dictionary = {}
+var _pool: Array[AudioStreamPlayer] = []
+var _i := 0
+var _music: AudioStreamPlayer
+var _sync: AudioStreamSynchronized
+var _cur := ""
+var _layer := -60.0
+var _layer_goal := -60.0
+var _coin_t := 0.0
+var _coin_n := 0
+var _loops: Dictionary = {}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for f in ResourceLoader.list_directory("res://assets/audio"):
+		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
+	for i in 18:
+		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
+	for n: String in ["mus_world_a", "mus_world_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "hover", "amb_sea", "amb_birds"]:
+		(_s[n] as AudioStreamOggVorbis).loop = true
+	_sync = AudioStreamSynchronized.new(); _sync.stream_count = 2
+	_sync.set_sync_stream(0, _s["mus_world_a"]); _sync.set_sync_stream(1, _s["mus_world_b"])
+	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:
+		var p := AudioStreamPlayer.new(); p.stream = _s[a[0]]; p.volume_db = a[1]; add_child(p); _loops[a[0]] = p
+		if a[0] != "hover": p.play()
+
+func play(n: String, vol := 0.0, var_pitch := 0.06, pitch := 1.0) -> void:
+	if not _s.has(n): push_warning("Sound fehlt: " + n); return
+	var p := _pool[_i]; _i = (_i + 1) % _pool.size()
+	p.stream = _s[n]; p.volume_db = vol; p.pitch_scale = pitch * randf_range(1.0 - var_pitch, 1.0 + var_pitch); p.play()
+
+func at(n: String, pos: Vector3, vol := 0.0, var_pitch := 0.06, pitch := 1.0) -> void:
+	if Game.player == null: play(n, vol, var_pitch, pitch); return
+	var d := pos.distance_to(Game.player.global_position)
+	if d < 32.0: play(n, vol - maxf(0.0, d - 4.0) * 0.95, var_pitch, pitch)
+
+## Knoepfe klingen in schneller Folge immer hoeher (D-Dur-Pentatonik, passend zur Musik).
+func coin() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	_coin_n = mini(_coin_n + 1, 9) if now - _coin_t < 0.9 else 0
+	_coin_t = now
+	play("coin", -4.0, 0.0, pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][_coin_n] / 12.0) * 0.75)
+
+func hover(on: bool) -> void:
+	var p: AudioStreamPlayer = _loops["hover"]
+	if on and not p.playing: p.volume_db = -9.0; p.play()
+	elif not on and p.playing: p.stop()
+
+func music(n: String, fade := 1.2) -> void:
+	if n == _cur: return
+	_cur = n
+	if _music:
+		var old := _music; var t := create_tween(); t.tween_property(old, "volume_db", -50.0, fade); t.tween_callback(old.queue_free)
+	_music = null
+	if n == "": return
+	_music = AudioStreamPlayer.new(); add_child(_music)
+	_music.stream = _sync if n == "world" else _s["mus_" + n]
+	_music.volume_db = -40.0; _music.play()
+	create_tween().tween_property(_music, "volume_db", -7.0, fade)
+
+## Zweite Musikebene (Marimba, Bass, Percussion) blendet ein, sobald sich Nilo bewegt.
+func intensity(on: bool) -> void: _layer_goal = 0.0 if on else -34.0
+func _process(dt: float) -> void:
+	_layer = move_toward(_layer, _layer_goal, dt * (26.0 if _layer_goal > _layer else 9.0))
+	_sync.set_sync_stream_volume(1, _layer)

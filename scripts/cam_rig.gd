@@ -1,0 +1,57 @@
+class_name CamRig
+extends Camera3D
+## Verfolgerkamera: ruhige Hoehe bei Spruengen, sanftes Mitdrehen, Kollisionsschutz, Erschuetterung.
+
+var yaw := 0.0
+var pitch := -0.36
+var dist := 7.4
+var target: Nilo
+var _focus := Vector3.ZERO
+var _look := Vector3.ZERO
+var _d := 7.4
+var _trauma := 0.0
+var _manual := 0.0
+var _ground := 0.0
+var _boss := 0.0
+var boss_focus: Node3D
+
+func _ready() -> void:
+	Game.cam = self; fov = 58; near = 0.1; far = 900; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
+
+func drag(d: Vector2) -> void:
+	yaw -= d.x * 0.0052 * Game.sens; pitch = clampf(pitch - d.y * 0.0038 * Game.sens * (-1.0 if Game.invert_y else 1.0), -1.15, 0.25); _manual = 1.6
+func shake(v: float) -> void: _trauma = minf(1.0, _trauma + v)
+func snap(y: float) -> void:
+	yaw = y; pitch = -0.36; _focus = target.global_position + Vector3.UP * 1.15; _ground = target.global_position.y; _look = Vector3.ZERO; _d = dist; _place(0.0)
+
+func _process(dt: float) -> void:
+	if target == null or not current: return
+	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(Vector2(c.x, c.y) * dt * 620.0)
+	_manual = maxf(0.0, _manual - dt)
+	var p := target.get_global_transform_interpolated().origin; var v := target.velocity; var hv := Vector3(v.x, 0, v.z)
+	# Hoehe: folgt dem Boden, nicht jedem Huepfer
+	if target.is_on_floor() or target.st in [Nilo.S.WALL, Nilo.S.LIFT]: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 7.0))
+	elif p.y > _ground + 2.6: _ground = lerpf(_ground, p.y - 2.6, 1.0 - exp(-dt * 7.0))
+	elif p.y < _ground - 0.2: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 11.0))
+	_look = _look.lerp(hv * 0.13, 1.0 - exp(-dt * 2.2))
+	var goal := Vector3(p.x, _ground + 1.15, p.z) + _look
+	if boss_focus and is_instance_valid(boss_focus):
+		_boss = move_toward(_boss, 1.0, dt * 0.8); var to := boss_focus.global_position - p; goal += to.limit_length(9.0) * 0.30 * _boss
+		if _manual <= 0.0 and to.length() > 2.0: yaw = lerp_angle(yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 1.8))
+	else: _boss = move_toward(_boss, 0.0, dt)
+	_focus = Vector3(lerpf(_focus.x, goal.x, 1.0 - exp(-dt * 14.0)), lerpf(_focus.y, goal.y, 1.0 - exp(-dt * 9.0)), lerpf(_focus.z, goal.z, 1.0 - exp(-dt * 14.0)))
+	# dreht beim Laufen langsam hinter Nilo
+	if _manual <= 0.0 and hv.length() > 2.5 and boss_focus == null:
+		var diff := wrapf(atan2(-hv.x, -hv.z) - yaw, -PI, PI); yaw += diff * dt * 0.85 * sin(minf(absf(diff), PI * 0.5)) * clampf(hv.length() / 7.6, 0, 1) * (1.0 if absf(diff) < 2.5 else 0.0)
+		pitch = lerpf(pitch, -0.36, dt * 0.5)
+	fov = lerpf(fov, 58.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0, dt * 6.0)
+	_place(dt)
+
+func _place(dt: float) -> void:
+	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var want := dist * (1.0 + 0.45 * _boss) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch))
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus, _focus + b.z * (want + 0.4), 1))
+	if h: want = maxf(1.6, _focus.distance_to(h.position) - 0.4)
+	_d = want if want < _d or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * 3.5))
+	var o := _focus + b.z * _d; o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
+	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)
