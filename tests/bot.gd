@@ -416,13 +416,30 @@ func suess_auf3() -> void:
 		if p.st == Nilo.S.WALL: rel("jump"); await _f(3); press("jump"); seite = -signf(p.global_position.z - c.z); await _f(2)
 	rel("jump"); check("Lakritzschacht", m - y0 > 6.8 or Game.has_light("suess", "berg2"), "%.1f m" % (m - y0))
 func suess_boss() -> void:
-	var b: Grossbeisser = l.get_node("Beisser"); var o := b.home; await put(o.x, o.y + 0.2, o.z + 6.0); await _f(10); check("Kampf beginnt", b.st != b.B.SLEEP); var t := 0
-	while b.hp > 0 and t < 60 * 60 and not p._dead:
-		t += 1; p.hp = 3
-		if b.st == b.B.STUCK and b.hp > 0:
-			await put(b.global_position.x, b.global_position.y + 5.0, b.global_position.z); press("pound"); await _f(2); rel("pound"); await _f(40)
-		else: var a := t * 0.02; steer(o.x + sin(a) * 6.0, o.z + cos(a) * 6.0); await _f(1)
-	stop(); await _f(90); check("Beisser ist die Birne los", b.hp <= 0 and b.freund, "%.1f s, faelle %d" % [t / 60.0, Game.falls]); await _f(60); await _hol("torte2", "Licht vom Beisser")
+	var b: Grossbeisser = l.get_node("Beisser"); var o := b.home; await put(o.x, o.y + 0.2, o.z + 6.0); await _f(10); check("Kampf beginnt", b.st != b.B.SLEEP)
+	for i in 600: if b.st != b.B.SPUCK: await _f(1)
+	p.hp = 3; p.global_position = b.global_position + Vector3(0.3, 2.9, 0); p.velocity = Vector3(0, -8, 0); await _f(12); check("Draufspringen schadet ihm nicht", b.hp == b.HP, str(b.hp))
+	var t := 0; var runden := {}; var weh := 0; var hp0 := 3; var luft := 0; var vorher := -1
+	while b.hp > 0 and t < 60 * 200 and Game.falls == 0:
+		t += 1; runden[b.stufe()] = true
+		if p.hp < hp0: weh += 1; p.hp = 3; if OS.has_environment("LOG"): print("    %5.1f weh in %s" % [t / 60.0, b.B.keys()[b.st]])
+		if OS.has_environment("LOG") and b.st != vorher: vorher = b.st; print("    %5.1f %s hp%d nuss%d r%.1f" % [t / 60.0, b.B.keys()[b.st], b.hp, b._nuesse.filter(func(x: Variant) -> bool: return is_instance_valid(x)).size(), p.global_position.distance_to(o)])
+		hp0 = p.hp; var nuss: Knacknuss = null; for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT and (nuss == null or x.global_position.distance_to(b.global_position) < nuss.global_position.distance_to(b.global_position)): nuss = x
+		var ziel := o + (p.global_position - o).normalized() * 6.2; ziel += Vector3(-(p.global_position - o).z, 0, (p.global_position - o).x).normalized() * 3.0
+		if b.offen() and nuss:
+			var d := (nuss.global_position - b.global_position); d.y = 0; ziel = nuss.global_position + d.normalized() * 1.8; var n := nuss.global_position - p.global_position; n.y = 0
+			if n.length() < 2.8 and n.normalized().dot(-d.normalized()) > 0.6: steer(nuss.global_position.x, nuss.global_position.z); await _f(3); press("throw"); await _f(2); rel("throw"); await _f(14); t += 19; continue
+		elif b.st == b.B.SAUG: ziel = b.global_position + (p.global_position - b.global_position).normalized() * 8.0
+		elif b.st in [b.B.DUCK, b.B.SATZ]: ziel = p.global_position + b.vorn().cross(Vector3.UP) * 4.0 * (1.0 if b.vorn().cross(Vector3.UP).dot(o - p.global_position) > 0 else -1.0)
+		elif b.st in [b.B.DREH, b.B.KERNE]: ziel = o + (p.global_position - o).normalized() * 5.6
+		var gefahr := b._kerne.any(func(k: Dictionary) -> bool: var q: Vector3 = p.global_position - k.n.global_position; q.y = 0; return q.length() < 2.6 and q.normalized().dot(k.d) > 0.8)
+		if b.st == b.B.DREH and b._t > 0.95: var q := Basis(Vector3.UP, b._yaw).inverse() * (p.global_position - o); var v := absf(b._w * q.x); gefahr = gefahr or (absf(q.z - b.STANGE_VOR) < v * 0.24 + 0.3 and -signf(b._w * q.x) * signf(q.z - b.STANGE_VOR) > 0.0)
+		if gefahr and p.is_on_floor(): press("jump"); luft = 14
+		luft -= 1; if luft == 0: rel("jump")
+		if steer(ziel.x, ziel.z) < 0.4: stop()
+		await _f(1)
+	stop(); rel("jump"); check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("Dauert, ist aber zu schaffen", t > 60 * 35 and t < 60 * 190, "%.0f s, %d Mal getroffen" % [t / 60.0, weh]); await _f(140); check("Beisser ist die Nuesse los", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Alles weggeraeumt", get_tree().get_nodes_in_group("hittable").filter(func(x: Node) -> bool: return x is Knacknuss).is_empty() and b._kerne.is_empty())
+	await _f(60); await _hol("torte2", "Licht vom Beisser")
 func suess_alle() -> void:
 	for b: Licht in l.lichter(): b.da = true; b.visible = true; b.monitoring = true
 	for i: Dictionary in Lichter.alle("suess"):

@@ -68,6 +68,7 @@ var _cap: CapsuleShape3D
 var _capn: CollisionShape3D
 var _low := false          ## geduckt: beim Rutschen passt er unter niedrige Kanten
 var _rille := Vector3.INF
+var sog := Vector3.ZERO    ## Windzug von aussen, gilt jeweils ein Bild lang
 var _sicher := Vector3.INF ## letzte feste Stelle: dorthin geht es nach einem Bad zurueck
 var _sicher_yaw := 0.0
 
@@ -132,7 +133,8 @@ func _physics_process(dt: float) -> void:
 		S.LOCK: velocity = Vector3.ZERO if _still else Vector3(0, velocity.y - G_DOWN * dt, 0)
 		S.LIFT: velocity = velocity.lerp(Vector3(0, 9.0, 0), dt * 3.0)
 	_fall_v = velocity.y
-	if not _still: move_and_slide()
+	if not _still:
+		velocity += sog; move_and_slide(); velocity -= sog; sog = Vector3.ZERO
 	if is_on_floor() and (not _was_floor or st == S.POUND): _landed()      # ein Stampfer endet immer, auch wenn der Boden schon im selben Augenblick da war
 	elif not is_on_floor() and _was_floor: _air_from = global_position.y
 	_was_floor = is_on_floor(); if _was_floor and st == S.NORMAL and Engine.get_physics_frames() % 5 == 0: _merken()

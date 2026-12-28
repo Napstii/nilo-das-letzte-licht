@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "nuss"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "beisskampf"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -96,6 +96,20 @@ func beisser() -> void:
 	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 9.0); await sec(0.5)
 	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
 	await rolle(0.6, 0.8, 8)
+func beisskampf() -> void:
+	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._plan.clear(); p.inv = 9999
+	var war := {}; for i in 60 * 40:
+		var q := [b.st, 0]; if b.st == b.B.SPUCK: q[1] = b._n / 2 if b._t > 0.7 else -1
+		elif b.st == b.B.SAUG: q[1] = int(b._t / 0.9)
+		elif b.st == b.B.DREH: q[1] = int(b._t / 1.5)
+		elif b.st == b.B.KERNE: q[1] = b._n if b._t > 1.0 else -1
+		elif b.st == b.B.HURT: q[1] = int(b._t / 0.33)
+		elif b.st in [b.B.WUT, b.B.SATZ, b.B.JAGD] and b._t < 0.25: q[1] = -1
+		if OS.has_environment("NUR") and b.B.keys()[b.st] != OS.get_environment("NUR"): q[1] = -1
+		if q[1] >= 0 and not war.has(q): war[q] = true; await snap()
+		if b.offen() and b._t > 1.5: for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT: p.yaw = atan2(x.global_position.x - p.global_position.x, x.global_position.z - p.global_position.z); (x as Knacknuss).hit("dash", p)
+		await sec(1.0 / 60.0)
+		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 14: break
 func fertig() -> void: var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 6.0); Game.state = Game.State.CUTSCENE; b._seen = true; l.story.boss_down(b); await rolle(1.0, 1.4, 8)
 func licht() -> void:
 	var b := _leuchte("strand1")

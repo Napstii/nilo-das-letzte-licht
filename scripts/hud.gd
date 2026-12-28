@@ -32,6 +32,7 @@ var _back := false
 var _end: Control
 var _boss_ui: Control
 var _boss_hp := 0
+var _boss_max := 3
 var _boss_name := "BOMMEL"
 var karte: Karte
 var _note_wer: Label
@@ -151,10 +152,10 @@ func lichtkarte(name_: String, zahl: String) -> void:
 	for q: Array in [[u, 12], [a, 20], [b, 12]]: var x: Label = q[0]; _outline(x, q[1]); x.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(x)
 	a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; a.add_theme_constant_override("line_spacing", -22); v.pivot_offset = Vector2(0, 340); v.scale = Vector2.ONE * 0.5; create_tween().tween_property(v, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 func lichtkarte_weg() -> void: var t := create_tween(); t.tween_property(_fund, "modulate:a", 0.0, 0.3); t.tween_callback(func() -> void: _fund.visible = false)
-func boss(on: bool, hp: int, name_ := "BOMMEL") -> void: _boss_name = name_; _boss_hp = hp; _boss_ui.visible = on; _boss_ui.queue_redraw()
+func boss(on: bool, hp: int, name_ := "BOMMEL", voll := 3) -> void: _boss_max = voll; _boss_name = name_; _boss_hp = hp; _boss_ui.visible = on; _boss_ui.queue_redraw()
 func _draw_boss() -> void:
 	var w := f_big.get_string_size(_boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x; _boss_ui.draw_string_outline(f_big, Vector2(-w / 2, 62), _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 10, INK); _boss_ui.draw_string(f_big, Vector2(-w / 2, 62), _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, PAPER)
-	for i in 3: var c := Vector2((i - 1) * 46, 92); _boss_ui.draw_circle(c, 17, INK, true, -1, true); _boss_ui.draw_circle(c, 13, Color(0.75, 0.13, 0.08) if i < _boss_hp else Color(0.3, 0.3, 0.32), true, -1, true)
+	for i in _boss_max: var c := Vector2((i - (_boss_max - 1) / 2.0) * 46, 92); _boss_ui.draw_circle(c, 17, INK, true, -1, true); _boss_ui.draw_circle(c, 13, Color(0.75, 0.13, 0.08) if i < _boss_hp else Color(0.3, 0.3, 0.32), true, -1, true)
 func _note_put(t: String) -> void:
 	var a := t.split("@", true, 2) if t.begins_with("@") else PackedStringArray(); _note_wer.visible = a.size() == 3; if a.size() == 3: _note_wer.text = a[1]; t = a[2]
 	_note_l.put(Game.tx(t))

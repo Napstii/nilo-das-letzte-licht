@@ -328,8 +328,40 @@ def beisser():
     action(a, "air-loop", .22, lambda t: {"body": {"r": (12, 0, 0)}, **op(40 * abs(S(PI * t))), "foot.L": {"r": (50 * S(T_(t)), 0, 0)}, "foot.R": {"r": (-50 * S(T_(t)), 0, 0)}, "aug.L": (-26, 6, 0), "aug.R": (-26, -6, 0)})
     action(a, "stuck-loop", .5, lambda t: {"body": {"r": (6 * S(T_(t)), 0, 9 * S(T_(t)))}, **op(30), "foot.L": {"r": (40 * S(T_(t) * 2), 0, 0)}, "foot.R": {"r": (-40 * S(T_(t) * 2), 0, 0)}, "aug.L": (14 * S(T_(t)), 0, 0), "aug.R": (14 * S(T_(t) + 1), 0, 0), "key": (0, 40 * S(T_(t)), 0)})
     action(a, "sad-loop", 2.6, lambda t: {**op(4 + 2 * S(T_(t))), "body": {"r": (6, 0, 3 * S(T_(t)))}, "aug.L": (26, 10, 0), "aug.R": (26, -10, 0), "pup.L": {"l": (0, 0, -.05)}, "pup.R": {"l": (0, 0, -.05)}})
-    action(a, "happy-loop", .8, lambda t: {"root": {"l": (0, 0, .22 * abs(S(PI * t * 2)))}, **op(24 * abs(S(PI * t * 3))), "body": {"r": (0, 8 * S(T_(t)), 0)}, "aug.L": (0, 14 * S(T_(t)), 0), "aug.R": (0, 14 * S(T_(t) + .5), 0), "key": (0, 720 * t, 0)}); set_pose(a, {})
+    action(a, "happy-loop", .8, lambda t: {"root": {"l": (0, 0, .22 * abs(S(PI * t * 2)))}, **op(24 * abs(S(PI * t * 3))), "body": {"r": (0, 8 * S(T_(t)), 0)}, "aug.L": (0, 14 * S(T_(t)), 0), "aug.R": (0, 14 * S(T_(t) + .5), 0), "key": (0, 720 * t, 0)})
+    # Kampf auf der Torte: Sog, Spucken, Zuschnappen, Kreiseln mit der Zuckerstange, Wutanfall
+    zit = lambda t, k, f=60: k * S(t * f)
+    action(a, "saug-loop", .5, lambda t: {"root": {"s": (1 + .03 * S(T_(t)), 1, 1 - .02 * S(T_(t)))}, "body": {"r": (-10 + 1.5 * S(T_(t) * 2), 0, 1.2 * S(T_(t) * 3))}, **op(60 + 3 * S(T_(t) * 2)), "aug.L": (30 + 5 * S(T_(t) * 3), 8, 0), "aug.R": (30 + 5 * S(T_(t) * 3 + 1), -8, 0), "key": (0, -720 * t, 0), "foot.L": {"r": (-14 + 5 * S(T_(t) * 4), 0, 0)}, "foot.R": {"r": (-14 - 5 * S(T_(t) * 4), 0, 0)}})
+    def spu(t):
+        k = ease(min(1, t / .42)) if t < .42 else 1 - ease(min(1, (t - .42) / .14)); q = S(PI * min(1, max(0, (t - .42) / .5)))
+        return {"root": {"l": (0, 0, .10 * q)}, "body": {"r": (-22 * k + 16 * q, 0, 0), "s": (1 + .10 * k, 1 + .10 * k, 1 - .06 * k)}, **op(46 * q), "aug.L": (-16 * k + 26 * q, 0, 0), "aug.R": (-16 * k + 26 * q, 0, 0)}
+    action(a, "spuck", .5, spu)
+    action(a, "schnapp", .4, lambda t: {"root": {"l": (0, 0, .07 * S(PI * min(1, t * 2)))}, "body": {"r": (10 * S(PI * t), 0, 0)}, **op(60 * max(0, 1 - t * 5) + 9 * abs(S(PI * t * 3)) * (1 - t)), "aug.L": (24 * (1 - t) * C(t * 20), 0, 0), "aug.R": (24 * (1 - t) * C(t * 20 + .6), 0, 0)})
+    action(a, "dreh-loop", .36, lambda t: {"root": {"l": (0, 0, -.02)}, "body": {"r": (24, 0, 4 * S(T_(t)))}, **op(13), "foot.L": {"r": (44 * S(T_(t)), 0, 0)}, "foot.R": {"r": (-44 * S(T_(t)), 0, 0)}, "aug.L": (-20, 26 + 5 * S(T_(t)), 0), "aug.R": (-20, 26 + 5 * S(T_(t) + 1), 0), "key": (0, 1440 * t, 0)})
+    action(a, "wut", 1.0, lambda t: {"root": {"l": (0, 0, .16 * abs(S(PI * t * 4)) * (1 - t * .5))}, "body": {"r": (6 * S(T_(t) * 4), 0, 7 * S(T_(t) * 2))}, **op(38 * abs(S(PI * t * 8))), "aug.L": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8), 0, 0)}, "aug.R": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8, 71), 0, 0)}, "key": (0, 1440 * t, 0)})
+    set_pose(a, {})
     export("beisser", [a, o, gz], True)
+    # ---- Munition: Walnuss (halb und ganz), Kern, und die Zuckerstange fuer die letzte Runde
+    N1, N2, NK = B("nuss") if "nuss" in TEIG else mat("b_nuss", (.42, .235, .10), 0, .7), mat("b_nussnaht", (.56, .35, .17), 0, .75), mat("b_kern", (.80, .60, .34), 0, .7)
+    def halb(sg):
+        v, f = [], []; n, m = 44, 16
+        for i in range(m + 1):
+            th = (PI / 2) * i / m
+            for j in range(n):
+                p = math.tau * j / n; d = Vector((C(p) * S(th), C(th) * sg, S(p) * S(th))); w = abs(noise.noise(d * 3.1 + Vector((2, 7, sg)))) ** .7 * .10 + abs(noise.noise(d * 7. + Vector((5, 1, sg)))) * .05
+                r = .50 * (1.03 - w) + (.045 * (i > m - 2)) * (.6 + .4 * (i == m)); v.append((d.x * r, d.y * r * .94, d.z * r * 1.10))
+        for i in range(m): f += [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j][::-sg] for j in range(n)]
+        b0 = m * n; q0 = len(v); v += [(v[b0 + j][0] * .80, 0, v[b0 + j][2] * .80) for j in range(n)]; q1 = len(v); v += [(v[b0 + j][0] * .55, sg * .24, v[b0 + j][2] * .55) for j in range(n)]; v.append((0, sg * .27, 0))
+        for j in range(n): k = (j + 1) % n; f += [[b0 + j, b0 + k, q0 + k, q0 + j][::-sg], [q0 + j, q0 + k, q1 + k, q1 + j][::-sg], [q1 + j, q1 + k, len(v) - 1][::-sg]]
+        o = obj("nuss", v, f, N1); weld(o); o.data.materials.append(N2)
+        for p_ in o.data.polygons: p_.use_smooth = True; p_.material_index = 1 if abs(p_.center.y) < .05 or p_.center.length < .30 else 0
+        return o
+    done("nusshaelfte", [halb(1)], dist=.4); done("knacknuss", [halb(1), halb(-1)], dist=.4)
+    k = sphere("k", (0, 0, 0), (.27, .19, .17), NK, 28, 18)
+    for v in k.data.vertices: x = v.co.x / .27; v.co.y *= 1 - .45 * max(0, x); v.co.z *= 1 - .45 * max(0, x); v.co *= 1 + .05 * S(math.atan2(v.co.z, v.co.y) * 9)
+    done("nusskern", [k], dist=.2)
+    L = 7.2; p = [(-L, 0, 0)] + [(x, 0, 0) for x in [(-L + 2 * L * i / 56) for i in range(1, 57)]] + [(L + .62 * S(q), .62 * (1 - C(q)), 0) for q in [PI * i / 12 for i in range(1, 13)]] + [(L - .25, 1.24, 0)]
+    st = rope(p, .21, ("sahne", "himbeer"), 4.2); done("beissstange", [st, sphere("e", (-L, 0, 0), (.21, .21, .21), Z("sahne"), 16, 10)], dist=.6)
 
 # ================================================================ Bruchstuecke und Waffelroellchen
 def bruch():
