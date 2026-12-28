@@ -5,7 +5,7 @@ var _s: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _i := 0
 var _music: AudioStreamPlayer
-var _sync: AudioStreamSynchronized
+var _sync := {}                 ## Lieder mit zweiter Ebene
 var _cur := ""
 var _layer := -60.0
 var _layer_goal := -60.0
@@ -19,10 +19,9 @@ func _ready() -> void:
 		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
 	for i in 18:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n: String in ["mus_world_a", "mus_world_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "hover", "amb_sea", "amb_birds"]:
+	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "hover", "amb_sea", "amb_birds"]:
 		(_s[n] as AudioStreamOggVorbis).loop = true
-	_sync = AudioStreamSynchronized.new(); _sync.stream_count = 2
-	_sync.set_sync_stream(0, _s["mus_world_a"]); _sync.set_sync_stream(1, _s["mus_world_b"])
+	for n: String in ["world", "suess"]: var y := AudioStreamSynchronized.new(); y.stream_count = 2; y.set_sync_stream(0, _s["mus_%s_a" % n]); y.set_sync_stream(1, _s["mus_%s_b" % n]); _sync[n] = y
 	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:
 		var p := AudioStreamPlayer.new(); p.stream = _s[a[0]]; p.volume_db = a[1]; add_child(p); _loops[a[0]] = p
 		if a[0] != "hover": p.play()
@@ -57,7 +56,7 @@ func music(n: String, fade := 1.2) -> void:
 	_music = null
 	if n == "": return
 	_music = AudioStreamPlayer.new(); add_child(_music)
-	_music.stream = _sync if n == "world" else _s["mus_" + n]
+	_music.stream = _sync[n] if _sync.has(n) else _s["mus_" + n]
 	_music.volume_db = -40.0; _music.play()
 	create_tween().tween_property(_music, "volume_db", -7.0, fade)
 
@@ -65,7 +64,7 @@ func music(n: String, fade := 1.2) -> void:
 func intensity(on: bool) -> void: _layer_goal = 0.0 if on else -34.0
 func _process(dt: float) -> void:
 	_layer = move_toward(_layer, _layer_goal, dt * (26.0 if _layer_goal > _layer else 9.0))
-	_sync.set_sync_stream_volume(1, _layer)
+	for y: AudioStreamSynchronized in _sync.values(): y.set_sync_stream_volume(1, _layer)
 
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
 func duck(on: bool) -> void:

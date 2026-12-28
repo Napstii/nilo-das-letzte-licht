@@ -31,13 +31,16 @@ func rock(k: int, x: float, z: float, s := 1.0) -> void:
 func plat(n: ButtonPlatform, name: String, p: Vector3) -> void: ent(n, name, p)
 func sgn(x: float, z: float, yaw: float, t: String) -> void: var s := HintSign.new(); s.text = t; ent(s, "Schild", g(x, z), yaw)
 
-func build() -> void:
-	rng.seed = 11; lvl = Node3D.new(); lvl.name = "Level01"; lvl.set_script(load("res://scripts/level.gd"))
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://level/layout.json"))
+func umgebung() -> void:
 	# Licht und Himmel
 	var we := WorldEnvironment.new(); we.name = "Umgebung"; var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sky := Sky.new(); var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/sky.gdshader"); pm.set_shader_parameter("pano", load("res://assets/textures/sky.hdr")); sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 0.85; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.12; e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.04; e.glow_hdr_threshold = 1.05; e.fog_enabled = true; e.fog_light_color = Color(0.70, 0.76, 0.82); e.fog_density = 0.0017; e.fog_sun_scatter = 0.12; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = 0.35; e.adjustment_enabled = true; e.adjustment_saturation = 1.16; e.adjustment_contrast = 1.06; we.environment = e; own(we)
 	var s := DirectionalLight3D.new(); s.name = "Sonne"; s.basis = Basis.looking_at(-Level.SUN_DIR.normalized(), Vector3.UP); s.light_color = Color(1.0, 0.89, 0.72); s.light_energy = 1.75; s.light_angular_distance = 0.6; s.shadow_enabled = true; s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.directional_shadow_split_1 = 0.28; s.directional_shadow_max_distance = 52; s.shadow_bias = 0.04; s.shadow_normal_bias = 1.4; s.shadow_blur = 1.3; own(s)
+
+func build() -> void:
+	rng.seed = 11; lvl = Node3D.new(); lvl.name = "Level01"; lvl.set_script(load("res://scripts/level.gd"))
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://level/layout.json"))
+	umgebung()
 	var sea := MeshInstance3D.new(); sea.name = "Meer"; var pl := PlaneMesh.new(); pl.size = Vector2(1800, 1800); pl.subdivide_depth = 24; pl.subdivide_width = 24; sea.mesh = pl; sea.position = Vector3(10, 0, -66); sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ShaderMaterial.new(); wm.shader = load("res://shaders/water.gdshader"); wm.set_shader_parameter("wn", load("res://assets/textures/water_n.png")); wm.set_shader_parameter("shore", load("res://assets/textures/shore.png")); wm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); sea.material_override = wm; own(sea)
 	var gi := Node3D.new(); gi.name = "Inseln"; own(gi)
 	for i: Dictionary in L.islands:

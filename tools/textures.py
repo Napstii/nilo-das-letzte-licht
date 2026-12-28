@@ -120,6 +120,26 @@ def t_leaf():
         d.polygon([pt(u, v) for u, v in zip(us, w)] + [pt(u, 0) for u in us[::-1]], fill=col + (255,))
         d.polygon([pt(u, -v) for u, v in zip(us, w)] + [pt(u, 0) for u in us[::-1]], fill=dk + (255,))
     im.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "leaf.png"))
+def t_krume():
+    """Teig: Poren und Kruemel, fuer Kekse, Lebkuchen, Biskuit, Waffeln"""
+    f1, f2, i1 = worley(N, 420, 71); g1, _, _ = worley(N, 2600, 72); n1, n2 = spec(N, 1.8, 73, 2), spec(N, .9, 74, 12); big = np.random.default_rng(75).random(420)[i1]
+    por = np.clip(1 - f1 * 60 / (.5 + big), 0, 1) * (big > .55) + .5 * np.clip(1 - g1 * 105, 0, 1); h = .55 * n1 + .35 * n2 - .8 * por
+    save("krume_a", np.repeat(np.clip(.62 + .34 * (n1 - .5) + .26 * (n2 - .5) - .34 * por, 0, 1)[..., None], 3, -1) * np.array([1., .985, .96])); save("krume_n", nrm(norm(h), 5))
+def t_watte():
+    """Zuckerwatte: feine, verwirbelte Faeden mit fransigem Rand"""
+    S_ = 512; r = np.random.default_rng(81); im = Image.new("L", (S_, S_), 0); d = ImageDraw.Draw(im)
+    for _ in range(1500):
+        a = r.random() * math.tau; q = S_ * .36 * math.sqrt(r.random()); x, y = S_ / 2 + math.cos(a) * q, S_ / 2 + math.sin(a) * q; t = r.random() * math.tau; k = r.normal(0, .10); v = int(r.uniform(90, 255)); p = []
+        for i in range(22): p.append((x, y)); x += math.cos(t) * 4; y += math.sin(t) * 4; t += k
+        d.line(p, fill=v, width=2)
+    m = np.asarray(im).astype(float) / 255; y, x = np.mgrid[0:S_, 0:S_] / S_ * 2 - 1; rr = np.hypot(x, y) + (spec(S_, 2., 82, 3) - .5) * .5; al = np.clip((.86 - rr) * 4, 0, 1) * np.clip(ni.gaussian_filter(m, 3) * 2.2 + (.55 - rr) * 2, 0, 1); c = .72 + .28 * ni.gaussian_filter(m, .8)
+    save("watte", np.dstack([c, c, c, np.maximum(al, m * (rr < .95))]))
+def suess():
+    """Kueste, Schokofluss und Bodenarten vom Suessen Paradies"""
+    import suess_common as sc
+    S_ = 1024; z, x = np.mgrid[0:S_, 0:S_]; X = sc.X0 + (x + .5) * 256 / S_; Zz = sc.Z0 + (z + .5) * 256 / S_; H = sc.height(X, Zz); land = H > 0
+    d = ni.distance_transform_edt(~land) * 256 / S_; ch = ni.gaussian_filter(np.clip(1 - (sc.river(X, Zz) - 1.5) / 3, 0, 1) * (1 - sc.st(94, 122, X)), 3)
+    save("kueste_suess", np.dstack([np.clip(d / 24, 0, 1), ch, np.zeros_like(d)])); a, p, c = sc.masks(X, Zz); b = np.dstack([a, p, c])[::2, ::2]; save("boden_suess", b)
 def tex(f): f(); return f.__name__
 
 # ---------- Himmel ----------
@@ -201,9 +221,10 @@ def sdf():
     dist = ni.distance_transform_edt(~m) * 2 * ext / S
     save("shore", np.clip(dist / 24., 0, 1))
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "sky"]
+    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "suess", "sky"]
     if "sky" in what: vol()
     with Pool(4) as p:
-        if "tex" in what: print(p.map(tex, [t_grass, t_rock, t_sand, t_wood, t_brick, t_misc, t_leaf]))
+        if "tex" in what: print(p.map(tex, [t_grass, t_rock, t_sand, t_wood, t_brick, t_misc, t_leaf, t_krume, t_watte]))
         if "sdf" in what: sdf()
+        if "suess" in what: print(p.map(tex, [t_krume, t_watte, suess]))
         if "sky" in what: sky(p)

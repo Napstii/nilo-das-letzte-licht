@@ -9,6 +9,11 @@ const DEF := {
 	"glow": {"tex": "p_glow", "n": 16, "life": 1.0, "speed": [0.5, 1.8], "size": 0.22, "col": Color(1.8, 1.1, 0.45, 1.0), "grav": 1.2, "spread": 180.0, "add": true},
 	"splash": {"tex": "p_puff", "n": 26, "life": 0.8, "speed": [3.0, 8.0], "size": 0.36, "col": Color(0.86, 0.95, 0.96, 0.85), "grav": -16.0, "spread": 35.0},
 	"drops": {"tex": "p_glow", "n": 14, "life": 0.55, "speed": [1.6, 3.4], "size": 0.085, "col": Color(0.80, 0.93, 1.0, 0.95), "grav": -14.0, "spread": 120.0},
+	"kruemel": {"mesh": true, "n": 16, "life": 0.9, "speed": [2.5, 5.5], "size": 0.11, "col": Color(0.62, 0.38, 0.17), "grav": -18.0, "spread": 80.0},
+	"erdbeer": {"mesh": true, "n": 20, "life": 1.0, "speed": [3.0, 7.0], "size": 0.13, "col": Color(0.78, 0.09, 0.10), "grav": -18.0, "spread": 75.0},
+	"schoko": {"tex": "p_puff", "n": 22, "life": 0.8, "speed": [3.0, 7.0], "size": 0.30, "col": Color(0.16, 0.07, 0.035, 0.95), "grav": -16.0, "spread": 38.0},
+	"milch": {"tex": "p_puff", "n": 26, "life": 0.8, "speed": [3.0, 8.0], "size": 0.34, "col": Color(1.0, 0.86, 0.86, 0.9), "grav": -16.0, "spread": 35.0},
+	"konfetti": {"bunt": true, "mesh": true, "n": 46, "life": 2.2, "speed": [4.0, 11.0], "size": 0.10, "col": Color.WHITE, "grav": -7.0, "spread": 60.0},
 	"wood": {"mesh": true, "n": 14, "life": 0.9, "speed": [3.0, 6.5], "size": 0.17, "col": Color(0.55, 0.33, 0.17), "grav": -20.0, "spread": 75.0},
 }
 var _pool: Dictionary = {}
@@ -45,6 +50,7 @@ func _make(d: Dictionary) -> CPUParticles3D:
 	var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.55, Color(1, 1, 1, 0.8)); p.color_ramp = g
 	if d.get("mesh", false):
 		var b := BoxMesh.new(); b.size = Vector3(1, 0.35, 0.5) * d.size * 1.6; var m := StandardMaterial3D.new(); m.albedo_color = d.col; b.material = m; p.mesh = b; p.color = Color.WHITE; p.color_ramp = null
+		if d.get("bunt", false): m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; b.size.y = 0.01; var g2 := Gradient.new(); g2.set_color(0, Color(0.9, 0.3, 0.4)); g2.set_color(1, Color(0.3, 0.6, 0.9)); g2.add_point(0.35, Color(1.0, 0.8, 0.3)); g2.add_point(0.7, Color(0.45, 0.85, 0.6)); p.color_initial_ramp = g2
 		p.angular_velocity_min = -500; p.angular_velocity_max = 500
 	else:
 		var q := QuadMesh.new(); q.size = Vector2.ONE * d.size; q.material = _mat(d.tex, d.get("add", false)); p.mesh = q

@@ -1,16 +1,16 @@
 extends Node
 ## Spielt das Level mit echten Eingaben. Teile: werte | weg1 | weg2 | boss   (Aufruf ueber tools/test.sh)
 var p: Nilo
-var l: Level
+var l: Node3D
 var ok := 0
 var bad := 0
 
 func _ready() -> void:
 	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
-	l = (load("res://scenes/level_01.tscn") as PackedScene).instantiate(); add_child(l); p = l.player
-	var part := OS.get_cmdline_user_args()[0]
-	if part.begins_with("weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
+	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess"): Game.world = "suess"; Game.entry = "test"
+	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
+	if part.begins_with("weg") or part.begins_with("suess_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame
 func check(n: String, c: bool, info := "") -> void:
@@ -228,3 +228,97 @@ func gamepad() -> void:
 		await _f(8); check(k + ": kein Sprung aus dem Menue", p.is_on_floor()); await click(JOY_BUTTON_START); await click(back_b); check(k + ": Zurueck", not get_tree().paused); await _f(8); check(k + ": kein Rutschen aus dem Menue", p.velocity.length() < 0.5)
 	Game.pad_pick = ""; Game.pick_pad(); Game._joy_changed(2, false); await frames(3); check("Trennen pausiert mit Hinweis", get_tree().paused and Game.hud._lost.visible and Game.device == "key"); Game.hud.toggle_pause()
 	key(KEY_W, true); key(KEY_W, false); await frames(3); check("Tastatur schaltet zurueck", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste.")
+
+# ---------------------------------------------------------------- Suesses Paradies
+## Jede Sprungstrecke der Welt wird wirklich abgesprungen (Punkte legt tools/build_suess.gd ab)
+func _strecke(n: String, w: Array) -> void:
+	for versuch in 3:
+		var a: Array = w[0]; var b: Array = w[1]; await put(a[0], a[1] + 0.1, a[2], atan2(b[0] - a[0], b[2] - a[2])); var gut := true; var i := 1
+		while i < w.size():
+			var q: Array = w[i]; var weit := Vector2(q[0] - p.global_position.x, q[2] - p.global_position.z).length(); var hoch: float = q[1] - p.global_position.y; var vorher := p.global_position; var ho := weit > 4.6 or hoch > 1.7
+			if not await leap(q[0], q[2], ho): gut = false; print("    %s: Schritt %d von %s, weit %.1f hoch %.1f" % [n, i, vorher.snapped(Vector3.ONE * 0.1), weit, hoch]); break
+			if absf(p.global_position.y - q[1]) > 0.9: gut = false; print("    %s: Schritt %d falsche Hoehe %.1f statt %.1f" % [n, i, p.global_position.y, q[1]]); break
+			i += 1; if i < w.size(): await go(q[0], q[2], 0.35, 1.0)
+		if gut: check(n, true, "Versuch %d" % (versuch + 1)); return
+	check(n, false)
+func _strecken(teil: int) -> void:
+	var w: Dictionary = l.get_meta("wege"); var i := 0
+	for n: String in w: i += 1; if i % 2 == teil and not n in ["takt", "gelee_west", "gelee_hoch", "torte3", "brause", "fluss20"]: await _strecke(n, w[n])
+func suess_weg1() -> void: await _strecken(0)
+func suess_weg2() -> void: await _strecken(1)
+func _stampf(x: float, y: float, z: float) -> void: await put(x, y + 7.0, z); press("pound"); await _f(2); rel("pound"); await _f(50)
+func _leuchte(id: String) -> Licht:
+	for b: Licht in l.lichter(): if b.id == id: return b
+	return null
+## Holt ein sichtbares Licht ab
+func _hol(id: String, n := "") -> void:
+	var b := _leuchte(id); var da := b != null and b.da; if da: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); await _f(6)
+	if b == null and Game.has_light("suess", id): da = true      # unterwegs schon eingesammelt
+	check(n if n != "" else id, da and Game.has_light("suess", id), "da=%s" % da)
+func suess_liste() -> void:
+	var ids: Array = l.lichter().map(func(b: Licht) -> String: return b.id); var soll: Array = Lichter.alle("suess").map(func(i: Dictionary) -> String: return i.id); ids.sort(); soll.sort(); check("24 Lichter in Liste und Welt gleich", ids == soll and ids.size() == 24, str(ids.size()))
+	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", get_tree().get_nodes_in_group("hittable").size() > 10 and Game.buttons_total > 150, "%d" % Game.buttons_total)
+	for q: Checkpoint in l.laternen(): await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(12); if not p.is_on_floor() or p._dead or absf(p.global_position.y - q.global_position.y) > 0.8: check("Laterne " + q.ort, false, str(p.global_position))
+	for v: Node in l.get_children(): if v is Volk: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+func suess_auf1() -> void:
+	await _stampf(-25, _leuchte("strand2").global_position.y - 1.3, 83); await _hol("strand2", "Ausgraben")
+	var k: Schalter = l.get_node("Kasse"); Game.buttons = 20; await _stampf(k.global_position.x, k.global_position.y, k.global_position.z); await _f(80); check("Zu wenig Geld: kein Licht", not _leuchte("dorf2").da and Game.buttons >= 20, str(Game.buttons)); Game.buttons = 70; await _stampf(k.global_position.x, k.global_position.y, k.global_position.z); await _f(120); check("Bezahlt", Game.buttons >= 20 and Game.buttons < 50, str(Game.buttons)); await _hol("dorf2", "Gekauft")
+	for v: Node in get_tree().get_nodes_in_group("g_kinder"): await put(v.global_position.x + 1.4, v.global_position.y + 0.2, v.global_position.z + 1.0); await _f(20)
+	await _hol("dorf3", "Drei Kinder gefunden")
+	for v: Node in get_tree().get_nodes_in_group("g_kirschen"): await put(v.global_position.x, v.global_position.y + 0.3, v.global_position.z); await _f(5)
+	await _hol("wald2", "Fuenf Kirschen")
+	for v: Node in get_tree().get_nodes_in_group("g_ringe"): p.teleport(v.global_transform * Vector3(0, 1.9, 1.6), 0.0); p.st = Nilo.S.NORMAL; p.velocity = v.global_basis * Vector3(0, 4, -9); await _f(24)
+	await _hol("gelee2", "Durch drei Donuts")
+func suess_auf2() -> void:
+	for v: Node in get_tree().get_nodes_in_group("g_kerzen"):
+		var a: Vector3 = v.global_position + (v.global_position - Vector3(0, v.global_position.y, -78)).normalized() * 0.1; var t := (Vector3(0, a.y, -78) - a).cross(Vector3.UP).normalized(); var o := a + t * 4.2; await put(o.x, o.y + 0.2, o.z, atan2(-t.x, -t.z)); Game.cam.snap(atan2(-t.x, -t.z) + PI); await _f(5); press("throw"); await _f(2); rel("throw"); await _f(50)
+	await _hol("torte1", "Drei Kerzen")
+	while not get_tree().get_nodes_in_group("g_vier").is_empty(): var v: Node3D = get_tree().get_nodes_in_group("g_vier")[0]; v.hit("dash", p); p.hp = 3; await _f(30)
+	await _f(10); await _hol("wald3", "Vier Beisser")
+	for n: Array in [["Kanone", Vector3(103, 5.2, 98)], ["Kanone2", Vector3(14, 1.5, 90)]]: var k: Node3D = l.get_node(n[0]); await put(k.global_position.x, k.global_position.y + 4.6, k.global_position.z); await _f(260); check(n[0] + " trifft", p.is_on_floor() and Vector2(p.global_position.x - n[1].x, p.global_position.z - n[1].z).length() < 4.5 and not p._dead, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+	for v: Node in l.find_children("Brause*", "Area3D", true, false): var m := 0.0; await put(v.global_position.x, v.global_position.y + 0.6, v.global_position.z); for i in 150: await _f(1); m = maxf(m, p.global_position.y - v.global_position.y)
+	p.hp = 3; await put(-80 + 3, 19.5, -64 + 6); p.hp = 3; var tief := 99.0; var hoch := 0.0; for i in 130: await _f(1); tief = minf(tief, p.global_position.y); hoch = maxf(hoch, p.global_position.y) if tief < 18.6 else 0.0
+	check("Heisser Kakao: weh und wieder hoch", p.hp < 3 and hoch > 21.0 and Game.falls == 0, "hp %d hoch %.1f" % [p.hp, hoch])
+func suess_auf3() -> void:
+	var s: Schalter = l.get_node("Fluss20"); var w: Array = l.get_meta("wege").fluss20; await _stampf(s.global_position.x, s.global_position.y, s.global_position.z); await go(w[0][0], w[0][2], 0.5, 3.0); var gut := true
+	for i in range(1, w.size()): print("    k ", p.global_position); gut = gut and await leap(w[i][0], w[i][2], true); if gut: await go(w[i][0], w[i][2], 0.35, 1.0)
+	check("Zwanzig-Sekunden-Lauf", gut, "Rest %.1f s" % Game.hud._uhr_t); await _hol("fluss2")
+	w = l.get_meta("wege").takt; gut = true; await put(w[0][0], w[0][1] + 0.1, w[0][2])
+	for i in range(1, w.size()):
+		if i < w.size() - 1: while not (fmod(l.beat_time, 4.8) < 2.4) == ((i - 1) % 2 == 0) or fmod(l.beat_time, 2.4) > 0.5: await _f(1)
+		gut = gut and await leap(w[i][0], w[i][2], true)
+	check("Taktknoepfe hinter der Torte", gut); var h := 0.0
+	w = l.get_meta("wege").gelee_west; await put(w[0][0], w[0][1] + 0.1, w[0][2]); var i := 1; var t := 0; for q in 90: steer(-76.4, -9.0); await _f(1); if p.global_position.x < -71.9: break
+	press("jump"); for q in 16: steer(-76.4, -9.0); await _f(1)
+	rel("jump")
+	while t < 1200 and not p._dead:
+		t += 1; var z: Array = w[i] if i < w.size() else [-113.8, 5.0, -6.0]; steer(z[0], z[2], clampf(Vector2(z[0] - p.global_position.x, z[2] - p.global_position.z).length() / 1.2, 0.0, 1.0)); var vy := p.velocity.y; await _f(1); if p.velocity.y > vy + 8.0 and i < w.size(): i += 1
+		if p.global_position.x < -109.0 and p.is_on_floor(): break
+	stop(); check("Gelee nach Westen", p.global_position.x < -108.0 and p.is_on_floor() and not p._dead, "%s nach %d Spruengen" % [p.global_position.snapped(Vector3.ONE * 0.1), i])
+	while p._dead or p.st == Nilo.S.LOCK: await _f(5)
+	for n: Array in [["Huegel 1", Vector3(49.6, 0, 40.8), Vector2(55, 40)], ["Huegel 2", Vector3(66.4, 0, 34.6), Vector2(72.5, 36.5)], ["Huegel 3", Vector3(77.4, 0, 45.6), Vector2(82.4, 38.0)], ["Torte 3a", Vector3(19.46, 0, -72.6), Vector2(19.58, -78.96)]]:
+		var f: Node3D = null
+		for v: Node in l.get_children(): if v is SpringPad and Vector2(v.position.x - n[1].x, v.position.z - n[1].z).length() < 1.5: f = v
+		if f == null: check(n[0], false, "kein Gelee"); continue
+		await put(f.position.x, f.position.y + 3.0, f.position.z); for q in 40: await _f(1); if p.velocity.y > 5.0: break
+		h = f.position.y; gut = await leap(n[2].x, n[2].y, true); check(n[0], gut and p.global_position.y > h + 2.5, "%.1f -> %.1f" % [h, p.global_position.y])
+	var c: Vector3 = l.get_meta("schacht"); await put(c.x, c.y + 0.2, c.z); var y0 := p.global_position.y; var m := y0; var seite := 1.0
+	press("jump"); await _f(2)
+	for q in 260:
+		steer(p.global_position.x, p.global_position.z + seite * 3.0); await _f(1); m = maxf(m, p.global_position.y)
+		if p.st == Nilo.S.WALL: rel("jump"); await _f(3); press("jump"); seite = -signf(p.global_position.z - c.z); await _f(2)
+	rel("jump"); check("Lakritzschacht", m - y0 > 6.8 or Game.has_light("suess", "berg2"), "%.1f m" % (m - y0))
+func suess_boss() -> void:
+	var b: Grossbeisser = l.get_node("Beisser"); var o := b.home; await put(o.x, o.y + 0.2, o.z + 6.0); await _f(10); check("Kampf beginnt", b.st != b.B.SLEEP); var t := 0
+	while b.hp > 0 and t < 60 * 60 and not p._dead:
+		t += 1; p.hp = 3
+		if b.st == b.B.STUCK and b.hp > 0:
+			await put(b.global_position.x, b.global_position.y + 5.0, b.global_position.z); press("pound"); await _f(2); rel("pound"); await _f(40)
+		else: var a := t * 0.02; steer(o.x + sin(a) * 6.0, o.z + cos(a) * 6.0); await _f(1)
+	stop(); await _f(90); check("Beisser ist die Birne los", b.hp <= 0 and b.freund, "%.1f s, faelle %d" % [t / 60.0, Game.falls]); await _f(60); await _hol("torte2", "Licht vom Beisser")
+func suess_alle() -> void:
+	for b: Licht in l.lichter(): b.da = true; b.visible = true; b.monitoring = true
+	for i: Dictionary in Lichter.alle("suess"):
+		while p._dead or p.st == Nilo.S.LOCK: await _f(5)
+		var b := _leuchte(i.id); if b: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); p.hp = 3; await _f(4)
+	check("Alle 24 eingesammelt", Game.light_count("suess") == 24, str(Lichter.alle("suess").map(func(i: Dictionary) -> String: return i.id).filter(func(i: String) -> bool: return not Game.has_light("suess", i)))); check("Orte gemerkt", l.fundorte.size() == 24)

@@ -1,48 +1,29 @@
 class_name Level
-extends Node3D
-## Steuert Level 1: Stimmung, Gras, Zwischensequenzen, Finale.
+extends Welt
+## Miras Inseln: Vorspann und Lehrgang, danach das Zuhause am Leuchtturm.
 
 const TOWER := Vector3(-4, 15, -145)
 const SUN_DIR := Vector3(-0.65, 0.60, 0.35)
-var beat_time := 0.0
-var look: Look
-var story: Story
-var start := Vector3.ZERO
 var _lamp := 0.0
-var _boat_y := -0.12
-var _boat_o: OmniLight3D
-var _sun: DirectionalLight3D
-var _grass: Array[MultiMeshInstance3D] = []
 var _beam: Node3D
 var _beam_m: ShaderMaterial
 var _lens: StandardMaterial3D
 var _lens_l: OmniLight3D
 var _lift: Area3D
-var boat: Node3D
-var _boat_l: MeshInstance3D
 var _sails: Node3D
 var _spin := 0.0
-var player: Nilo
-var fast := false     ## Tests ueberspringen die Zwischensequenzen
 
 func _ready() -> void:
-	Game.level = self; _sun = $Sonne; look = Look.new(); add_child(look); look.setup($Umgebung, _sun)
-	fast = "--fast" in OS.get_cmdline_user_args()
-	add_child(Hud.new()); player = $Nilo; start = player.position; var cam := CamRig.new(); cam.target = player; add_child(cam); cam.snap(0.0)
-	_sails = find_child("sails", true, false); boat = $Boot; _setup_tower(); _setup_boat(); _plant(); set_quality(Game.quality); story = Story.new(); add_child(story); story.setup(self)
+	grund("insel"); _sails = find_child("sails", true, false); _setup_tower(); _plant(); set_quality(Game.quality); story = Story.new(); add_child(story); story.setup(self)
 	($Klingel as DeskBell).rung.connect(_bridge); ($Bommel as Bommel).beaten.connect(_boss_down)
-	if fast: Game.state = Game.State.PLAY; cam.make_current(); Game.hud.iris_in(0.1); Sfx.music("world")
+	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music("world")
 	else: story.title()
-
-func set_quality(q: int) -> void:
-	look.quality(q); var pc := Look.plus(); q = mini(q, 2)
-	for g in _grass: g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.35, 0.65, 1.0][q]); g.visibility_range_end = [22.0, 34.0, 46.0][q] * (1.7 if pc else 1.0); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc and q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _process(dt: float) -> void:
 	beat_time += dt; _spin += dt * 0.55
 	if _sails: _sails.rotation.z = _spin
 	if _beam: _beam.rotation.y = beat_time * 0.45; _beam_m.set_shader_parameter("power", _lamp * look.beam)
-	if boat: boat.position.y = _boat_y + sin(beat_time * 0.9) * 0.08; boat.rotation.z = sin(beat_time * 0.7) * 0.05
+	schaukeln()
 	if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
 # ---------------------------------------------------------------- Aufbau
@@ -54,9 +35,6 @@ func _setup_tower() -> void:
 	_lens_l = OmniLight3D.new(); _lens_l.omni_range = 22; _lens_l.light_color = Color(1, 0.68, 0.34); _lens_l.light_energy = 0; _beam.add_child(_lens_l); _beam.visible = false
 func light(power: float, sec: float) -> void:
 	_beam.visible = true; var t := create_tween().set_parallel(); t.tween_property(self, "_lamp", power, sec); t.tween_property(_lens, "emission_energy_multiplier", 0.02 + power * 2.2, sec); t.tween_property(_lens_l, "light_energy", power * 3.2, sec); t.chain().tween_callback(func() -> void: _beam.visible = _lamp > 0.001)
-func _setup_boat() -> void:
-	_boat_l = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(8, 8); _boat_l.mesh = q; var m: StandardMaterial3D = Fx._mat("p_glow", true); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.albedo_color = Color(0, 0, 0); m.disable_fog = true; m.no_depth_test = true; _boat_l.material_override = m; _boat_l.position = Vector3(0, 2.05, 0.86); boat.add_child(_boat_l); _boat_o = OmniLight3D.new(); _boat_o.position = Vector3(0, 1.9, 0.6); _boat_o.omni_range = 5.0; _boat_o.light_color = Color(1.0, 0.62, 0.30); _boat_o.light_energy = 0.0; boat.add_child(_boat_o)
-
 ## Gras und Blumen direkt auf die Grasflaechen der Inselmeshes streuen (deterministisch).
 func _plant() -> void:
 	var tuft := _first_mesh(Ent.glb("tuft")); var flower := _first_mesh(Ent.glb("flower")); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); var rng := RandomNumberGenerator.new(); rng.seed = 7; gm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); var dens := 17.0 if Look.plus() else 8.5
@@ -74,16 +52,7 @@ func _plant() -> void:
 				cells[key].append(x); if rng.randf() < 0.12 / dens: fl.append(x)
 		for key: Vector2i in cells: var g := _multi(tuft, cells[key], o, gm, rng); add_child(g); _grass.append(g)
 		if fl.size() > 0: var f := _multi(flower, fl, o, null, rng); f.visibility_range_end = 40; add_child(f)
-func _first_mesh(s: Node) -> Mesh: var m: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return m
-func _multi(mesh: Mesh, xf: Array, o: Vector3, mat: Material, rng: RandomNumberGenerator) -> MultiMeshInstance3D:
-	xf.shuffle(); var ce := Vector3.ZERO
-	for x: Transform3D in xf: ce += x.origin / xf.size()
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = xf.size()
-	for i in xf.size(): var x: Transform3D = xf[i]; x.origin -= ce; mm.set_instance_transform(i, x); mm.set_instance_custom_data(i, Color(rng.randf() * 0.7 + 0.3 * sin(x.origin.x * 0.5), 0, 0, 0))
-	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.position = o + ce; m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; return m
-
 # ---------------------------------------------------------------- Handlung
-var ended := false
 func collect_item(i: int, mesh: Node3D) -> void: story.collect_item(i, mesh)
 func _bridge() -> void:
 	var a := find_children("Bruecke*", "", true, false); for i in a.size(): (a[i] as ButtonPlatform).show_up((0.35 if fast else 0.7) + i * 0.24)
@@ -103,8 +72,6 @@ func _physics_process(dt: float) -> void:
 			else: story.ending()
 
 # ---------------------------------------------------------------- Requisiten
-func boat_at(pos: Vector3, yaw: float) -> void: _boat_y = pos.y; boat.position = pos; boat.rotation.y = yaw
-func lantern(k: float, glow := 1.0) -> void: (_boat_l.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.54, 0.19) * k * glow; _boat_o.light_energy = k * 1.6
 ## Der Lichtkegel streicht einmal ueber das Boot
 func sweep(pos: Vector3, sec: float) -> void:
 	var o := OmniLight3D.new(); o.position = pos; o.omni_range = 13; o.light_color = Color(1, 0.80, 0.52); o.light_energy = 0.0; add_child(o); var t := create_tween(); t.tween_property(o, "light_energy", 5.0, sec * 0.45).set_trans(Tween.TRANS_SINE); t.tween_property(o, "light_energy", 1.5, sec); t.tween_interval(3.0); t.tween_callback(o.queue_free)

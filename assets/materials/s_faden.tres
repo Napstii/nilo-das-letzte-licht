@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+albedo_color = Color(1.0, 0.8, 0.4, 1)
+metallic = 0.0
+roughness = 0.5
+vertex_color_use_as_albedo = false
+emission_enabled = true
+emission = Color(1.0, 0.62, 0.22, 1)
+emission_energy_multiplier = 7.0

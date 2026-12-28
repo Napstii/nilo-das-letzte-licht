@@ -1,0 +1,134 @@
+class_name Karte
+extends Control
+## Miras Karte: zeigt die Welt, wo Nilo steht, was noch fehlt, und bringt ihn zu Laternen oder in andere Welten.
+
+signal zu
+var hud: Hud
+var modus := "welt"            ## welt oder reise
+var _bild: TextureRect
+var _marken: Control
+var _kopf: Label
+var _rest: Label
+var _birnen: Control
+var _reiter: HBoxContainer
+var _liste: VBoxContainer
+var _scroll: ScrollContainer
+var _fuss: PadText
+var _tab := "lichter"
+var _tabs: Array[Button] = []
+var _t := 0.0
+var _hin := {}                 ## Welt -> 3x3-Abbildung x/z -> Bild (0..1)
+var _frisch := ""              ## Tipp gerade gekauft: Marke blinkt
+var _geht := false
+
+func bauen(h: Hud) -> void:
+	hud = h; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
+	var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")) if FileAccess.file_exists("res://assets/welt/karte.json") else {}; if js is Dictionary: _hin = js
+	var tisch := TextureRect.new(); tisch.texture = load("res://assets/textures/wood_a.png"); tisch.stretch_mode = TextureRect.STRETCH_TILE; tisch.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; tisch.set_anchors_preset(PRESET_FULL_RECT); tisch.modulate = Color(0.34, 0.27, 0.25); tisch.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tisch)
+	_bild = TextureRect.new(); _bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _bild.set_anchors_preset(PRESET_FULL_RECT); _bild.offset_right = -500; _bild.offset_left = 20; _bild.offset_top = 12; _bild.offset_bottom = -12; _bild.mouse_filter = MOUSE_FILTER_IGNORE; add_child(_bild)
+	_marken = Control.new(); _marken.set_anchors_preset(PRESET_FULL_RECT); _marken.mouse_filter = MOUSE_FILTER_IGNORE; _marken.draw.connect(_male); add_child(_marken)
+	var z := PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Hud.PAPER; sb.set_corner_radius_all(3); sb.content_margin_left = 24; sb.content_margin_right = 20; sb.content_margin_top = 14; sb.content_margin_bottom = 14; sb.shadow_color = Color(0, 0, 0, 0.4); sb.shadow_size = 12; sb.shadow_offset = Vector2(4, 6); z.add_theme_stylebox_override("panel", sb); z.set_anchors_preset(PRESET_RIGHT_WIDE); z.offset_left = -486; z.offset_right = -26; z.offset_top = 22; z.offset_bottom = -66; add_child(z)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); z.add_child(v)
+	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); v.add_child(_rest)
+	_birnen = Control.new(); _birnen.custom_minimum_size = Vector2(400, 62); _birnen.draw.connect(_male_birnen); _birnen.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_birnen)
+	_reiter = HBoxContainer.new(); _reiter.add_theme_constant_override("separation", 8); v.add_child(_reiter)
+	for q: Array in [["lichter", "Lichter"], ["laternen", "Laternen"]]: var b := hud._btn(q[1], func(_b: Button) -> void: _tab = q[0]; _fuelle(true)); b.custom_minimum_size = Vector2(150, 42); b.add_theme_font_size_override("font_size", 28); b.focus_mode = FOCUS_NONE; b.set_meta("menu", false); b.remove_meta("menu"); b.set_meta("tab", q[0]); _reiter.add_child(b); _tabs.append(b)
+	_scroll = ScrollContainer.new(); _scroll.size_flags_vertical = SIZE_EXPAND_FILL; _scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _scroll.follow_focus = true; v.add_child(_scroll); _liste = VBoxContainer.new(); _liste.size_flags_horizontal = SIZE_EXPAND_FILL; _liste.add_theme_constant_override("separation", 5); _scroll.add_child(_liste)
+	_fuss = PadText.new().setup(hud.f_hand, 28, Hud.PAPER, HORIZONTAL_ALIGNMENT_RIGHT); _fuss.set_anchors_preset(PRESET_BOTTOM_RIGHT); _fuss.offset_left = -520; _fuss.offset_right = -30; _fuss.offset_top = -52; _fuss.offset_bottom = -10; hud._outline(_fuss, 10); add_child(_fuss)
+	var x := hud._btn("Zu", func(_b: Button) -> void: schliesse()); x.custom_minimum_size = Vector2(86, 46); x.focus_mode = FOCUS_NONE; x.remove_meta("menu"); x.position = Vector2(24, 18); x.name = "zu"; add_child(x)
+
+func oeffne(m := "welt") -> void:
+	if visible: return
+	modus = m; _frisch = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; create_tween().tween_property(self, "modulate:a", 1.0, 0.18)
+	var pfad: String = Game.WELTEN[Game.world].karte; _bild.texture = load(pfad) if ResourceLoader.exists(pfad) else null
+	if Lichter.zahl(Game.world) == 0: _tab = "laternen"
+	_fuelle(true)
+func schliesse() -> void:
+	if not visible or _geht: return
+	visible = false; get_tree().paused = false; Game.state = Game.State.PLAY; Sfx.play("karte", -8, 0.0, 1.25); zu.emit()
+func _zeile(t: String, cb: Callable, an := true) -> Button:
+	var b := hud._btn(t, cb); b.custom_minimum_size = Vector2(0, 50); b.add_theme_font_size_override("font_size", 26); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67) if an else Color(0.93, 0.89, 0.79); s.shadow_size = 0; s.content_margin_left = 14; s.content_margin_right = 10; s.content_margin_top = 5; s.content_margin_bottom = 6; b.add_theme_stylebox_override("normal", s)
+	for k in ["focus", "hover", "pressed"]: var h := s.duplicate() as StyleBoxFlat; h.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, h)
+	_liste.add_child(b); return b
+func _gegend(t: String) -> void: var l := hud._label(t, hud.f_big, 26, Color(0.62, 0.20, 0.10)); _liste.add_child(l)
+const TIPP := 10
+func _fuelle(neu := false) -> void:
+	for c in _liste.get_children(): _liste.remove_child(c); c.queue_free()
+	var w := Game.world; var reise := modus == "reise"; var n := Lichter.zahl(w); var f := Game.light_count(w)
+	_reiter.visible = not reise and n > 0; _birnen.visible = not reise and n > 0; _kopf.text = "Wohin?" if reise else Game.WELTEN[w].name
+	for b in _tabs: (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color(1.0, 0.82, 0.5) if b.get_meta("tab") == _tab else Color(0.84, 0.78, 0.65)
+	if reise:
+		_rest.text = "Mira hat alles eingezeichnet, was sie noch weiß."
+		if w != "insel": _zeile("Miras Inseln\nNach Hause zum Leuchtturm", func(_b: Button) -> void: _reise("insel"))
+		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
+		_zeile("Ein Fleck im Nebel\nDa kommt noch niemand hin. Mira zeichnet dran.", func(b: Button) -> void: Sfx.play("tick", -4); b.text = "Ein Fleck im Nebel\nIst noch nicht fertig. Ehrlich.", false)
+	elif _tab == "lichter":
+		_rest.text = "Alle %d gefunden!" % n if f >= n else ("Noch %d Licht" % (n - f) if n - f == 1 else "Noch %d Lichter,  %d von %d gefunden" % [n - f, f, n]); var g := ""
+		for i: Dictionary in Lichter.alle(w):
+			if i.g != g: g = i.g; _gegend("%s   %d/%d" % [g, _z(w, g, true), _z(w, g, false)])
+			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id)
+	else:
+		if n == 0: _rest.text = ("%d von 5 Fundstücken" % Game.item_count()) if not Game.intro_done else "Zu Hause. %d von 5 Fundstücken" % Game.item_count()
+		else: _rest.text = "An jeder brennenden Laterne kannst du weitermachen."
+		var hier := 0
+		for q: Checkpoint in Game.level.laternen(): if q.lit: hier += 1; _zeile(q.ort if q.ort != "" else str(q.name), func(_b: Button) -> void: _zur(q))
+		if hier == 0: _liste.add_child(hud._label("Noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
+	_texte(); _marken.queue_redraw(); _birnen.queue_redraw(); if neu: _scroll.scroll_vertical = 0; _fokus.call_deferred()
+func _z(w: String, g: String, nur: bool) -> int: return Lichter.alle(w).filter(func(i: Dictionary) -> bool: return i.g == g and (not nur or Game.has_light(w, i.id))).size()
+func _texte() -> void:
+	var t := "Knöpfe: %d" % Game.buttons
+	if Game.device == "key": t += ("     Q / E  Reiter" if _reiter.visible else "") + "     M  Zu"
+	elif Game.device == "pad": t += ("     {lt} {rt}  Reiter" if _reiter.visible else "") + "     {back}  Zu"
+	_fuss.put(t); (get_node("zu") as Button).visible = Game.device == "touch" or Game.desktop() and Game.device == "key"
+func _fokus() -> void:
+	if not visible or Game.device == "touch": return
+	for c in _liste.get_children(): if c is Button and c.focus_mode != FOCUS_NONE: c.grab_focus(); return
+func _tipp(b: Button, i: Dictionary) -> void:
+	if Game.has_light(Game.world, i.id): _frisch = i.id; return
+	if not i.id in Game.tips:
+		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dafür fehlen dir %d Knöpfe" % (TIPP - Game.buttons); return
+		Game.tips.append(i.id); Game.save_game(); b.text = i.tipp; Sfx.play("coin", -2, 0.0, 0.75); _texte()
+	_frisch = i.id; _marken.queue_redraw()
+func _zur(q: Checkpoint) -> void:
+	if _geht: return
+	_geht = true; await hud.iris_out(0.3); _geht = false; schliesse(); var p := Game.player; p.checkpoint = q.platz(); p.checkpoint_yaw = q.face; Game.last_lamp[Game.world] = str(q.name); p.teleport(q.platz() + Vector3.UP * 0.05, q.face); p.st = Nilo.S.NORMAL; Game.cam.snap(q.face + PI); hud.iris_in(0.5); Sfx.play("checkpoint", -8)
+func _reise(w: String) -> void:
+	if _geht: return
+	_geht = true; visible = false; get_tree().paused = false; Game.state = Game.State.CUTSCENE; zu.emit(); Game.level.story.abfahrt(w)
+func _input(e: InputEvent) -> void:
+	if e.is_action_pressed("map") and not e.is_echo():
+		if visible: schliesse(); get_viewport().set_input_as_handled()
+		elif Game.state == Game.State.PLAY and not get_tree().paused and not Game.player._dead: oeffne(); get_viewport().set_input_as_handled()
+		return
+	if not visible: return
+	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"): get_viewport().set_input_as_handled(); schliesse(); return
+	if _reiter.visible and ((e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_Q, KEY_E])): _tab = "laternen" if _tab == "lichter" else "lichter"; Sfx.play("ui", -8); _fuelle(true); get_viewport().set_input_as_handled()
+	elif (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")) and get_viewport().gui_get_focus_owner() == null: _fokus()
+func _process(dt: float) -> void: if visible: _t += dt; _marken.queue_redraw()
+
+# ---------------------------------------------------------------- Zeichnen
+## Weltkoordinate -> Bildpunkt auf dem Schirm
+func punkt(p: Vector3) -> Vector2:
+	var m: Array = _hin.get(Game.world, []); if m.size() < 9 or _bild.texture == null: return Vector2(-999, -999)
+	var x := p.x; var z := p.z; var w: float = m[6] * x + m[7] * z + m[8]; var u := Vector2((m[0] * x + m[1] * z + m[2]) / w, (m[3] * x + m[4] * z + m[5]) / w); var s := _bild.texture.get_size(); var k := minf(_bild.size.x / s.x, _bild.size.y / s.y); return _bild.position + (_bild.size - s * k) / 2 + u * s * k
+static func birne(c: CanvasItem, p: Vector2, s: float, an: bool) -> void:
+	c.draw_circle(p, 9.5 * s, Hud.INK, true, -1, true); c.draw_rect(Rect2(p + Vector2(-5.5, -17) * s, Vector2(11, 10) * s), Hud.INK); if an: c.draw_circle(p, 13 * s, Color(1.0, 0.75, 0.3, 0.30), true, -1, true)
+	c.draw_circle(p, 7.2 * s, Color(1.0, 0.78, 0.32) if an else Color(0.62, 0.58, 0.52), true, -1, true); c.draw_circle(p + Vector2(-2, -2) * s, 2.4 * s, Color(1, 0.97, 0.85) if an else Color(0.75, 0.72, 0.66), true, -1, true); c.draw_rect(Rect2(p + Vector2(-3.6, -15) * s, Vector2(7.2, 7) * s), Color(0.72, 0.52, 0.22) if an else Color(0.48, 0.45, 0.42))
+func _male_birnen() -> void:
+	var n := Lichter.zahl(Game.world); var f := Game.light_count(Game.world); var q := 12
+	for r in ceili(n / float(q)): _birnen.draw_line(Vector2(4, 9 + r * 31), Vector2(392, 9 + r * 31), Hud.INK, 1.6, true)
+	for i in n: birne(_birnen, Vector2(16 + (i % q) * 33, 22 + (i / q) * 31), 0.82, i < f)
+func _schrift(p: Vector2, t: String, s: int, c: Color) -> void: var b := hud.f_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; _marken.draw_string_outline(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Hud.PAPER); _marken.draw_string(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
+func _male() -> void:
+	if Game.level == null: return
+	for q: Checkpoint in Game.level.laternen():
+		var p := punkt(q.global_position); if not q.lit: continue
+		_marken.draw_line(p, p + Vector2(0, -16), Hud.INK, 4.0, true); _marken.draw_circle(p + Vector2(0, -21), 9, Hud.INK, true, -1, true); _marken.draw_circle(p + Vector2(0, -21), 6, Color(1.0, 0.70, 0.28), true, -1, true)
+	for b: Node in Game.level.lichter():
+		var l := b as Licht; var hat := Game.has_light(Game.world, l.id); var p := punkt(l.global_position); if hat: birne(_marken, p, 1.0, true)
+		elif l.id in Game.tips: var r := 20.0 + (4.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_arc(p, r, 0.3, TAU + 0.1, 40, Color(0.72, 0.12, 0.06), 4.0, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.72, 0.12, 0.06))
+	for f: Vector3 in Game.level.fundorte: birne(_marken, punkt(f), 1.0, true)
+	var n := Game.player; if n == null: return
+	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
+	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung
+	_marken.draw_circle(o, 20, Hud.INK, true, -1, true); _marken.draw_circle(o, 16.5, Color(1.0, 0.86, 0.58), true, -1, true); _marken.draw_circle(o + Vector2(-5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_circle(o + Vector2(5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_colored_polygon(PackedVector2Array([o + Vector2(-15, -9), o + Vector2(15, -9), o + Vector2(6, -22), o + Vector2(-6, -22)]), Color(0.70, 0.50, 0.20)); _schrift(o + Vector2(0, -34), "Du bist hier", 26, Hud.INK)

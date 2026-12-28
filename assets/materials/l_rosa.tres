@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/zucker.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="detail_n"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/detail_n = ExtResource("detail_n")
+shader_parameter/col = Color(0.86, 0.42, 0.5, 1)
+shader_parameter/rough = 0.25
+shader_parameter/trans = 0.25
+shader_parameter/coat = 0.6

@@ -6,7 +6,7 @@ const KINDS := ["xbox", "ps", "nintendo"]
 const NAMES := {"xbox": "Xbox", "ps": "PlayStation", "nintendo": "Nintendo"}
 const VENDORS := {0x045e: "xbox", 0x054c: "ps", 0x057e: "nintendo"}
 ## Platzhalter im Text -> Bilddatei. {ok} und {back} sind bei Nintendo vertauscht: dort bestaetigt der rechte Knopf.
-const GLYPHS := {"jump": "a", "throw": "x", "pound": "b", "pause": "start", "ok": "a", "back": "b", "slide": "rb"}
+const GLYPHS := {"jump": "a", "throw": "x", "pound": "b", "pause": "start", "ok": "a", "back": "b", "slide": "rb", "map": "map", "lt": "lb", "rt": "rb"}
 
 ## vendor kommt nur auf Windows, Linux und macOS; Android liefert nur den Namen
 static func kind_of(name: String, vendor := 0) -> String:
@@ -31,7 +31,7 @@ static func bind_ui(k: String) -> void:
 	for q: Array in [["ui_accept", JOY_BUTTON_B if swap else JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_A if swap else JOY_BUTTON_B]]:
 		for e in InputMap.action_get_events(q[0]): if e is InputEventJoypadButton: InputMap.action_erase_event(q[0], e)
 		var b := InputEventJoypadButton.new(); b.device = -1; b.button_index = q[1]; InputMap.action_add_event(q[0], b)
-	for q: Array in [["ui_up", JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0], ["ui_down", JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0]]:
+	for q: Array in [["ui_left", JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0], ["ui_right", JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0], ["ui_up", JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0], ["ui_down", JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0]]:
 		if InputMap.action_get_events(q[0]).any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton): continue
 		var b := InputEventJoypadButton.new(); b.device = -1; b.button_index = q[1]; InputMap.action_add_event(q[0], b)
 		var m := InputEventJoypadMotion.new(); m.device = -1; m.axis = q[2]; m.axis_value = q[3]; InputMap.action_add_event(q[0], m)

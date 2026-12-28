@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" load_steps=9 format=3]
+
+[ext_resource type="Shader" path="res://shaders/suess.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_a.png" id="grass_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_n.png" id="grass_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/krume_a.png" id="krume_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/krume_n.png" id="krume_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_a.png" id="sand_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_n.png" id="sand_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/grass_a = ExtResource("grass_a")
+shader_parameter/grass_n = ExtResource("grass_n")
+shader_parameter/krume_a = ExtResource("krume_a")
+shader_parameter/krume_n = ExtResource("krume_n")
+shader_parameter/sand_a = ExtResource("sand_a")
+shader_parameter/sand_n = ExtResource("sand_n")
+shader_parameter/noise_t = ExtResource("noise_t")

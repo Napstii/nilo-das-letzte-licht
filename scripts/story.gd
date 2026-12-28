@@ -1,63 +1,11 @@
 class_name Story
-extends Node
-## Regie: Titel, Vorspann, Fundstuecke, Bommel, Finale. Zweimal tippen ueberspringt eine Szene.
+extends Regie
+## Titel, Vorspann, Fundstuecke, Bommel, Finale, der Morgen danach und das Zuhause am Leuchtturm.
 
 const KEY_LIE := Vector3(0, 0.74, -0.26)
 const KEY_LOW := Vector3(0, 0.74, -0.46)
-var l: Level
-var c: Cine
-var p: Nilo
-var mira: Node3D
-var _ma: AnimationPlayer
-var _all := false
-var _tap_t := -9.0
-var _run := false
 var ending_started := false
-var _oars: Array[Node3D] = []
-
-func setup(lv: Level) -> void:
-	l = lv; p = lv.player; c = Cine.new(); l.add_child(c); Game.hud.tapped.connect(_tap)
-	mira = Ent.glb("mira"); mira.visible = false; mira.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; l.add_child(mira); _ma = mira.find_child("AnimationPlayer", true, false)
-func _process(_dt: float) -> void:
-	if mira.visible and _ma.current_animation == "row":
-		var a := _ma.current_animation_position / 2.4 * TAU; for i in _oars.size(): _oars[i].rotation = Vector3(0, (0.42 * cos(a)) * (1 if i == 0 else -1), (0.16 * sin(a) - 0.20) * (-1 if i == 0 else 1))
-
-# ---------------------------------------------------------------- Werkzeug
-func _tap() -> void:
-	if not _run or Game.state != Game.State.CUTSCENE or _all: return
-	var t := Time.get_ticks_msec() * 0.001
-	if t - _tap_t < 2.5: _all = true; Game.hud.black(1.0, 0.12)
-	else: _tap_t = t; Game.hud.skip_hint()
-func begin() -> void: _run = true; _all = false; _tap_t = -9.0; Game.state = Game.State.CUTSCENE; Game.hud.pad.release_all(); Sfx.hover(false); Sfx.intensity(false); Game.hud.bars(true)
-func finish(blend := 1.0) -> void:
-	p.release(); Game.hud.say(""); Game.hud.bars(false); _run = false; mira.visible = false
-	if _all or blend <= 0.0: Game.cam.make_current(); Game.hud.black(0.0, 0.5)
-	else: c.give_back(blend)
-	Game.state = Game.State.PLAY
-func w(s: float) -> void:
-	var t := 0.0
-	while t < s and not _all: await get_tree().process_frame; t += get_process_delta_time()
-func snd(n: String, vol := 0.0, pitch := 1.0) -> void: if not _all: Sfx.play(n, vol, 0.0, pitch)
-func say(t: String, extra := 0.0, who := "nilo") -> void: Game.hud.say(t, who); await w(0.9 + t.length() * 0.058 + extra); Game.hud.say("")
-func dip(k: float, sec: float) -> void: Game.hud.black(k, sec); await w(sec)
-func clicks(first: float, step: float, n: int, vol := -4.0) -> void:
-	await w(first)
-	for i in n: snd("ratchet", vol, 1.0 + i * 0.035); await w(step)
-func act(a: String, speed := 1.0, from := 0.0, blend := 0.25) -> void: mira.visible = true; _ma.play(a, blend, speed); _ma.seek(from, true)
-func glow(k: float, sec: float) -> void: var t := create_tween(); t.tween_property(p, "glow_k", k, maxf(sec, 0.01))
 func gal(a: float, r: float, up := 0.0) -> Vector3: return Level.TOWER + Vector3(sin(a) * r, 24.25 + up, cos(a) * r)
-func tang(a: float) -> Vector3: return Vector3(cos(a), 0, -sin(a))
-func out(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
-func boat(pos: Vector3, yaw: float, with_mira := true, back := false) -> void:
-	l.boat_at(pos, yaw)
-	if _oars.is_empty():
-		for i in 2:
-			var o := Node3D.new(); l.boat.add_child(o); o.position = Vector3(0.74 if i == 0 else -0.74, 0.62, -0.12); _oars.append(o)
-			for q: Array in [[Vector3(0.05, 0.05, 2.5), 0.45], [Vector3(0.20, 0.03, 0.55), 1.55]]: var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(q[0].z, q[0].y, q[0].x); m.mesh = b; m.position.x = q[1] * (1 if i == 0 else -1); m.material_override = load("res://assets/materials/p_wood.tres"); o.add_child(m)
-	if with_mira: mira.reparent(l.boat, false); mira.transform = Transform3D(Basis(Vector3.UP, PI if back else 0.0).scaled(Vector3.ONE * 0.60), Vector3(0, 0.02, -0.30 if back else -0.55)); mira.visible = true
-func ashore(pos: Vector3, yaw: float) -> void:
-	if mira.get_parent() != l: mira.reparent(l, false)
-	mira.transform = Transform3D(Basis(Vector3.UP, yaw), pos); mira.visible = true
 
 # ---------------------------------------------------------------- Titel und Vorspann
 func title() -> void:
@@ -131,7 +79,7 @@ func ending() -> void:
 	l.look.mood("nacht"); var bp := Vector3(74, -0.12, -172); var by := atan2(-78.0, 27.0); var f := Vector3(sin(by), 0, cos(by)); var s := f.cross(Vector3.UP); boat(bp, by); l.lantern(1.0, 0.07); act("idle", 1.0, 0.0, 0.0); var bt := create_tween(); bt.tween_method(func(k: float) -> void: l.boat_at(bp + f * k * 3.2, by), 0.0, 1.0, 8.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	c.shot(bp + f * 5.6 + s * 1.9 + Vector3.UP * 1.5, bp + Vector3.UP * 1.8, bp + f * 6.6 + s * 1.5 + Vector3.UP * 1.6, bp + f * 2.6 + Vector3.UP * 1.9, 5.8, 36, {"blur": 0.07, "hand": 1.8, "fill": 0.5}); await w(1.7); act("see", 1.15, 0.0, 0.3); l.sweep(bp + f * 5.0 + Vector3.UP * 4.0 + s, 1.1); await w(3.9)
 	# Nilo wartet
-	var ae := atan2(78.0, -27.0); var k0 := gal(ae, 3.70); var oe := out(ae); var te := tang(ae); var box := l.seat(k0 - oe * 0.16, ae); p.stage(k0 + Vector3.UP * 0.36, ae); p.act("sit", 0.0); l.lantern(1.0); c.shot(k0 + oe * 1.9 + te * 1.4 + Vector3.UP * 1.95, k0 + Vector3.UP * 0.92, k0 + oe * 1.6 + te * 1.2 + Vector3.UP * 1.85, k0 + Vector3.UP * 0.95, 5.0, 40, {"blur": 0.12, "fill": 0.45}); await w(0.6); await say("So. Jetzt muss sie nur noch herschauen.", 0.8)
+	var ae := atan2(78.0, -27.0); var k0 := gal(ae, 3.70); var oe := out(ae); var te := tang(ae); var box: Node3D = l.seat(k0 - oe * 0.16, ae); p.stage(k0 + Vector3.UP * 0.36, ae); p.act("sit", 0.0); l.lantern(1.0); c.shot(k0 + oe * 1.9 + te * 1.4 + Vector3.UP * 1.95, k0 + Vector3.UP * 0.92, k0 + oe * 1.6 + te * 1.2 + Vector3.UP * 1.85, k0 + Vector3.UP * 0.95, 5.0, 40, {"blur": 0.12, "fill": 0.45}); await w(0.6); await say("So. Jetzt muss sie nur noch herschauen.", 0.8)
 	p.act("notice", 0.35); c.shot(k0 - oe * 1.9 + te * 0.75 + Vector3.UP * 1.45, k0 + oe * 30 + Vector3.UP * -7.6, k0 - oe * 1.6 + te * 0.68 + Vector3.UP * 1.42, k0 + oe * 30 + Vector3.UP * -8.0, 4.4, 42, {"fill": 0.4}); await w(1.35); l.lantern(2.4); snd("coin", -12, 0.5); await w(0.3); snd("nilo_happy", -3); await w(0.3); await say("Da! Das ist unser Boot!", 0.1)
 	c.shot(k0 + oe * 1.9 - te * 1.0 + Vector3.UP * 1.95, k0 + Vector3.UP * 0.92, k0 + oe * 1.55 - te * 0.85 + Vector3.UP * 1.75, k0 + Vector3.UP * 0.86, 7.5, 40, {"blur": 0.12, "fill": 0.45}); await w(1.6)
 	# Die Feder laeuft ab

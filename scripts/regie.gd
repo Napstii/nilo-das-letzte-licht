@@ -1,0 +1,79 @@
+class_name Regie
+extends Node
+## Werkzeug fuer Zwischensequenzen. Zweimal tippen ueberspringt eine Szene.
+
+var l: Welt
+var c: Cine
+var p: Nilo
+var mira: Node3D
+var _ma: AnimationPlayer
+var _all := false
+var _tap_t := -9.0
+var _run := false
+var _oars: Array[Node3D] = []
+
+func setup(lv: Welt) -> void:
+	l = lv; p = lv.player; c = Cine.new(); l.add_child(c); Game.hud.tapped.connect(_tap)
+	mira = Ent.glb("mira"); mira.visible = false; mira.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; l.add_child(mira); _ma = mira.find_child("AnimationPlayer", true, false)
+func _process(_dt: float) -> void:
+	if mira.visible and _ma.current_animation == "row":
+		var a := _ma.current_animation_position / 2.4 * TAU; for i in _oars.size(): _oars[i].rotation = Vector3(0, (0.42 * cos(a)) * (1 if i == 0 else -1), (0.16 * sin(a) - 0.20) * (-1 if i == 0 else 1))
+
+# ---------------------------------------------------------------- Werkzeug
+func _tap() -> void:
+	if not _run or Game.state != Game.State.CUTSCENE or _all: return
+	var t := Time.get_ticks_msec() * 0.001
+	if t - _tap_t < 2.5: _all = true; Game.hud.black(1.0, 0.12)
+	else: _tap_t = t; Game.hud.skip_hint()
+func begin() -> void: _run = true; _all = false; _tap_t = -9.0; Game.state = Game.State.CUTSCENE; Game.hud.pad.release_all(); Sfx.hover(false); Sfx.intensity(false); Game.hud.bars(true)
+func finish(blend := 1.0) -> void:
+	p.release(); Game.hud.say(""); Game.hud.bars(false); _run = false; mira.visible = false
+	if _all or blend <= 0.0: Game.cam.make_current(); Game.hud.black(0.0, 0.5)
+	else: c.give_back(blend)
+	Game.state = Game.State.PLAY
+func w(s: float) -> void:
+	var t := 0.0
+	while t < s and not _all: await get_tree().process_frame; t += get_process_delta_time()
+func snd(n: String, vol := 0.0, pitch := 1.0) -> void: if not _all: Sfx.play(n, vol, 0.0, pitch)
+func say(t: String, extra := 0.0, who := "nilo") -> void: Game.hud.say(t, who); await w(0.9 + t.length() * 0.058 + extra); Game.hud.say("")
+func dip(k: float, sec: float) -> void: Game.hud.black(k, sec); await w(sec)
+func clicks(first: float, step: float, n: int, vol := -4.0) -> void:
+	await w(first)
+	for i in n: snd("ratchet", vol, 1.0 + i * 0.035); await w(step)
+func act(a: String, speed := 1.0, from := 0.0, blend := 0.25) -> void: mira.visible = true; _ma.play(a, blend, speed); _ma.seek(from, true)
+func glow(k: float, sec: float) -> void: var t := create_tween(); t.tween_property(p, "glow_k", k, maxf(sec, 0.01))
+func tang(a: float) -> Vector3: return Vector3(cos(a), 0, -sin(a))
+func out(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
+func boat(pos: Vector3, yaw: float, with_mira := true, back := false) -> void:
+	l.boat_at(pos, yaw)
+	if _oars.is_empty():
+		for i in 2:
+			var o := Node3D.new(); l.boat.add_child(o); o.position = Vector3(0.74 if i == 0 else -0.74, 0.62, -0.12); _oars.append(o)
+			for q: Array in [[Vector3(0.05, 0.05, 2.5), 0.45], [Vector3(0.20, 0.03, 0.55), 1.55]]: var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(q[0].z, q[0].y, q[0].x); m.mesh = b; m.position.x = q[1] * (1 if i == 0 else -1); m.material_override = load("res://assets/materials/p_wood.tres"); o.add_child(m)
+	if with_mira: mira.reparent(l.boat, false); mira.transform = Transform3D(Basis(Vector3.UP, PI if back else 0.0).scaled(Vector3.ONE * 0.60), Vector3(0, 0.02, -0.30 if back else -0.55)); mira.visible = true
+func ashore(pos: Vector3, yaw: float) -> void:
+	if mira.get_parent() != l: mira.reparent(l, false)
+	mira.transform = Transform3D(Basis(Vector3.UP, yaw), pos); mira.visible = true
+
+# ---------------------------------------------------------------- Reisen
+## Nilo sitzt allein im Boot und faehrt von a nach b
+func im_boot(a: Vector3, b: Vector3, sek: float) -> Tween:
+	var d := b - a; var yaw := atan2(d.x, d.z); l.lantern(0.8, 0.10); p.stage(a, yaw); p.act("sit"); var t := create_tween()
+	t.tween_method(func(k: float) -> void: l.boat_at(a.lerp(b, k), yaw); l.schaukeln(); p.global_position = l.boat.to_global(Vector3(0, 0.52, -0.35)), 0.0, 1.0, sek); return t
+func abfahrt(w_: String) -> void:
+	begin(); p.funke.visible = true; var a := l.boat.position; a.y = -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); var t := im_boot(a + f * 5.0, a + f * 16.0, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7, 4.0, true)
+	var s := f.cross(Vector3.UP); c.shot(a + f * 11.0 + s * 3.6 + Vector3.UP * 1.3, a + f * 6.0 + Vector3.UP * 1.1, a + f * 10.0 + s * 4.4 + Vector3.UP * 1.9, a + f * 12.0 + Vector3.UP * 1.3, 3.4, 42, {"blur": 0.05, "hand": 1.4}); snd("splash", -14, 0.8); await w(2.9); Game.hud.say(""); Sfx.music("", 0.6); await dip(1.0, 0.45); t.kill(); Game.travel(w_, "reise")
+
+# ---------------------------------------------------------------- Lichter
+## Kurzer Blick auf etwas, das gerade erschienen ist
+func zeig(ziel: Vector3, sek := 2.0, laut := "") -> void:
+	if l.fast or _run: return
+	begin(); var d := p.global_position - ziel; d.y = 0; d = d.normalized() if d.length() > 0.5 else Vector3.BACK; var s := d.cross(Vector3.UP); p.stage(p.global_position, p.yaw); p.play("idle", 0.2); if laut != "": snd(laut)
+	c.shot(ziel + d * 6.5 + s * 1.6 + Vector3.UP * 2.2, ziel, ziel + d * 5.0 + s * 1.0 + Vector3.UP * 1.7, ziel + Vector3.UP * 0.2, sek, 42, {"blur": 0.05}); await w(sek); finish(0.8)
+## Birnchen gefunden: Nilo haelt es hoch, Name und Zaehler
+func licht(b: Node3D, name_: String, zahl: String) -> void:
+	begin(); Sfx.play("licht"); Game.buzz(120, 0.8); p.inv = 0; var fp := p.floor_point(); var luft := p.global_position.y - fp.y > 2.5; var g := p.global_position if luft or fp.y < -0.3 else fp; var yaw: float = Game.cam.yaw + 0.30; p.stage(g, yaw); p.act("win", 0.12); var r := Basis(Vector3.UP, yaw)
+	b.top_level = true; var from := b.global_position; Fx.burst("glow", from, 1.4); Fx.ring(g, 3.0, 0.5); var t := create_tween(); t.tween_method(func(k: float) -> void: b.global_position = from.lerp(g + Vector3.UP * 1.92, k) + Vector3.UP * sin(k * PI) * 0.5; b.rotation.y = k * TAU * 1.5; b.scale = Vector3.ONE * lerpf(1.0, 0.72, k), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	c.shot(g + r * Vector3(1.3, 1.0, 3.6), g + Vector3.UP * 1.25, g + r * Vector3(0.7, 0.9, 2.9), g + Vector3.UP * 1.28, 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
+	if t: t.kill()
+	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(Game.cam.yaw); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER

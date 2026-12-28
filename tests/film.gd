@@ -59,7 +59,7 @@ func last() -> void:
 ## Feste Blickwinkel im echten Spiel, zum Vergleich der Grafikstufen (Q=0..3)
 func blick() -> void:
 	if OS.has_environment("Q"): Game.quality = int(OS.get_environment("Q")); Game.apply_quality()
-	Game.hud._play_ui.modulate.a = 0; Game.state = Game.State.CUTSCENE; Game.hud.black(0, 0); l.look.mood("tag"); var c := l.story.c; var o := l.start
+	Game.hud._play_ui.modulate.a = 0; Game.state = Game.State.CUTSCENE; Game.hud.black(0, 0); l.look.mood("tag"); var c: Cine = l.story.c; var o: Vector3 = l.start
 	for v: Array in [[Vector3(1.9, 1.7, 11.0), Vector3(-0.6, 1.6, 4), "run", 8.5], [Vector3(-0.6, 4.4, -21.2), Vector3(1.4, 4.0, -34), "idle", -24.0], [Vector3(27, 13.0, -79), Vector3(18, 11, -92), "idle", -83.0]]:
 		p.stage(Vector3(v[0].x + (0.5 if v[3] > 0 else 0.0), 6 if v[3] < 0 else 3, v[3]), PI); p.global_position.x = lerpf(v[0].x, v[1].x, 0.25); p.global_position = p.floor_point(); p.act(v[2]); await sec(0.4); c.shot(v[0], v[1], v[0], v[1], 1.0, 50); await sec(0.2); await snap()
 

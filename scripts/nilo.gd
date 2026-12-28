@@ -64,6 +64,10 @@ var glow_k := 1.0          ## Regie: 0 = Laterne aus
 var _still := false        ## Regie: steht exakt, ohne Schwerkraft
 var _held: BoneAttachment3D
 var _bob := 0.0
+var _cap: CapsuleShape3D
+var _capn: CollisionShape3D
+var _low := false          ## geduckt: beim Rutschen passt er unter niedrige Kanten
+var _rille := Vector3.INF
 
 static func v0(h: float) -> float: return sqrt(2.0 * G_UP * h)
 
@@ -71,7 +75,7 @@ func _ready() -> void:
 	Game.player = self
 	collision_layer = 2; collision_mask = 1 | 4
 	floor_snap_length = 0.35; floor_max_angle = deg_to_rad(52); platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
-	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.30; cap.height = 1.20; c.shape = cap; c.position.y = 0.60; add_child(c)
+	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.30; cap.height = 1.20; c.shape = cap; c.position.y = 0.60; add_child(c); _cap = cap; _capn = c
 	visual = Node3D.new(); add_child(visual)
 	model = (load("res://assets/models/nilo.glb") as PackedScene).instantiate(); visual.add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
@@ -106,6 +110,7 @@ func _physics_process(dt: float) -> void:
 	var floor_now := is_on_floor()
 	if floor_now: _coy = COYOTE; _chain_t += dt
 	else: _coy = maxf(0.0, _coy - dt)
+	_duck(st == S.DASH or (_low and _blocked()))
 	match st:
 		S.NORMAL: _normal(dt, dir, ctl)
 		S.WALL: _wall(dt, dir)
@@ -179,6 +184,7 @@ func _jump(h: float, a: String, snd: String, cut := true, refill := true) -> voi
 func _landed() -> void:
 	var hard := clampf(-_fall_v / FALL_MAX, 0.0, 1.0)
 	_chain_t = 0.0; _hover = HOVER; _walls = 0; _hovering = false; Sfx.hover(false); funke.bounce_ready = true
+	if hard > 0.28 or st == S.POUND: Game.level.spuren.delle(global_position, get_floor_normal(), _bodenart(), 0.75 if st == S.POUND else lerpf(0.26, 0.42, hard))
 	if st == S.POUND: _pound_hit(); return
 	if st == S.LIFT: return
 	if hard > 0.12:
@@ -191,6 +197,15 @@ func _pound_hit() -> void:
 	for n in get_tree().get_nodes_in_group("hittable"):
 		if n.global_position.distance_to(global_position) < n.get_meta("pound_r", 2.5): n.hit("pound", self)
 
+## Flach machen: beim Rutschen, und danach so lange, wie noch etwas ueber ihm ist
+func _duck(on: bool) -> void:
+	if on != _low: _low = on; _cap.height = 0.72 if on else 1.20; _capn.position.y = 0.36 if on else 0.60
+	if _low and st == S.NORMAL: st = S.DASH; _t = DASH_T
+func _blocked() -> bool:
+	var sp := get_world_3d().direct_space_state
+	for o: Vector3 in [Vector3.ZERO, Vector3(0.24, 0, 0), Vector3(-0.24, 0, 0), Vector3(0, 0, 0.24), Vector3(0, 0, -0.24)]:
+		if sp.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + o + Vector3.UP * 0.35, global_position + o + Vector3.UP * 1.24, 1)): return true
+	return false
 func _start_dash(dir: Vector3) -> void:
 	var d := dir if dir != Vector3.ZERO else facing()
 	d = d.normalized(); st = S.DASH; _t = 0; velocity = d * DASH_V; yaw = atan2(d.x, d.z); play("dash", 0.05); Sfx.play("dash", -3); Fx.burst("dust", global_position, 1.2)
@@ -201,9 +216,12 @@ func _dash(dt: float, dir: Vector3) -> void:
 	var v := lerpf(DASH_V, RUN, smoothstep(0.45, 1.0, _t / DASH_T)); velocity.x = d.x * v; velocity.z = d.z * v
 	velocity.y = -2.0 if is_on_floor() else velocity.y - G_DOWN * dt
 	if Engine.get_physics_frames() % 4 == 0 and is_on_floor(): Fx.burst("dust", global_position, 0.7)
-	if _buf > 0 and _coy > 0:                                   # Weitsprung aus dem Rutscher
+	var zu := _t > DASH_T * 0.5 and _blocked(); if zu: _buf = 0.0; _t = minf(_t, DASH_T)
+	if zu: velocity.x = d.x * maxf(v, 5.5); velocity.z = d.z * maxf(v, 5.5)
+	elif _buf > 0 and _coy > 0:                                   # Weitsprung aus dem Rutscher
 		st = S.NORMAL; velocity.x = d.x * 12.6; velocity.z = d.z * 12.6; _jump(1.9, "jump2", "jump2", false); _long = true
 	elif _t > DASH_T: st = S.NORMAL
+	if is_on_floor() and (_rille == Vector3.INF or _rille.distance_to(global_position) > 0.34): _rille = global_position; Game.level.spuren.rille(global_position, get_floor_normal(), yaw, _bodenart(), 0.36)
 	for n in get_tree().get_nodes_in_group("hittable"):
 		if n.global_position.distance_to(global_position) < n.get_meta("dash_r", 1.1): n.hit("dash", self)
 
@@ -253,7 +271,7 @@ func hurt(from: Vector3, force := 7.0) -> void:
 func heal(n: int) -> void: hp = mini(HP_MAX, hp + n); Game.changed.emit()
 
 func _drown() -> void:
-	Fx.burst("splash", Vector3(global_position.x, 0.1, global_position.z), 1.6); Fx.ring(Vector3(global_position.x, 0.05, global_position.z), 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash"); Game.buzz(60, 0.7); Sfx.hover(false)
+	Fx.burst(Game.level.nass(global_position), Vector3(global_position.x, 0.1, global_position.z), 1.6); Fx.ring(Vector3(global_position.x, 0.05, global_position.z), 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash"); Game.buzz(60, 0.7); Sfx.hover(false)
 	hp -= 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
 	await _w(0.45); await Game.hud.iris_out(0.35)
 	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
@@ -283,6 +301,7 @@ func _rewound() -> void:
 
 # ---------------------------------------------------------------- Regie
 func stage(pos: Vector3, y: float) -> void: _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
+func stop_all() -> void: velocity = Vector3.ZERO; _hovering = false; Sfx.hover(false)
 func release() -> void: _still = false; st = S.NORMAL; velocity = Vector3.ZERO; _anim_hold = 0.0
 ## Spielt eine Szene immer von vorn (oder ab from), auch wenn sie schon laeuft
 func act(a: String, blend := 0.15, from := 0.0, speed := 1.0) -> void: _anim = a; anim.speed_scale = 1.0; anim.stop(blend > 0.0); anim.play(a, blend, speed); anim.seek(from, true)
@@ -323,6 +342,7 @@ func _visuals(dt: float, _dir: Vector3) -> void:
 		var ph := fmod(anim.current_animation_position / maxf(anim.current_animation_length, 0.01) + 0.96, 1.0); var half := int(ph * 2.0)
 		if half != int(_step):
 			_step = half; var run := _anim == "run"; Sfx.play("step_%s%d" % [_ground(), randi() % 3], -9 if run else -15, 0.1)
+			Game.level.spuren.tritt(global_position + facing() * 0.05, get_floor_normal(), yaw, _bodenart(), half == 0, run)
 			if sp > 6.0: Fx.burst("dust", global_position - facing() * 0.12 + facing().cross(Vector3.UP) * (0.1 if half == 0 else -0.1), 0.5)
 	if _ray.is_colliding():
 		var p := _ray.get_collision_point(); var h := global_position.y - p.y; _shadow.visible = h > 0.12 and h < 25; _shadow.global_position = p + _ray.get_collision_normal() * 0.04
@@ -334,9 +354,17 @@ func _visuals(dt: float, _dir: Vector3) -> void:
 	_light.light_energy = (0.35 * glow_k + _glow * 0.9)
 	model.visible = _dead or inv <= 0.0 or st == S.HURT or fmod(inv, 0.16) > 0.06
 
+## Worauf steht er? Gelaende kennt seine Bodenart, Torte und Sahne sind weich
+func _bodenart() -> int:
+	var n := _wo(); if "torte" in n: return Boden.GUSS
+	return Game.level.bodenart(global_position) if "island" in n or "gelaende" in n else Boden.NICHTS
+func _wo() -> String:
+	var c := _ray.get_collider() as Node if _ray.is_colliding() else null; if c == null: return ""
+	return (str(c.name) + str(c.get_parent().name) + str(c.get_parent().get_parent().name)).to_lower()
 func _ground() -> String:
-	var c := _ray.get_collider() as Node if _ray.is_colliding() else null
-	if c == null: return "stone"
-	var n := (str(c.name) + str(c.get_parent().name) + str(c.get_parent().get_parent().name)).to_lower()
-	if "island" in n: return "grass"
-	return "wood" if "plat" in n or "block" in n or "pencil" in n or "crate" in n or "spool" in n else "stone"
+	var n := _wo()
+	if "island" in n or "gelaende" in n: return ["stone", "grass", "sand", "sand" if Game.level.welt == "insel" else "keks", "sand", "guss"][Game.level.bodenart(global_position)]
+	for k: String in ["torte", "makrone", "marsh", "donut", "sahne", "gelee", "cupcake"]: if k in n: return "guss"
+	for k: String in ["keks", "waffel", "riegel", "haus", "tunnel", "brezel", "dreher"]: if k in n: return "keks"
+	for k: String in ["plat", "block", "pencil", "crate", "spool", "steg", "buecher", "wood"]: if k in n: return "wood"
+	return "stone"

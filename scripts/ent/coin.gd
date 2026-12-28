@@ -13,12 +13,11 @@ func _ready() -> void:
 	collision_layer = 0; collision_mask = 2; Ent.sphere(self, 0.55); _m = Ent.glb("coin"); add_child(_m); body_entered.connect(_got); _t = position.x * 0.7 + position.z * 0.5
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if not loose: Game.buttons_total += 1
-	var n := VisibleOnScreenNotifier3D.new(); add_child(n)
 
 func _process(dt: float) -> void:
 	_t += dt; _life += dt; var p := Game.player
 	if p == null: return
-	var d := global_position.distance_to(p.global_position + Vector3.UP * 0.6)
+	var d := global_position.distance_to(p.global_position + Vector3.UP * 0.6); _m.visible = d < 55.0
 	if d > 45.0: return
 	_m.rotation.y = _t * 2.6; _m.position.y = sin(_t * 2.0) * 0.07
 	if loose and _t < 60.0:

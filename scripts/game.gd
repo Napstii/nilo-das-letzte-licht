@@ -5,7 +5,12 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.3"
+const VERSION := "0.4"
+## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
+const WELTEN := {
+	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
+	"suess": {"name": "Süßes Paradies", "scene": "res://scenes/suess.scn", "karte": "res://assets/welt/karte_suess.webp"},
+}
 const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Unser Sternenheft", "Ein Zettel aus der Küche", "Miras Thermoskanne"]
 const ITEM_TEXTS: Array = [
 	["Mit dem hat sie mich zusammengebaut. Zwei Sonntage hat das gedauert.", "Eine Schraube war am Ende übrig. Wir wissen bis heute nicht, wo die fehlt."],
@@ -40,6 +45,19 @@ var pad_kind := "xbox"     ## xbox, ps oder nintendo: bestimmt die Symbole
 var pad_pick := ""         ## feste Wahl aus dem Menue, leer = automatisch
 var _lit := -1
 var fullscreen := true
+# ---- Reise und Spielstand ----
+var world := "insel"
+var intro_done := false
+var lights := {}            ## Welt -> gefundene Birnchen
+var tips := []              ## gekaufte Tipps
+var flags := {}             ## erledigte Kleinigkeiten in der Geschichte
+var lamps := {}             ## Welt -> angezuendete Laternen
+var last_lamp := {}         ## Welt -> Laterne, an der es weitergeht
+var entry := ""             ## wie die naechste Welt beginnt: "", neu, weiter, reise, heim
+var has_save := false
+var no_save := false        ## Tests und Filme ruehren den Spielstand nicht an
+var save_path := "user://spielstand.cfg"
+var mover := Callable()     ## Tests haengen die Welt selbst um
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -57,6 +75,8 @@ func _ready() -> void:
 	if desktop():
 		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
+	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
+	no_save = no_save or "--fast" in OS.get_cmdline_user_args(); load_game()
 	_load_settings(); if Input.get_connected_joypads().size() > 0: pad_id = Input.get_connected_joypads()[0]
 	pick_pad(); Input.joy_connection_changed.connect(_joy_changed); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
 	apply_quality.call_deferred()
@@ -78,7 +98,7 @@ func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdlin
 func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"]}
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"], "map": ["den Kartenknopf oben rechts", "M"]}
 ## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
 ## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:
@@ -180,4 +200,37 @@ func buzz(ms: int, amp := 0.5) -> void:
 	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
+	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0
+
+# ---------------------------------------------------------------- Lichter, Spielstand, Reise
+## Alles auf Anfang, auch der gespeicherte Stand
+func neu() -> void:
+	reset_run(); entry = "neu"; has_save = false; if not no_save and FileAccess.file_exists(save_path): DirAccess.remove_absolute(save_path)
+func light_count(w: String) -> int: return (lights.get(w, []) as Array).size()
+func has_light(w: String, id: String) -> bool: return id in lights.get(w, [])
+func add_light(w: String, id: String) -> void:
+	if has_light(w, id): return
+	if not lights.has(w): lights[w] = []
+	lights[w].append(id); changed.emit(); save_game()
+func pay(n: int) -> bool:
+	if buttons < n: return false
+	buttons -= n; changed.emit(); return true
+func save_game() -> void:
+	if no_save: return
+	var c := ConfigFile.new(); for k: String in SAVED: c.set_value("s", k, get(k))
+	if c.save(save_path) == OK: has_save = true
+const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls"]
+func load_game() -> void:
+	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return
+	for k: String in SAVED:
+		var v: Variant = c.get_value("s", k, get(k)); if typeof(v) != typeof(get(k)): continue
+		if k == "items": items.assign(v)
+		else: set(k, v)
+	has_save = true; if not WELTEN.has(world): world = "insel"
+## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
+func travel(w: String, how := "") -> void:
+	entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return
+	var path: String = WELTEN[w].scene; hud.fahrt(true); ResourceLoader.load_threaded_request(path); var t := Time.get_ticks_msec()
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or Time.get_ticks_msec() - t < 1400: await get_tree().process_frame
+	player = null; get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(path))
 	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO

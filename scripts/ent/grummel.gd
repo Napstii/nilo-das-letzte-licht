@@ -4,6 +4,11 @@ extends CharacterBody3D
 
 enum G { WALK, ALERT, CHASE, DIZZY, DEAD }
 @export var roam := 4.5
+@export var model := "grummel"
+@export var gruppe := ""
+var tempo := 4.3
+var sieht := 7.0
+var rest_fx := "stuff"
 var home := Vector3.ZERO
 var st := G.WALK
 var rest := 0.0          ## kurz desinteressiert, z. B. nach einer Zwischensequenz
@@ -15,8 +20,9 @@ var _a: AnimationPlayer
 var _cur := ""
 
 func _ready() -> void:
-	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb("grummel"); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
+	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb(model); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); _play("idle"); _t = randf() * 2.0
+	if gruppe != "": add_to_group("g_" + gruppe)
 
 func calm() -> void:
 	if st == G.DEAD: return
@@ -34,10 +40,10 @@ func _physics_process(dt: float) -> void:
 			if g.length() < 0.4 or _t > 5.0:
 				_play("idle"); if _t > 1.6 + fmod(home.x * 7.3, 1.5): _t = 0; var a := randf() * TAU; _goal = home + Vector3(cos(a), 0, sin(a)) * randf_range(1.5, roam)
 			else: v = g.normalized() * 1.3; _play("walk", 0.9)
-			if active and rest <= 0.0 and d < 7.0 and absf(to.y) < 2.5: st = G.ALERT; _t = 0; _play("alert"); Sfx.at("alert", global_position)
+			if active and rest <= 0.0 and d < sieht and absf(to.y) < 2.5: st = G.ALERT; _t = 0; _play("alert"); Sfx.at("alert", global_position)
 		G.ALERT: _face(to, dt * 3.0); if _t > 0.5: st = G.CHASE; _t = 0
 		G.CHASE:
-			_play("chase"); to.y = 0; v = to.normalized() * 4.3
+			_play("chase"); to.y = 0; v = to.normalized() * _lauf(dt)
 			if not active or d > 11.0 or global_position.distance_to(home) > roam + 7.0: st = G.WALK; _t = 0; _goal = home
 		G.DIZZY: _play("dizzy"); if _t > 2.8: st = G.CHASE; _t = 0
 	if v != Vector3.ZERO:
@@ -53,6 +59,7 @@ func _physics_process(dt: float) -> void:
 		_die()
 	elif flat < 0.74 and dy > -0.9 and dy < 0.7 and st != G.DIZZY: p.hurt(global_position)
 
+func _lauf(_dt: float) -> float: return tempo
 func _face(d: Vector3, dt: float) -> void: _yaw = lerp_angle(_yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 8.0)); _m.rotation.y = _yaw
 func hit(kind: String, by: Node3D) -> void:
 	if st == G.DEAD: return
@@ -63,4 +70,5 @@ func _die() -> void:
 	if st == G.DEAD: return
 	st = G.DEAD; remove_from_group("hittable"); collision_layer = 0; _play("squash"); Sfx.at("stomp", global_position); Game.cam.shake(0.22); Game.buzz(30, 0.7); Fx.burst("dust", global_position); Fx.hitstop(0.045)
 	await get_tree().create_timer(0.38).timeout
-	Fx.burst("stuff", global_position + Vector3.UP * 0.4); Sfx.at("bounce", global_position, -8, 0.1, 0.7); Coin.spill(get_parent(), global_position + Vector3.UP * 0.4, 3, global_position.y); queue_free()
+	if gruppe != "": Game.level.zaehl(gruppe)
+	Fx.burst(rest_fx, global_position + Vector3.UP * 0.4); Sfx.at("bounce", global_position, -8, 0.1, 0.7); Coin.spill(get_parent(), global_position + Vector3.UP * 0.4, 3, global_position.y); queue_free()

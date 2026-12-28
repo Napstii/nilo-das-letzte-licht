@@ -25,3 +25,17 @@ def felt(n, c, f, **p): tres(n, "felt", dict(noise_t="noise"), dict(col=c, fuzz=
 felt("t_felt", (.40, .24, .36), (.72, .54, .62), scale=4.); felt("t_patch", (.72, .42, .10), (.92, .70, .36), scale=6., stripes=1.); felt("t_thread", (.88, .80, .64), (1., .95, .85)); felt("p_yarn", (.50, .49, .48), (.86, .85, .83), scale=6.); felt("n_scarf", (.72, .11, .045), (.95, .42, .26), scale=5.)
 tres("n_glow", "globe", dict(noise_t="noise"), dict(glow=1.)); tres("m_leaf", "leaf", dict(leaf="leaf"), {})
 std("n_eye", col=(.012, .010, .010), rough=.10, coat=1.); std("n_white", col=(1, 1, 1), rough=.3, emit=.6); std("m_window", col=(.05, .08, .10), rough=.06, metal=.4); std("m_glass", col=(.55, .40, .24), rough=.12, emit=.35, ecol=(1., .62, .26)); std("m_petal", col=(.95, .80, .52), rough=.8); std("m_white", col=(.86, .86, .84), rough=.7); std("m_stem", col=(.8, .72, .56), rough=.8)
+
+# ---------- Suesses Paradies ----------
+COL = {"rosa": (.86, .42, .50), "himbeer": (.62, .05, .13), "minze": (.36, .70, .55), "zitrone": (.93, .68, .12), "blau": (.22, .50, .78), "sahne": (.92, .86, .75), "karamell": (.58, .28, .07), "schoko": (.085, .034, .016), "milch": (.24, .105, .045), "lakritz": (.016, .014, .02), "flieder": (.52, .38, .76), "orange": (.92, .36, .05)}
+def zucker(n, c, **p): tres(n, "zucker", dict(noise_t="noise", detail_n="detail_n"), dict(col=c, **p))
+for k, c in COL.items():
+    m = k in ("schoko", "milch"); sa = k == "sahne"; zucker("z_" + k, c, rough=.30 if m else (.34 if sa else .15), trans=.12 if m else (.25 if sa else .45), coat=.45 if m else (.30 if sa else .9)); zucker("g_" + k, c, rough=.42, trans=.7, grain=1., coat=.2); zucker("j_" + k, c, rough=.08, trans=.9, coat=1., wob=1.); zucker("l_" + k, c, rough=.25, trans=.25, coat=.6)
+zucker("l_teig", (.40, .175, .07), rough=.85, trans=.08, coat=0., grain=.35); zucker("l_zahn", (.90, .84, .70), rough=.14, trans=.35, coat=1.)
+T = {"keks": (.98, .60, .27), "lebkuchen": (.62, .27, .11), "biskuit": (1.18, .86, .44), "waffel": (1.05, .60, .22), "kakao": (.30, .14, .07)}
+for k, c in T.items(): tres("b_" + k, "surf", dict(alb="krume_a", nrm="krume_n", noise_t="noise"), dict(tint=c, scale=.55, rough=.86, bump=.9, grime=.35))
+tres("m_suess", "suess", dict(grass_a="grass_a", grass_n="grass_n", krume_a="krume_a", krume_n="krume_n", sand_a="sand_a", sand_n="sand_n", noise_t="noise"), {}); tres("s_stab", "stab", dict(noise_t="noise"), {}); tres("s_fluss", "fluss", dict(noise_t="noise", wn="water_n"), {})
+def leafy(n, lo, hi): tres(n, "watte", dict(leaf="watte"), dict(lo=lo, hi=hi))
+leafy("m_watte1", (.94, .50, .64), (1.08, .74, .84)); leafy("m_watte2", (.50, .72, .96), (.80, .94, 1.08)); felt("w_watte1", (.96, .52, .66), (1.1, .80, .88), scale=3.); felt("w_watte2", (.52, .74, .98), (.88, .98, 1.1), scale=3.)
+felt("w_sahne", (.84, .78, .70), (1., .96, .90), scale=2.); felt("w_rosa", (.84, .46, .54), (1., .78, .82), scale=2.); felt("w_minze", (.46, .74, .62), (.80, 1., .92), scale=2.); felt("w_zucker", (.80, .78, .76), (1., 1., 1.), scale=9.)
+std("s_flamme", col=(1., .55, .16), rough=.6, emit=3.2, ecol=(1., .52, .14)); std("s_fenster", col=(.55, .30, .08), rough=.12, emit=.9, ecol=(1., .58, .20)); std("s_faden", col=(1., .8, .4), emit=7., ecol=(1., .62, .22)); std("s_birne", col=(1., .80, .45), rough=.06, emit=1.4, ecol=(1., .62, .24))

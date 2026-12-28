@@ -5,10 +5,15 @@ extends AnimatableBody3D
 @export var travel := Vector3(6, 0, 0)
 @export var period := 6.0
 @export var phase := 0.0
+@export var model := "platform"
+@export var masse := Vector3(3.1, 0.4, 3.1)
+@export var runter := -0.17
 var _o := Vector3.ZERO
 var _t := 0.0
 
 func _ready() -> void:
-	sync_to_physics = true; collision_layer = 1; add_child(Ent.glb("platform")); Ent.box(self, Vector3(3.1, 0.4, 3.1), Vector3(0, -0.17, 0)); _o = position; _t = phase * period; position = _o + travel * _k()
+	sync_to_physics = true; collision_layer = 1; var m := Ent.glb(model)
+	for b: Node in m.find_children("*", "StaticBody3D", true, false): b.free()
+	add_child(m); Ent.box(self, masse, Vector3(0, runter, 0)); _o = position; _t = phase * period; position = _o + travel * _k()
 func _k() -> float: return smoothstep(0.08, 0.92, pingpong(_t / period * 2.0, 1.0))
 func _physics_process(dt: float) -> void: _t += dt; position = _o + travel * _k()

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Modellschau: tools/schau.sh ziel.png abstand modell[:animation[:zeit]]...
+cd "$(dirname "$0")/.."; timeout ${T:-90} xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-method ${R:-forward_plus} --audio-driver Dummy --resolution ${S:-1600x900} res://tests/schau.tscn -- "$@" 2>&1 | grep -E "SCHAU|ERROR|at:" | grep -v leaked | head
