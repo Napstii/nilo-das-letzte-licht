@@ -1,7 +1,7 @@
 """Synthetisiert saemtliche Soundeffekte und die komplette Musik (keine Fremd-Samples)."""
 import os, subprocess, tempfile, numpy as np
 from multiprocessing import Pool
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, lfilter, fftconvolve
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio")
 rng = np.random.default_rng(1)
@@ -202,37 +202,101 @@ def amb():
             y1 = sweep(f0 * (1 + (.25 if gull else .18) * np.sin(np.pi * tt / d))) * np.sin(np.pi * tt / d) * (.5 if gull else .28); o.append(dly(y1, k * d * 1.35))
         y1 = mix(*o); i = int(s * SR); e = min(len(x), i + len(y1)); x[i:e, 0] += y1[:e-i] * (1 - p) / 2; x[i:e, 1] += y1[:e-i] * (1 + p) / 2
     save("amb_birds", reverb(x, 1.8, .35), .28, 3, D)
+# Spielzeugkapelle fuers Suesse Paradies
+def uke(m, d=.8, seed=0):
+    """Gezupfte Nylonsaite (Karplus-Strong), Verzoegerung mit Nachkommastelle, damit sie stimmt"""
+    f = m2f(m); L = SR / f - .5; n = int(L); fr = L - n; r = np.random.default_rng(seed + m); x = np.zeros(int(d * SR)); x[:n] = filt(r.uniform(-1, 1, n), 4200); g = .5 ** (1 / (f * .30))
+    a = np.zeros(n + 3); a[0] = 1; w = np.convolve([1 - fr, fr], [.5, .5]); a[n:n + 3] -= g * w; y = lfilter([1.], a, x); return filt(y, 140, "high") * np.clip((d - T(d)) / .05, 0, 1)
+FORM = {"a": ((950, 170, 1.), (1500, 200, .62), (3300, 320, .34), (4300, 420, .20)), "u": ((420, 110, 1.), (950, 150, .42), (3000, 320, .12), (4100, 420, .07)), "n": ((330, 100, .8), (1300, 300, .10), (2900, 400, .05), (4000, 500, .03))}
+def kinder(m, d, vok="a", kinder_=5, seed=0, rutsch=1.2):
+    """Kleiner Kinderchor: Obertoene unter Formanten. Jede Silbe beginnt mit n/l und rutscht von unten auf den Ton"""
+    r = np.random.default_rng(seed * 131 + m); n = int((d + .16) * SR); out = np.zeros(n + 2000)
+    for q in range(kinder_):
+        t = np.arange(n) / SR; ce = .03 + (q - (kinder_ - 1) / 2) * .055; sp = r.uniform(.94, 1.10); vib = .12 * np.sin(2*np.pi*r.uniform(5, 6.2)*t + r.uniform(0, 6)) * np.clip((t - .22) * 4, 0, 1)
+        f = m2f(m + ce + vib - rutsch * np.exp(-t / .035) + .05 * filt(r.standard_normal(n), 6) / .02); ph = 2*np.pi*np.cumsum(f) / SR; o = np.zeros(n); u = np.clip((t - .035) / .045, 0, 1)
+        for k in range(1, 15):
+            fk = m2f(m) * k
+            if fk > 7000: break
+            ga, gn = (sum(g / (1 + ((fk - F * sp) / B) ** 2) for F, B, g in FORM[v]) + .02 for v in (vok, "n")); o += np.sin(k * ph + k * k) * (ga * u + gn * (1 - u)) / k ** .55
+        o += .05 * filt(r.standard_normal(n), [2500, 7000], "band") * u; e = np.clip(t / .02, 0, 1) * np.clip((d + .16 - t) / .13, 0, 1) * (.8 + .2 * np.exp(-t * 5)); i = int(r.uniform(0, .022) * SR); out[i:i + n] += o * e * r.uniform(.8, 1.1)
+    return out / kinder_
+def pfiff(m, d, hoch=1.5):
+    t = T(d + .07); f = m2f(m - hoch * np.exp(-t / .03) + .16 * np.sin(2*np.pi*6*t) * np.clip((t - .16) * 5, 0, 1)); p = 2*np.pi*np.cumsum(f) / SR
+    return np.clip(t / .025, 0, 1) * np.clip((d + .07 - t) / .06, 0, 1) * (np.sin(p) + .06 * np.sin(2 * p) + .05 * filt(noise(d + .07), [1800, 7000], "band")[:len(t)])
+def kazoo(m, d):
+    t = T(d + .06); f = m2f(m - .8 * np.exp(-t / .04) + .14 * np.sin(2*np.pi*5.6*t) * np.clip((t - .15) * 5, 0, 1)); p = 2*np.pi*np.cumsum(f) / SR; x = np.tanh(3.5 * (np.sin(p) + .4 * np.sin(2 * p + .6))) * (1 + .25 * np.sin(p * .5))
+    return filt(filt(x, 380, "high"), 3000) * np.clip(t / .02, 0, 1) * np.clip((d + .06 - t) / .05, 0, 1) * .6
+def tuba(m, d=.34):
+    t = T(d + .08); f = m2f(m) * (1 + .02 * np.exp(-t / .02)); p = 2*np.pi*np.cumsum(f) / SR; h = np.exp(-t * 5); return sum(np.sin(k * p) / k ** (1.0 + .8 * (1 - h)) for k in range(1, 9)) * np.clip(t / .018, 0, 1) * np.clip((d + .08 - t) / .09, 0, 1) * .6
+def klatsch(seed=0):
+    """Vier Paar Haende, nicht ganz gleichzeitig"""
+    r = np.random.default_rng(seed + 50); x = np.zeros(int(.26 * SR))
+    for i in range(7): f = r.uniform(900, 1700); y = filt(r.standard_normal(int(.12 * SR)), [f, f * 2.6], "band") * env(T(.12), .0006, r.uniform(.012, .022)); j = int(r.uniform(0, .020) * SR); x[j:j + len(y)] += y * r.uniform(.6, 1)
+    return x * .55
+def flutsch(a, b, d): t = T(d); return pfiff_roh(a + (b - a) * (t / d) ** 1.3 + .25 * np.sin(2*np.pi*7*t), t, d)
+def pfiff_roh(m, t, d): p = 2*np.pi*np.cumsum(m2f(m)) / SR; return (np.sin(p) + .12 * np.sin(3 * p)) * np.clip(t / .02, 0, 1) * np.clip((d - t) / .04, 0, 1)
+
+# Der Ohrwurm: Kinderruf (5 5 3 6 5 3), dann ein Juchzer nach oben und zweimal klatschen. (Beat, Dauer, MIDI, Silbe)
+RUF = [(0,.5,74,"a"),(.5,.5,74,"a"),(1,1,71,"a"),(2,1,76,"a"),(3,.5,74,"a"),(3.5,.5,71,"a"), (4,1,79,"u"),(5,1.4,83,"u"),
+       (8,.5,76,"a"),(8.5,.5,76,"a"),(9,1,72,"a"),(10,1,78,"a"),(11,.5,76,"a"),(11.5,.5,72,"a"), (12,1,81,"u"),(13,1.4,84,"u"),
+       (16,.5,74,"a"),(16.5,.5,74,"a"),(17,1,71,"a"),(18,1,76,"a"),(19,.5,74,"a"),(19.5,.5,71,"a"), (20,.5,79,"a"),(20.5,.5,81,"a"),(21,1,83,"a"),(22,.5,84,"a"),(22.5,.5,83,"a"),(23,1,81,"a"),
+       (24,1,86,"a"),(25,.5,83,"a"),(25.5,.5,79,"a"),(26,1,81,"a"),(27,1,78,"a"), (28,1.6,79,"a")]
+KLATSCH = (7, 7.5, 15, 15.5, 30, 30.5, 31)
 def suess():
-    """Suesses Paradies: Spieldosen-Swing in G, Klarinette und Spielzeugklavier, zweite Ebene mit Zupfbass und Besen"""
-    a, b = Track(118, 128), Track(118, 128); sw = lambda k: np.floor(k) + (.64 if k % 1 else 0)
-    CG = {"G": [43, 55, 59, 62, 64], "Em": [40, 52, 55, 59, 62], "Am": [45, 57, 60, 64, 67], "D7": [38, 54, 57, 60, 62], "C": [48, 52, 55, 60, 64], "Cm": [48, 51, 55, 60, 63], "B7": [47, 51, 57, 59, 63], "A7": [45, 55, 57, 61, 64]}
-    P = "G G Em Em Am D7 G D7 G G Em Em Am D7 G G C Cm G Em A7 A7 D7 D7 G B7 Em C Am D7 G D7".split()
-    M = [(0,1,79),(1,.5,78),(1.5,.5,79),(2,1,83),(3,1,79), (4,.5,76),(4.5,.5,78),(5,1.5,79),(7,1,74), (8,1,76),(9,.5,75),(9.5,.5,76),(10,1,79),(11,1,76), (12,3,71),
-         (16,1,72),(17,1,76),(18,1,79),(19,1,81), (20,.5,78),(20.5,.5,79),(21,1,78),(22,1,76),(23,1,74), (24,1.5,79),(25.5,.5,83),(26,2,86), (28,1,84),(29,.5,81),(29.5,.5,78),(30,2,74),
-         (32,1,79),(33,.5,78),(33.5,.5,79),(34,1,83),(35,1,79), (36,.5,76),(36.5,.5,78),(37,1.5,79),(39,1,83), (40,1,88),(41,.5,86),(41.5,.5,83),(42,1,79),(43,1,76), (44,3,79),
-         (48,1,81),(49,1,79),(50,1,76),(51,1,72), (52,1,78),(53,.5,81),(53.5,.5,84),(54,2,81), (56,1,79),(57,.5,83),(57.5,.5,81),(58,3,79),
-         (64,2,76),(66,1,79),(67,1,84), (68,2,75),(70,1,79),(71,1,84), (72,2,83),(74,1,79),(75,1,74), (76,3,76), (80,1,73),(81,1,76),(82,1,79),(83,1,81), (84,1.5,79),(85.5,.5,76),(86,2,73), (88,1,74),(89,1,78),(90,1,81),(91,1,84), (92,3,81),
-         (96,1,83),(97,.5,81),(97.5,.5,79),(98,2,83), (100,1,81),(101,.5,78),(101.5,.5,75),(102,2,71), (104,1,76),(105,1,79),(106,1,83),(107,1,79), (108,2,84),(110,2,88), (112,1,86),(113,.5,84),(113.5,.5,81),(114,1,79),(115,1,76), (116,1,78),(117,.5,81),(117.5,.5,79),(118,1,78),(119,1,74), (120,3,79)]
-    toy = lambda m, d=.9: bell(m, d, .35) * .7 + .5 * marimba(m, d)
-    def klar(m, d): t = T(d + .1); f = m2f(m) * (1 + .004 * np.sin(2*np.pi*5*t) * np.clip((t - .2) * 3, 0, 1)); q = 2*np.pi*np.cumsum(f)/SR; e = np.clip(t / .03, 0, 1) * np.clip((d + .1 - t) / .1, 0, 1); return e * (np.sin(q) + .42*np.sin(3*q) + .20*np.sin(5*q) + .07*np.sin(7*q)) * .7
-    for i, c in enumerate(P):
-        n = CG[c]; o = i * 4
-        for m in n[1:4]: a.add(o, strings(m, 3.8 * a.b, .5), .10, (m % 5 - 2) * .3)
-        for k in (0, 1, 2, 3): a.add(o + k, toy(n[1 + (k * 2 + i) % 4] + 12, .7), .16, -.35)
-        for k in (1.5, 3.5): a.add(o + sw(k), toy(n[2 + int(k) % 3] + 24, .5), .08, .45)
-        w = [n[0], n[1] if n[1] - n[0] < 13 else n[0] + 7, n[0] + 7, n[0] + (4 if c not in ("Em", "Am", "Cm") else 3)]
-        for k in range(4): m = w[k]; m = m if m > 38 else m + 12; b.add(o + k, pizz(m, .5), .50, -.05); b.add(o + k, bass(m, .32), .31)
-        for k in (1, 3):
-            b.add(o + k, snap(), .42, .15)
-            for m in n[2:5]: b.add(o + k, pizz(m + 12, .22), .17, .35)
-        for k in np.arange(0, 4, .5): b.add(o + sw(k), shaker(), .30 if k % 1 == 0 else .20, -.4)
-        for k in (0, 2): b.add(o + k, kick(), .5)
-    for t, d, m in M:
-        q = sw(t % 4) + 4 * (t // 4); a.add(q, toy(m, 1.3), .27, .12)
-        if t >= 32: a.add(q, klar(m - 12, d * a.b * .85), .13, -.15)
-        if t < 64 or t >= 96: b.add(q, marimba(m, .6), .24, .2)
-        else: b.add(q, klar(m, d * a.b * .8), .12, .25)
-    s0 = max(np.abs(a.x).max(), np.abs(b.x).max()); save("mus_suess_a", reverb(a.x, 1.7, .26), .55, 4, a.len); save("mus_suess_b", reverb(b.x, .9, .12), .55, 4, b.len)
+    """Suesses Paradies: Freude ueber was Suesses. Form: Ruf, Ruf mit Chor, Huepfen, Ruf, Heimlich naschen, Ruf mit allen"""
+    a, b = Track(132, 192), Track(132, 192); sw = lambda q: np.floor(q) + (.62 if q % 1 == .5 else q % 1)
+    CG = {"G": [43, 55, 59, 62, 67], "C": [48, 55, 60, 64, 67], "Am": [45, 57, 60, 64, 69], "D7": [50, 57, 60, 62, 66], "C#o": [49, 55, 58, 64, 67], "E7": [52, 56, 59, 62, 68], "A7": [45, 55, 61, 64, 67], "Em": [52, 55, 59, 64, 67], "B7": [47, 57, 59, 63, 66], "G/D": [50, 55, 59, 62, 67]}
+    R_ = "G G Am D7 G C G/D G".split(); H_ = "C C#o G/D E7 A7 A7 D7 D7".split(); N_ = "Em B7 Em B7 C G A7 D7".split()
+    # Huepfen: greift das Leitmotiv "Leuchte mir heim" auf (lang, kurz, lang), eine Quarte tiefer und vergnuegt
+    HUE = [(0,1.5,72),(1.5,.5,74),(2,2,76), (4,1.5,79),(5.5,.5,76),(6,2,73), (8,1.5,74),(9.5,.5,76),(10,2,79), (12,1.5,83),(13.5,.5,80),(14,2,76),
+           (16,.5,81),(16.5,.5,81),(17,1,79),(18,1,76),(19,1,73), (20,.5,81),(20.5,.5,81),(21,1,79),(22,1,76),(23,1,79), (24,.5,74),(24.5,.5,76),(25,.5,78),(25.5,.5,79),(26,.5,81),(26.5,.5,83),(27,.5,84),(27.5,.5,85), (28,1.5,86)]
+    NAS = [(0,.3,64),(1,.3,63),(2,.3,64),(3,.3,67), (4,.3,66),(5,.3,63),(6,.7,59), (8,.3,64),(9,.3,63),(10,.3,64),(11,.3,71), (12,.3,69),(13,.3,66),(14,.7,63),
+           (16,.4,64),(16.5,.4,67),(17,.8,72),(18.5,.8,72), (20,.4,62),(20.5,.4,67),(21,.8,71),(22.5,.8,71), (24,.4,61),(24.5,.4,64),(25,.4,67),(25.5,.4,69),(26,.9,73),(27,.9,76)]
+    toy = lambda m, d=.9: bell(m, d, .35) * .55 + .6 * marimba(m, d)
+    for teil, (art, P) in enumerate((("ruf1", R_), ("ruf2", R_), ("hue", H_), ("ruf3", R_), ("nasch", N_), ("ruf4", R_))):
+        O = teil * 32; heim = art == "nasch"
+        for i, c in enumerate(P):
+            n = CG[c]; o = O + i * 4; halt = art in ("hue", "nasch") and i == 7                                     # vor dem Ruf kurz die Luft anhalten
+            if not heim:                                                                                            # Ukulele schrammelt
+                for k, g in ((0, .9), (1, .7), (1.5, .55), (2.5, .75), (3, .65), (3.5, .5)):
+                    if halt and k > 0: continue
+                    for j, m in enumerate(n[1:5] if k % 1 == 0 else n[4:0:-1]): a.add(o + sw(k) + j * .022, uke(m + 12, .55, i), .15 * g, -.38 + j * .04)
+            elif not halt:
+                for k in (1, 3):
+                    for m in n[2:5]: a.add(o + k, pizz(m + 12, .22), .13, .3)
+            if not halt:
+                for k in (0, 2): m = n[0] if k == 0 else (n[0] - 5 if n[0] >= 48 else n[0] + 7); b.add(o + k, tuba(m), .40 if not heim else .24); b.add(o + k, bass(m, .3), .22); b.add(o + k, kick(), .42); a.add(o + k, pizz(m if m > 42 else m + 12, .4), .26)
+                for k in (1, 3): b.add(o + k, filt(noise(.12), [1500, 7000], "band") * env(T(.12), .001, .03), .20 if not heim else .08, .1)
+                for k in np.arange(0, 4, .5): b.add(o + sw(k), shaker(), .22 if k % 1 == 0 else .32, -.45)
+                if not heim:
+                    for k, idx in enumerate((1, 3, 2, 4, 3, 4, 2, 3)): b.add(o + sw(k * .5), marimba(n[idx] + 12, .4), .13 if k % 2 else .17, .5)
+            if art == "ruf4" and i % 2 == 0:
+                for m in n[1:4]: a.add(o, strings(m + 12, 7.6 * a.b, .25), .05, (m % 5 - 2) * .3)
+        S_ = lambda t: O + sw(t % 4) + 4 * (t // 4)
+        if art.startswith("ruf"):
+            for j, (t, d, m, v) in enumerate(RUF):
+                q = S_(t); L = d * a.b; a.add(q, toy(m + 12, 1.0), .15, .22); a.add(q, toy(m, .9), .20, .15)
+                if art != "ruf1": a.add(q, kinder(m - 12, L * .86, v, 6, j, 2.6 if v == "u" else 1.2), .62 if art == "ruf4" else .52, -.08)
+                if art in ("ruf1", "ruf4"): a.add(q, pfiff(m + 12, L * .85), .085, -.3)
+                if art in ("ruf3", "ruf4"): b.add(q, kazoo(m - 12, L * .82), .15, .35)
+                b.add(q, marimba(m + 12, .4), .16, .25)
+                if v == "u": b.add(q, bell(m + 12, 1.2, .5), .10, -.4)
+            for j, t in enumerate(KLATSCH): a.add(S_(t), klatsch(j), .62, -.15 + .3 * (j % 2)); b.add(S_(t), klatsch(j + 9), .50, .2)
+            if art == "ruf4":                                                                                       # Gegenstimme: laeuft dem Ruf hinterher
+                for t, d, m in ((6,1,79),(14,1,81),(14.5,.5,78)): a.add(S_(t), pfiff(m + 12, d * a.b * .7), .06, .5)
+        elif art == "hue":
+            for j, (t, d, m) in enumerate(HUE):
+                q = S_(t); L = d * a.b; a.add(q, pfiff(m + 12, L * .9), .11, -.2); a.add(q, toy(m, 1.1), .20, .2); b.add(q, marimba(m + 12, .5), .16, .3)
+                if j < 12: a.add(q, kinder(m - 12, L * .9, "u", 5, j + 40, .8), .42, .1)
+                if j >= 21: b.add(q, tom(50 + j - 21), .14, -.2)
+        else:
+            for j, (t, d, m) in enumerate(NAS):
+                q = S_(t); a.add(q, pizz(m, .3), .42, -.1); a.add(q, pizz(m + 12, .25), .16, .2); a.add(q, toy(m + 24, .5), .07, .4)
+                if t >= 16: a.add(q, kinder(m, d * a.b * .9, "u", 4, j + 80, .6), .34, 0)
+                else: b.add(q, kazoo(m, d * a.b * .8), .12, .3)
+            for t in (3.5, 7, 7.5, 11.5, 15, 15.5): a.add(S_(t), snap(), .26, .35)
+        if art in ("hue", "nasch"): a.add(O + 28 + (0 if art == "nasch" else 1), flutsch(74, 98, 1.5 * a.b), .10, .1); [a.add(S_(t), klatsch(int(t * 2)), .62, 0) for t in (30, 30.5, 31)]
+    s0 = max(np.abs(a.x).max(), np.abs(b.x).max()); save("mus_suess_a", reverb(np.tanh(a.x / s0 * 2.0) * s0, 1.3, .20), .55, 4, a.len); save("mus_suess_b", reverb(np.tanh(b.x / s0 * 1.6) * s0, .8, .11), .36, 4, b.len)
 def sfx3():
     """Suessigkeiten, Licht, Karte, Schritte"""
     r = np.random.default_rng(12)
