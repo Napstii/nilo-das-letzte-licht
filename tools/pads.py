@@ -45,4 +45,8 @@ im, d = new(); knob(d); line(d, [(38, 65), (90, 65)], 12, PAPER); save(im, "nint
 for k, r in [("xbox", "LB"), ("ps", "L1"), ("nintendo", "L")]: shoulder(k + "_lb", r)
 for k, r in [("xbox", "RB"), ("ps", "R1"), ("nintendo", "R")]: shoulder(k + "_rb", r)
 for n, t in [("ls", "L"), ("rs", "R")]: stick(n, t)
+im, d = new(); kreuz = [(46, 8), (82, 8), (82, 46), (120, 46), (120, 82), (82, 82), (82, 120), (46, 120), (46, 82), (8, 82), (8, 46), (46, 46)]      # Steuerkreuz
+line(d, kreuz, 10, PAPER, True); d.polygon([(x * S, y * S) for x, y in kreuz], fill=INK); line(d, [(x + (4 if x < 64 else -4), y + (4 if y < 64 else -4)) for x, y in kreuz], 3, EDGE, True)
+for k in range(4): a = k * math.pi / 2; r = lambda x, y: ((64 + x * math.cos(a) - y * math.sin(a)) * S, (64 + x * math.sin(a) + y * math.cos(a)) * S); d.polygon([r(0, -46), r(-9, -32), r(9, -32)], fill=PAPER if k % 2 else EDGE)
+save(im, "dpad")
 print("PADS", len(os.listdir(OUT)))

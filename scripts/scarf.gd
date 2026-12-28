@@ -21,7 +21,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	visible = body.visual.visible and body.model.visible and body._anim not in ["sleep", "wake", "wound_lie"]      # liegend klemmt er unter dem Ruecken
 	var x := body.get_global_transform_interpolated(); var vis := Basis(Vector3.UP, body.visual.rotation.y); var back := vis * Vector3(0, 0, -1); var side := vis * Vector3(1, 0, 0)
-	var a := x.origin + vis * Vector3(-0.075, 0.66, -0.15)
+	var a := x.origin + vis * (Vector3(-0.075, 0.66, -0.15) if body.n0l1 == null else Vector3(-0.19, 0.66, -0.06))
 	if _p[0].distance_to(a) > 3.0: for i in N: _p[i] = a + Vector3.DOWN * SEG * i; _o[i] = _p[i]
 	var from := _p[0]; _acc = minf(_acc + dt, STEP * 4.0); var n_steps := int(_acc / STEP); _acc -= n_steps * STEP
 	for k in n_steps: _step(from.lerp(a, float(k + 1) / n_steps), x.origin, back, side)
@@ -45,8 +45,9 @@ func _step(a: Vector3, o: Vector3, back: Vector3, side: Vector3) -> void:
 		var v := (_p[i] - _o[i]) * 0.955; _o[i] = _p[i]
 		_p[i] += v + (Vector3.DOWN * 11.0 + wind + back * 1.6 + side * sin(_time * 9.0 + i) * 1.4) * STEP * STEP
 	_p[0] = a; _o[0] = a
+	var weit := 0.27 if body.n0l1 == null else 0.36                        # mit N0L1 auf dem Ruecken haengt er rechts daneben
 	for k in 3:
 		for i in range(1, N):
 			var d := _p[i] - _p[i - 1]; _p[i] = _p[i - 1] + (d.normalized() if d.length_squared() > 1e-8 else Vector3.DOWN) * SEG
 			var c := o + Vector3.UP * clampf(_p[i].y - o.y, 0.1, 0.6); var r := _p[i] - c; r.y = 0          # nicht durch den Koerper
-			if r.length() < 0.27 and _p[i].y < o.y + 0.75: _p[i] += r.normalized() * (0.27 - r.length())
+			if r.length() < weit and _p[i].y < o.y + 0.75: _p[i] += r.normalized() * (weit - r.length())

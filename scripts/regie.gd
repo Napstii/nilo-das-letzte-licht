@@ -71,6 +71,21 @@ func landen(stimmung: String, musik: String) -> void:
 		for q: Checkpoint in l.laternen(): if str(q.name) == Game.last_lamp.get(l.welt, ""): h = q.platz(); y = q.face
 	Game.entry = ""; p.release(); p.glow_k = 1.0; p.funke.visible = true; p.funke.release(); p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music(musik, 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
 
+# ---------------------------------------------------------------- N0L1
+## Neuer Aufsatz: Nilo hebt ihn hoch, N0L1 schnappt ihn sich und steckt ihn auf
+func aufsatz_szene(f: AufsatzFund) -> void:
+	begin(); var d: Dictionary = Aufsaetze.LISTE[f.id]; var g := p.floor_point(); var yaw: float = Game.cam.yaw + 0.35; var r := Basis(Vector3.UP, yaw); p.stage(g, yaw); p.act("win", 0.12); snd("appear", 0.0); Fx.burst("blasen", f.global_position + Vector3.UP * 0.6, 1.4); var m := f._m; m.top_level = true; var a := m.global_position
+	var t := create_tween(); t.tween_method(func(k: float) -> void: m.global_position = a.lerp(g + Vector3.UP * 1.40, k) + Vector3.UP * sin(k * PI) * 0.4; m.rotation.y = yaw + PI + (1.0 - k) * 7.0; m.scale = Vector3.ONE * lerpf(1.7, 1.0, k), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	c.shot(g + r * Vector3(1.0, 1.0, 4.3), g + r * Vector3(-0.9, 1.15, 0), g + r * Vector3(0.6, 0.95, 3.8), g + r * Vector3(-0.85, 1.2, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.card(str(d.name).to_upper(), d.kurz); await w(0.5); snd("nilo_happy", -5); await w(1.7)
+	if t: t.kill()
+	var n := p.n0l1; c.shot(g + r * Vector3(1.2, 1.15, -2.0), g + r * Vector3(0.02, 0.62, 0), g + r * Vector3(0.8, 1.0, -1.75), g + r * Vector3(0.0, 0.60, 0), 3.4, 42, {"blur": 0.10, "fill": 0.5}); p.play("idle", 0.2); n.setze(""); var von := m.global_position; var mi := f._i.position; n.spiel("einrasten", 0.1, 0.9); snd("servo", -8)
+	var t2 := create_tween(); t2.tween_method(func(k: float) -> void: m.global_position = von.lerp(g + r * Vector3(0, 0.325, -0.42), k) + r * Vector3(0, sin(k * PI) * 0.25, -sin(k * PI) * 0.3); m.rotation.y = yaw; m.scale = Vector3.ONE; f._i.position = mi * (1.0 - k), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await w(0.76); t2.kill(); f.queue_free(); n.setze(f.id); snd("aufsatz"); Fx.burst("blasen", g + r * Vector3(0, 0.4, -0.35), 1.0); Game.buzz(40, 0.6); await w(0.45); n.schleife("huck", 0.3); await say(d.fund, 0.2, "n0l1")
+	Game.cam.snap(yaw + PI); finish(0.9); n.schleife("huck", 0.2); Game.hud.gadget.zeige(4.0); await get_tree().create_timer(0.7).timeout; Game.hint.emit(d.hinweis); var los := Time.get_ticks_msec(); var fid := f_id(d)
+	while Time.get_ticks_msec() - los < 14000 and not Game.kalt.has(fid) and not Game.vorrat.has(fid): await get_tree().process_frame
+	if Game.hud._note_raw == d.hinweis: Game.hint.emit("")
+func f_id(d: Dictionary) -> String: return Aufsaetze.LISTE.find_key(d)
+
 # ---------------------------------------------------------------- Lichter
 ## Kurzer Blick auf etwas, das gerade erschienen ist
 func zeig(ziel: Vector3, sek := 2.0, laut := "") -> void:

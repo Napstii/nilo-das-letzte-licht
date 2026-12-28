@@ -16,7 +16,8 @@ func _ready() -> void:
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame
 	if Game.entry == "reise" and not Game.flags.has("suess_da"): story.ankunft()
 	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
-	else: story.landen("suess", "suess")
+	else:
+		story.landen("suess", "suess"); if not Game.n0l1: story.n0l1_hinweis()
 func set_quality(q: int) -> void:
 	super(q); if halme == null: return
 	var p := Look.plus(); halme.dichte = ([4.0, 8.0, 13.0, 16.0] if p else [1.5, 3.0, 5.0, 5.0])[q]; halme.weit = ([28.0, 38.0, 50.0, 60.0] if p else [16.0, 22.0, 28.0, 28.0])[q]; halme.neu()
@@ -43,6 +44,7 @@ func rede(v: Volk) -> String:
 	match v.rolle:
 		"kruemel":
 			var n := Game.light_count(welt)
+			if not Game.n0l1: return "Da vorn am Weg liegt eine Maschine. Hat heute Morgen noch gequalmt.\nIch war das nicht."
 			if n == 0: return "Suchst du die Glühdinger? Eins liegt da rechts, auf den Keksen.\nIch darf da nicht hoch. Wegen Brösel."
 			if n < Lichter.HEIMWEG: return "%s hast du schon! Oma sagt, mit zehn kommt man über den Winter.\nOma sagt das aber über alles." % ("Eins" if n == 1 else str(n))
 			return "%d Stück! Euer Leuchtturm muss ja brennen wie Weihnachten." % n
@@ -57,5 +59,5 @@ func rede(v: Volk) -> String:
 		"nelke": return "Die Flasche geht nicht mehr zu. Seit Sonntag.\nWenn du drüberspringst, bist du schneller oben als mir lieb ist." if not _hat("gelee3") else "Oben war eine Birne? Und ich hab gedacht, da oben ist nur Himmel."
 		"muskat": return "Die Waffeln drehen sich von allein. Ich steh hier nur noch,\nweil mir keiner gesagt hat, dass ich gehen kann." if not _hat("werk1") else "Du warst oben? Dreht es sich da auch?"
 		"ingwer": return "Der Berg ist noch warm. Wer in den Kakao fällt, kommt schneller\nwieder raus, als er reingefallen ist." if not _hat("berg1") else "Jetzt riechst du nach Kakao. Das geht nicht mehr weg."
-		"kardamom": return "Da oben sitzt er. Schnappt nach allem, seit Wochen.\nFrüher hat er Nüsse geknackt, für alle. Irgendwas hat er." if not _hat("torte2") else "Er knackt wieder Nüsse! Ich hab ihm gleich drei Säcke gebracht."
+		"kardamom": return "Da oben sitzt er. Schnappt nach allem, seit Wochen.\nFrüher hat er Nüsse geknackt, für alle. Irgendwas hat er." if not _hat("torte2") and "kugeln" in Game.aufsaetze else "Da oben sitzt er und schnappt nach allem.\nNur Kaugummi hasst er. Da kriegt er den Mund nicht mehr zu." if not _hat("torte2") else "Er knackt wieder Nüsse! Ich hab ihm gleich drei Säcke gebracht."
 	return v.text

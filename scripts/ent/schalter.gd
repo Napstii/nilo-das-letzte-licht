@@ -13,7 +13,7 @@ func _ready() -> void:
 	Ent.cyl(self, 1.0, 0.50, 0.25); add_to_group("hittable"); set_meta("pound_r", 1.75); set_meta("dash_r", 0.0); if gruppe != "" and zeit <= 0.0: add_to_group("g_" + gruppe)
 func hit(kind: String, _by: Node3D) -> void:
 	if kind != "pound" or an:
-		if kind == "funke": Sfx.at("tick", global_position, -6)
+		if kind in ["funke", "kugel"]: Sfx.at("tick", global_position, -6)
 		return
 	an = true; create_tween().tween_property(_s, "position:y", -0.24, 0.08); Sfx.play("switch"); Fx.burst("spark", global_position + Vector3.UP * 0.6); Game.cam.shake(0.3); gedrueckt.emit()
 	if zeit > 0.0: _rest = zeit; Game.level.zeitlauf(gruppe, zeit)

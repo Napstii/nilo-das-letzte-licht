@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.5: das Vorspiel auf der Insel und die erste große Welt, das Süße Paradies.
+3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.6: das Vorspiel auf der Insel und die erste große Welt, das Süße Paradies.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -10,13 +10,14 @@ Was danach kommt, verrät das Vorspiel. Nur so viel: Für die große Lichterkett
 
 - **Die Insel**: Vorspiel und Übungsgelände. Hinter jedem Abschnitt braucht man einen Handgriff mehr.
 - **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, der Rest ist Zugabe. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
+- **N0L1**: liegt am Weg ins Lebkuchendorf und sieht kaputt aus. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Ohne ihn ist der Beißer oben auf der Torte nicht zu schlagen.
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.5.3
+Aktueller Stand: Prototyp 0.6.0
 
-- **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (85 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Android.apk)** (103 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (86 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Android.apk)** (105 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
@@ -27,6 +28,8 @@ Aktueller Stand: Prototyp 0.5.3
 | Springen, gedrückt halten: schweben | Leertaste | ✕ | A | B | großer gelber Knopf |
 | Flamme werfen, halten: länger stehen lassen | linke Maustaste oder E | □ oder △ | X oder Y | Y oder X | orange |
 | Stampfen (Luft) / Rutschen (Boden) | rechte Maustaste, Umschalt oder Q | ○ oder R1 | B oder RB | A oder R | blau |
+| Aufsatz von N0L1 benutzen, gedrückt halten: Dauerfeuer | R, C oder mittlere Maustaste | L1 oder L2 | LB oder LT | L oder ZL | türkis |
+| Aufsatz wechseln | Mausrad, X und Y oder 1 bis 9 | Steuerkreuz | Steuerkreuz | Steuerkreuz | kleine Pfeile daneben |
 | Karte | M oder Tab | Touchpad | Ansicht | − | Karte oben rechts |
 | Kleiderschrank (auf der Karte) | K | △ | Y | X | Knopf unten links |
 | Pause | Esc | Options | Menü | + | oben rechts |

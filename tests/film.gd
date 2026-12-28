@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -97,17 +97,19 @@ func beisser() -> void:
 	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
 	await rolle(0.6, 0.8, 8)
 func beisskampf() -> void:
-	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._plan.clear(); p.inv = 9999
+	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; _mit(true); await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._plan.clear(); p.inv = 9999
 	var war := {}; for i in 60 * 40:
 		var q := [b.st, 0]; if b.st == b.B.SPUCK: q[1] = b._n / 2 if b._t > 0.7 else -1
 		elif b.st == b.B.SAUG: q[1] = int(b._t / 0.9)
+		elif b.st == b.B.KLEBT: q[1] = int(b._t / 0.5)
 		elif b.st == b.B.DREH: q[1] = int(b._t / 1.5)
 		elif b.st == b.B.KERNE: q[1] = b._n if b._t > 1.0 else -1
 		elif b.st == b.B.HURT: q[1] = int(b._t / 0.33)
 		elif b.st in [b.B.WUT, b.B.SATZ, b.B.JAGD] and b._t < 0.25: q[1] = -1
 		if OS.has_environment("NUR") and b.B.keys()[b.st] != OS.get_environment("NUR"): q[1] = -1
 		if q[1] >= 0 and not war.has(q): war[q] = true; await snap()
-		if b.offen() and b._t > 1.5: for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT: p.yaw = atan2(x.global_position.x - p.global_position.x, x.global_position.z - p.global_position.z); (x as Knacknuss).hit("dash", p)
+		if b.offen() and b._t > 0.8 and Engine.get_process_frames() % 12 == 0: var zd := b.global_position - p.global_position; p.yaw = atan2(zd.x, zd.z); Game.vorrat["kugeln"] = maxf(2.0, Aufsaetze.rest("kugeln")); p._aufsatz(true)
+		if b.klebt() and b._t > 1.6: for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT: p.yaw = atan2(x.global_position.x - p.global_position.x, x.global_position.z - p.global_position.z); (x as Knacknuss).hit("dash", p)
 		await sec(1.0 / 60.0)
 		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 14: break
 func anprobe() -> void:
@@ -155,3 +157,26 @@ func ruecken() -> void:
 	var b := StaticBody3D.new(); Ent.box(b, Vector3(8, 2.9, 0.5)); var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(8, 2.9, 0.5); m.mesh = bm; b.add_child(m); l.add_child(b); b.global_position = Vector3(0, 2.6, 12.0); p.inv = 0
 	for a: float in [0.6, 1.2]: await put(0, 1.9, 12.0 - a, 0.0); Game.cam.snap(0.0); await _f(90); await snap()
 	n = 12
+## N0L1: Fund am Strand, Aufsatz, Gebrauch, Anzeige
+func maschine(teil := 0) -> void: await put(2.0, 2.2, 88.0); go(2.4, 82.0, 0.5); await rolle(0.4 + teil * 12.0, 1.0, 12)
+func _mit(auf: bool) -> void: Game.n0l1 = true; p.mit_n0l1(); if auf: Game.neuer_aufsatz("kugeln"); p.n0l1.setze("kugeln")
+func kugelfund() -> void: _mit(false); var f: Node3D = l.get_node("Aufsatz_kugeln"); await put(f.global_position.x + 0.3, f.global_position.y + 0.5, f.global_position.z + 0.3); await rolle(0.15, 0.62, 12)
+func schuss() -> void:
+	_mit(true); await put(-8.0, 3.6, 72.0, PI); Game.cam.snap(0.0); await sec(0.5)
+	Game.set_device("touch" if "--touch" in OS.get_cmdline_user_args() else "pad"); await sec(0.6); await snap(); press("gadget"); await shots([0.05, 0.12, 0.25, 0.4]); rel("gadget"); Game.move_touch = Vector2(0, -1); await sec(0.4); press("gadget"); await shots([0.12, 0.3, 0.8]); rel("gadget"); stop()
+	Aufsaetze.LISTE["probe"] = {"modell": "kugeln", "welt": "suess", "name": "Probe", "kurz": "", "kalt": 5.0}; Game.aufsaetze.append("probe"); Game.wechsle(1); await shots([0.3])
+func scheiben() -> void: await put(-6.5, 3.6, 73.0, PI); Game.cam.snap(0.0); await rolle(1.0, 0.3, 2)
+func ruecken2() -> void:
+	_mit(true); await put(1.5, 3.0, 84.0, 0.0); Game.state = Game.State.CUTSCENE; Game.hud._play_ui.visible = false; var o := p.global_position; l.story.c.fov = 30; l.story.c.make_current()
+	for a: Array in [["idle", Vector3(1.2, 1.2, -2.6)], ["idle", Vector3(1.6, 1.1, 2.6)], ["run", Vector3(2.0, 1.0, -2.0)], ["dash", Vector3(2.4, 1.0, 1.6)], ["sit", Vector3(2.2, 1.0, 2.0)], ["hover", Vector3(-2.0, 1.2, -2.2)]]:
+		p.st = Nilo.S.LOCK; p.play(a[0], 0.0); await sec(0.4); l.story.c.shot(o + a[1], o + Vector3.UP * 0.6, o + a[1], o + Vector3.UP * 0.6, 1.0, 30, {"hand": 0.0}); await snap()
+func liste() -> void:
+	_mit(true); await put(1.5, 3.0, 76.0)
+	for g: String in ["key", "pad"]: Game.set_device(g); Game.hud.toggle_pause(); await sec(0.2); await snap(); Game.hud.toggle_pause()
+## Beide Szenen nach und nach frueher abbrechen: danach muss alles stehen wie nach dem ganzen Ablauf
+func tipptipp() -> void:
+	for warte: float in [0.3, 7.6, 12.0]:
+		Game.reset_run(); Game.world = "suess"; await _neue_welt("suess"); p.release(); await put(2.0, 2.2, 88.0); Game.hud.black(0.0, 0.0); go(2.4, 82.0, 0.5); await sec(1.2 + warte); Game.hud.tapped.emit(); await sec(0.1); Game.hud.tapped.emit(); await sec(1.8); var a := p.global_position; await sec(1.0)
+		print("  ", "ok    " if Game.state == Game.State.PLAY and Game.n0l1 and p.n0l1.p == p and p.n0l1.ruhe == "huck" and a.distance_to(p.global_position) < 0.02 and p.st == Nilo.S.NORMAL else "FEHLER", " Ueberspringen nach %.1f s " % warte, p.global_position.snapped(Vector3.ONE * 0.1))
+		var f: Node3D = l.get_node("Aufsatz_kugeln"); await put(f.global_position.x, f.global_position.y + 0.4, f.global_position.z); await sec(0.4 + warte * 0.3); Game.hud.tapped.emit(); await sec(0.1); Game.hud.tapped.emit(); await sec(2.0)
+		print("  ", "ok    " if Game.state == Game.State.PLAY and Game.aufsatz == "kugeln" and p.n0l1._id == "kugeln" and p.n0l1._auf.get_child_count() > 0 and get_tree().get_nodes_in_group("aufsatzfund").is_empty() else "FEHLER", " Aufsatz-Szene")

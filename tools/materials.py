@@ -28,6 +28,12 @@ std("n_eye", col=(.012, .010, .010), rough=.10, coat=1.); std("n_white", col=(1,
 
 for k, c in {"rot": (.45, .07, .05), "blau": (.06, .15, .30), "gruen": (.09, .24, .15), "ocker": (.68, .40, .08), "wein": (.26, .05, .11), "creme": (.74, .64, .46), "petrol": (.04, .25, .27)}.items(): toy("e_" + k, c, lack=0., rough=.80, chips=.30, scale=1.1, under=tuple(min(1., q * 1.7 + .10) for q in c), under_metal=0.)   # Leineneinbaende
 
+# ---------- N0L1 ----------
+toy("r_weiss", (.80, .74, .60), rough=.32, chips=.52, scale=3.6); toy("r_orange", (.86, .26, .045), rough=.34, chips=.60, scale=3.6)
+std("r_kaugummi", col=(.95, .26, .42), rough=.24, coat=.8)
+open(os.path.join(O, "r_glas.tres"), "w").write('[gd_resource type="StandardMaterial3D" format=3]\n\n[resource]\ntransparency = 1\nalbedo_color = Color(0.86, 0.97, 1, 0.13)\nroughness = 0.04\nmetallic_specular = 0.9\nrim_enabled = true\nrim = 0.6\n')
+std("r_gummi", col=(.030, .030, .034), rough=.72); std("r_auge", col=(.03, .30, .28), rough=.10, emit=1.5, ecol=(.10, .95, .86), coat=1.); std("r_bereit", col=(.03, .30, .28), rough=.16, emit=2.2, ecol=(.10, .95, .86), coat=1.)
+
 # ---------- Suesses Paradies ----------
 COL = {"rosa": (.86, .42, .50), "himbeer": (.62, .05, .13), "minze": (.36, .70, .55), "zitrone": (.93, .68, .12), "blau": (.22, .50, .78), "sahne": (.92, .86, .75), "karamell": (.58, .28, .07), "schoko": (.085, .034, .016), "milch": (.24, .105, .045), "lakritz": (.016, .014, .02), "flieder": (.52, .38, .76), "orange": (.92, .36, .05)}
 def zucker(n, c, **p): tres(n, "zucker", dict(noise_t="noise", detail_n="detail_n"), dict(col=c, **p))

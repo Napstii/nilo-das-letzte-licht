@@ -75,7 +75,7 @@ func _push_out() -> void:
 	d.y = 0; var l := d.length(); if l > 1.85: return
 	p.global_position += (d / l if l > 0.05 else p.facing()) * (1.85 - l); p.global_position.y = maxf(p.global_position.y, global_position.y + 0.05)
 func hit(kind: String, _by: Node3D) -> void:
-	if kind == "funke" and st != B.DEAD: Sfx.at("stomp", global_position, -8, 0.1, 0.8)
+	if kind in ["funke", "kugel"] and st != B.DEAD: Sfx.at("stomp", global_position, -8, 0.1, 0.8)
 func _ouch(p: Nilo) -> void:
 	if st != B.DIZZY: return
 	hp -= 1; st = B.HURT; _t = 0; _cur = ""; _play("squash"); p.bounce(4.2, "stomp", "jump3"); Fx.burst("stuff", global_position + Vector3.UP * 2.8, 2.0); Fx.hitstop(0.12); Game.cam.shake(0.8); Game.buzz(120, 1.0); Sfx.play("roar", -2, 0.05, 1.25); Game.hud.boss(true, hp); if hp <= 0: _die()

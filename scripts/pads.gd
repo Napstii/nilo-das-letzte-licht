@@ -6,7 +6,7 @@ const KINDS := ["xbox", "ps", "nintendo"]
 const NAMES := {"xbox": "Xbox", "ps": "PlayStation", "nintendo": "Nintendo"}
 const VENDORS := {0x045e: "xbox", 0x054c: "ps", 0x057e: "nintendo"}
 ## Platzhalter im Text -> Bilddatei. {ok} und {back} sind bei Nintendo vertauscht: dort bestaetigt der rechte Knopf.
-const GLYPHS := {"jump": "a", "throw": "x", "top": "y", "pound": "b", "pause": "start", "ok": "a", "back": "b", "slide": "rb", "map": "map", "lt": "lb", "rt": "rb"}
+const GLYPHS := {"jump": "a", "throw": "x", "top": "y", "pound": "b", "pause": "start", "ok": "a", "back": "b", "slide": "rb", "map": "map", "lt": "lb", "rt": "rb", "gadget": "lb"}
 
 ## vendor kommt nur auf Windows, Linux und macOS; Android liefert nur den Namen
 static func kind_of(name: String, vendor := 0) -> String:
@@ -19,7 +19,8 @@ static func kind_of(name: String, vendor := 0) -> String:
 static func kind(id: int) -> String: return kind_of(Input.get_joy_name(id), int(Input.get_joy_info(id).get("vendor_id", 0)))
 
 static func glyph(token: String, k: String) -> Texture2D:
-	if token in ["ls", "rs"]: return load("res://assets/ui/pads/%s.png" % token)
+	if token == "wechsel": token = "dpad"
+	if token in ["ls", "rs", "dpad"]: return load("res://assets/ui/pads/%s.png" % token)
 	if not GLYPHS.has(token): return null
 	var g: String = GLYPHS[token]
 	if k == "nintendo" and token in ["ok", "back"]: g = "b" if token == "ok" else "a"

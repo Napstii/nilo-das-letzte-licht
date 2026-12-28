@@ -106,6 +106,7 @@ def t_misc():
     rgba("p_star", np.clip(1 - d, 0, 1) ** 3 + .9 * np.clip(1 - np.abs(x * y) * 60 - d, 0, 1))
     puff = np.clip(1 - d * (1.05 + .22 * np.sin(5 * a) + .12 * np.sin(9 * a + 1)), 0, 1)
     rgba("p_puff", np.clip(puff * 2.3, 0, 1) ** 1.4)
+    rgba("p_blase", np.clip(.95 * np.exp(-((d - .80) / .085) ** 2) + .30 * (d < .82) + 1.1 * np.exp(-(((x + .34) ** 2 + (y + .38) ** 2) / .018)), 0, 1))
     rgba("p_ring", np.exp(-((d - .8) / .07) ** 2))
 def t_leaf():
     S = 1024; r = np.random.default_rng(61); im = Image.new("RGBA", (S, S), (52, 92, 28, 0)); d = ImageDraw.Draw(im)

@@ -39,13 +39,14 @@ func _physics_process(dt: float) -> void:
 			var k := minf(_t / _dauer, 1.0); global_position = _von.lerp(_nach + Vector3.UP * R, k) + Vector3.UP * _hoch * 4.0 * k * (1.0 - k); _m.rotate(_achse, dt * 9.0)
 			_fleck.scale = Vector3.ONE * lerpf(1.5, 1.0, k); _farbe.albedo_color = Color(0.55, 0.05, 0.08, 0.85 * smoothstep(0.0, 0.35, k))
 			if k >= 1.0: _auf()
-		N.LIEGT: _m.position = Vector3(sin(_t * 31.0), 0, cos(_t * 27.0)) * 0.035 * float(boss.offen()); _m.scale = Vector3.ONE * (1.2 + 0.05 * sin(_t * 9.0) * float(boss.offen()))
+		N.LIEGT: _m.position = Vector3(sin(_t * 31.0), 0, cos(_t * 27.0)) * 0.035 * float(boss.klebt()); _m.scale = Vector3.ONE * (1.2 + 0.05 * sin(_t * 9.0) * float(boss.klebt()))
 		N.SCHUSS:
 			var k := minf(_t / _dauer, 1.0); var z := boss.maul() if _ins_maul else _nach; global_position = _von.lerp(z, k) + Vector3.UP * _hoch * 4.0 * k * (1.0 - k); _m.rotate(_achse, dt * 16.0)
 			if Engine.get_physics_frames() % 3 == 0: Fx.burst("dust", global_position, 0.6)
 			if k >= 1.0:
 				if not _ins_maul: _lieg()
-				elif boss.offen(): st = N.MUND; boss.treffer(self)
+				elif boss.klebt(): st = N.MUND; boss.treffer(self)
+				elif boss.offen(): boss.zu_schnell(); _prall()
 				else: boss.klonk(); _prall()
 func _auf() -> void:
 	var p := Game.player; Sfx.at("pound_hit", global_position, -5, 0.1, 1.35); Fx.burst("land", global_position - Vector3.UP * R, 1.1); Game.cam.shake(0.16)
@@ -58,8 +59,8 @@ func _lieg() -> void:
 ## Liegt sie da, wo Nilo steht, rueckt er zur Seite, statt zu klemmen
 func _schieb() -> void:
 	var p := Game.player; var d := p.global_position - global_position; var l := Vector2(d.x, d.z).length(); if l < R + 0.32 and d.y < R: p.global_position += (Vector3(d.x, 0, d.z) / l if l > 0.05 else -p.facing()) * (R + 0.34 - l)
-func hit(_k: String, by: Node3D) -> void:
-	if st != N.LIEGT or _anstoss < 0.25: return
+func hit(k: String, by: Node3D) -> void:
+	if st != N.LIEGT or _anstoss < 0.25 or (k == "kugel" and not boss.klebt()): return
 	var d := global_position - by.global_position; d.y = 0; d = d.normalized() if d.length() > 0.1 else (by as Nilo).facing(); var zu := boss.global_position - global_position; zu.y = 0
 	_ins_maul = d.dot(zu.normalized()) > 0.35; _anstoss = 0.0; _von = global_position; _t = 0.0; st = N.SCHUSS; collision_layer = 0; remove_from_group("hittable"); _fleck.visible = false; _achse = d.cross(Vector3.DOWN).normalized()
 	if _ins_maul: _dauer = maxf(zu.length() / 17.0, 0.12); _hoch = 0.25 + zu.length() * 0.05

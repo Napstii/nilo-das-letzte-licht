@@ -1,10 +1,10 @@
 class_name Grossbeisser
 extends CharacterBody3D
-## Boss auf der Torte. Er spuckt Nuesse, die er nicht aufkriegt. Reisst er den Mund auf, gehoeren sie wieder hinein.
+## Boss auf der Torte. Er spuckt Nuesse, die er nicht aufkriegt. Reisst er den Mund auf, muss Kaugummi hinein (Kugelspucker): Dann kriegt er ihn nicht mehr zu, und die Nuss passt.
 ## Drei Runden zu je zwei Treffern: Nuesse und Sog, dann Verfolgung und Kernsalven, dann kreiselt er mit einer Zuckerstange.
 
 signal beaten
-enum B { SLEEP, WAKE, MITTE, JAGD, DUCK, SATZ, KERNE, SPUCK, SAUG, DREH, SCHNAPP, HURT, WUT, DEAD }
+enum B { SLEEP, WAKE, MITTE, JAGD, DUCK, SATZ, KERNE, SPUCK, SAUG, KLEBT, DREH, SCHNAPP, HURT, WUT, DEAD }
 const SC := 2.9
 const RAND := 8.3
 const HP := 6
@@ -31,7 +31,11 @@ var _w := 0.0
 var _wind: CPUParticles3D
 var _im_mund: Knacknuss
 var _tot := false
-var _erklaert := false
+var _erklaert := {}
+var _gummi := 0                ## Kugeln im Mund
+var _faeden: Node3D
+var _fg := 0.0
+var _halt: BoneAttachment3D
 
 func _ready() -> void:
 	collision_layer = 4 | 1; collision_mask = 1; home = global_position; _m = Ent.glb("beisser"); _m.scale = Vector3.ONE * SC; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
@@ -44,6 +48,8 @@ func _neu(n: String, sp := 1.0) -> void: _cur = ""; _play(n, sp)
 func stufe() -> int: return 3 - (hp - 1) / 2
 func _eile() -> float: return 1.0 + 0.10 * (HP - hp)
 func offen() -> bool: return st == B.SAUG and _t > 0.45
+func klebt() -> bool: return st == B.KLEBT
+func brauch() -> int: return 2 + stufe()      ## so viele Kugeln, bis er festklebt
 func vorn() -> Vector3: return Vector3(sin(_yaw), 0, cos(_yaw))
 func maul() -> Vector3: return global_position + vorn() * 1.1 + Vector3.UP * 1.35
 func rand(q: Vector3) -> Vector3: var o := q - home; o.y = 0; return home + o.limit_length(7.4)
@@ -62,6 +68,7 @@ func _physics_process(dt: float) -> void:
 	if st == B.DEAD: if freund: _face(to if flat < 9.0 else Vector3.BACK, dt); return
 	if Game.state == Game.State.CUTSCENE: _t = 0.0; return
 	if p._dead: _tot = true
+	_kleb(dt)
 	_wind.emitting = offen(); _wind.rotation.y = 0.0; _wind.transform = Transform3D(Basis(Vector3.UP, _yaw), Basis(Vector3.UP, _yaw) * Vector3(0, 1.4, 7.4))
 	match st:
 		B.SLEEP: if play and flat < 7.5 and absf(to.y) < 2.0 and p.is_on_floor(): _meet()
@@ -82,6 +89,7 @@ func _physics_process(dt: float) -> void:
 		B.KERNE: _salve(dt, to)
 		B.SPUCK: _spucken(dt, to, p)
 		B.SAUG: _saugen(dt, to, flat, p, play)
+		B.KLEBT: _klemmt(dt, to)
 		B.DREH: _kreisel(dt, p, play)
 		B.SCHNAPP: if _t > 0.55: _weiter()
 		B.HURT: _knirsch()
@@ -89,12 +97,13 @@ func _physics_process(dt: float) -> void:
 	if not play or st == B.SLEEP: return
 	var dy := p.global_position.y - global_position.y
 	if flat < 1.9 and dy > 2.0 and dy < 3.7 and p.velocity.y < 0.5: p.bounce(2.4, "bounce", "jump2")
-	elif flat < 1.9 and dy < 2.0 and st not in [B.HURT, B.WUT, B.SCHNAPP]: p.hurt(global_position, 11.0); if st == B.SAUG: _wind.emitting = false; _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6); _zu(B.SCHNAPP)
+	elif flat < 1.9 and dy < 2.0 and st not in [B.HURT, B.WUT, B.SCHNAPP, B.KLEBT]: p.hurt(global_position, 11.0); if st == B.SAUG: _wind.emitting = false; _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6); _zu(B.SCHNAPP)
 	if flat > 22.0 or p.global_position.y < home.y - 5.0: _reset()
 
 # ---------------------------------------------------------------- Ablauf
 func wake() -> void: _zu(B.WAKE); _play("alert", 0.7)
 func _meet() -> void:
+	if not "kugeln" in Game.aufsaetze: _ohne(); return
 	Game.cam.boss_focus = self; Game.hud.boss(true, hp, NAME_, HP)
 	if _seen or Game.level.fast: wake(); Sfx.play("roar", 0.0, 0.05, 1.3); Sfx.music("boss", 0.4)
 	else: _seen = true; Game.level.story.boss_intro(self)
@@ -103,9 +112,16 @@ func _weiter() -> void:
 	_zu(_plan.pop_front())
 	match st:
 		B.SPUCK: _play("idle", 1.4)
-		B.SAUG: _neu("alert", 0.8); Sfx.at("hover", global_position, -2, 0.0, 0.5)
+		B.SAUG: _gummi = 0; _neu("alert", 0.8); Sfx.at("hover", global_position, -2, 0.0, 0.5)
 		B.KERNE: _play("idle", 1.4)
 		B.DREH: _greif()
+## Ohne Kugelspucker ist er nicht zu schlagen, also faengt er gar nicht erst an
+func _ohne() -> void:
+	if _t < 9.0 and _erklaert.has("ohne"): return
+	_erklaert["ohne"] = true; _t = 0.0; Sfx.at("klapper", global_position, 0, 0.0, 0.6); _sag("Der hält den Mund fest zu.\n" + ("N0L1 braucht den Kugelspucker. Der liegt unten am Weg ins Dorf." if Game.n0l1 else "Am Weg ins Dorf liegt eine Maschine. Vielleicht kann die was."), 6.0)
+func _sag(t: String, sek := 5.0) -> void:
+	Game.hint.emit(t); var kopf := t.left(12); await get_tree().create_timer(sek).timeout; if Game.hud._note_raw.begins_with(kopf): Game.hint.emit("")
+func _still(kopf: String) -> void: if Game.hud._note_raw.begins_with(kopf): Game.hint.emit("")
 func _klapper(dt: float) -> void:
 	_klapp += dt; if fmod(_klapp, 0.14) < dt: Sfx.at("klapper", global_position, -2, 0.08, 0.7); Fx.burst("dust", global_position - vorn(), 1.2)
 func _jagd(dt: float, to: Vector3, flat: float) -> void:
@@ -122,16 +138,37 @@ func _spucken(dt: float, to: Vector3, p: Nilo) -> void:
 		get_tree().create_timer(0.16).timeout.connect(_schuss.bind(z, letzte))
 	if _n >= zahl and _t > 0.35 + zahl * takt + 0.75: _weiter()
 func _schuss(z: Vector3, letzte: bool) -> void:
-	if st not in [B.SPUCK, B.SAUG]: return
+	if st not in [B.SPUCK, B.SAUG, B.KLEBT]: return
 	var k := Knacknuss.new(); k.boss = self; k.bleibt = letzte; get_parent().add_child(k); z = rand(z); z.y = home.y; k.wirf(maul(), z, 0.95 / (1.0 + 0.04 * (HP - hp)), 3.2); _nuesse.append(k); Sfx.at("throw", global_position, 0, 0.05, 0.55); Sfx.at("bounce", global_position, -4, 0.05, 0.6)
 ## Mund auf, Luft holen. Nilo rutscht mit, und die Nuss liegt genau davor
 func _saugen(dt: float, to: Vector3, flat: float, p: Nilo, play: bool) -> void:
 	_yaw = rotate_toward(_yaw, atan2(to.x, to.z), dt * 1.5); _m.rotation.y = _yaw
 	if _t < 0.45: return
 	_play("saug"); if fmod(_t, 0.5) < dt: Sfx.at("whoosh", global_position, -3, 0.03, 0.45)
-	if not _erklaert and play: _erklaert = true; Game.hint.emit("Mund auf! Schieß ihm die Nuss rein.\nFunke oder Rutschen, beides geht."); get_tree().create_timer(5.0).timeout.connect(func() -> void: if Game.hud._note_raw.begins_with("Mund auf"): Game.hud.note(""))
+	if not _erklaert.has("auf") and play: _erklaert["auf"] = true; _sag("Mund auf! Kaugummi rein, dann klemmt er.\n{gadget} gedrückt halten.")
 	if play and flat < 11.0: p.sog = -to.normalized() * [2.4, 3.2, 3.9][stufe() - 1] * smoothstep(0.45, 1.0, _t) * (1.0 if p.is_on_floor() else 0.7); p.sog.y = 0
-	if _t > [4.4, 4.0, 3.8][stufe() - 1]: _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6); _zu(B.SCHNAPP); _plan = [B.KERNE, B.SPUCK, B.SAUG] if stufe() == 3 else []
+	if _t > [4.4, 4.0, 3.8][stufe() - 1]: _klappt_zu()
+func _klappt_zu() -> void: _gummi = 0; _wind.emitting = false; _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6); _zu(B.SCHNAPP); _plan = [B.KERNE, B.SPUCK, B.SAUG] if stufe() == 3 else []
+## Die Nuss kam, bevor Kaugummi drin war: Er beisst zu, und sie fliegt zurueck
+func zu_schnell() -> void: klonk(); _klappt_zu(); _sag("Zugeschnappt! Erst Kaugummi, dann die Nuss.", 4.0)
+
+# ---------------------------------------------------------------- Kaugummi
+func _gummi_rein() -> void:
+	_gummi += 1; _fg = 1.0; Sfx.at("klatsch", global_position, 1, 0.0, 0.8 + 0.12 * _gummi); Fx.burst("gummi", maul() + vorn() * 0.2, 1.8); Game.cam.shake(0.08)
+	if _gummi < brauch(): return
+	_zu(B.KLEBT); _wind.emitting = false; _play("klebt"); Fx.hitstop(0.08); Game.cam.shake(0.45); Game.buzz(80, 0.8); Sfx.play("dehn", 0); _still("Mund auf"); if not _erklaert.has("nuss"): _erklaert["nuss"] = true; _sag("Er kriegt ihn nicht mehr zu. Jetzt die Nuss!\nFunke, Rutschen oder noch ein Kaugummi.")
+func _klemmt(dt: float, to: Vector3) -> void:
+	_face(to, dt * 0.25); _play("klebt"); if fmod(_t, 0.7) < dt: Sfx.at("dehn", global_position, -6, 0.12, 1.25)
+	if _t > [5.6, 5.0, 4.6][stufe() - 1]: Fx.burst("gummi", maul(), 2.0); Sfx.at("plopp", global_position, 2, 0.0, 0.5); _still("Er kriegt"); _klappt_zu()
+## Faeden zwischen den Zaehnen: mit jeder Kugel dicker
+func _kleb(dt: float) -> void:
+	_fg = maxf(0.0, _fg - dt * 5.0); var da := _gummi > 0 and st in [B.SAUG, B.KLEBT]
+	if _faeden == null:
+		if not da: return
+		var sk := _m.find_child("Skeleton3D", true, false) as Skeleton3D; _halt = BoneAttachment3D.new(); _halt.bone_name = "body"; sk.add_child(_halt); _faeden = Ent.glb("kaugummi"); _halt.add_child(_faeden); _faeden.transform = sk.get_bone_global_rest(sk.find_bone("body")).affine_inverse()
+	_faeden.visible = da; if not da: return
+	var k := 1.0 if st == B.KLEBT else 0.35 + 0.45 * float(_gummi) / brauch(); var g := 1.0 + 0.25 * sin(_fg * PI); var sk := _halt.get_parent() as Skeleton3D
+	_faeden.transform = sk.get_bone_global_rest(sk.find_bone("body")).affine_inverse() * Transform3D(Basis.from_scale(Vector3(1.0, 1.0 + (0.28 if st == B.SAUG else 0.05 * sin(_t * 18.0)), 1.0)), Vector3(0, -0.42 * ((0.28 if st == B.SAUG else 0.05 * sin(_t * 18.0))), 0)) * Transform3D(Basis.from_scale(Vector3(lerpf(0.75, 1.0, k) * g, 1.0, 1.0)), Vector3.ZERO)
 
 # ---------------------------------------------------------------- Kernsalven
 func _salve(dt: float, to: Vector3) -> void:
@@ -173,11 +210,13 @@ func _weg_stange() -> void:
 	var s := _stange; _stange = null; var t := s.create_tween().set_parallel(); var d := vorn(); t.tween_property(s, "global_position", s.global_position + d * 26.0 + Vector3.UP * 5.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_property(s, "rotation:x", 14.0, 0.9); t.tween_property(s, "scale", Vector3.ONE * 0.02, 0.25).set_delay(0.7); t.chain().tween_callback(s.queue_free); Sfx.at("throw", global_position, 0, 0.0, 0.6)
 
 # ---------------------------------------------------------------- Treffer
-func hit(kind: String, by: Node3D) -> void: if kind == "funke" and st != B.DEAD: Sfx.at("tick", global_position, -4, 0.1, 0.7); Fx.burst("spark", by.global_position, 0.6)
+func hit(kind: String, by: Node3D) -> void:
+	if kind == "kugel" and offen(): _gummi_rein(); return
+	if kind in ["funke", "kugel"] and st != B.DEAD: Sfx.at("tick", global_position, -4, 0.1, 0.7); Fx.burst("spark", by.global_position if kind == "funke" else maul(), 0.6)
 func klonk() -> void: Sfx.at("tick", global_position, 2, 0.05, 0.5); Fx.burst("spark", maul() + vorn() * 0.4, 1.2)
 func treffer(k: Knacknuss) -> void:
-	if st != B.SAUG: k.knack(); return
-	hp -= 1; _im_mund = k; k.global_position = maul(); _zu(B.HURT); _neu("stuck", 1.6); _wind.emitting = false; Fx.hitstop(0.13); Game.cam.shake(0.7); Game.buzz(120, 1.0); Sfx.play("klapper", 3, 0.0, 0.45); Sfx.play("stomp"); Game.hud.boss(true, hp, NAME_, HP); if Game.hud._note_raw.begins_with("Mund auf"): Game.hud.note("")
+	if st != B.KLEBT: k.knack(); return
+	hp -= 1; _im_mund = k; k.global_position = maul(); _zu(B.HURT); _neu("stuck", 1.6); _wind.emitting = false; Fx.hitstop(0.13); Game.cam.shake(0.7); Game.buzz(120, 1.0); Sfx.play("klapper", 3, 0.0, 0.45); Sfx.play("stomp"); Game.hud.boss(true, hp, NAME_, HP); _still("Er kriegt"); _gummi = 0; Fx.burst("gummi", maul(), 1.6)
 ## Erst klemmt die Nuss zwischen den Zaehnen, dann knackt sie
 func _knirsch() -> void:
 	if _im_mund and is_instance_valid(_im_mund): _im_mund.global_position = maul() + Vector3(sin(_t * 60.0) * 0.04, 0, 0)
@@ -193,7 +232,8 @@ func _knirsch() -> void:
 func _raeum() -> void:
 	for k: Dictionary in _kerne: if is_instance_valid(k.n): k.n.queue_free()
 	_kerne.clear(); for x: Variant in _nuesse: if is_instance_valid(x): (x as Node).queue_free()
-	_nuesse.clear(); _im_mund = null; _weg_stange(); _plan.clear(); if _wind: _wind.emitting = false
+	_nuesse.clear(); _im_mund = null; _gummi = 0; if _faeden: _faeden.visible = false
+	_weg_stange(); _plan.clear(); if _wind: _wind.emitting = false
 func _aus() -> void:
 	Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music("", 0.6); _raeum(); st = B.DEAD; remove_from_group("hittable"); _play("dizzy"); await get_tree().create_timer(0.8).timeout; Coin.spill(get_parent(), global_position + Vector3.UP * 1.6, 14, home.y); beaten.emit()
 ## Runtergefallen: Die Runde faengt neu an. Lampe aus: der ganze Kampf

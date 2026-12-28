@@ -90,8 +90,32 @@ func _ready() -> void:
 	_shadow = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.1, 1.1); _shadow.mesh = q; _shadow.top_level = true
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = load("res://assets/textures/p_glow.png"); m.albedo_color = Color(0.02, 0.02, 0.05, 0.75); _shadow.material_override = m
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_shadow)
-	checkpoint = global_position; anziehen(Game.hut, Game.farbe)
+	checkpoint = global_position; anziehen(Game.hut, Game.farbe); if Game.n0l1: mit_n0l1()
 	play("idle")
+
+## N0L1 sitzt hinten drauf und haelt den Aufsatz
+var n0l1: N0l1
+var _takt := 0.0            ## bis zum naechsten Schuss
+var _auf_neu := false
+var _auf_buf := 0.0        ## ein etwas zu frueher Druck zaehlt noch
+func mit_n0l1(n: N0l1 = null) -> void:
+	if n0l1 == null: n0l1 = n if n else N0l1.new(); n0l1.anbauen(self)
+func _aufsatz(frisch: bool) -> void:
+	var id := Game.aufsatz; if id == "" or n0l1 == null: return
+	var d: Dictionary = Aufsaetze.LISTE[id]
+	if d.has("vorrat"):
+		if _takt > 0.0: return
+		if Aufsaetze.rest(id) < 1.0:
+			if frisch: _auf_buf = 0.0; Sfx.play("leer", -7); Game.hud.gadget.ruckel(); n0l1.spiel("nein", 0.08)
+			return
+		_auf_buf = 0.0; _takt = d.takt; Game.vorrat[id] = Aufsaetze.rest(id) - 1.0; _spuck()
+	elif frisch and float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; Game.kalt[id] = d.kalt; n0l1.spiel("druck", 0.04)
+## Kugelspucker: ein Kaugummi nach vorn. Steht er still, dreht er sich zum Ziel hin
+func _spuck() -> void:
+	var von := global_position + Vector3.UP * 0.8; var z := Kugel.sucht(self, von, facing()); var steht := is_on_floor() and Vector2(velocity.x, velocity.z).length() < 1.0
+	if z and steht: var d := Kugel.punkt(z) - global_position; yaw = atan2(d.x, d.z); visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 0.7)
+	Kugel.los(n0l1.muendung(), facing(), z, self, int(Game.vorrat[Game.aufsatz])); n0l1.schuss(); Sfx.play("plopp", -5, 0.07); Fx.burst("dust", n0l1.muendung(), 0.35); Game.buzz(14, 0.35)
+	if steht and st == S.NORMAL: act("schuss", 0.03); _anim_hold = 0.22
 
 ## Hut auf den Deckel, Farbe aufs Blech. Leer heisst: so, wie Mira ihn gebaut hat
 var _zeug: Array[Node3D] = []
@@ -141,6 +165,11 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and (not _was_floor or st == S.POUND): _landed()      # ein Stampfer endet immer, auch wenn der Boden schon im selben Augenblick da war
 	elif not is_on_floor() and _was_floor: _air_from = global_position.y
 	_was_floor = is_on_floor(); if _was_floor and st == S.NORMAL and Engine.get_physics_frames() % 5 == 0: _merken()
+	for q: String in Game.kalt.keys(): Game.kalt[q] = maxf(0.0, Game.kalt[q] - dt)
+	for q: String in Game.vorrat.keys(): Game.vorrat[q] = minf(Aufsaetze.LISTE[q].vorrat, Game.vorrat[q] + dt / float(Aufsaetze.LISTE[q].nach))
+	_takt -= dt; _auf_buf -= dt; var neu := Input.is_action_pressed("gadget") or Input.is_action_just_pressed("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
+	_auf_neu = neu      # beides zusammen: ein Druck aus dem Touchknopf gilt erst einen Schritt spaeter als frisch und schoesse sonst doppelt
+	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or Input.is_action_pressed("gadget")): _aufsatz(_auf_buf > 0.0)
 	if ctl and Input.is_action_just_pressed("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
 	if global_position.y < -0.55 and not _dead: _drown()
 	_visuals(dt, dir)

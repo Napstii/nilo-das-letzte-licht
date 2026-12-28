@@ -339,6 +339,8 @@ def beisser():
     action(a, "schnapp", .4, lambda t: {"root": {"l": (0, 0, .07 * S(PI * min(1, t * 2)))}, "body": {"r": (10 * S(PI * t), 0, 0)}, **op(60 * max(0, 1 - t * 5) + 9 * abs(S(PI * t * 3)) * (1 - t)), "aug.L": (24 * (1 - t) * C(t * 20), 0, 0), "aug.R": (24 * (1 - t) * C(t * 20 + .6), 0, 0)})
     action(a, "dreh-loop", .36, lambda t: {"root": {"l": (0, 0, -.02)}, "body": {"r": (24, 0, 4 * S(T_(t)))}, **op(13), "foot.L": {"r": (44 * S(T_(t)), 0, 0)}, "foot.R": {"r": (-44 * S(T_(t)), 0, 0)}, "aug.L": (-20, 26 + 5 * S(T_(t)), 0), "aug.R": (-20, 26 + 5 * S(T_(t) + 1), 0), "key": (0, 1440 * t, 0)})
     action(a, "wut", 1.0, lambda t: {"root": {"l": (0, 0, .16 * abs(S(PI * t * 4)) * (1 - t * .5))}, "body": {"r": (6 * S(T_(t) * 4), 0, 7 * S(T_(t) * 2))}, **op(38 * abs(S(PI * t * 8))), "aug.L": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8), 0, 0)}, "aug.R": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8, 71), 0, 0)}, "key": (0, 1440 * t, 0)})
+    # Kaugummi im Mund: er kriegt die Kiefer nicht zusammen, stemmt und strampelt
+    action(a, "klebt-loop", .7, lambda t: {"root": {"l": (.02 * S(T_(t) * 3), 0, .03 * abs(S(T_(t) * 2)))}, "body": {"r": (4 * S(T_(t) * 2), 0, 5 * S(T_(t) * 3))}, **op(35 + 3.5 * S(T_(t) * 2)), "aug.L": {"r": (12 * S(T_(t) * 2), 16, 0), "s": (1, 1, 1.15 + .1 * S(T_(t) * 2))}, "aug.R": {"r": (12 * S(T_(t) * 2 + .8), -16, 0), "s": (1, 1, 1.15 + .1 * S(T_(t) * 2 + 1))}, "key": (0, 60 * S(T_(t) * 3), 0), "foot.L": {"r": (26 * S(T_(t) * 3), 0, 0)}, "foot.R": {"r": (-26 * S(T_(t) * 3), 0, 0)}})
     set_pose(a, {})
     export("beisser", [a, o, gz], True)
     # ---- Munition: Walnuss (halb und ganz), Kern, und die Zuckerstange fuer die letzte Runde

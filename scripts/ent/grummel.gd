@@ -63,7 +63,7 @@ func _lauf(_dt: float) -> float: return tempo
 func _face(d: Vector3, dt: float) -> void: _yaw = lerp_angle(_yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 8.0)); _m.rotation.y = _yaw
 func hit(kind: String, by: Node3D) -> void:
 	if st == G.DEAD: return
-	if kind == "funke" and st != G.DIZZY: st = G.DIZZY; _t = 0; Sfx.at("stomp", global_position, -6, 0.1, 1.4); var d := (global_position - by.global_position); d.y = 0; velocity = d.normalized() * 6.0 + Vector3.UP * 4.0
+	if kind in ["funke", "kugel"] and st != G.DIZZY: st = G.DIZZY; _t = 0; Sfx.at("stomp", global_position, -6, 0.1, 1.4); var d := (global_position - by.global_position); d.y = 0; velocity = d.normalized() * 6.0 + Vector3.UP * 4.0
 	else: _die()
 
 ## Stampfer daneben: er purzelt weg und ist kurz benommen, besiegt ist er damit nicht

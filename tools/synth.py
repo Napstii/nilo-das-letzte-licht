@@ -149,8 +149,24 @@ def sfx3():
     save("licht", reverb(mix(*[dly(bell(m, 1.5, .7), i * .10) for i, m in enumerate((67, 71, 74, 79))], *[dly(bell(m, 2.2, .8) * .9, .52) for m in (71, 74, 79, 83)], *[dly(strings(m, 1.6, .08) * .8, .52) for m in (55, 62, 67, 71, 74)], dly(horn(67, .9) * .35, .52), *[dly(bell(91 + q, .8, .4) * .25, .75 + i * .07) for i, q in enumerate((0, 4, 7, 12))]), 2.0, .3), .8)
     pap = lambda d, f: filt(noise(d), [f, 9000], "band") * env(T(d), .02, d * .22) * (.6 + .4 * np.sign(np.sin(2*np.pi*31*T(d)))); save("karte", mix(pap(.22, 1500), dly(pap(.26, 1900) * .8, .13), dly(filt(noise(.08), 800) * env(T(.08), .002, .02), .30)), .42)
     t = T(.55); save("gelee", sweep(180 + 330 * (t / .55) ** .7 * (1 + .22 * np.sin(2*np.pi*11*t) * np.exp(-t * 4))) * env(t, .008, .2) + .35 * filt(noise(.55), 900) * env(t, .004, .03), .58)
+def n0l1():
+    """N0L1: Motoren, Greifer, Einschalten, Stimme, Kugelspucker, Aufsaetze"""
+    sq = lambda f: np.tanh(4 * sweep(f)); r = np.random.default_rng(60)
+    t = T(.42); f = 210 + 260 * np.sin(np.pi * np.clip(t / .42, 0, 1)) ** .7; save("servo", (.35 * filt(sq(f), [250, 2600], "band") + .25 * sweep(f * 3.02) + .10 * filt(noise(.42), [1800, 6000], "band")) * np.clip(t / .03, 0, 1) * np.clip((.42 - t) / .06, 0, 1), .34)
+    tk = lambda f, d=.05: filt(noise(d), [1200, 6000], "band") * env(T(d), .0005, .005) + .8 * np.sin(2*np.pi*f*T(d)) * env(T(d), .0005, .012); save("krabbel", mix(tk(820), dly(tk(640) * .7, .055)), .38)
+    save("klopf", mix(np.sin(2*np.pi*310*T(.3)) * env(T(.3), .0008, .05), .6 * np.sin(2*np.pi*787*T(.3)) * env(T(.3), .0008, .035), .35 * np.sin(2*np.pi*1460*T(.3)) * env(T(.3), .0008, .02), .5 * filt(noise(.05), 2600) * env(T(.05), .0005, .006)), .5)
+    save("klammer", reverb(mix(np.tanh(2 * sweep(70 + 160 * np.exp(-T(.5) * 40))) * env(T(.5), .001, .07), tk(520, .08) * 1.2, dly(tk(700, .08), .09), dly(tk(880, .08), .15), dly(tk(1050, .08) * 1.1, .20), .4 * np.sin(2*np.pi*1210*T(.5)) * env(T(.5), .001, .08)), .7, .14), .8)
+    t = T(.26); z = np.zeros(len(t)); z[r.integers(0, len(t), 70)] = r.uniform(-1, 1, 70); save("kurzschluss", filt(z, [900, 9000], "band") * 6 * env(t, .001, .09) + .35 * sq(118 + 30 * np.sign(np.sin(2*np.pi*23*t))) * env(t, .001, .05) * (np.sin(2*np.pi*31*t) > 0), .42)
+    save("n0l1_an", reverb(mix(.5 * sweep(60 + 380 * (T(.7) / .7) ** 2) * env(T(.7), .25, .25), *[dly(filt(sq(np.full(len(T(.13)), m2f(m))), 3200) * env(T(.13), .004, .05) * .5, .42 + i * .11) for i, m in enumerate((67, 74, 71, 79))]), .8, .16), .42)
+    t = T(.07); save("blip2", (filt(sq(np.full(len(t), 330.)), [300, 2400], "band") + .4 * np.sin(2*np.pi*990*t)) * env(t, .003, .018), .20)
+    save("plopp", mix(np.sin(2*np.pi*np.cumsum(260 + 620 * (1 - np.exp(-T(.13) * 60)))/SR) * env(T(.13), .0008, .022), .5 * np.tanh(3 * sweep(150 + 180 * np.exp(-T(.10) * 50))) * env(T(.10), .0006, .020), .35 * filt(noise(.06), [900, 5000], "band") * env(T(.06), .0005, .007)), .5)
+    save("klatsch", mix(.9 * filt(noise(.12), [300, 2400], "band") * env(T(.12), .0008, .018), .7 * sweep(420 * np.exp(-T(.12) * 14) + 90) * env(T(.12), .0008, .028), dly(filt(noise(.07), [500, 3500], "band") * env(T(.07), .004, .012) * .45, .045)), .5)
+    t = T(.55); f = 170 + 210 * (t / .55) ** 1.4 + 9 * np.sin(2*np.pi*23*t); save("dehn", filt(np.tanh(2.2 * sweep(f)) * (.55 + .45 * np.sign(np.sin(2*np.pi*np.cumsum(38 + 60 * t)/SR))), [250, 2600], "band") * np.clip(t / .04, 0, 1) * np.clip((.55 - t) / .08, 0, 1), .40)
+    save("nachschub", mix(tk(980, .05), dly(tk(1240, .05) * .6, .035)), .3); save("scheibe", reverb(mix(tk(520, .08) * 1.2, *[a * np.sin(2*np.pi*f*T(.6)) * env(T(.6), .0008, d) for f, a, d in ((1318, .5, .16), (2637, .22, .09), (3521, .16, .06))]), .7, .14), .55)
+    save("bereit", mix(bell(86, .4, .4) * .7, dly(bell(91, .6, .5), .07)), .34); save("wechsel", mix(tk(560, .07), dly(tk(900, .07), .06), .4 * filt(noise(.16), [900, 4000], "band") * env(T(.16), .05, .03)), .42)
+    save("aufsatz", reverb(mix(tk(420, .09) * 1.2, .7 * np.sin(2*np.pi*190*T(.2)) * env(T(.2), .001, .04), dly(tk(1100, .08), .07), dly(bell(83, .5, 1.) * .25, .08)), .5, .12), .6); save("leer", mix(tk(300, .05), dly(tk(240, .05) * .6, .07), .25 * filt(noise(.18), [2500, 8000], "band") * env(T(.18), .01, .04)), .34)
 def run(f): f(); return f.__name__
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     import sys; nur = [globals()[n] for n in sys.argv[1:]]
-    with Pool(4) as p: print(p.map(run, nur or [sfx, sfx2, amb, sfx3], chunksize=1))
+    with Pool(4) as p: print(p.map(run, nur or [sfx, sfx2, amb, sfx3, n0l1], chunksize=1))

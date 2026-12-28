@@ -113,6 +113,11 @@ func strand() -> void:
 	volk("Kruemel", 3, "Krümel", "kruemel", -2.6, 90.5, 20, 0.62, "wave"); laterne("Strand", "Zuckerstrand", g(3.6, 89.0), PI)
 	# 1 Butterkekse
 	var h := y(11, 85); var a := [[8.2, y(8.2, 88), 88.0]]; a.append(st("butterkeks", 11, h + 1.5, 85, 20)); a.append(st("butterkeks", 15, h + 3.2, 82.6, -15)); a.append(st("butterkeks", 13, h + 5.0, 78.6, 30)); weg("strand1", a); licht("strand1", Vector3(13, h + 6.2, 78.6)); coins([Vector3(11, h + 2.4, 85), Vector3(15, h + 4.1, 82.6)])
+	# N0L1 liegt am Weg ins Dorf, sein erster Aufsatz ein Stueck weiter auf einem Zuckerwuerfel. Dahinter stehen fuenf Scheiben zum Ausprobieren
+	ent(Schrott.new(), "Schrott", g(3.4, 81.0)); belegt.append(Vector3(3.4, 3.4, 81.0)); var zw := g(-5.2, 71.6); glb("zucker", zw, 18); ent(s(AufsatzFund.new(), {"id": "kugeln"}), "Aufsatz_kugeln", zw + Vector3.UP * 1.5)
+	for q: Array in [[-10.4, 66.8, 24.0, 0.0, 0.0], [-7.6, 64.6, 12.0, 0.0, 0.0], [-1.8, 65.4, -14.0, 0.0, 0.0], [-4.6, 61.6, 0.0, 0.0, 1.6], [-12.2, 63.6, 28.0, 1.35, 0.0]]:
+		var ho := g(q[0], q[1], q[3]); if q[3] > 0.0: glb("zucker", g(q[0], q[1]), 30)
+		belegt.append(Vector3(q[0], 1.6 + q[4], q[1])); ent(s(Zielscheibe.new(), {"fahrt": q[4]}), "Scheibe", ho, q[2])
 	# 2 Buddeln
 	ent(s(Buddel.new(), {"gruppe": "buddel"}), "Buddel", g(-25, 83)); licht("strand2", g(-25, 83, 1.3), "buddel"); glb("eimer", g(-27.6, 81.4, -0.1), 40, 0.7)
 	# 3 Eiland im Suedwesten

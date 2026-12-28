@@ -8,7 +8,7 @@ var bad := 0
 func _ready() -> void:
 	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
-	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess"): Game.world = "suess"; Game.entry = "test"
+	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part == "aufsatz": Game.world = "suess"; Game.entry = "test"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
 	if part.begins_with("weg") or part.begins_with("suess_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
@@ -432,17 +432,26 @@ func suess_auf3() -> void:
 		if p.st == Nilo.S.WALL: rel("jump"); await _f(3); press("jump"); seite = -signf(p.global_position.z - c.z); await _f(2)
 	rel("jump"); check("Lakritzschacht", m - y0 > 6.8 or Game.has_light("suess", "berg2"), "%.1f m" % (m - y0))
 func suess_boss() -> void:
-	var b: Grossbeisser = l.get_node("Beisser"); var o := b.home; await put(o.x, o.y + 0.2, o.z + 6.0); await _f(10); check("Kampf beginnt", b.st != b.B.SLEEP)
+	var b: Grossbeisser = l.get_node("Beisser"); var o := b.home; await put(o.x, o.y + 0.2, o.z + 6.0); await _f(30); check("Ohne Kugelspucker kein Kampf, aber ein Hinweis", b.st == b.B.SLEEP and "Maschine" in Game.hud._note_raw, Game.hud._note_raw)
+	Game.n0l1 = true; p.mit_n0l1(); await put(o.x, o.y + 0.2, o.z + 15.0); Game.neuer_aufsatz("kugeln"); p.n0l1.setze("kugeln"); await put(o.x, o.y + 0.2, o.z + 6.0); await _f(10); check("Kampf beginnt", b.st != b.B.SLEEP)
 	for i in 600: if b.st != b.B.SPUCK: await _f(1)
 	p.hp = 3; p.global_position = b.global_position + Vector3(0.3, 2.9, 0); p.velocity = Vector3(0, -8, 0); await _f(12); check("Draufspringen schadet ihm nicht", b.hp == b.HP, str(b.hp))
-	var t := 0; var runden := {}; var weh := 0; var hp0 := 3; var luft := 0; var vorher := -1
+	# Nur mit der Nuss, ohne Kaugummi, geht es nicht
+	for i in 60 * 30: if not b.offen(): p.inv = 9999; var weit := o + (p.global_position - o).normalized() * 6.5; steer(weit.x, weit.z); await _f(1)
+	stop(); var erste: Knacknuss = null; for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT: erste = x
+	check("Eine Nuss liegt bereit", erste != null); var dn := erste.global_position - b.global_position; dn.y = 0; p.teleport(erste.global_position + dn.normalized() * 1.5, 0.0); erste.hit("funke", p); await _f(40); check("Ohne Kaugummi beisst er zu", b.hp == b.HP and b.st != b.B.HURT and is_instance_valid(erste), b.B.keys()[b.st]); p.inv = 0; p.hp = 3
+	var t := 0; var geschossen := 0; var runden := {}; var weh := 0; var hp0 := 3; var luft := 0; var vorher := -1
 	while b.hp > 0 and t < 60 * 200 and Game.falls == 0:
 		t += 1; runden[b.stufe()] = true
 		if p.hp < hp0: weh += 1; p.hp = 3; if OS.has_environment("LOG"): print("    %5.1f weh in %s" % [t / 60.0, b.B.keys()[b.st]])
 		if OS.has_environment("LOG") and b.st != vorher: vorher = b.st; print("    %5.1f %s hp%d nuss%d r%.1f" % [t / 60.0, b.B.keys()[b.st], b.hp, b._nuesse.filter(func(x: Variant) -> bool: return is_instance_valid(x)).size(), p.global_position.distance_to(o)])
-		hp0 = p.hp; var nuss: Knacknuss = null; for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT and (nuss == null or x.global_position.distance_to(b.global_position) < nuss.global_position.distance_to(b.global_position)): nuss = x
+		hp0 = p.hp; var nuss: Knacknuss = null; for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT and (nuss == null or x.global_position.distance_to(p.global_position) < nuss.global_position.distance_to(p.global_position)): nuss = x
 		var ziel := o + (p.global_position - o).normalized() * 6.2; ziel += Vector3(-(p.global_position - o).z, 0, (p.global_position - o).x).normalized() * 3.0
-		if b.offen() and nuss:
+		if b.offen() and b._t > 0.5 and Aufsaetze.rest("kugeln") >= 1.0:
+			var d := b.global_position - p.global_position; p.yaw = atan2(d.x, d.z); stop(); var vor := Aufsaetze.rest("kugeln"); press("gadget"); await _f(2); rel("gadget"); await _f(12); t += 14; geschossen += int(Aufsaetze.rest("kugeln") < vor); continue
+		if b.st == b.B.SLEEP and not p._dead: await put(o.x, o.y + 0.2, o.z + 6.0); await _f(5); continue
+		if b.klebt() and nuss and Aufsaetze.rest("kugeln") >= 1.0 and (nuss.global_position - p.global_position).normalized().dot((b.global_position - nuss.global_position).normalized()) > 0.55: var zn := nuss.global_position - p.global_position; p.yaw = atan2(zn.x, zn.z); stop(); press("gadget"); await _f(2); rel("gadget"); await _f(16); t += 18; continue
+		if b.klebt() and nuss:
 			var d := (nuss.global_position - b.global_position); d.y = 0; ziel = nuss.global_position + d.normalized() * 1.8; var n := nuss.global_position - p.global_position; n.y = 0
 			if n.length() < 2.8 and n.normalized().dot(-d.normalized()) > 0.6: steer(nuss.global_position.x, nuss.global_position.z); await _f(3); press("throw"); await _f(2); rel("throw"); await _f(14); t += 19; continue
 		elif b.st == b.B.SAUG: ziel = b.global_position + (p.global_position - b.global_position).normalized() * 8.0
@@ -454,7 +463,7 @@ func suess_boss() -> void:
 		luft -= 1; if luft == 0: rel("jump")
 		if steer(ziel.x, ziel.z) < 0.4: stop()
 		await _f(1)
-	stop(); rel("jump"); check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("Dauert, ist aber zu schaffen", t > 60 * 35 and t < 60 * 190, "%.0f s, %d Mal getroffen" % [t / 60.0, weh]); await _f(140); check("Beisser ist die Nuesse los", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Alles weggeraeumt", get_tree().get_nodes_in_group("hittable").filter(func(x: Node) -> bool: return x is Knacknuss).is_empty() and b._kerne.is_empty())
+	stop(); rel("jump"); check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("Dauert, ist aber zu schaffen", t > 60 * 35 and t < 60 * 190, "%.0f s, %d Mal getroffen, %d Kugeln" % [t / 60.0, weh, geschossen]); await _f(140); check("Beisser ist die Nuesse los", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Alles weggeraeumt", get_tree().get_nodes_in_group("hittable").filter(func(x: Node) -> bool: return x is Knacknuss).is_empty() and b._kerne.is_empty())
 	await _f(60); await _hol("torte2", "Licht vom Beisser")
 func suess_alle() -> void:
 	for b: Licht in l.lichter(): b.da = true; b.visible = true; b.monitoring = true
@@ -505,3 +514,34 @@ func stampfen() -> void:
 	g.global_position = h; g.velocity = Vector3.ZERO; g.st = Grummel.G.DIZZY; g._t = 0.0; await _f(3); var o := g.global_position; await put(o.x, o.y + 4.0, o.z); p.teleport(Vector3(g.global_position.x, o.y + 4.0, g.global_position.z), PI); press("pound"); await _f(2); rel("pound"); var weg := false
 	for i in 60: await _f(1); if not is_instance_valid(g) or g.st == Grummel.G.DEAD: weg = true; break
 	check("Stampfer obendrauf besiegt", weg)
+## N0L1, Aufsatz, Abklingzeit, Wechseln
+func aufsatz() -> void:
+	var q := l.get_node("Schrott") as Node3D; var f: AufsatzFund = l.get_node("Aufsatz_kugeln"); await put(f.global_position.x, f.global_position.y + 0.1, f.global_position.z + 0.2); await _f(10); check("Ohne N0L1 bleibt der Aufsatz liegen", Game.aufsaetze.is_empty() and "Teil" in Game.hud._note_raw, Game.hud._note_raw)
+	await put(2.0, q.global_position.y + 0.3, 90.0); check("Der Weg fuehrt an der Maschine vorbei", await go(2.0, 81.0, 0.6, 6.0)); stop(); await _f(20); check("N0L1 sitzt auf dem Ruecken", Game.n0l1 and p.n0l1 != null and p.n0l1.p == p)
+	press("gadget"); await _f(2); rel("gadget"); check("Ohne Aufsatz passiert nichts", Game.vorrat.is_empty() and Game.kalt.is_empty())
+	var o := f.global_position; await put(o.x + 4.0, o.y - 1.0, o.z + 1.0); check("Auf den Wuerfel", await leap(o.x, o.z)); await _f(10); check("Kugelspucker gefunden", Game.aufsatz == "kugeln" and Game.aufsaetze == ["kugeln"] and p.n0l1._auf != null and p.n0l1._kugeln.size() == 8)
+	var y0 := p.global_position.y; press("jump"); await _f(16); rel("jump"); var v0 := p.velocity.y; press("gadget"); await _f(1); rel("gadget"); await _f(1); check("Kein zweiter Sprung in der Luft", p.velocity.y < v0 and _kugeln() == 1, "%.1f -> %.1f" % [v0, p.velocity.y]); await _f(150); Game.vorrat.clear()
+	# Halten: Dauerfeuer, bis acht heraus sind, dann Schluss und langsam Nachschub
+	var zahl := 0; press("gadget"); for i in 100: var vor := Aufsaetze.rest("kugeln"); await _f(1); if Aufsaetze.rest("kugeln") < vor: zahl += 1
+	rel("gadget"); check("Acht Kugeln, dann ist er leer", zahl == 8 and Aufsaetze.rest("kugeln") < 1.0, "%d, Rest %.2f" % [zahl, Aufsaetze.rest("kugeln")]); check("Man sieht es im Glas", p.n0l1._kugeln.all(func(k: Node3D) -> bool: return not k.visible))
+	var vor := _kugeln(); press("gadget"); await _f(2); rel("gadget"); check("Leer schiesst nichts", _kugeln() <= vor and Aufsaetze.rest("kugeln") < 1.0); var r0 := Aufsaetze.rest("kugeln"); await _f(216); check("Zwei Stueck in dreieinhalb Sekunden", absf(Aufsaetze.rest("kugeln") - r0 - 2.0) < 0.05, str(Aufsaetze.rest("kugeln") - r0))
+	press("gadget"); await _f(1); rel("gadget"); await _f(3); press("gadget"); await _f(1); rel("gadget"); await _f(12); check("Zwei Tipper, zwei Kugeln", absf(Aufsaetze.rest("kugeln") - r0 - 0.15) < 0.1, str(Aufsaetze.rest("kugeln") - r0)); await _f(120); check("Kugeln raeumen sich weg", _kugeln() == 0)
+	# Scheiben, auch die, die hin und her faehrt
+	Game.vorrat.clear(); var ziele := l.find_children("Scheibe*", "StaticBody3D", true, false); check("Fuenf Scheiben", ziele.size() == 5); var kn := Game.buttons
+	for z: Zielscheibe in ziele: Game.vorrat.clear(); var m := z.mitte(); await put(m.x + 1.0, z.global_position.y - (1.2 if z.global_position.y > 4.4 else 0.0) + 0.3, m.z + 7.0, atan2(-1.0, -7.0)); await _f(20); press("gadget"); await _f(1); rel("gadget"); await _f(50); check("Getroffen: " + z.name, z.um, "%s %s" % [z.global_position, p.global_position])
+	await _f(60); check("Alle fuenf: Knoepfe fliegen", Game.flags.has("scheiben") and get_tree().get_nodes_in_group("coins").size() + Game.buttons - kn >= 0)
+	# Gegner: der erste Treffer macht schwindlig, der zweite haut ihn um
+	var g: Grummel = null; for x: Node in get_tree().get_nodes_in_group("hittable"): if x is Grummel and g == null: g = x
+	var h := g.home; p.inv = 9999; await put(h.x, h.y + 0.3, h.z + 6.0, PI); g.global_position = h; g.rest = 99.0; Game.vorrat.clear(); await _f(5); var gd := g.global_position - p.global_position; p.yaw = atan2(gd.x, gd.z); press("gadget"); await _f(1); rel("gadget"); await _f(30); check("Gegner: erst schwindlig", is_instance_valid(g) and g.st == Grummel.G.DIZZY, "%s %s %s" % [g, g.st if is_instance_valid(g) else -1, p.global_position.distance_to(g.global_position) if is_instance_valid(g) else -1.0]); gd = g.global_position - p.global_position; p.yaw = atan2(gd.x, gd.z); press("gadget"); await _f(1); rel("gadget"); await _f(30); check("... dann besiegt", not is_instance_valid(g) or g.st == Grummel.G.DEAD); await _f(40); await put(o.x, o.y + 0.1, o.z)
+	# Wechseln, mit einem zweiten Aufsatz nur fuer den Test
+	key(KEY_X, true); await _f(2); key(KEY_X, false); check("Mit nur einem gibt es nichts zu wechseln", Game.aufsatz == "kugeln")
+	Aufsaetze.LISTE["probe"] = {"modell": "kugeln", "welt": "suess", "name": "Probe", "kurz": "", "kalt": 5.0}; Game.aufsaetze.append("probe"); Game.vorrat["kugeln"] = 0.0
+	key(KEY_X, true); await _f(2); key(KEY_X, false); check("Taste: naechster", Game.aufsatz == "probe"); await _f(40); check("N0L1 hat umgesteckt", p.n0l1._id == "probe"); check("Jeder hat seinen eigenen Stand", Aufsaetze.bereit("probe") >= 1.0 and Aufsaetze.bereit("kugeln") < 1.0)
+	mouse(MOUSE_BUTTON_WHEEL_UP, true); mouse(MOUSE_BUTTON_WHEEL_UP, false); await _f(2); check("Mausrad: zurueck", Game.aufsatz == "kugeln"); key(KEY_2, true); await _f(2); key(KEY_2, false); check("Zifferntaste 2", Game.aufsatz == "probe")
+	joy(JOY_BUTTON_DPAD_RIGHT, true); await _f(2); joy(JOY_BUTTON_DPAD_RIGHT, false); await _f(2); check("Steuerkreuz rechts, rundum", Game.aufsatz == "kugeln"); joy(JOY_BUTTON_DPAD_LEFT, true); await _f(2); joy(JOY_BUTTON_DPAD_LEFT, false); await _f(2); check("Steuerkreuz links", Game.aufsatz == "probe"); var vorher := p.global_position; await _f(10); check("Steuerkreuz bewegt ihn nicht", vorher.distance_to(p.global_position) < 0.05)
+	press("gadget"); await _f(2); rel("gadget"); check("Aufsatz mit Abklingzeit laeuft auch", absf(Game.kalt.get("probe", 0.0) - 5.0) < 0.1); Game.wechsle(1); await _f(40); Game.vorrat.clear(); axis(JOY_AXIS_TRIGGER_LEFT, 1.0); await _f(2); axis(JOY_AXIS_TRIGGER_LEFT, 0.0); check("Linker Trigger schiesst", Aufsaetze.rest("kugeln") < 7.5); await _f(20); Game.vorrat.clear(); joy(JOY_BUTTON_LEFT_SHOULDER, true); await _f(2); joy(JOY_BUTTON_LEFT_SHOULDER, false); check("Linke Schultertaste auch", Aufsaetze.rest("kugeln") < 7.5); await _f(60)
+	p.inv = 0.0; p.hurt(p.global_position + Vector3.FORWARD); await _f(4); check("Treffer: N0L1 duckt sich", p.n0l1.ruhe == "angst"); await _f(110); check("... und beruhigt sich", p.n0l1.ruhe == "huck")
+	Aufsaetze.LISTE.erase("probe"); Game.save_path = "user://test_auf.cfg"; Game.no_save = false; Game.save_game(); Game.reset_run(); check("Neuer Anfang: ohne N0L1", not Game.n0l1 and Game.aufsaetze.is_empty() and Game.aufsatz == ""); Game.load_game(); check("Spielstand kennt N0L1 und nur echte Aufsaetze", Game.n0l1 and Game.aufsaetze == ["kugeln"] and Game.aufsatz == "kugeln", str(Game.aufsaetze)); Game.no_save = true; DirAccess.remove_absolute(Game.save_path)
+	await _neue_welt("insel"); check("Kommt mit auf die Inseln", p.n0l1 != null and p.n0l1._id == "kugeln"); Game.reset_run()
+
+func _kugeln() -> int: return l.get_children().filter(func(x: Node) -> bool: return x is Kugel).size() + (p.get_parent().get_children().filter(func(x: Node) -> bool: return x is Kugel).size() if p.get_parent() != l else 0)

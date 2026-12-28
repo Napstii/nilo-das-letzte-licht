@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.5.3"
+const VERSION := "0.6.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -53,6 +53,11 @@ var tips := []              ## gekaufte Tipps
 var flags := {}             ## erledigte Kleinigkeiten in der Geschichte
 var lamps := {}             ## Welt -> angezuendete Laternen
 var last_lamp := {}         ## Welt -> Laterne, an der es weitergeht
+var n0l1 := false           ## sitzt N0L1 schon auf seinem Ruecken?
+var aufsaetze: Array = []   ## gefundene Aufsaetze, in der Reihenfolge des Findens
+var aufsatz := ""           ## der eine, der gerade drauf ist
+var vorrat := {}            ## Aufsatz -> was noch drin ist; steht einer nicht drin, ist er voll
+var kalt := {}              ## Aufsatz -> Sekunden, bis er wieder geht (jeder fuer sich)
 var entry := ""             ## wie die naechste Welt beginnt: "", neu, weiter, reise, heim
 var has_save := false
 var no_save := false        ## Tests und Filme ruehren den Spielstand nicht an
@@ -72,8 +77,11 @@ func _ready() -> void:
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A])
 	_bind("throw", [KEY_E, KEY_F], [JOY_BUTTON_X, JOY_BUTTON_Y])
 	_bind("pound", [KEY_SHIFT, KEY_Q], [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER])
+	_bind("gadget", [KEY_R, KEY_C], [JOY_BUTTON_LEFT_SHOULDER], JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_bind("gadget_next", [KEY_X], [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP])
+	_bind("gadget_prev", [KEY_Y, KEY_Z], [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN])
 	if desktop():
-		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
+		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT], ["gadget", MOUSE_BUTTON_MIDDLE], ["gadget", MOUSE_BUTTON_XBUTTON1], ["gadget_next", MOUSE_BUTTON_WHEEL_DOWN], ["gadget_prev", MOUSE_BUTTON_WHEEL_UP]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
 	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); load_game()
@@ -98,7 +106,7 @@ func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdlin
 func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"], "map": ["den Kartenknopf oben rechts", "M"]}
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "wechsel": ["die kleinen Pfeile", "das Mausrad"]}
 ## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
 ## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:
@@ -119,6 +127,25 @@ func _input(e: InputEvent) -> void:
 func set_device(d: String) -> void:
 	if d == device: return
 	device = d; if hud: hud.refresh_texts()
+## Aufsatz wechseln: Steuerkreuz, Mausrad, Zifferntasten; das Handy ruft wechsle() selbst
+func _unhandled_input(e: InputEvent) -> void:
+	if state != State.PLAY or get_tree().paused or not n0l1: return
+	if e.is_action_pressed("gadget_next"): wechsle(1)
+	elif e.is_action_pressed("gadget_prev"): wechsle(-1)
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 and e.physical_keycode - KEY_1 < aufsaetze.size(): _ruesten(aufsaetze[e.physical_keycode - KEY_1])
+func wechsle(d: int) -> void:
+	if aufsaetze.size() < 2:
+		if hud: hud.gadget.ruckel(); hud.gadget.zeige(1.2)
+		Sfx.play("leer", -8); if player and player.n0l1: player.n0l1.spiel("nein")
+		return
+	_ruesten(aufsaetze[posmod(aufsaetze.find(aufsatz) + d, aufsaetze.size())])
+func _ruesten(id: String) -> void:
+	if hud: hud.gadget.zeige()
+	if id == aufsatz: return
+	aufsatz = id; changed.emit(); Sfx.play("wechsel", -6); if player and player.n0l1: player.n0l1.stecke()
+func neuer_aufsatz(id: String) -> void:
+	if not id in aufsaetze: aufsaetze.append(id)
+	aufsatz = id; kalt.erase(id); vorrat.erase(id); changed.emit(); save_game()
 ## Symbole passend zum Controller, der gerade benutzt wird (oder fest gewaehlt ist)
 func pick_pad() -> void:
 	pad_kind = pad_pick if pad_pick != "" else Pads.kind(pad_id); Pads.bind_ui(pad_kind); if hud: hud.refresh_texts()
@@ -200,7 +227,7 @@ func buzz(ms: int, amp := 0.5) -> void:
 	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
-	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""
+	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""; n0l1 = false; aufsaetze = []; aufsatz = ""; kalt = {}; vorrat = {}
 
 # ---------------------------------------------------------------- Lichter, Spielstand, Reise
 ## Alles auf Anfang, auch der gespeicherte Stand
@@ -228,13 +255,14 @@ func save_game() -> void:
 	if no_save: return
 	var c := ConfigFile.new(); for k: String in SAVED: c.set_value("s", k, get(k))
 	if c.save(save_path) == OK: has_save = true
-const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe"]
+const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
 func load_game() -> void:
 	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return
 	for k: String in SAVED:
 		var v: Variant = c.get_value("s", k, get(k)); if typeof(v) != typeof(get(k)): continue
 		if k == "items": items.assign(v)
 		else: set(k, v)
+	aufsaetze = aufsaetze.filter(func(a: Variant) -> bool: return Aufsaetze.LISTE.has(a)); if not aufsatz in aufsaetze: aufsatz = aufsaetze[0] if not aufsaetze.is_empty() else ""
 	has_save = true; if not WELTEN.has(world): world = "insel"
 ## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
 func travel(w: String, how := "") -> void:
