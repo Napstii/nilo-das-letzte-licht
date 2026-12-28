@@ -1,0 +1,2 @@
+4e2a04bdfa5d63340e0aa9f9f60954cad133395b2235a4b726bec41cce26555f  Nilo-Windows.zip
+e3bdf57f9623bc34351589ab97abb614af925055c47fddb47ef2ca197e67f435  Nilo-Android.apk
