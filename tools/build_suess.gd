@@ -33,6 +33,8 @@ func pfosten(p: Vector3, r := 0.17, unten := -99.0) -> void:
 	var u := unten; if u < -50.0: u = bo.hoehe(p.x, p.z, 99.0); if u < -50.0 or u < -1.5: u = -1.5
 	var h := p.y - u; if h < 0.5: return
 	var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = r; c.bottom_radius = r * 1.15; c.height = h; c.radial_segments = 14; c.rings = 1; m.mesh = c; m.position = p - Vector3.UP * h * 0.5; m.material_override = load("res://assets/materials/s_stab.tres"); m.name = "Stab"; own(m)
+	var k := Vector2i(floori(p.x / 40.0), floori(p.z / 40.0)); if not stuetzen.has(k): stuetzen[k] = []
+	stuetzen[k].append([p - Vector3.UP * h, r, h])
 ## Trittflaeche auf Stange. art: keks, butterkeks, riegel3, waffel, makrone ...
 func tritt(m: String, p: Vector3, yaw := 0.0, sc := 1.0, unten := -99.0) -> void:
 	glb(m, p, yaw, sc); var d := {"keks": 0.38, "keks_gross": 0.5, "butterkeks": 0.27, "riegel3": 0.5, "riegel": 0.5, "waffel": 0.38, "makrone0": 1.0, "makrone1": 1.0, "makrone2": 1.0, "waffelsteg": 0.3}; pfosten(p - Vector3.UP * float(d.get(m, 0.2)) * sc, 0.17 * sqrt(sc), unten)
@@ -51,7 +53,7 @@ func leg(m: String, p: Vector3, yaw: float, sc: float, col_r := 0.0, kipp := 0.0
 	deko[m][k].append(Transform3D(b, p))
 	if col_r > 0.0:
 		if not stuetzen.has(k): stuetzen[k] = []
-		stuetzen[k].append([p, col_r * sc])
+		stuetzen[k].append([p, col_r * sc, 5.0])
 func frei(x: float, z: float, r: float) -> bool:
 	for q in belegt: if Vector2(q.x - x, q.z - z).length() < q.y + r: return false
 	return true
@@ -79,8 +81,8 @@ func pflanzen() -> void:
 				own(n)
 		src.free()
 	for k: Vector2i in stuetzen:
-		var b := StaticBody3D.new(); b.name = "Staemme"; own(b)
-		for q: Array in stuetzen[k]: var c := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = q[1]; sh.height = 5.0; c.shape = sh; c.position = q[0] + Vector3.UP * 2.5; own(c, b)
+		var b := StaticBody3D.new(); b.name = "Staemme"; b.add_to_group("duenn", true); own(b)
+		for q: Array in stuetzen[k]: var c := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = q[1]; sh.height = q[2]; c.shape = sh; c.position = q[0] + Vector3.UP * float(q[2]) * 0.5; own(c, b)
 
 func build() -> void:
 	rng.seed = 23; lvl = Node3D.new(); lvl.name = "Suess"; lvl.set_script(load("res://scripts/suess.gd")); umgebung()

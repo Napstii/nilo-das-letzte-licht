@@ -25,7 +25,7 @@ func coins(pts: Array) -> void: for p: Vector3 in pts: ent(Coin.new(), "Knopf", 
 func line(a: Vector2, b: Vector2, n: int) -> void: for i in n: var q := a.lerp(b, float(i) / maxf(n - 1, 1)); coins([g(q.x, q.y, 0.75)])
 func arc(a: Vector3, b: Vector3, h: float, n: int) -> void: for i in n: var k := (i + 1.0) / (n + 1.0); coins([a.lerp(b, k) + Vector3.UP * (h * 4 * k * (1 - k) + 0.8)])
 func tree(k: int, x: float, z: float, s := 1.0) -> void:
-	var p := g(x, z); glb("tree%d" % k, p, rng.randf() * 360, s); var b := StaticBody3D.new(); b.position = p; own(b); var c := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.26 * s; sh.height = 3.0; c.shape = sh; c.position.y = 1.5; own(c, b)
+	var p := g(x, z); glb("tree%d" % k, p, rng.randf() * 360, s); var b := StaticBody3D.new(); b.position = p; b.add_to_group("duenn", true); own(b); var c := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.26 * s; sh.height = 3.0; c.shape = sh; c.position.y = 1.5; own(c, b)
 func rock(k: int, x: float, z: float, s := 1.0) -> void:
 	var p := g(x, z); glb("rock%d" % k, p, rng.randf() * 360, s); var b := StaticBody3D.new(); b.position = p; own(b); var c := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 0.72 * s; c.shape = sh; c.position.y = 0.22 * s; own(c, b)
 func plat(n: ButtonPlatform, name: String, p: Vector3) -> void: ent(n, name, p)

@@ -59,9 +59,11 @@ func _process(dt: float) -> void:
 	fov = lerpf(fov, 52.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0, dt * 6.0)
 	_place(dt)
 
+var _duenn: Array[RID] = []
 func _place(dt: float) -> void:
 	var b := Basis.from_euler(Vector3(lerpf(pitch, -0.16, near_k), yaw + _turn * near_k, 0)); var want := dist * (1.0 + 0.45 * _boss * (1.0 - near_k)) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch)) * lerpf(1.0, 0.42, near_k)
-	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus, _focus + b.z * (want + 0.4), 1))
+	if _duenn.is_empty(): for q: CollisionObject3D in get_tree().get_nodes_in_group("duenn"): _duenn.append(q.get_rid())
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus, _focus + b.z * (want + 0.4), 1, _duenn))      # an duennen Stangen ruckt die Kamera nicht heran
 	if h: want = maxf(1.6, _focus.distance_to(h.position) - 0.4)
 	_d = want if (want < _d and near_k <= 0.0) or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * 3.5))
 	var o := _focus + b.z * _d; o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001

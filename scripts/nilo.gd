@@ -227,6 +227,7 @@ func _dash(dt: float, dir: Vector3) -> void:
 
 func _try_wall(dir: Vector3) -> void:
 	var n := get_wall_normal()
+	for i in get_slide_collision_count(): var o := get_slide_collision(i).get_collider() as Node; if o and o.is_in_group("duenn"): return      # an Stangen und Staemmen ringsum hochzuhuepfen waere ein Schlupfloch
 	if absf(n.y) > 0.25 or dir.normalized().dot(n) > -0.35: return
 	var c := get_last_slide_collision()
 	if c and c.get_collider() is CollisionObject3D and (c.get_collider() as CollisionObject3D).collision_layer & 4: return
@@ -245,7 +246,7 @@ func _wall(dt: float, dir: Vector3) -> void:
 	if Engine.get_physics_frames() % 6 == 0: Fx.burst("dust", global_position - _wall_n * 0.3 + Vector3.UP * 0.2, 0.5)
 	if _buf > 0:
 		st = S.NORMAL; velocity.x = _wall_n.x * 8.2; velocity.z = _wall_n.z * 8.2; yaw = atan2(_wall_n.x, _wall_n.z)
-		_walls = _walls + 1 if _walls > 0 and _wall_n.dot(_wall_old) > 0.7 else 1; _wall_old = _wall_n      # dieselbe Wand traegt jedes Mal weniger, das Schweben laedt erst am Boden wieder auf
+		_walls = _walls + 1 if _walls > 0 and _wall_n.dot(_wall_old) > -0.3 else 1; _wall_old = _wall_n      # nur eine gegenueberliegende Wand zaehlt neu; sonst traegt jeder Sprung weniger, das Schweben laedt erst am Boden wieder auf
 		_jump(2.7 * pow(0.3, _walls - 1), "jump2", "jump2", false, false); _lock_air = 0.20; Game.buzz(14, 0.3)
 	elif is_on_floor() or not is_on_wall() or (dir != Vector3.ZERO and dir.normalized().dot(_wall_n) > 0.5 and _t > 0.12): st = S.NORMAL
 

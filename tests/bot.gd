@@ -90,6 +90,15 @@ func wand() -> void:
 		if p.st == Nilo.S.WALL: rel("jump"); await _f(1); press("jump"); n += 1; await _f(2)
 		elif not p.is_on_floor() and p.velocity.y < 0.4 and not p._hovering and p._hover > 0.0: rel("jump"); await _f(1); press("jump"); await _f(1)
 	rel("jump"); stop(); check("Eine Wand allein fuehrt nicht endlos hoch", top - y0 < 7.0 and n > 0, "%.1f m nach %d Wandspruengen" % [top - y0, n]); b.queue_free()
+	# rund um einen Turm und an einer duennen Stange ebenso wenig
+	for r: float in [0.2, 1.6]:
+		var tu := StaticBody3D.new(); if r < 1.0: tu.add_to_group("duenn")
+		var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r; cy.height = 60.0; cs.shape = cy; tu.add_child(cs); l.add_child(tu); tu.global_position = Vector3(0, 30, 10); await put(r + 1.2, 1.9, 10); y0 = p.global_position.y; top = y0; press("jump"); n = 0
+		for i in 60 * 10:
+			steer(0.0, 10.0); await _f(1); top = maxf(top, p.global_position.y)
+			if p.st == Nilo.S.WALL: rel("jump"); await _f(1); press("jump"); n += 1; for k in 14: var d := p.global_position - Vector3(0, 0, 10); steer(d.x * 0.6 - d.z * 2.0, 10.0 + d.z * 0.6 + d.x * 2.0); await _f(1)
+			elif not p.is_on_floor() and p.velocity.y < 0.4 and not p._hovering and p._hover > 0.0: rel("jump"); await _f(1); press("jump"); await _f(1)
+		rel("jump"); stop(); check("Rund um Durchmesser %.1f geht es nicht endlos hoch" % (r * 2.0), top - y0 < 7.5, "%.1f m nach %d Wandspruengen" % [top - y0, n]); tu.queue_free(); await _f(5)
 	# zwischen zwei Waenden geht es weiter hoch
 	var q := StaticBody3D.new(); Ent.box(q, Vector3(1, 60, 8), Vector3(-2, 0, 0)); Ent.box(q, Vector3(1, 60, 8), Vector3(2, 0, 0)); l.add_child(q); q.global_position = Vector3(0, 30, 10); await put(0, 1.9, 10); y0 = p.global_position.y; top = y0; var side := 1.0; press("jump")
 	for i in 60 * 10:
