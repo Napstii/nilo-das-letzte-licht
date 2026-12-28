@@ -84,3 +84,4 @@ func licht(b: Node3D, name_: String, zahl: String) -> void:
 	c.shot(g + r * Vector3(1.3, 1.0, 3.6), g + r * Vector3(-1.05, 1.32, 0), g + r * Vector3(0.7, 0.9, 2.9), g + r * Vector3(-0.92, 1.36, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
 	if t: t.kill()
 	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(Game.cam.yaw); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER
+	if Game.light_count(Game.world) == Lichter.HEIMWEG and not Game.flags.has("zehn"): await get_tree().create_timer(0.9).timeout; Sfx.play("checkpoint", -3); Game.hint.emit("Zehn Lichter! Das reicht für den Leuchtturm.\nDas Boot liegt am Strand. Du kannst aber noch bleiben."); await get_tree().create_timer(7.0).timeout; if Game.hud._note_raw.begins_with("Zehn Lichter"): Game.hud.note("")

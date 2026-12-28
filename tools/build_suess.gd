@@ -197,7 +197,11 @@ func werk() -> void:
 		for k in 2: var p := a.lerp(b, (i + 0.5) / n) + Vector3(0, 0, -1.5 + k * 3.05); var t := glb("waffelsteg", p, 0); t.rotation = Vector3(0, 0, deg_to_rad(hang)); belegt.append(Vector3(p.x, 3.0, p.z))
 		pfosten(a.lerp(b, (i + 0.5) / n) + Vector3(0, -0.5, 0), 0.3)
 	glb("keks_gross", b + Vector3(3.0, 0.05, 0), 0, 1.05); pfosten(b + Vector3(3.0, -0.5, 0), 0.5); licht("werk2", b + Vector3(3.6, 1.4, 0)); belegt.append(Vector3(98, 5, -73))
-	for k in 2: var o := Vector3(0, 0.98, -1.5 + k * 3.05); ent(s(Murmelbahn.new(), {"weg": PackedVector3Array([b + o + Vector3(-1.0, 1.4, 0), b + o + Vector3(-2.4, -0.55, 0), a + o + Vector3(1.0, 0.35, 0), Vector3(a.x - 5.0, y(a.x - 5.0, -73) + 0.95, a.z + o.z)]), "takt": [2.9, 3.7][k], "tempo": [6.6, 7.6][k], "r": 1.0}), "Murmeln", Vector3.ZERO)
+	for k in 2:
+		var o := Vector3(0, 0.98, -1.5 + k * 3.05); var kante := a.x - 3.0; while bo.hoehe(kante - 0.4, a.z + o.z, 99.0) > -50.0: kante -= 0.2
+		for i in 5: belegt.append(Vector3(lerpf(kante, a.x, i / 4.0), 2.0, a.z + o.z))
+		ent(s(Murmelbahn.new(), {"rohr": true, "weg": PackedVector3Array([b + o + Vector3(-1.2, 3.0, 0), b + o + Vector3(-2.9, -0.75, 0), a + o + Vector3(1.0, 0.35, 0), Vector3(a.x - 2.0, y(a.x - 2.0, a.z + o.z) + 0.95, a.z + o.z), Vector3(kante, y(kante, a.z + o.z) + 1.0, a.z + o.z)]), "takt": [2.9, 3.7][k], "tempo": [6.6, 7.6][k], "r": 1.0}), "Murmeln", Vector3.ZERO)
+	for q: Array in [[1.2, -3.02], [1.2, 0.02], [1.2, 3.06], [2.5, -3.02], [2.5, 0.02], [2.5, 3.06]]: pfosten(b + Vector3(q[0], 4.1, q[1]), 0.12, b.y - 0.3)      # tragen die Waffelroellchen
 	for i in 5: coins([a.lerp(b, 0.12 + i * 0.18) + Vector3(0, 0.9, -1.5 + (i % 2) * 3.05)])
 	line(Vector2(48, -43), Vector2(60, -49), 4); for q: Array in [[74, -40], [101, -52], [88, -78]]: ent(s(Crate.new(), {"loot": 4}), "Kiste", g(q[0], q[1]), rng.randf() * 90)
 	beisser(70, -52); beisser(97, -62); for q: Array in [[72, -66, 0], [101, -58, 1], [90, -33.5, 0]]: glb("cupcake", g(q[0], q[1]), 40, 1.1)

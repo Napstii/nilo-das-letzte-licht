@@ -129,7 +129,7 @@ func build() -> void:
 	line(Vector2(29.0, -83.5), Vector2(23.5, -86.5), 5); line(Vector2(17, -88.4), Vector2(11.8, -89.0), 4)
 	for q: Array in [[25, -84.5], [20.5, -90], [13, -86.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[27.5, -91], [28.6, -90.4], [16, -93.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	sgn(14.6, -87.4, 25, "Nilo, die Brücke kommt, wenn es klingelt.\nKletter hoch und wirf Funke auf die Klingel.   Mira"); lat("Laterne4b", 9.6, -89.6, "Brücke", -1.7); sgn(8.6, -94.0, 40, "Da fehlt ein Knopf. Drück in der Luft {throw}\nund lande auf Funke, der wirft dich hoch.\nDanach kannst du noch schweben.")
+	sgn(14.6, -87.4, 25, "Nilo, die Brücke kommt, wenn es klingelt.\nKletter hoch und wirf Funke auf die Klingel.   Mira"); sgn(8.6, -94.0, 40, "Da fehlt ein Knopf. Drück in der Luft {throw}\nund lande auf Funke, der wirft dich hoch.\nDanach kannst du noch schweben.")
 	var ax := g(6.2, -91.8); var ez := g(-19.4, -94.8)
 	var bz: Array[Vector3] = [Vector3(2.5, ax.y + 0.25, -91.9), Vector3(-1.1, ax.y + 0.35, -92.7), Vector3(-10.4, ez.y + 1.35, -93.6), Vector3(-14.6, ez.y + 0.85, -94.6)]
 	for i in 4: var bp := ButtonPlatform.new(); bp.hidden_until = true; plat(bp, "Bruecke%d" % i, bz[i]); coins([bz[i] + Vector3.UP * 0.8])

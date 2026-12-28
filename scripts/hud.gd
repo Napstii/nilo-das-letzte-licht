@@ -40,7 +40,7 @@ var _uhr: Label
 var _uhr_t := 0.0
 var _zt: Tween
 var _fund: Control
-var _fahrt: Control
+var _fahrt: Ladebild
 var _wahl: VBoxContainer
 var _pulse := 0.0
 var _lens: ShaderMaterial
@@ -132,7 +132,7 @@ func _draw_status() -> void:
 	var b := Vector2(182, 26); _status.draw_circle(b, 23, INK, true, -1, true); _status.draw_circle(b, 20, Color(0.95, 0.66, 0.2), true, -1, true); _status.draw_arc(b, 14.5, 0, TAU, 32, Color(0.6, 0.36, 0.08), 2.5, true)
 	for q in 4: _status.draw_circle(b + Vector2(5, 5).rotated(q * PI / 2), 2.8, INK, true, -1, true)
 	if Lichter.zahl(Game.world) > 0:
-		Karte.birne(_status, Vector2(16, 88), 1.35, true); var tx := "%d / %d" % [Game.light_count(Game.world), Lichter.zahl(Game.world)]; _status.draw_string_outline(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color(INK, 0.85)); _status.draw_string(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, PAPER); return
+		Karte.birne(_status, Vector2(16, 88), 1.35, true); var tx := Lichter.stand(Game.world); _status.draw_string_outline(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color(INK, 0.85)); _status.draw_string(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, PAPER); return
 	for i in 5: var p := Vector2(12 + i * 36, 82); _status.draw_circle(p, 13, Color(INK, 0.55), true, -1, true); if Game.items[i]: _status.draw_circle(p, 10, [Color(0.75, 0.16, 0.1), Color(0.75, 0.16, 0.1), Color(0.16, 0.36, 0.56), PAPER, Color(0.85, 0.5, 0.12)][i], true, -1, true)
 func draw_poly(c: Control, p: PackedVector2Array, col: Color) -> void: if col.a > 0.01: c.draw_colored_polygon(p, col)
 func _draw_kartenknopf(b: Button) -> void:
@@ -256,17 +256,4 @@ func ending_card() -> void:
 	var bt := _btn("Weiterspielen", func(_b: Button) -> void: _end.visible = false; gewaehlt.emit("ende")); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); _end.visible = true; _end.modulate.a = 0; create_tween().tween_property(_end, "modulate:a", 1.0, 1.0); if Game.device == "pad": bt.grab_focus()
 
 # ---------------------------------------------------------------- Ueberfahrt (Ladebild)
-func _make_fahrt() -> void:
-	_fahrt = _full(); _fahrt.visible = false; _fahrt.draw.connect(_draw_fahrt); root.add_child(_fahrt)
-func fahrt(on: bool) -> void:
-	_fahrt.visible = on; if not on: return
-	while is_instance_valid(_fahrt) and _fahrt.visible: _fahrt.queue_redraw(); await get_tree().process_frame
-func _draw_fahrt() -> void:
-	var t := Time.get_ticks_msec() * 0.001; var s := _fahrt.size; var o := Vector2(s.x / 2 + sin(t * 0.5) * 60.0, s.y * 0.44 + sin(t * 2.0) * 7.0); var k := 0.10 * sin(t * 1.6); _fahrt.draw_rect(Rect2(Vector2.ZERO, s), Color(0.035, 0.05, 0.085))
-	for r in 3:                                                    # drei Wellenreihen wie mit Kreide
-		var w: PackedVector2Array = []; for i in 60: var x := s.x * i / 59.0; w.append(Vector2(x, s.y * 0.52 + r * 30 + sin(x * 0.016 + t * (1.2 - r * 0.25) + r * 2.0) * 9.0))
-		_fahrt.draw_polyline(w, Color(0.55, 0.70, 0.85, 0.50 - r * 0.14), 4.0, true)
-	var f := func(p: Array, c: Color) -> void: var q: PackedVector2Array = []; for v: Vector2 in p: q.append(o + v.rotated(k)); _fahrt.draw_colored_polygon(q, c)
-	f.call([Vector2(-92, -8), Vector2(92, -8), Vector2(58, 34), Vector2(-58, 34)], Color(0.88, 0.83, 0.72)); f.call([Vector2(-52, -8), Vector2(0, -84), Vector2(0, -8)], PAPER); f.call([Vector2(52, -8), Vector2(0, -84), Vector2(0, -8)], Color(0.80, 0.75, 0.64)); f.call([Vector2(-92, -8), Vector2(0, -8), Vector2(-58, 34)], PAPER)
-	_fahrt.draw_circle(o + Vector2(66, -26).rotated(k), 26.0 + 4.0 * sin(t * 5.0), Color(1.0, 0.72, 0.30, 0.18), true, -1, true); _fahrt.draw_circle(o + Vector2(66, -26).rotated(k), 8, Color(1.0, 0.80, 0.42), true, -1, true)
-	var n: String = Game.WELTEN[Game.world].name; var b := f_big.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x; _fahrt.draw_string(f_big, Vector2((s.x - b) / 2, s.y * 0.80), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 84, PAPER); var u := "Überfahrt" + ".".repeat(int(t * 2.5) % 4); _fahrt.draw_string(f_hand, Vector2(s.x / 2 - 62, s.y * 0.88), u, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1.0, 0.78, 0.42))
+func _make_fahrt() -> void: _fahrt = Ladebild.new(); _fahrt.visible = false; root.add_child(_fahrt)

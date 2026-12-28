@@ -10,7 +10,7 @@ def fertig(B, hx, hy, ecken, bild, name, wid, smp):
     light("AREA", (-hx, hy * 1.8, 150 * hx / 98), 290000 * (hx / 98) ** 1.88, (1, .84, .64), 30, (0, 0, 0)); light("AREA", (hx * 1.5, -hy * 1.5, 130 * hx / 98), 70000 * (hx / 98) ** 1.88, (.60, .74, 1), 120, (10, 0, 0)); world((.12, .13, .16), .8)
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.samples = smp; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.cycles.transparent_max_bounces = 10; s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"
     c = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); s.collection.objects.link(c); el = math.radians(62); D = 5 * hx; c.location = V((0, -math.cos(el), math.sin(el))) * D; c.data.clip_end = 9000; c.rotation_euler = (V((0, 0, 0)) - c.location).to_track_quat("-Z", "Y").to_euler(); s.camera = c
-    ph = hy / hx * math.sin(el); asp = min(1.0 / (ph + .10), 1.56); s.render.resolution_x = wid; s.render.resolution_y = round(wid / asp); c.data.lens = 36 * 5 / (2 * 1.045) * .985
+    ph = hy / hx * math.sin(el); asp = min(1.0 / (ph + .10), 1.56 if name != "see" else 1.8); s.render.resolution_x = wid; s.render.resolution_y = round(wid / asp); c.data.lens = 36 * 5 / (2 * 1.045) * .985
     s.view_settings.view_transform = "AgX"
     try: s.view_settings.look = "AgX - Medium High Contrast"
     except Exception: pass

@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "nuss"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -111,6 +111,17 @@ func _spurbild(a: Vector2, b: Vector2) -> void:
 	var c := Camera3D.new(); add_child(c); var m := p.global_position; var d := Vector3(a.x - b.x, 0, a.y - b.y).normalized(); c.fov = 50; c.global_position = m - d * 1.2 + Vector3.UP * 2.4 + d.cross(Vector3.UP) * 1.4; c.look_at(m + d * 2.0); c.make_current(); await _f(3); await snap(); print("SPUREN ", l.spuren.anzahl() - t, " art ", l.bodenart(p.global_position)); c.queue_free(); Game.cam.make_current()
 func spurs() -> void: await _spurbild(Vector2(-14, 92), Vector2(-2, 86))
 func spuri() -> void: await _spurbild(Vector2(-14, -5), Vector2(-2, -7))
+## Feste Kamera fuer Einzelheiten
+func _auge(von: Vector3, nach: Vector3, fov := 45.0) -> Camera3D: var c := Camera3D.new(); add_child(c); c.fov = fov; c.global_position = von; c.look_at(nach); c.make_current(); return c
+func murmeln() -> void:
+	var m := l.find_children("*", "", true, false).filter(func(q: Node) -> bool: return q is Murmelbahn)[0] as Murmelbahn; var e: Vector3 = m.weg[-1]; await put(m.weg[2].x - 1.0, m.weg[2].y + 1.0, m.weg[2].z + 6.5); p.visible = true
+	_auge(m.weg[0] + Vector3(-9, 2.5, 8), m.weg[0] + Vector3(-1, -1.5, 1)); await rolle(2.5, 0.35, 4); _auge(e + Vector3(-7.5, 1.6, 9), e + Vector3(-0.5, -1.4, 0)); await rolle(5.0, 0.30, 8)
+func broesel() -> void:
+	var b := l.find_children("*", "", true, false).filter(func(q: Node) -> bool: return q is BroeselKeks)[1] as BroeselKeks; var o := b.global_position; await put(o.x + 0.4, o.y + 0.3, o.z + 0.2); _auge(o + Vector3(2.6, 2.2, 3.4), o + Vector3(0, -0.5, 0)); await rolle(0.25, 0.14, 9); await sec(1.9); await rolle(0.0, 0.16, 7)
+func laden() -> void: Game.hud._fahrt.zeige("insel", "suess"); await sec(0.5); await snap(); Game.hud._fahrt.fortschritt(1.0); await rolle(0.6, 0.7, 2); Game.hud._fahrt.visible = false; await sec(0.1); Game.hud._fahrt.zeige("suess", "insel"); Game.hud._fahrt.fortschritt(1.0); await rolle(0.9, 0.7, 1)
+func enten() -> void:
+	var f := l.find_children("*", "", true, false).filter(func(q: Node) -> bool: return q is Fernsicht)[0] as Node3D
+	for q: Node3D in f.get_children(): if "ente" in q.name.to_lower() or "ente" in q.scene_file_path or "wal" in q.scene_file_path: var c := _auge(q.global_position + Vector3(9, 8, 9), q.global_position, 60); await snap(); var a := q.global_position; await sec(0.8); await snap(); print("LAST ", q.scene_file_path, " faehrt ", (q.global_position - a).normalized().snapped(Vector3.ONE * 0.01), " schaut ", q.global_basis.z.normalized().snapped(Vector3.ONE * 0.01)); if n > 9: break
 func klingel() -> void:
 	l.get_node("Sache3").queue_free()
 	var k := (l.get_node("Klingel") as Node3D).global_position; print("LAST klingel ", k); await put(14.6, 11.0, -86.4, 0.0); Game.cam.snap(atan2(14.6 - k.x, -86.4 - k.z)); await _f(40); await snap()

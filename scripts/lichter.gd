@@ -27,7 +27,9 @@ const L := {"insel": [], "suess": [
 	{"id": "torte2", "g": "Torte", "name": "Was zwischen den Zähnen", "tipp": "Ganz oben auf der Torte sitzt der Beißer. Der hat eine verschluckt."},
 	{"id": "torte3", "g": "Torte", "name": "Hinter der Torte", "tipp": "Eine kleine Insel im Norden. Die Knöpfe dorthin kommen und gehen."},
 ]}
-const HEIMWEG := 10        ## ab so vielen Lichtern reicht es fuer den Leuchtturm
+const HEIMWEG := 10        ## ab so vielen Lichtern reicht es fuer den Leuchtturm, der Rest ist Zugabe
+## Erst zaehlt nur, was man zum Weiterkommen braucht, danach alles
+static func stand(w: String) -> String: var n := Game.light_count(w); return "%d / %d" % [n, HEIMWEG if n < HEIMWEG else zahl(w)]
 static func alle(w: String) -> Array: return L.get(w, [])
 static func zahl(w: String) -> int: return alle(w).size()
 static func info(w: String, id: String) -> Dictionary:

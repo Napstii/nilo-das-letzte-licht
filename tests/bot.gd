@@ -264,15 +264,20 @@ func _karte(w: String) -> void:
 func _taste(k: Key) -> bool: key(k, true); await frames(2); key(k, false); await frames(4); return true
 func suess_karte() -> void:
 	await frames(5); var k := Game.hud.karte; await _karte("suess"); await _taste(KEY_M); var n := Lichter.zahl("suess")
-	check("Zeigt, was noch fehlt", k._rest.text == "Noch %d Lichter,  0 von %d gefunden" % [n, n], k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
+	check("Zeigt, was noch fehlt", k._rest.text == "Noch 10 Lichter, dann reicht es für den Leuchtturm.\n0 von %d gefunden" % n, k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
 	Game.buttons = 5; var b: Button = _zeilen()[0]; b.pressed.emit(); check("Zu wenig Knoepfe: kein Tipp", Game.tips.is_empty() and Game.buttons == 5 and "fehlen" in b.text, b.text)
 	Game.buttons = 25; b.pressed.emit(); check("Tipp gekauft", Game.tips.size() == 1 and Game.buttons == 15 and b.text == Lichter.alle("suess")[0].tipp, b.text); b.pressed.emit(); check("Zweimal zahlt niemand", Game.buttons == 15); await _taste(KEY_M)
-	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text.begins_with("Noch %d Lichter,  1 von" % (n - 1)), k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
+	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text == "Noch 9 Lichter, dann reicht es für den Leuchtturm.\n1 von %d gefunden" % n, k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
 	var fern_: Checkpoint = l.get_node("LaterneTorte"); fern_.lit = true; await _taste(KEY_M); await _taste(KEY_M); await _taste(KEY_E) if k._tab != "laternen" else null; var z := _zeilen().filter(func(x: Button) -> bool: return x.text == fern_.ort); check("Laterne steht in der Liste", z.size() == 1)
 	if z.size() == 1: (z[0] as Button).pressed.emit(); await _f(90); check("Laterne bringt Nilo hin", p.global_position.distance_to(fern_.platz()) < 2.0 and not k.visible and not get_tree().paused, str(p.global_position))
 	joy(JOY_BUTTON_BACK, true); await frames(3); joy(JOY_BUTTON_BACK, false); await frames(3); check("Controller: Select/View/Minus oeffnet", k.visible and Game.device == "pad"); var t0: String = k._tab; await click(JOY_BUTTON_RIGHT_SHOULDER); check("Controller: Schultertaste blaettert", k._tab != t0); check("Controller: Zeile gewaehlt", get_viewport().gui_get_focus_owner() is Button); await click(JOY_BUTTON_B); check("Controller: Zurueck schliesst", not k.visible and not get_tree().paused)
 	joy(JOY_BUTTON_TOUCHPAD, true); await frames(3); joy(JOY_BUTTON_TOUCHPAD, false); await frames(3); check("PS5: Touchpad oeffnet", k.visible); k.schliesse()
 	Game.set_device("touch"); await frames(3); var kb: Button = Game.hud.find_child("kartenknopf", true, false); check("Handy: Kartenknopf sichtbar", kb != null and kb.is_visible_in_tree()); if kb: kb.pressed.emit(); await frames(3); check("Handy: Kartenknopf oeffnet", k.visible and (k.get_node("zu") as Button).visible); (k.get_node("zu") as Button).pressed.emit(); check("Handy: Zu schliesst", not k.visible)
+	if not k.visible: k.oeffne()
+	if k._tab != "laternen": k._tab = "laternen"; k._fuelle(true)
+	var dorf_: Checkpoint = l.get_node("LaterneDorf"); dorf_.lit = true; k._fuelle(true); var wo := p.global_position; var zd: Button = _zeilen().filter(func(x: Button) -> bool: return x.text == dorf_.ort)[0]
+	zd.pressed.emit(); await _f(40); check("Handy: erstes Antippen zeigt nur, wo sie steht", k.visible and k._ziel == dorf_ and p.global_position.distance_to(wo) < 1.0); zd.pressed.emit(); await _f(90); check("Handy: zweites Antippen bringt hin", not k.visible and p.global_position.distance_to(dorf_.platz()) < 2.0)
+	Game.set_device("key"); await frames(2); k.oeffne(); k._tab = "laternen"; k._fuelle(true); await frames(4); check("Anvisierte Laterne ist auf der Karte markiert", k._ziel != null and k._ziel == _zeilen()[0].get_meta("lampe")); k.schliesse()
 func insel_karte() -> void:
 	await frames(5); await _karte("insel"); await _taste(KEY_M); check("Vor dem Abschied: Fundstuecke statt Lichter", Game.hud.karte._rest.text == "0 von 5 Fundstücken", Game.hud.karte._rest.text); await _taste(KEY_M)
 func _neue_welt(w: String) -> void:

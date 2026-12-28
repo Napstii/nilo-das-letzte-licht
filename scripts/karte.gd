@@ -20,6 +20,9 @@ var _t := 0.0
 var _hin := {}                 ## Welt -> 3x3-Abbildung x/z -> Bild (0..1)
 var _frisch := ""              ## Tipp gerade gekauft: Marke blinkt
 var _geht := false
+var _ziel: Checkpoint          ## anvisierte Laterne: wird auf der Karte gezeigt
+var _ziel_t := 0.0
+var _licht := ""               ## anvisierter Tipp
 
 func bauen(h: Hud) -> void:
 	hud = h; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
@@ -39,7 +42,7 @@ func bauen(h: Hud) -> void:
 
 func oeffne(m := "welt") -> void:
 	if visible: return
-	modus = m; _frisch = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; var tw := create_tween(); tw.tween_property(self, "modulate:a", 1.0, 0.18); tw.tween_callback(func() -> void: if visible: get_viewport().disable_3d = true)      # der Tisch deckt alles zu, die Welt dahinter muss niemand zeichnen
+	modus = m; _frisch = ""; _ziel = null; _licht = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; var tw := create_tween(); tw.tween_property(self, "modulate:a", 1.0, 0.18); tw.tween_callback(func() -> void: if visible: get_viewport().disable_3d = true)      # der Tisch deckt alles zu, die Welt dahinter muss niemand zeichnen
 	var pfad: String = Game.WELTEN[Game.world].karte; _bild.texture = load(pfad) if ResourceLoader.exists(pfad) else null
 	if Lichter.zahl(Game.world) == 0: _tab = "laternen"
 	_fuelle(true)
@@ -63,17 +66,34 @@ func _fuelle(neu := false) -> void:
 		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
 		_zeile("Ein Fleck im Nebel\nDa kommt noch niemand hin. Mira zeichnet dran.", func(b: Button) -> void: Sfx.play("tick", -4); b.text = "Ein Fleck im Nebel\nIst noch nicht fertig. Ehrlich.", false)
 	elif _tab == "lichter":
-		_rest.text = "Alle %d gefunden!" % n if f >= n else ("Noch %d Licht" % (n - f) if n - f == 1 else "Noch %d Lichter,  %d von %d gefunden" % [n - f, f, n]); var g := ""
+		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):
 			if i.g != g: g = i.g; _gegend("%s   %d/%d" % [g, _z(w, g, true), _z(w, g, false)])
-			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id)
+			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); var hin := func() -> void: _licht = i.id; _ziel = null
+			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 	else:
 		if n == 0: _rest.text = ("%d von 5 Fundstücken" % Game.item_count()) if not Game.intro_done else "Zu Hause. %d von 5 Fundstücken" % Game.item_count()
-		else: _rest.text = "An jeder brennenden Laterne kannst du weitermachen."
+		else: _rest.text = "Antippen zeigt sie auf der Karte.\nNoch mal antippen bringt dich hin." if Game.device == "touch" else "An jeder brennenden Laterne kannst du weitermachen."
 		var hier := 0
-		for q: Checkpoint in Game.level.laternen(): if q.lit: hier += 1; _zeile(q.ort if q.ort != "" else str(q.name), func(_b: Button) -> void: _zur(q))
+		for q: Checkpoint in Game.level.laternen():
+			if not q.lit: continue
+			var b := _zeile(q.ort if q.ort != "" else str(q.name), func(_b: Button) -> void: _waehle(q)); b.set_meta("lampe", q); hier += 1
+			var hin := func() -> void: if Game.device != "touch": _visier(q)
+			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 		if hier == 0: _liste.add_child(hud._label("Noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
 	_texte(); _marken.queue_redraw(); _birnen.queue_redraw(); if neu: _scroll.scroll_vertical = 0; _fokus.call_deferred()
+func _wie_viele(f: int, n: int) -> String:
+	var fehlt := Lichter.HEIMWEG - f
+	if fehlt > 0: return "Noch %s, dann reicht es für den Leuchtturm.\n%d von %d gefunden" % ["ein Licht" if fehlt == 1 else "%d Lichter" % fehlt, f, n]
+	return "Alle %d gefunden!" % n if f >= n else "Genug für den Leuchtturm! Der Rest ist Zugabe.\n%d von %d gefunden" % [f, n]
+## Laterne anvisieren: Finger und Maus zeigen erst, wohin es geht
+func _visier(q: Checkpoint) -> void:
+	_licht = ""; if q == _ziel: return
+	_ziel = q; _ziel_t = _t; Sfx.play("tick", -14, 0.0, 1.3)
+	for b in _liste.get_children(): if b is Button and b.has_meta("lampe"): (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color(1.0, 0.82, 0.5) if b.get_meta("lampe") == q else Color(0.86, 0.80, 0.67)
+func _waehle(q: Checkpoint) -> void:
+	if Game.device == "touch" and _ziel != q: _visier(q); return
+	_zur(q)
 func _z(w: String, g: String, nur: bool) -> int: return Lichter.alle(w).filter(func(i: Dictionary) -> bool: return i.g == g and (not nur or Game.has_light(w, i.id))).size()
 func _texte() -> void:
 	var t := "Knöpfe: %d" % Game.buttons
@@ -118,7 +138,21 @@ func _male_birnen() -> void:
 	var n := Lichter.zahl(Game.world); var f := Game.light_count(Game.world); var q := 12
 	for r in ceili(n / float(q)): _birnen.draw_line(Vector2(4, 9 + r * 31), Vector2(392, 9 + r * 31), Hud.INK, 1.6, true)
 	for i in n: birne(_birnen, Vector2(16 + (i % q) * 33, 22 + (i / q) * 31), 0.82, i < f)
+	var z := 16.0 + (Lichter.HEIMWEG - 0.5) * 33; _birnen.draw_line(Vector2(z, -1), Vector2(z, 38), ROT, 3.0, true); _birnen.draw_colored_polygon(PackedVector2Array([Vector2(z, -2), Vector2(z + 13, 4), Vector2(z, 10)]), ROT)      # bis zum Faehnchen reicht es
 func _schrift(p: Vector2, t: String, s: int, c: Color) -> void: var b := hud.f_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; _marken.draw_string_outline(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Hud.PAPER); _marken.draw_string(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
+const ROT := Color(0.72, 0.12, 0.06)
+func _kringel(p: Vector2, r: float, k: float) -> void:
+	var q: PackedVector2Array = []; for i in 44: var w := i / 43.0 * (TAU + 0.4) * k - 1.1; q.append(p + Vector2(cos(w), sin(w) * 0.92) * (r + 2.0 * sin(w * 2.0) + i * 0.10))
+	if k > 0.05: _marken.draw_polyline(q, ROT, 4.5, true)
+## Strich vom Standort bis zur Laterne, Kringel drum, Name dran
+func _male_ziel(von: Vector2) -> void:
+	var p := punkt(_ziel.global_position); var k := smoothstep(0.0, 0.32, _t - _ziel_t); var w := p - von; var l := w.length(); var m := (von + p) / 2 + w.orthogonal() * 0.13 * (1.0 if w.x > 0 else -1.0)
+	if l > 60.0:
+		var n := int(l / 13.0); for i in range(3, int(n * k) - 1, 2): var a := i / float(n); var b := (i + 1.2) / float(n); _marken.draw_line(von.lerp(m, a).lerp(m.lerp(p, a), a), von.lerp(m, b).lerp(m.lerp(p, b), b), ROT, 4.5, true)
+	var c := p + Vector2(0, -21); var s := 1.35 + 0.12 * sin((_t - _ziel_t) * 5.0); _marken.draw_circle(c, 30, Color(1.0, 0.72, 0.28, 0.30 + 0.12 * sin(_t * 5.0)), true, -1, true)
+	_marken.draw_line(p, c, Hud.INK, 5.0, true); _marken.draw_circle(c, 9 * s, Hud.INK, true, -1, true); _marken.draw_circle(c, 6 * s, Color(1.0, 0.78, 0.36), true, -1, true); _kringel(c, 27.0, k)
+	var b_ := hud.f_big.get_string_size(_ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x; var o := Vector2(clampf(c.x, b_ / 2 + 24, _bild.position.x + _bild.size.x - b_ / 2 - 8), c.y - 46.0 if c.y > 110.0 else c.y + 72.0) - Vector2(b_ / 2, 0)
+	_marken.draw_string_outline(hud.f_big, o, _ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 12, Hud.PAPER); _marken.draw_string(hud.f_big, o, _ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ROT)
 func _male() -> void:
 	if Game.level == null: return
 	for q: Checkpoint in Game.level.laternen():
@@ -127,8 +161,11 @@ func _male() -> void:
 	for b: Node in Game.level.lichter():
 		var l := b as Licht; var hat := Game.has_light(Game.world, l.id); var p := punkt(l.global_position); if hat: birne(_marken, p, 1.0, true)
 		elif l.id in Game.tips: var r := 20.0 + (4.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_arc(p, r, 0.3, TAU + 0.1, 40, Color(0.72, 0.12, 0.06), 4.0, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.72, 0.12, 0.06))
+	if _licht != "" and _licht != _frisch:
+		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (_licht in Game.tips or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).global_position), 27.0, 1.0)
 	for f: Vector3 in Game.level.fundorte: birne(_marken, punkt(f), 1.0, true)
 	var n := Game.player; if n == null: return
+	if _ziel and is_instance_valid(_ziel): _male_ziel(punkt(n.global_position))
 	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
 	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung
 	_marken.draw_circle(o, 20, Hud.INK, true, -1, true); _marken.draw_circle(o, 16.5, Color(1.0, 0.86, 0.58), true, -1, true); _marken.draw_circle(o + Vector2(-5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_circle(o + Vector2(5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_colored_polygon(PackedVector2Array([o + Vector2(-15, -9), o + Vector2(15, -9), o + Vector2(6, -22), o + Vector2(-6, -22)]), Color(0.70, 0.50, 0.20)); _schrift(o + Vector2(0, -34), "Du bist hier", 26, Hud.INK)

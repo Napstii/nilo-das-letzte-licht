@@ -229,8 +229,11 @@ func load_game() -> void:
 	has_save = true; if not WELTEN.has(world): world = "insel"
 ## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
 func travel(w: String, how := "") -> void:
-	entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return
-	var path: String = WELTEN[w].scene; hud.fahrt(true); ResourceLoader.load_threaded_request(path); var t := Time.get_ticks_msec()
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or Time.get_ticks_msec() - t < 1400: await get_tree().process_frame
+	var von := world; entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return
+	var path: String = WELTEN[w].scene; var bild := hud._fahrt; bild.zeige(von, w); ResourceLoader.load_threaded_request(path); var t := Time.get_ticks_msec(); var k := []
+	while true:
+		var st := ResourceLoader.load_threaded_get_status(path, k); bild.fortschritt((k[0] if not k.is_empty() else 0.0) * 0.9 if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS else 1.0)
+		if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS and bild.da() and Time.get_ticks_msec() - t > 2400: break
+		await get_tree().process_frame
 	player = null; get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(path))
 	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO

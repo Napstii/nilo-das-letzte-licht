@@ -32,7 +32,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _p = PLAN[Game.world]; var m: Vector3 = _p.mitte; var g := RandomNumberGenerator.new(); g.seed = 3
 	for b: Array in _p.berge: var n := _neu(b[0], b[3]); n.position = m + Vector3(sin(b[2]), 0, cos(b[2])) * b[1] + Vector3.DOWN * (b[3] * (1.7 if (b[0] as String).begins_with("eis") else 0.05)); n.rotation = Vector3(0.10 * sin(b[1]), g.randf() * TAU, 0.22 * cos(b[1]) if (b[0] as String).begins_with("eis") else 0.0)
 	for w: Array in _p.wal: var n := _neu("wal", 2.6); _wal.append({"n": n, "f": n.get_node("fluke"), "r": w[0], "v": w[1], "a": w[2], "gespritzt": false})
-	for e: Array in _p.enten: for i: int in e[2]: _enten.append({"n": _neu("ente", 2.4 if i == 0 else 1.4), "r": e[0] + sin(i * 2.0) * 1.2, "a": e[1] - i * 3.4 / float(e[0]), "i": i})
+	for e: Array in _p.enten: for i: int in e[2]: _enten.append({"n": _neu("ente", 2.4 if i == 0 else 1.4), "r": e[0] + sin(i * 2.0) * 1.2, "a": e[1] - (i * 3.4 + (2.0 if i > 0 else 0.0)) / float(e[0]), "i": i})
 	for i: int in _p.boote: var a := g.randf() * TAU; _boote.append({"n": _neu("papierboot", 1.5), "a": a, "r": _p.r * g.randf_range(0.72, 1.12), "v": g.randf_range(0.004, 0.009) * (1 if i % 2 else -1), "h": g.randf() * TAU})
 	for b: Array in _p.ballons: _ballons.append({"n": _neu("ballon", 2.1), "o": b[0], "r": b[1], "h": g.randf() * TAU})
 	for b: Vector3 in _p.bojen: var n := _neu("boje", 1.3); var mt := (load("res://assets/materials/m_glass.tres") as StandardMaterial3D).duplicate() as StandardMaterial3D; (n.get_node("glas") as MeshInstance3D).material_override = mt; _bojen.append({"n": n, "o": b, "m": mt, "h": b.x})

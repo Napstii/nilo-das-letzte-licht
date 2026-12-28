@@ -330,5 +330,44 @@ def beisser():
     action(a, "sad-loop", 2.6, lambda t: {**op(4 + 2 * S(T_(t))), "body": {"r": (6, 0, 3 * S(T_(t)))}, "aug.L": (26, 10, 0), "aug.R": (26, -10, 0), "pup.L": {"l": (0, 0, -.05)}, "pup.R": {"l": (0, 0, -.05)}})
     action(a, "happy-loop", .8, lambda t: {"root": {"l": (0, 0, .22 * abs(S(PI * t * 2)))}, **op(24 * abs(S(PI * t * 3))), "body": {"r": (0, 8 * S(T_(t)), 0)}, "aug.L": (0, 14 * S(T_(t)), 0), "aug.R": (0, 14 * S(T_(t) + .5), 0), "key": (0, 720 * t, 0)}); set_pose(a, {})
     export("beisser", [a, o, gz], True)
+
+# ================================================================ Bruchstuecke und Waffelroellchen
+def bruch():
+    """Keks in neun Brocken (Voronoi mit schraegen, krümeligen Bruchflaechen). Jeder Brocken hat seinen Ursprung in der eigenen Mitte"""
+    import bmesh
+    g = join([at(p, (0, 0, -.42)) for p in cookie(1.7, .42, B("keks"), 1, 17)], "g"); bake_ao(g, dist=.8); wear(g); g.data.materials.append(B("biskuit")); mi = len(g.data.materials) - 1
+    r = random.Random(12); k = [Vector((.12, -.08, 0))] + [Vector((C(a) * q, S(a) * q, 0)) for a, q in [(i * math.tau / 8 + r.uniform(-.22, .22), r.uniform(.88, 1.22)) for i in range(8)]]; ps = []
+    for i, a in enumerate(k):
+        me = g.data.copy(); bm = bmesh.new(); bm.from_mesh(me)
+        for j, b in enumerate(k):
+            if i == j: continue
+            rr = random.Random(min(i, j) * 31 + max(i, j)); n = (b - a).normalized(); kipp = rr.uniform(-.38, .38) * (1 if i < j else -1); m = (a + b) / 2 - n * .004; no = (n + Vector((0, 0, kipp))).normalized()
+            q = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=m + Vector((0, 0, -.2)), plane_no=no, clear_outer=True); e = [x for x in q["geom_cut"] if isinstance(x, bmesh.types.BMEdge)]
+            if not e: continue
+            fl = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=e)["geom"]; fl = [x for x in fl if isinstance(x, bmesh.types.BMFace)]
+            if fl:
+                sub = bmesh.ops.subdivide_edges(bm, edges=list({ed for x in fl for ed in x.edges if all(y in fl for y in ed.link_faces)}), cuts=2, use_grid_fill=True)["geom_inner"]
+                for v in {x for x in sub if isinstance(x, bmesh.types.BMVert)}: v.co += no * noise.noise(v.co * 7) * .05
+            uv = bm.loops.layers.uv.active; col = bm.loops.layers.float_color.active or bm.loops.layers.color.active
+            for x in bm.faces:
+                if x.normal.dot(no) > .9 and abs((x.calc_center_median() - m - Vector((0, 0, -.2))).dot(no)) < .06 and x.material_index != mi or x in fl:
+                    x.material_index = mi; x.smooth = False
+                    for l in x.loops: l[uv].uv = (l.vert.co.dot(no.orthogonal()) * .5, l.vert.co.z * .5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(f"b{i}", me); bpy.context.scene.collection.objects.link(o)
+        c = sum((v.co for v in me.vertices), Vector()) / max(1, len(me.vertices)); me.transform(Matrix.Translation(-c)); o.location = c; ps.append(o); print("BROCKEN", i, len(me.vertices), [round(x, 2) for x in c])
+    vc = [q for q in ps]; bpy.data.objects.remove(g)
+    for o in vc:
+        ca = o.data.color_attributes.active_color
+        if ca and ca.domain == "POINT":
+            for v, d in zip(o.data.vertices, ca.data):
+                if d.color[0] < .05: d.color = (.8, .1, 1, 1)
+    export("keks_bruch", ps); [bpy.data.objects.remove(o) for o in ps]
+    # Waffelroellchen: hier rollen die Murmelbonbons heraus und unten wieder hinein. Oeffnung nach vorn (-y), Mitte im Ursprung
+    L = 3.4; w = lathe("w", [(1.20, 0), (1.27, -.05), (1.42, -.05), (1.46, .02), (1.46, L), (1.38, L + .06), (0, L + .06), (0, L - .02), (1.20, L - .02), (1.20, 0)], B("waffel"), 56)
+    st = [tube("st", [(C(a + o) * 1.465, S(a + o) * 1.465, .25 + (L - .4) * a / 7.0) for a in np.linspace(0, 7.0, 120)], .055, Z("milch"), 8) for o in (0, PI)]
+    gu = torus("gu", (0, 0, .02), 1.33, .17, Z("schoko"), 56, 14); fl = lathe("fl", [(1.19, L - .9), (0, L - .9)], Z("lakritz"), 40); inn = lathe("inn", [(1.19, .1), (1.185, L - .9)], B("kakao"), 48)
+    for v in gu.data.vertices: a = math.atan2(v.co.y, v.co.x); v.co.z += max(0, noise.noise(Vector((C(a) * 3, S(a) * 3, 2)))) * .5 * (1 if v.co.z > .02 else 0)
+    sd = seeds(34, lambda u, q: ((C(u * math.tau) * 1.40, S(u * math.tau) * 1.40, -.11 + .06 * q), (C(u * math.tau) * .4, S(u * math.tau) * .4, -1)), .05, 5)
+    done("waffelrohr", [at(p, (0, 0, 0), Euler((-PI / 2, 0, 0))) for p in [w, gu, fl, inn] + st + sd], True, None, 1.6)
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

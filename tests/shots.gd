@@ -26,4 +26,6 @@ func _ready() -> void:
 func _karte(l: Welt, n: String) -> void:
 	Game.state = Game.State.PLAY; Game.hud.visible = true; Game.buttons = 43; Game.set_device("pad" if n == "karte" else "touch"); for q: Checkpoint in l.laternen(): q.lit = true
 	if l.welt == "suess": for id: String in ["strand1", "dorf1", "dorf3", "wald2", "gelee1"]: Game.add_light("suess", id)
-	Game.tips.append("berg1"); Game.tips.append("fluss1"); Game.hud.karte._tab = "laternen" if n == "karte_lat" else "lichter"; Game.hud.karte.visible = false; Game.hud.karte.oeffne("reise" if n == "karte_reise" else "welt"); Game.hud.karte.modulate.a = 1.0; get_tree().paused = false
+	Game.tips.append("berg1"); Game.tips.append("fluss1"); Game.hud.karte._tab = "laternen" if n == "karte_lat" else "lichter"; Game.hud.karte.visible = false; Game.hud.karte.oeffne("reise" if n == "karte_reise" else "welt")
+	if n == "karte_lat": var kq := Game.hud.karte; kq._visier(l.laternen()[int(OS.get_environment("Q")) if OS.has_environment("Q") else 2]); kq._ziel_t = -2.0
+	Game.hud.karte.modulate.a = 1.0; get_tree().paused = false
