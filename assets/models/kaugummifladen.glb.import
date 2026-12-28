@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d30112a53lyjq"
-path="res://.godot/imported/nusshaelfte.glb-5894031c9229f6c8e52b231e2cb41dbd.scn"
+uid="uid://mhulol4qw4th"
+path="res://.godot/imported/kaugummifladen.glb-4ac6387b8bf4612520e22402af5abeb3.scn"
 
 [deps]
 
-source_file="res://assets/models/nusshaelfte.glb"
-dest_files=["res://.godot/imported/nusshaelfte.glb-5894031c9229f6c8e52b231e2cb41dbd.scn"]
+source_file="res://assets/models/kaugummifladen.glb"
+dest_files=["res://.godot/imported/kaugummifladen.glb-4ac6387b8bf4612520e22402af5abeb3.scn"]
 
 [params]
 

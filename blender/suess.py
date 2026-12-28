@@ -331,7 +331,7 @@ def beisser():
     action(a, "happy-loop", .8, lambda t: {"root": {"l": (0, 0, .22 * abs(S(PI * t * 2)))}, **op(24 * abs(S(PI * t * 3))), "body": {"r": (0, 8 * S(T_(t)), 0)}, "aug.L": (0, 14 * S(T_(t)), 0), "aug.R": (0, 14 * S(T_(t) + .5), 0), "key": (0, 720 * t, 0)})
     # Kampf auf der Torte: Sog, Spucken, Zuschnappen, Kreiseln mit der Zuckerstange, Wutanfall
     zit = lambda t, k, f=60: k * S(t * f)
-    action(a, "saug-loop", .5, lambda t: {"root": {"s": (1 + .03 * S(T_(t)), 1, 1 - .02 * S(T_(t)))}, "body": {"r": (-10 + 1.5 * S(T_(t) * 2), 0, 1.2 * S(T_(t) * 3))}, **op(60 + 3 * S(T_(t) * 2)), "aug.L": (30 + 5 * S(T_(t) * 3), 8, 0), "aug.R": (30 + 5 * S(T_(t) * 3 + 1), -8, 0), "key": (0, -720 * t, 0), "foot.L": {"r": (-14 + 5 * S(T_(t) * 4), 0, 0)}, "foot.R": {"r": (-14 - 5 * S(T_(t) * 4), 0, 0)}})
+    action(a, "saug-loop", .5, lambda t: {"root": {"s": (1 + .03 * S(T_(t)), 1, 1 - .02 * S(T_(t)))}, "body": {"r": (-10 + 1.5 * S(T_(t) * 2), 0, 1.2 * S(T_(t) * 3))}, **op(42 + 3 * S(T_(t) * 2)), "aug.L": {"r": (54 + 5 * S(T_(t) * 3), 10, 0), "s": (1, 1, 1.45)}, "aug.R": {"r": (54 + 5 * S(T_(t) * 3 + 1), -10, 0), "s": (1, 1, 1.45)}, "key": (0, -720 * t, 0), "foot.L": {"r": (-14 + 5 * S(T_(t) * 4), 0, 0)}, "foot.R": {"r": (-14 - 5 * S(T_(t) * 4), 0, 0)}})
     def spu(t):
         k = ease(min(1, t / .42)) if t < .42 else 1 - ease(min(1, (t - .42) / .14)); q = S(PI * min(1, max(0, (t - .42) / .5)))
         return {"root": {"l": (0, 0, .10 * q)}, "body": {"r": (-22 * k + 16 * q, 0, 0), "s": (1 + .10 * k, 1 + .10 * k, 1 - .06 * k)}, **op(46 * q), "aug.L": (-16 * k + 26 * q, 0, 0), "aug.R": (-16 * k + 26 * q, 0, 0)}
@@ -339,29 +339,46 @@ def beisser():
     action(a, "schnapp", .4, lambda t: {"root": {"l": (0, 0, .07 * S(PI * min(1, t * 2)))}, "body": {"r": (10 * S(PI * t), 0, 0)}, **op(60 * max(0, 1 - t * 5) + 9 * abs(S(PI * t * 3)) * (1 - t)), "aug.L": (24 * (1 - t) * C(t * 20), 0, 0), "aug.R": (24 * (1 - t) * C(t * 20 + .6), 0, 0)})
     action(a, "dreh-loop", .36, lambda t: {"root": {"l": (0, 0, -.02)}, "body": {"r": (24, 0, 4 * S(T_(t)))}, **op(13), "foot.L": {"r": (44 * S(T_(t)), 0, 0)}, "foot.R": {"r": (-44 * S(T_(t)), 0, 0)}, "aug.L": (-20, 26 + 5 * S(T_(t)), 0), "aug.R": (-20, 26 + 5 * S(T_(t) + 1), 0), "key": (0, 1440 * t, 0)})
     action(a, "wut", 1.0, lambda t: {"root": {"l": (0, 0, .16 * abs(S(PI * t * 4)) * (1 - t * .5))}, "body": {"r": (6 * S(T_(t) * 4), 0, 7 * S(T_(t) * 2))}, **op(38 * abs(S(PI * t * 8))), "aug.L": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8), 0, 0)}, "aug.R": {"s": (1, 1, 1 + .35 * S(PI * t)), "r": (zit(t, 8, 71), 0, 0)}, "key": (0, 1440 * t, 0)})
-    # Kaugummi im Mund: er kriegt die Kiefer nicht zusammen, stemmt und strampelt
-    action(a, "klebt-loop", .7, lambda t: {"root": {"l": (.02 * S(T_(t) * 3), 0, .03 * abs(S(T_(t) * 2)))}, "body": {"r": (4 * S(T_(t) * 2), 0, 5 * S(T_(t) * 3))}, **op(35 + 3.5 * S(T_(t) * 2)), "aug.L": {"r": (12 * S(T_(t) * 2), 16, 0), "s": (1, 1, 1.15 + .1 * S(T_(t) * 2))}, "aug.R": {"r": (12 * S(T_(t) * 2 + .8), -16, 0), "s": (1, 1, 1.15 + .1 * S(T_(t) * 2 + 1))}, "key": (0, 60 * S(T_(t) * 3), 0), "foot.L": {"r": (26 * S(T_(t) * 3), 0, 0)}, "foot.R": {"r": (-26 * S(T_(t) * 3), 0, 0)}})
+    # In den Zuckerguss gebissen: die Zaehne stecken fest, hinten steht der Schluessel hoch
+    action(a, "fest-loop", .6, lambda t: {"root": {"l": (0, 0, .02)}, "body": {"r": (27 + 3.5 * S(T_(t) * 2), 0, 7 * S(T_(t)))}, **op(20 + 2 * S(T_(t) * 2)), "aug.L": (-22 + 12 * S(T_(t) * 2), 10, 0), "aug.R": (-22 + 12 * S(T_(t) * 2 + .9), -10, 0), "key": (0, 26 * S(T_(t) * 2), 0), "foot.L": {"r": (36 * S(T_(t) * 2), 0, 0), "l": (0, -.05, .05 * abs(S(T_(t) * 2)))}, "foot.R": {"r": (-36 * S(T_(t) * 2), 0, 0), "l": (0, -.05, .05 * abs(C(T_(t) * 2)))}})
+    # Kaugummi auf beiden Augen: er tappt umher und fuchtelt mit den Federn
+    action(a, "blind-loop", .9, lambda t: {"root": {"l": (.05 * S(T_(t)), 0, .05 * abs(S(T_(t))))}, "body": {"r": (-7 + 4 * S(T_(t) * 2), 6 * S(T_(t)), 0)}, **op(16 + 13 * abs(S(T_(t)))), "aug.L": (20 * S(T_(t) * 2), 20 * S(T_(t)), 0), "aug.R": (20 * S(T_(t) * 2 + 1.3), 20 * S(T_(t) + .8), 0), "key": (0, 50 * S(T_(t)), 0), "foot.L": {"r": (24 * S(T_(t)), 0, 0), "l": (0, -.05 * S(T_(t)), .04 * max(0, S(T_(t))))}, "foot.R": {"r": (-24 * S(T_(t)), 0, 0), "l": (0, .05 * S(T_(t)), .04 * max(0, -S(T_(t))))}})
+    # Umgefallen: liegt auf der Seite und strampelt. Danach platt, und wieder hoch
+    lag = lambda k, sq=0.: {"root": {"r": (0, 86 * k, 0), "l": (-.42 * k, 0, .43 * k)}}
+    def kipp(t):
+        k = ease(min(1, t / .62)) ** 1.6; b = abs(S(PI * min(1, max(0, (t - .62) / .30)))) * (t > .62); q = lag(k); q["root"]["l"] = (-.42 * k, 0, .43 * k + .07 * b); q["root"]["r"] = (0, 86 * k - 9 * b - 9 * S(PI * min(1, t / .25)), 0)
+        return {**q, **op(10 + 26 * k), "aug.L": (0, -34 * S(PI * t), 0), "aug.R": (0, -34 * S(PI * t), 0), "foot.L": {"r": (40 * S(t * 20), 0, 0)}, "foot.R": {"r": (-40 * S(t * 20), 0, 0)}}
+    action(a, "kipp", .7, kipp)
+    action(a, "liegt-loop", .8, lambda t: {**lag(1), "body": {"r": (3 * S(T_(t) * 2), 3 * S(T_(t)), 0)}, **op(34 + 5 * S(T_(t) * 2)), "aug.L": (18 * C(T_(t)), 14 * S(T_(t)), 0), "aug.R": (-18 * C(T_(t)), 14 * S(T_(t) + .8), 0), "pup.L": {"l": (.04 * C(T_(t)), 0, .04 * S(T_(t)))}, "pup.R": {"l": (-.04 * C(T_(t)), 0, .04 * S(T_(t)))}, "key": (0, 30 * S(T_(t)), 0), "foot.L": {"r": (46 * S(T_(t) * 2), 0, 0)}, "foot.R": {"r": (-46 * S(T_(t) * 2), 0, 0)}})
+    def platt(t):
+        if t < .55:
+            k = ease(min(1, t / .10)) * (1 - .25 * S(PI * min(1, t / .5))); q = lag(1); q["root"]["s"] = (1 - .55 * k, 1 + .22 * k, 1 + .22 * k); q["root"]["l"] = (-.42, 0, .43 - .20 * k); return {**q, **op(50 * k), "aug.L": (24 * k, 0, 0), "aug.R": (-24 * k, 0, 0), "foot.L": {"r": (60 * k, 0, 0)}, "foot.R": {"r": (60 * k, 0, 0)}}
+        u = (t - .55) / .45; k = 1 - ease(min(1, u / .7)); q = lag(k); h = .55 * S(PI * min(1, u / .8)); q["root"]["l"] = (-.42 * k, 0, .43 * k + h); sq = .16 * S(PI * min(1, max(0, (u - .8) / .2))); q["root"]["s"] = (1 + sq, 1 + sq, 1 - sq); return {**q, **op(30 * k + 20 * S(PI * u)), "aug.L": (0, 22 * S(PI * u), 0), "aug.R": (0, 22 * S(PI * u), 0)}
+    action(a, "platt", 1.3, platt)
     set_pose(a, {})
     export("beisser", [a, o, gz], True)
-    # ---- Munition: Walnuss (halb und ganz), Kern, und die Zuckerstange fuer die letzte Runde
-    N1, N2, NK = B("nuss") if "nuss" in TEIG else mat("b_nuss", (.42, .235, .10), 0, .7), mat("b_nussnaht", (.56, .35, .17), 0, .75), mat("b_kern", (.80, .60, .34), 0, .7)
-    def halb(sg):
-        v, f = [], []; n, m = 44, 16
-        for i in range(m + 1):
-            th = (PI / 2) * i / m
-            for j in range(n):
-                p = math.tau * j / n; d = Vector((C(p) * S(th), C(th) * sg, S(p) * S(th))); w = abs(noise.noise(d * 3.1 + Vector((2, 7, sg)))) ** .7 * .10 + abs(noise.noise(d * 7. + Vector((5, 1, sg)))) * .05
-                r = .50 * (1.03 - w) + (.045 * (i > m - 2)) * (.6 + .4 * (i == m)); v.append((d.x * r, d.y * r * .94, d.z * r * 1.10))
-        for i in range(m): f += [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j][::-sg] for j in range(n)]
-        b0 = m * n; q0 = len(v); v += [(v[b0 + j][0] * .80, 0, v[b0 + j][2] * .80) for j in range(n)]; q1 = len(v); v += [(v[b0 + j][0] * .55, sg * .24, v[b0 + j][2] * .55) for j in range(n)]; v.append((0, sg * .27, 0))
-        for j in range(n): k = (j + 1) % n; f += [[b0 + j, b0 + k, q0 + k, q0 + j][::-sg], [q0 + j, q0 + k, q1 + k, q1 + j][::-sg], [q1 + j, q1 + k, len(v) - 1][::-sg]]
-        o = obj("nuss", v, f, N1); weld(o); o.data.materials.append(N2)
-        for p_ in o.data.polygons: p_.use_smooth = True; p_.material_index = 1 if abs(p_.center.y) < .05 or p_.center.length < .30 else 0
-        return o
-    done("nusshaelfte", [halb(1)], dist=.4); done("knacknuss", [halb(1), halb(-1)], dist=.4)
-    k = sphere("k", (0, 0, 0), (.27, .19, .17), NK, 28, 18)
-    for v in k.data.vertices: x = v.co.x / .27; v.co.y *= 1 - .45 * max(0, x); v.co.z *= 1 - .45 * max(0, x); v.co *= 1 + .05 * S(math.atan2(v.co.z, v.co.y) * 9)
-    done("nusskern", [k], dist=.2)
+    # ---- Scherben der Murmelbonbons: halbe Kugel, innen die Schichten
+    sch = [Z("sahne"), Z("himbeer"), Z("zitrone"), Z("blau")]; v, f, mi = [], [], []; n, m = 28, 9
+    for i in range(m + 1): th = PI / 2 * i / m; v += [(C(q) * S(th), S(q) * S(th), C(th)) for q in [math.tau * k / n for k in range(n)]]
+    for r in (.80, .56, .30): v += [(C(q) * r, S(q) * r, .02 + .03 * S(q * 5 + r * 9)) for q in [math.tau * k / n for k in range(n)]]
+    v.append((0, 0, .03))
+    for i in range(m + 3):
+        for k in range(n): f.append([i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k][::-1]); mi.append((int((noise.noise(Vector(v[i * n + k]) * 1.3) + .55) * 5.) % 4) if i < m else (i - m + 1) % 4)
+    for k in range(n): f.append([(m + 3) * n + (k + 1) % n, (m + 3) * n + k, len(v) - 1]); mi.append(3)
+    h = obj("scherbe", v, f, sch[0]); [h.data.materials.append(q) for q in sch[1:]]
+    for p_, q in zip(h.data.polygons, mi): p_.material_index = q; p_.use_smooth = True
+    h.data.transform(Matrix.Translation((0, 0, -.35))); done("murmelscherbe", [h], dist=.5)
+    # ---- Kaugummi: Fladen ueber einem Auge (Augapfel im Ursprung, Halbmesser 1, vorn = -y) und Klumpen fuer den Schluessel
+    KG = mat("r_kaugummi", (.95, .30, .46), 0, .22); fl = sphere("fl", (0, 0, 0), 1., KG, 48, 32)
+    for v_ in fl.data.vertices:
+        d = v_.co.normalized(); w = math.acos(max(-1, min(1, -d.y))); q = math.atan2(d.z, d.x); rand_ = 1.55 + .30 * S(q * 5 + .6) + .16 * S(q * 8) + .35 * max(0, -d.z) ** 2; k = max(0, min(1, (rand_ - w) / .5)); v_.co = d * (.93 + .27 * k ** .5 + .05 * k * noise.noise(d * 3.1))
+    P2 = [fl] + [tube("tr", [(x, y, z), (x * 1.04, y * 1.04, z - l * .5), (x * 1.02, y * 1.02, z - l)], [.17 * d, .11 * d, .16 * d], KG, 12) for x, y, z, l, d in ((-.42, -.92, -.55, .85, 1.), (.20, -.98, -.62, 1.25, 1.15), (.62, -.72, -.50, .55, .8))]
+    done("kaugummifladen", P2, dist=.5)
+    kl = sphere("kl", (0, 0, 0), 1., KG, 48, 32); [setattr(v_, "co", v_.co * (1 + .20 * noise.noise(v_.co * 1.7 + Vector((3, 1, 0))) + .07 * noise.noise(v_.co * 4.2))) for v_ in kl.data.vertices]
+    done("kaugummiklumpen", [kl] + [tube("tr", [(x, y, -.7), (x, y, -.7 - l * .5), (x, y, -.7 - l)], [.20, .10, .15], KG, 12) for x, y, l in ((-.35, .1, .7), (.3, -.2, 1.05))], dist=.5)
+    # ---- Schweisserbrille fuer Runde zwei: je Auge ein Becher aus Blech mit Karamellglas
+    br_ = [torus("rg", (0, -.62, 0), .86, .17, tin, 40, 12, Euler((PI / 2, 0, 0))), torus("rh", (0, -.18, 0), 1.03, .12, br, 40, 10, Euler((PI / 2, 0, 0))), sphere("gl", (0, -.62, 0), (.84, .42, .84), mat("l_karamell", (.42, .15, .03), 0, .08), 36, 20)] + [sphere("ni", (C(q) * 1.03, -.70, S(q) * 1.03), (.08, .06, .08), br, 10, 8) for q in np.linspace(.4, .4 + math.tau, 6, False)]
+    br_.append(at(lathe("be", [(.86, 0), (1.03, .10), (1.10, .62), (1.02, .64), (.95, .12), (.82, .02)], tin, 40), (0, -.62, 0), Euler((-PI / 2, 0, 0)))); done("schutzbrille", br_, dist=.5)
     L = 7.2; p = [(-L, 0, 0)] + [(x, 0, 0) for x in [(-L + 2 * L * i / 56) for i in range(1, 57)]] + [(L + .62 * S(q), .62 * (1 - C(q)), 0) for q in [PI * i / 12 for i in range(1, 13)]] + [(L - .25, 1.24, 0)]
     st = rope(p, .21, ("sahne", "himbeer"), 4.2); done("beissstange", [st, sphere("e", (-L, 0, 0), (.21, .21, .21), Z("sahne"), 16, 10)], dist=.6)
 

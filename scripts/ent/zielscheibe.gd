@@ -13,6 +13,7 @@ func _ready() -> void:
 	else: add_to_group("hittable")
 	set_meta("dash_r", 0.0); set_meta("pound_r", 0.0)
 func mitte() -> Vector3: return _s.to_global(Vector3(0, 0.5, 0.08))
+func radius() -> float: return 0.5
 func _physics_process(dt: float) -> void:
 	if fahrt <= 0.0 or um: return
 	_t += dt; _m.position.x = sin(_t * 1.5) * fahrt

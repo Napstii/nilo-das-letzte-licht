@@ -189,14 +189,6 @@ def scheibe():
     for x in Q: x.data.transform(Matrix.Translation((0, 0, .50)) @ Euler((PI / 2, 0, 0)).to_matrix().to_4x4())
     s_ = join(Q, "scheibe"); bake_ao(s_, dist=.2); wear(s_); s_.name = "scheibe"; s_.location = (0, -.02, .70); return [o, s_]
 
-def kaugummi():
-    """Faeden zwischen den Kiefern des Beissers (in seinem Mass, Kiefer 34 Grad offen)"""
-    g = mat("r_kaugummi", (.95, .30, .46), 0, .22); P = []
-    for x, d in ((-.21, .036), (-.05, .050), (.13, .042), (.27, .030)):
-        y = -.34 + abs(x) * .75; P.append(tube("faden", [(x, y, .42 + .56 * t) for t in [i / 12 for i in range(13)]], [d * (.34 + 1.05 * abs(i / 6 - 1) ** 1.7) for i in range(13)], g, 12))
-        for z in (.425, .975): P.append(sphere("klecks", (x, y + .01, z), (d * 2.1, d * 1.5, d * 1.15), g, 16, 10))
-    o = join(P, "kaugummi"); o.name = "kaugummi"; return o
-
 def krater():
     """aufgeworfener Zucker, in dem er liegt: er ist mit Schwung gekommen"""
     z = mat("g_sahne", (.92, .86, .75), 0, .5); k = mat("b_keks", (.98, .60, .27), 0, .8); import random; r = random.Random(3); P = [lathe("wall", [(.34, .012), (.44, .030), (.56, .105), (.68, .120), (.80, .070), (.98, .016), (1.10, -.04), (1.30, -.22)], z, 56)]

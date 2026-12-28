@@ -25,7 +25,7 @@ func versatz() -> Vector2: return Vector2(sin(_ruck * 32.0) * 9.0 * _ruck, 0)
 func _draw() -> void:
 	var o := ort() + versatz(); var pad := Game.device == "pad"; var mehr := Game.aufsaetze.size() > 1
 	if Game.device != "touch":
-		Aufsaetze.plakette(self, Game.aufsatz, o, R * puls(), Color(0.14, 0.50, 0.52)); if Game.aufsatz != "": _taste(o + Vector2(44, 46), "gadget", pad)
+		Aufsaetze.plakette(self, Game.aufsatz, o, R * puls(), Color(0.14, 0.50, 0.52)); if Game.aufsatz != "": _taste(o + Vector2(44, 46), "gadget", pad); if Game.player and Game.player.kann_zielen(): _taste(o + Vector2(-48, 46), "aim", pad)
 		_taste(o + Vector2(-104, 4), "wechsel", pad, 1.0 if mehr else 0.38)
 		for sx: float in [-1.0, 1.0]: var q := o + Vector2(-104 + sx * 38, 4); draw_colored_polygon(PackedVector2Array([q + Vector2(sx * 9, 0), q + Vector2(-sx * 4, -10), q + Vector2(-sx * 4, 10)]), Color(Hud.PAPER, 0.95 if mehr else 0.32))
 	var a := clampf(_zeig * 3.0, 0.0, 1.0); if a <= 0.0 or Game.aufsatz == "": return
@@ -35,6 +35,7 @@ func _draw() -> void:
 	draw_string_outline(f_big, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 12, Color(Hud.INK, 0.85 * a)); draw_string(f_big, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Hud.PAPER, a))
 func _taste(o: Vector2, was: String, pad: bool, a := 1.0) -> void:
 	if pad: var g := Pads.glyph(was, Game.pad_kind); draw_texture_rect(g, Rect2(o - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, a)); return
-	if was == "wechsel":                                                  # Maus mit Rad
-		var b := StyleBoxFlat.new(); b.bg_color = Color(Hud.PAPER, a); b.set_corner_radius_all(15); b.border_color = Color(Hud.INK, a); b.set_border_width_all(3); draw_style_box(b, Rect2(o - Vector2(16, 23), Vector2(32, 46))); draw_line(o + Vector2(0, -14), o + Vector2(0, -3), Color(Hud.INK, a), 6.0, true); return
+	if was in ["wechsel", "aim"]:                                         # Maus: Rad oder rechte Taste
+		var b := StyleBoxFlat.new(); b.bg_color = Color(Hud.PAPER, a); b.set_corner_radius_all(15); b.border_color = Color(Hud.INK, a); b.set_border_width_all(3); draw_style_box(b, Rect2(o - Vector2(16, 23), Vector2(32, 46))); if was == "wechsel": draw_line(o + Vector2(0, -14), o + Vector2(0, -3), Color(Hud.INK, a), 6.0, true); return
+		var k := StyleBoxFlat.new(); k.bg_color = Color(0.86, 0.36, 0.24, a); k.corner_radius_top_right = 11; draw_style_box(k, Rect2(o + Vector2(1, -20), Vector2(12, 19))); draw_line(o + Vector2(0, -21), o + Vector2(0, -1), Color(Hud.INK, a), 3.0); draw_line(o + Vector2(-14, -1), o + Vector2(14, -1), Color(Hud.INK, a), 3.0); return
 	var s := StyleBoxFlat.new(); s.bg_color = Color(Hud.PAPER, a); s.set_corner_radius_all(7); s.border_color = Color(Hud.INK, a); s.set_border_width_all(3); s.border_width_bottom = 6; draw_style_box(s, Rect2(o - Vector2(19, 20), Vector2(38, 40))); draw_string(f_big, o + Vector2(-7.5, 8), "R", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color(Hud.INK, a))

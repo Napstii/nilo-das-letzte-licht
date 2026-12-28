@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dvr65120ojnae"
-path="res://.godot/imported/kaugummi.glb-4fbdadc12a9f123c4126094446b055b9.scn"
+uid="uid://drajsh1b5pup6"
+path="res://.godot/imported/kaugummiklumpen.glb-f42a10db6116eb682ebb4cdadead7836.scn"
 
 [deps]
 
-source_file="res://assets/models/kaugummi.glb"
-dest_files=["res://.godot/imported/kaugummi.glb-4fbdadc12a9f123c4126094446b055b9.scn"]
+source_file="res://assets/models/kaugummiklumpen.glb"
+dest_files=["res://.godot/imported/kaugummiklumpen.glb-f42a10db6116eb682ebb4cdadead7836.scn"]
 
 [params]
 

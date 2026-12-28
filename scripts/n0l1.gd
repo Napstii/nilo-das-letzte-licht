@@ -12,6 +12,7 @@ var _lauf: Node3D
 var _kugeln: Array[Node3D] = []
 var _rueck := 0.0
 var _lz := 0.0
+var _nick := 0.0
 var _lampe: StandardMaterial3D
 var _auge: StandardMaterial3D
 var auge_an := 1.0
@@ -50,6 +51,7 @@ func schuss() -> void: _rueck = 1.0; if anim.current_animation == ruhe: spiel("d
 func _process(dt: float) -> void:
 	_t += dt; _rueck = maxf(0.0, _rueck - dt * 7.0); if _lauf: _lauf.position.z = _lz - 0.075 * _rueck; _lauf.scale = Vector3(1.0 + 0.22 * _rueck, 1.0 + 0.22 * _rueck, 1.0 - 0.16 * _rueck)
 	if not _kugeln.is_empty() and _id == Game.aufsatz: var v := Aufsaetze.rest(_id); for i in _kugeln.size(): _kugeln[i].visible = i < int(v)
+	if _auf and p: _nick = lerpf(_nick, p._dreh.nick * 0.6 if p.zielt else 0.0, 1.0 - exp(-dt * 16.0)); _auf.rotation.x = _nick
 	if _tausch > 0.0:
 		_tausch -= dt
 		if _tausch <= 0.0: setze(Game.aufsatz); Sfx.play("aufsatz", -5); Game.buzz(16, 0.4)

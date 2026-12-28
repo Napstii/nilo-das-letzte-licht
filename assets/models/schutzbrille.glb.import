@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://sw3w6q46v3qa"
-path="res://.godot/imported/nusskern.glb-676aa935935b1ef09c212e437007e72e.scn"
+uid="uid://bviyxr2cfqb1w"
+path="res://.godot/imported/schutzbrille.glb-019a94ab9b1712027d3c23d85a00fcd6.scn"
 
 [deps]
 
-source_file="res://assets/models/nusskern.glb"
-dest_files=["res://.godot/imported/nusskern.glb-676aa935935b1ef09c212e437007e72e.scn"]
+source_file="res://assets/models/schutzbrille.glb"
+dest_files=["res://.godot/imported/schutzbrille.glb-019a94ab9b1712027d3c23d85a00fcd6.scn"]
 
 [params]
 

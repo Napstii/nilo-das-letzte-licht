@@ -19,6 +19,9 @@ def line(d, p, w, col, closed=False):
     for x, y in p: r = w * S / 2; d.ellipse([x - r, y - r, x + r, y + r], fill=col)
 def shoulder(n, t):                        # Schultertaste
     im, d = new(); d.rounded_rectangle(c([4, 28, 124, 102]), 26 * S, fill=PAPER); d.rounded_rectangle(c([9, 33, 119, 97]), 21 * S, fill=EDGE); d.rounded_rectangle(c([11, 37, 117, 97]), 20 * S, fill=INK); text(d, t, 56, PAPER, 2); save(im, n)
+def trigger(n, t):                         # Trigger: oben rund, unten gerade
+    im, d = new(); f = lambda a, b, r, c_: d.rounded_rectangle(c([*a, *b]), r * S, fill=c_, corners=(True, True, False, False)); g = lambda a, b, r, c_: (f(a, b, r, c_), d.rounded_rectangle(c([a[0], b[1] - 30, b[0], b[1]]), 12 * S, fill=c_))
+    g((14, 10), (114, 118), 44, PAPER); g((19, 15), (109, 113), 39, EDGE); g((21, 20), (107, 113), 37, INK); text(d, t, 54, PAPER, 6); save(im, n)
 def stick(n, t):                           # Stick von oben, mit Richtungspfeilen
     im, d = new(); d.ellipse(c([5, 5, 123, 123]), fill=PAPER); d.ellipse(c([10, 10, 118, 118]), fill=INK)
     for k in range(4):
@@ -44,6 +47,7 @@ im, d = new(); d.rounded_rectangle(c([8, 30, 120, 98]), 14 * S, fill=PAPER); d.r
 im, d = new(); knob(d); line(d, [(38, 65), (90, 65)], 12, PAPER); save(im, "nintendo_map")
 for k, r in [("xbox", "LB"), ("ps", "L1"), ("nintendo", "L")]: shoulder(k + "_lb", r)
 for k, r in [("xbox", "RB"), ("ps", "R1"), ("nintendo", "R")]: shoulder(k + "_rb", r)
+for k, l, r in [("xbox", "LT", "RT"), ("ps", "L2", "R2"), ("nintendo", "ZL", "ZR")]: trigger(k + "_zl", l); trigger(k + "_zr", r)
 for n, t in [("ls", "L"), ("rs", "R")]: stick(n, t)
 im, d = new(); kreuz = [(46, 8), (82, 8), (82, 46), (120, 46), (120, 82), (82, 82), (82, 120), (46, 120), (46, 82), (8, 82), (8, 46), (46, 46)]      # Steuerkreuz
 line(d, kreuz, 10, PAPER, True); d.polygon([(x * S, y * S) for x, y in kreuz], fill=INK); line(d, [(x + (4 if x < 64 else -4), y + (4 if y < 64 else -4)) for x, y in kreuz], 3, EDGE, True)

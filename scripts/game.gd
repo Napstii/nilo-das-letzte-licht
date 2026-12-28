@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.6.1"
+const VERSION := "0.7.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -76,12 +76,13 @@ func _ready() -> void:
 	_bind("cam_down", [KEY_K], [], JOY_AXIS_RIGHT_Y, 1.0)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A])
 	_bind("throw", [KEY_E, KEY_F], [JOY_BUTTON_X, JOY_BUTTON_Y])
-	_bind("pound", [KEY_SHIFT, KEY_Q], [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER])
-	_bind("gadget", [KEY_R, KEY_C], [JOY_BUTTON_LEFT_SHOULDER], JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_bind("pound", [KEY_SHIFT, KEY_Q, KEY_CTRL], [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER])
+	_bind("gadget", [KEY_R, KEY_C], [], JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_bind("aim", [KEY_V], [JOY_BUTTON_LEFT_SHOULDER], JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_bind("gadget_next", [KEY_X], [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP])
 	_bind("gadget_prev", [KEY_Y, KEY_Z], [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN])
 	if desktop():
-		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT], ["gadget", MOUSE_BUTTON_MIDDLE], ["gadget", MOUSE_BUTTON_XBUTTON1], ["gadget_next", MOUSE_BUTTON_WHEEL_DOWN], ["gadget_prev", MOUSE_BUTTON_WHEEL_UP]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
+		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT], ["gadget", MOUSE_BUTTON_MIDDLE], ["pound", MOUSE_BUTTON_XBUTTON1], ["gadget_next", MOUSE_BUTTON_WHEEL_DOWN], ["gadget_prev", MOUSE_BUTTON_WHEEL_UP]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
 	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); load_game()
@@ -106,7 +107,7 @@ func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdlin
 func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "wechsel": ["die kleinen Pfeile", "das Mausrad"]}
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die Umschalttaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "aim": ["das kleine Fadenkreuz", "die rechte Maustaste"], "wechsel": ["die kleinen Pfeile", "das Mausrad"]}
 ## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
 ## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:

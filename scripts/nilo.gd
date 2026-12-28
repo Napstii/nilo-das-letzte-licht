@@ -82,7 +82,7 @@ func _ready() -> void:
 	visual = Node3D.new(); add_child(visual)
 	model = (load("res://assets/models/nilo.glb") as PackedScene).instantiate(); visual.add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
-	_setup_material(model)
+	_setup_material(model); _dreh = Zieldreh.new(); (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_dreh)
 	_light = OmniLight3D.new(); _light.position = Vector3(0, 0.95, 0.25); _light.light_color = Color(1.0, 0.66, 0.32); _light.omni_range = 4.2; _light.light_energy = 0.9; visual.add_child(_light)
 	var scarf := Scarf.new(); scarf.body = self; add_child(scarf)
 	funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
@@ -98,6 +98,20 @@ var n0l1: N0l1
 var _takt := 0.0            ## bis zum naechsten Schuss
 var _auf_neu := false
 var _auf_buf := 0.0        ## ein etwas zu frueher Druck zaehlt noch
+const ZIEL_V := 3.3
+var zielt := false         ## Knopf gehalten: Kamera ueber der Schulter, er laeuft seitwaerts und schaut nach vorn
+var visier_ziel: Node3D    ## liegt gerade unter dem Fadenkreuz
+var visier_punkt := Vector3.ZERO
+var _dreh: Zieldreh
+func kann_zielen() -> bool: return Game.aufsatz != "" and n0l1 != null and Aufsaetze.LISTE[Game.aufsatz].has("vorrat")
+func _zielen(ctl: bool) -> void:
+	var war := zielt; zielt = ctl and st == S.NORMAL and kann_zielen() and Input.is_action_pressed("aim"); visier_ziel = null
+	if zielt and not war: Game.cam.anlegen(); Sfx.play("servo", -12, 0.05, 1.5); _hovering = false
+	elif war and not zielt: Sfx.play("servo", -17, 0.05, 1.1); _anim_hold = 0.0
+	if not zielt: return
+	var c := Game.cam; var f := -c.global_basis.z; visier_ziel = Kugel.visier(self, c.global_position, f)
+	if visier_ziel: visier_punkt = Kugel.punkt(visier_ziel); return
+	var von := c.global_position + f * 2.6; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + f * 45.0, 1 | 4)); visier_punkt = h.position if h else von + f * 45.0
 func mit_n0l1(n: N0l1 = null) -> void:
 	if n0l1 == null: n0l1 = n if n else N0l1.new(); n0l1.anbauen(self)
 func _aufsatz(frisch: bool) -> void:
@@ -112,6 +126,8 @@ func _aufsatz(frisch: bool) -> void:
 	elif frisch and float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; Game.kalt[id] = d.kalt; n0l1.spiel("druck", 0.04)
 ## Kugelspucker: ein Kaugummi nach vorn. Steht er still, dreht er sich zum Ziel hin
 func _spuck() -> void:
+	if zielt:
+		var m := n0l1.muendung(); Kugel.los(m, (visier_punkt - m).normalized(), visier_ziel, self, int(Game.vorrat[Game.aufsatz]), true); n0l1.schuss(); Sfx.play("plopp", -4, 0.07); Fx.burst("dust", m, 0.35); Game.buzz(18, 0.45); Game.cam.shake(0.05); Game.hud.visier.schuss(); return
 	var von := global_position + Vector3.UP * 0.8; var z := Kugel.sucht(self, von, facing()); var steht := is_on_floor() and Vector2(velocity.x, velocity.z).length() < 1.0
 	if z and steht: var d := Kugel.punkt(z) - global_position; yaw = atan2(d.x, d.z); visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 0.7)
 	Kugel.los(n0l1.muendung(), facing(), z, self, int(Game.vorrat[Game.aufsatz])); n0l1.schuss(); Sfx.play("plopp", -5, 0.07); Fx.burst("dust", n0l1.muendung(), 0.35); Game.buzz(14, 0.35)
@@ -136,7 +152,7 @@ func _physics_process(dt: float) -> void:
 	var dir := Vector3.ZERO
 	if Game.cam and inp.length() > 0.08:
 		var b := Basis(Vector3.UP, Game.cam.yaw); dir = b * Vector3(inp.x, 0, inp.y); dir = dir.limit_length(1.0)
-	_buf = BUFFER if ctl and Input.is_action_just_pressed("jump") else maxf(0.0, _buf - dt)
+	_zielen(ctl); _buf = BUFFER if ctl and Input.is_action_just_pressed("jump") else maxf(0.0, _buf - dt)
 	var floor_now := is_on_floor()
 	if floor_now: _coy = COYOTE; _chain_t += dt
 	else: _coy = maxf(0.0, _coy - dt)
@@ -167,17 +183,17 @@ func _physics_process(dt: float) -> void:
 	_was_floor = is_on_floor(); if _was_floor and st == S.NORMAL and Engine.get_physics_frames() % 5 == 0: _merken()
 	for q: String in Game.kalt.keys(): Game.kalt[q] = maxf(0.0, Game.kalt[q] - dt)
 	for q: String in Game.vorrat.keys(): Game.vorrat[q] = minf(Aufsaetze.LISTE[q].vorrat, Game.vorrat[q] + dt / float(Aufsaetze.LISTE[q].nach))
-	_takt -= dt; _auf_buf -= dt; var neu := Input.is_action_pressed("gadget") or Input.is_action_just_pressed("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
+	_takt -= dt; _auf_buf -= dt; var maus := zielt and Game.desktop() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); var druck := maus or Input.is_action_pressed("gadget"); var neu := druck or Input.is_action_just_pressed("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
 	_auf_neu = neu      # beides zusammen: ein Druck aus dem Touchknopf gilt erst einen Schritt spaeter als frisch und schoesse sonst doppelt
-	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or Input.is_action_pressed("gadget")): _aufsatz(_auf_buf > 0.0)
-	if ctl and Input.is_action_just_pressed("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
+	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or druck): _aufsatz(_auf_buf > 0.0)
+	if ctl and not maus and Input.is_action_just_pressed("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
 	if global_position.y < -0.55 and not _dead: _drown()
 	_visuals(dt, dir)
 
 func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 	var on := is_on_floor()
 	var hv := Vector3(velocity.x, 0, velocity.z)
-	var goal := dir * RUN
+	var goal := dir * (ZIEL_V if zielt and on else RUN)
 	if on:
 		var a := ACC if dir != Vector3.ZERO else DEC
 		if dir != Vector3.ZERO and hv.normalized().dot(dir.normalized()) < -0.3: a *= 1.5      # knackige Kehrtwende
@@ -382,8 +398,13 @@ func play(a: String, blend := 0.12, speed := 1.0) -> void:
 
 func _visuals(dt: float, _dir: Vector3) -> void:
 	var hv := Vector3(velocity.x, 0, velocity.z); var sp := hv.length(); var on := is_on_floor()
-	if st == S.NORMAL and sp > 0.6 and _lock_air <= 0.0: yaw = lerp_angle(yaw, atan2(hv.x, hv.z), 1.0 - exp(-dt * (17.0 if on else 9.0)))
+	if zielt: yaw = lerp_angle(yaw, Game.cam.yaw + PI, 1.0 - exp(-dt * 24.0))
+	elif st == S.NORMAL and sp > 0.6 and _lock_air <= 0.0: yaw = lerp_angle(yaw, atan2(hv.x, hv.z), 1.0 - exp(-dt * (17.0 if on else 9.0)))
 	var turn := wrapf(yaw - visual.rotation.y, -PI, PI); visual.rotation.y = yaw
+	# Beim Zielen zeigen die Beine dorthin, wo er laeuft, und der Rumpf dreht sich zum Ziel zurueck
+	var zurueck := false; var quer := 0.0
+	if zielt and on and sp > 0.35: quer = wrapf(atan2(hv.x, hv.z) - yaw, -PI, PI); zurueck = absf(quer) > PI * 0.56; if zurueck: quer = wrapf(quer + PI, -PI, PI)
+	_dreh.quer = lerp_angle(_dreh.quer, clampf(quer, -1.25, 1.25), 1.0 - exp(-dt * 13.0)); _dreh.nick = lerpf(_dreh.nick, clampf(-Game.cam.pitch, -0.7, 0.8) if zielt else 0.0, 1.0 - exp(-dt * 16.0)); model.rotation.y = _dreh.quer
 	_lean.x = lerpf(_lean.x, clampf(turn * 2.4, -0.32, 0.32) * clampf(sp / RUN, 0, 1), dt * 9.0); model.rotation.z = -_lean.x
 	_squash_v += (-_squash * 420.0 - _squash_v * 21.0) * dt; _squash += _squash_v * dt; var s := clampf(_squash, -0.36, 0.34)   # gedaempfte Feder
 	model.scale = Vector3(1.0 - s * 0.55, 1.0 + s, 1.0 - s * 0.55)
@@ -391,7 +412,8 @@ func _visuals(dt: float, _dir: Vector3) -> void:
 	if brake and _anim == "run" and _anim_hold <= 0.0: act("skid", 0.06); _anim_hold = 0.26; Sfx.play("land", -20, 0.1, 1.3); Fx.burst("dust", global_position + facing() * 0.25, 0.9)
 	if _anim == "skid" and _dir.length() > 0.3: _anim_hold = 0.0
 	if st == S.NORMAL and _anim_hold <= 0.0:
-		if on:
+		if on and zielt: play("walk" if sp > 0.35 else "ziel", 0.14, clampf(sp / 1.75, 0.55, 2.0) * (-1.0 if zurueck else 1.0) if sp > 0.35 else 1.0); _idle_t = 0
+		elif on:
 			if sp > (3.4 if _anim == "run" else 4.0): play("run", 0.14, clampf(sp / RUN * 1.06, 0.62, 1.4)); _idle_t = 0
 			elif sp > 0.35: play("walk", 0.16, clampf(sp / 1.75, 0.55, 2.0)); _idle_t = 0
 			else: _idle_t += dt; play("idle" if _idle_t < 14.0 else "sit_floor", 0.20 if _idle_t < 14.0 else 0.5)

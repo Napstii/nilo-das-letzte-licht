@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -97,21 +97,36 @@ func beisser() -> void:
 	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
 	await rolle(0.6, 0.8, 8)
 func beisskampf() -> void:
-	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; _mit(true); await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._plan.clear(); p.inv = 9999
-	var war := {}; for i in 60 * 40:
-		var q := [b.st, 0]; if b.st == b.B.SPUCK: q[1] = b._n / 2 if b._t > 0.7 else -1
-		elif b.st == b.B.SAUG: q[1] = int(b._t / 0.9)
-		elif b.st == b.B.KLEBT: q[1] = int(b._t / 0.5)
-		elif b.st == b.B.DREH: q[1] = int(b._t / 1.5)
-		elif b.st == b.B.KERNE: q[1] = b._n if b._t > 1.0 else -1
-		elif b.st == b.B.HURT: q[1] = int(b._t / 0.33)
-		elif b.st in [b.B.WUT, b.B.SATZ, b.B.JAGD] and b._t < 0.25: q[1] = -1
-		if OS.has_environment("NUR") and b.B.keys()[b.st] != OS.get_environment("NUR"): q[1] = -1
-		if q[1] >= 0 and not war.has(q): war[q] = true; await snap()
-		if b.offen() and b._t > 0.8 and Engine.get_process_frames() % 12 == 0: var zd := b.global_position - p.global_position; p.yaw = atan2(zd.x, zd.z); Game.vorrat["kugeln"] = maxf(2.0, Aufsaetze.rest("kugeln")); p._aufsatz(true)
-		if b.klebt() and b._t > 1.6: for x: Variant in b._nuesse: if is_instance_valid(x) and x.st == Knacknuss.N.LIEGT: p.yaw = atan2(x.global_position.x - p.global_position.x, x.global_position.z - p.global_position.z); (x as Knacknuss).hit("dash", p)
+	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; _mit(true); await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._brille(b.stufe() == 2); b._plan.clear(); Game.set_device("pad"); var sog := false
+	var war := {}; var takt := 0; var zahl := {}
+	for i in 60 * 50:
+		if b.st == b.B.SAUG and not sog: p.global_position = o + Vector3(1.0, 0.1, 6.8)
+		sog = b.st == b.B.SAUG; p.inv = 9999; var q: Schwachstelle = null; for a: Schwachstelle in b.augen + [b.ruecken]: if a.offen() and Kugel.frei(p, p.global_position + Vector3.UP * 1.3, a): q = a
+		var darf := q != null and b.st in [b.B.SAUG, b.B.FEST, b.B.BLIND, b.B.DREH] and b._t > 0.5; if darf: press("aim"); stop()
+		else:
+			rel("aim")
+			if b.st in [b.B.FEST, b.B.BLIND]: steer(b.global_position.x - b.vorn().x * 4.6 + b.vorn().z * 1.5, b.global_position.z - b.vorn().z * 4.6 - b.vorn().x * 1.5)
+			elif b.st == b.B.LIEGT and b._t > 1.4: steer(b.global_position.x, b.global_position.z)
+			elif b.st in [b.B.DUCK, b.B.SATZ]: steer(p.global_position.x + b.vorn().z * 4.0, p.global_position.z - b.vorn().x * 4.0)
+			else: stop()
+		if p.zielt and q and Game.cam.ziel_k > 0.9: var w := Game.cam._winkel(q.mitte()); Game.cam.yaw = lerp_angle(Game.cam.yaw, w.x, 0.12); Game.cam.pitch = lerpf(Game.cam.pitch, w.y, 0.12); takt += 1; if takt > 13 and p.visier_ziel == q: takt = 0; Game.vorrat["kugeln"] = maxf(2.0, Aufsaetze.rest("kugeln")); p._aufsatz(true)
+		if b.st == b.B.LIEGT and b._t > 1.4 and p.is_on_floor() and Vector2(p.global_position.x - b.global_position.x, p.global_position.z - b.global_position.z).length() < 2.6: stop(); press("jump"); await sec(0.2); rel("jump"); press("pound"); await _f(2); rel("pound")
+		var k := [b.st, p.zielt, int(b._t / 0.55)]; zahl[b.st] = zahl.get(b.st, 0); if not war.has(k) and zahl[b.st] < (4 if b.st in [b.B.SAUG, b.B.FEST, b.B.BLIND, b.B.LIEGT, b.B.HURT] else 1) and (not OS.has_environment("NUR") or b.B.keys()[b.st] in OS.get_environment("NUR").split(",")): war[k] = true; zahl[b.st] += 1; await snap()
 		await sec(1.0 / 60.0)
-		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 14: break
+		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 15: break
+## Seitwaerts, rueckwaerts und schraeg, von aussen gesehen
+func seitlauf() -> void:
+	_mit(true); await put(3.0, 3.4, 66.0, PI); Game.cam.snap(0.0); await sec(0.4); press("aim"); await sec(0.5); var c := Camera3D.new(); l.add_child(c); c.fov = 34
+	for q: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, -0.7), Vector2(0.7, 0.7), Vector2.ZERO]:
+		Game.move_touch = q; await sec(0.45); if n == 7: Game.cam.pitch = 0.5; await sec(0.4)
+		c.global_position = p.global_position + Vector3(1.6, 1.2, -3.0); c.look_at(p.global_position + Vector3.UP * 0.65); Game.cam.live = true; c.make_current(); await _f(2); await snap(); Game.cam.make_current(); await _f(1)
+	stop(); rel("aim")
+## Zielen auf dem Uebungsplatz: anlegen, seitwaerts laufen, schiessen
+func zielen() -> void:
+	_mit(true); var z: Zielscheibe = l.get_node("Scheibe3"); await put(z.global_position.x + 2.0, z.global_position.y + 0.6, z.global_position.z + 8.0, PI); Game.cam.snap(0.0); if Game.desktop(): Game.set_device("pad")
+	await sec(0.6); await snap(); press("aim"); await sec(0.12); await snap(); await sec(0.5); await snap(); Game.move_touch = Vector2(1, 0); await sec(0.5); await snap(); Game.move_touch = Vector2(-1, 0); await sec(0.6); await snap(); Game.move_touch = Vector2(0, 1); await sec(0.5); await snap(); stop(); await sec(0.4)
+	for i in 30: if p.visier_ziel != z: var w := Game.cam._winkel(z.mitte()); Game.cam.yaw = w.x; Game.cam.pitch = w.y; await sec(0.05)
+	press("gadget"); await _f(2); rel("gadget"); await sec(0.06); await snap(); await sec(0.16); await snap(); Game.cam.pitch = 0.55; await sec(0.4); await snap(); Game.cam.pitch = -0.7; await sec(0.4); await snap(); rel("aim"); await sec(0.7); await snap()
 func anprobe() -> void:
 	Game.buttons = 200; var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; await put(m.x + f.x * 5.0, m.y + 0.3, m.z + f.z * 5.0, atan2(-f.x, -f.z)); await snap(); Game.set_device("key"); await go(m.x, m.z, 0.4); stop(); await sec(1.6)
 	var z := Game.hud.laden._liste; (z.get_child(1) as Button).grab_focus(); await sec(1.4); (z.get_child(0) as Button).pressed.emit(); await sec(0.8); await snap(); (z.get_child(1) as Button).pressed.emit(); await sec(2.2); await snap(); Game.hud.laden.schliesse(); await sec(1.2); await snap(); await go(m.x + f.x * 6.0, m.z + f.z * 6.0, 0.4, 2.0); await snap(); stop()

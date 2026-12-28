@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dw4uxwja21nfy"
-path="res://.godot/imported/knacknuss.glb-f8cb78e4e41133b968e244c74e939d83.scn"
+uid="uid://djk4nw1a6mjpo"
+path="res://.godot/imported/murmelscherbe.glb-e561e6d269f440f5489007cbb11df8a0.scn"
 
 [deps]
 
-source_file="res://assets/models/knacknuss.glb"
-dest_files=["res://.godot/imported/knacknuss.glb-f8cb78e4e41133b968e244c74e939d83.scn"]
+source_file="res://assets/models/murmelscherbe.glb"
+dest_files=["res://.godot/imported/murmelscherbe.glb-e561e6d269f440f5489007cbb11df8a0.scn"]
 
 [params]
 

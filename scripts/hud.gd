@@ -37,6 +37,7 @@ var _boss_max := 3
 var _boss_name := "BOMMEL"
 var karte: Karte
 var gadget: Gadgetbild
+var visier: Visierbild
 var _note_wer: Label
 var _zahl: Label
 var _uhr: Label
@@ -62,7 +63,7 @@ func _ready() -> void:
 	_play_ui = _full(); root.add_child(_play_ui)
 	_status = Control.new(); _status.draw.connect(_draw_status); _status.position = Vector2(46, 34); _status.mouse_filter = Control.MOUSE_FILTER_IGNORE; _play_ui.add_child(_status)
 	_count = _label("0", f_big, 46, PAPER); _count.position = Vector2(262, 28); _outline(_count, 10); _play_ui.add_child(_count)
-	gadget = Gadgetbild.new(); _play_ui.add_child(gadget)
+	gadget = Gadgetbild.new(); _play_ui.add_child(gadget); visier = Visierbild.new(); _play_ui.add_child(visier)
 	var pb := Button.new(); pb.text = "II"; pb.flat = true; pb.focus_mode = Control.FOCUS_NONE; pb.add_theme_font_override("font", f_big); pb.add_theme_font_size_override("font_size", 44); pb.add_theme_color_override("font_color", PAPER); pb.add_theme_constant_override("outline_size", 10); pb.add_theme_color_override("font_outline_color", INK); pb.set_anchors_preset(Control.PRESET_TOP_RIGHT); pb.offset_left = -120; pb.offset_right = -30; pb.offset_top = 20; pb.offset_bottom = 90; pb.pressed.connect(toggle_pause); _play_ui.add_child(pb)
 	var kb := Button.new(); kb.name = "kartenknopf"; kb.flat = true; kb.focus_mode = Control.FOCUS_NONE; kb.set_anchors_preset(Control.PRESET_TOP_RIGHT); kb.offset_left = -214; kb.offset_right = -126; kb.offset_top = 18; kb.offset_bottom = 92; kb.pressed.connect(func() -> void: karte.oeffne()); kb.draw.connect(_draw_kartenknopf.bind(kb)); _play_ui.add_child(kb)
 	_zahl = _label("", f_big, 74, PAPER); _zahl.set_anchors_preset(Control.PRESET_CENTER_TOP); _zahl.offset_left = -300; _zahl.offset_right = 300; _zahl.offset_top = 128; _zahl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_zahl, 16); _zahl.modulate.a = 0.0; _play_ui.add_child(_zahl)
@@ -93,7 +94,7 @@ func refresh_texts() -> void:
 	if Game.device == "pad": _grab()
 const TAP := "Tippen, um zu starten|Leertaste drücken|{ok} drücken"
 const SKIP := "Nochmal tippen zum Überspringen|Nochmal klicken zum Überspringen|Nochmal {ok} zum Überspringen"
-const LEGEND := [["WASD|{ls}", "Laufen"], ["Maus|{rs}", "Umschauen"], ["Leertaste|{jump}", "Springen, in der Luft schweben"], ["Linksklick|{throw}", "Funke werfen"], ["Rechtsklick|{pound}", "Rutschen, in der Luft stampfen"], ["R|{gadget}", "Aufsatz von N0L1 benutzen"], ["Mausrad|{wechsel}", "Aufsatz wechseln"], ["M|{map}", "Karte"], ["Esc|{pause}", "Pause"]]
+const LEGEND := [["WASD|{ls}", "Laufen"], ["Maus|{rs}", "Umschauen"], ["Leertaste|{jump}", "Springen, in der Luft schweben"], ["Linksklick|{throw}", "Funke werfen"], ["Umschalt|{pound}", "Rutschen, in der Luft stampfen"], ["Rechtsklick|{aim}", "Zielen (halten)"], ["Links oder R|{gadget}", "Schießen"], ["Mausrad|{wechsel}", "Aufsatz wechseln"], ["M|{map}", "Karte"], ["Esc|{pause}", "Pause"]]
 func _sym_text() -> String: return "Tastensymbole: " + (Pads.NAMES[Game.pad_pick] if Game.pad_pick != "" else "Automatisch (%s)" % Pads.NAMES[Game.pad_kind])
 ## Gamepad und Pfeiltasten brauchen immer einen ausgewaehlten Knopf
 func _grab() -> void:
