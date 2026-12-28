@@ -37,7 +37,7 @@ func snap(y: float) -> void:
 func _process(dt: float) -> void:
 	if target == null or not (current or live): return
 	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
-	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(Vector2(c.x, c.y) * dt * 620.0)
+	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(c * pow(minf(c.length(), 1.0), 0.7) * dt * 700.0)      # fein in der Mitte, schnell am Rand
 	_manual = maxf(0.0, _manual - dt)
 	var p := target.get_global_transform_interpolated().origin; var v := target.velocity; var hv := Vector3(v.x, 0, v.z)
 	# Hoehe: folgt dem Boden, nicht jedem Huepfer

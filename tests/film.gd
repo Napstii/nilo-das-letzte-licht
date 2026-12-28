@@ -66,3 +66,11 @@ func blick() -> void:
 ## Spielansicht, Pausenmenue und Einstellungen (ohne --touch: PC-Fassung)
 func menue() -> void:
 	await sec(1.0); await snap(); Game.hud.toggle_pause(); await sec(0.6); await snap()
+
+## Texte und Menue je Controller
+func pads() -> void:
+	Game.state = Game.State.PLAY; Game.device = "pad"; Game.hud.title(false); Game.cam.make_current(); Game.hud.iris_in(0.1); await sec(1.0)
+	for k: String in Pads.KINDS:
+		Game.pad_pick = k; Game.pick_pad(); Game.hud.title(true); Game.hint.emit(["Drück beim Rennen {pound}, dann rutschst du.\nIn der Luft krachst du damit auf den Boden.\nKisten halten beides nicht aus.", "a|b|{ls} zum Laufen, {rs} zum Umschauen.\n{jump} zum Springen.", "Drück {throw}, dann fliegt Funke los.\nAuf ihm kannst du landen und gleich weiterspringen."][Pads.KINDS.find(k)]); Game.hud.skip_hint(); await sec(0.9); await snap()
+		Game.hud.title(false); Game.hint.emit(""); await sec(0.8); Game.hud.toggle_pause(); await sec(0.4); await snap(); Game.hud.toggle_pause(); await sec(0.2)
+	Game.set_device("key" if Game.desktop() else "touch"); Game.hud.toggle_pause(); Game.hud.pad_lost(); await sec(0.3); await snap()

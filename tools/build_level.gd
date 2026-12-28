@@ -52,7 +52,7 @@ func build() -> void:
 	glb("boat", g(-6.5, 9.5, -0.15), 118).rotation.z = 0.28
 	for q: Array in [[0, -8, 1, 1.1], [1, 10, -3.5, 1.0], [2, -9, -2.5, 1.3], [0, 9, 9, 0.8]]: rock(q[0], q[1], q[2], q[3])
 	tree(0, -5.5, 0.5, 1.0); tree(2, 6.5, -1.0, 1.1); glb("barrel", g(-4.2, 8.0), 20); glb("barrel", g(-3.4, 8.9), 80); glb("spool", g(7.0, 5.0), 30, 0.9); glb("bush", g(-3.0, -2.0), 10, 1.4)
-	sgn(2.6, 6.2, 12, "Links laufen, rechts umschauen.\nDer große Knopf ist zum Springen.|WASD zum Laufen, Maus zum Umschauen.\nLeertaste zum Springen.|Linker Stick läuft, rechter schaut sich um.\nA springt."); sgn(-2.6, -4.6, -10, "Drei Sprünge direkt nacheinander:\nDer letzte geht richtig hoch.")
+	sgn(2.6, 6.2, 12, "Links laufen, rechts umschauen.\nDer große Knopf ist zum Springen.|WASD zum Laufen, Maus zum Umschauen.\nLeertaste zum Springen.|{ls} zum Laufen, {rs} zum Umschauen.\n{jump} zum Springen."); sgn(-2.6, -4.6, -10, "Drei Sprünge direkt nacheinander:\nDer letzte geht richtig hoch.")
 	line(Vector2(0.2, 5), Vector2(0.6, -4), 6)
 	for q: Vector2 in [Vector2(5, 7.5), Vector2(-7.5, 4), Vector2(8, 2)]: ent(Gull.new(), "Moewe", g(q.x, q.y), rng.randf() * 360)
 	glb("block0", Vector3(0.2, 0.0, -12.4), 8); glb("block1", Vector3(-0.6, 0.45, -16.2), -14); arc(Vector3(0.4, 1.6, -8.8), Vector3(0.2, 2, -12.4), 1.0, 2); coins([Vector3(0.2, 2.8, -12.4), Vector3(-0.6, 3.25, -16.2)])

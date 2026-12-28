@@ -187,3 +187,29 @@ func tasten() -> void:
 	check("Kein Touch-Feld am PC", not (Game.hud.find_children("*", "", true, false).any(func(n: Node) -> bool: return n is TouchPad and (n as Control).visible)))
 	key(KEY_ESCAPE, true); await get_tree().process_frame; key(KEY_ESCAPE, false); await get_tree().process_frame; await get_tree().process_frame; check("Esc pausiert", get_tree().paused); check("Maus im Menue frei", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	Game.hud.toggle_pause(); await _f(5); check("Weiter spielt weiter", not get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+
+## Gamepad: Erkennung, Symbole, Spiel, Menue, Trennen. Ereignisse kommen von Geraet 2, nicht 0
+func joy(b: JoyButton, on: bool) -> void: var e := InputEventJoypadButton.new(); e.device = 2; e.button_index = b; e.pressed = on; e.pressure = 1.0 if on else 0.0; Input.parse_input_event(e)
+func axis(a: JoyAxis, v: float) -> void: var e := InputEventJoypadMotion.new(); e.device = 2; e.axis = a; e.axis_value = v; Input.parse_input_event(e)
+func frames(n: int) -> void: for i in n: await get_tree().process_frame
+func click(b: JoyButton) -> void: joy(b, true); await frames(3); joy(b, false); await frames(3)
+func gamepad() -> void:
+	var bad_kind := []
+	for q: Array in [["Xbox Wireless Controller", 0, "xbox"], ["XInput Controller", 0, "xbox"], ["Controller", 0x045e, "xbox"], ["Unbekannt", 0, "xbox"], ["DualSense Wireless Controller", 0, "ps"], ["Wireless Controller", 0x054c, "ps"], ["Wireless Controller", 0, "ps"], ["PS5 Controller", 0, "ps"], ["Nintendo Switch Pro Controller", 0, "nintendo"], ["Pro Controller", 0x057e, "nintendo"], ["Joy-Con (L/R)", 0, "nintendo"]]: if Pads.kind_of(q[0], q[1]) != q[2]: bad_kind.append(q[0])
+	check("Controller werden erkannt", bad_kind.is_empty(), str(bad_kind))
+	var gaps := []
+	for k: String in Pads.KINDS: for t: String in Pads.GLYPHS: if Pads.glyph(t, k) == null: gaps.append(k + t)
+	check("Alle Symbole vorhanden", gaps.is_empty() and Pads.glyph("ls", "ps") != null, str(gaps))
+	await put(0, 1.9, 6.0); await _f(20); var a := p.global_position; axis(JOY_AXIS_LEFT_Y, -1.0); await _f(50); axis(JOY_AXIS_LEFT_Y, 0.0); await _f(20)
+	check("Linker Stick laeuft", (p.global_position - a).length() > 2.0); check("Geraet umgeschaltet", Game.device == "pad" and Game.pad_id == 2, "%s %d" % [Game.device, Game.pad_id])
+	var w: float = Game.cam.yaw; axis(JOY_AXIS_RIGHT_X, 1.0); await _f(20); axis(JOY_AXIS_RIGHT_X, 0.0); check("Rechter Stick dreht die Kamera", absf(wrapf(Game.cam.yaw - w, -PI, PI)) > 0.2)
+	var y := p.global_position.y; joy(JOY_BUTTON_A, true); await _f(14); joy(JOY_BUTTON_A, false); check("Unterer Knopf springt", p.global_position.y > y + 0.5); await _f(60)
+	joy(JOY_BUTTON_X, true); await _f(6); joy(JOY_BUTTON_X, false); check("Linker Knopf wirft Funke", p.funke.st != Funke.F.HOME); await _f(90)
+	await get_tree().process_frame; Game.hint.emit("a|b|Drück {jump}."); await frames(20); check("Hinweis zeigt Symbol statt Wort", Game.hud._note_l.get_parsed_text().strip_edges() != "Drück {jump}." and Game.hud._note_l.raw() == "Drück {jump}." and Game.hud._note.modulate.a > 0.5, Game.hud._note_l.get_parsed_text()); Game.hint.emit("")
+	for k: String in Pads.KINDS:
+		Game.pad_pick = k; Game.pick_pad(); var ok_b := JOY_BUTTON_B if k == "nintendo" else JOY_BUTTON_A; var back_b := JOY_BUTTON_A if k == "nintendo" else JOY_BUTTON_B; var h := Game.hud
+		await click(JOY_BUTTON_START); check(k + ": Start pausiert, Knopf gewaehlt", get_tree().paused and h._first.has_focus()); check(k + ": Mauszeiger weg", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
+		await click(JOY_BUTTON_DPAD_DOWN); check(k + ": Steuerkreuz waehlt", not h._first.has_focus()); await click(JOY_BUTTON_DPAD_UP); await click(ok_b); check(k + ": Bestaetigen", not get_tree().paused)
+		await _f(8); check(k + ": kein Sprung aus dem Menue", p.is_on_floor()); await click(JOY_BUTTON_START); await click(back_b); check(k + ": Zurueck", not get_tree().paused); await _f(8); check(k + ": kein Rutschen aus dem Menue", p.velocity.length() < 0.5)
+	Game.pad_pick = ""; Game.pick_pad(); Game._joy_changed(2, false); await frames(3); check("Trennen pausiert mit Hinweis", get_tree().paused and Game.hud._lost.visible and Game.device == "key"); Game.hud.toggle_pause()
+	key(KEY_W, true); key(KEY_W, false); await frames(3); check("Tastatur schaltet zurueck", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste.")

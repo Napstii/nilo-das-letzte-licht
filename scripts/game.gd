@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.2"
+const VERSION := "0.3"
 const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Unser Sternenheft", "Ein Zettel aus der Küche", "Miras Thermoskanne"]
 const ITEM_TEXTS: Array = [
 	["Mit dem hat sie mich zusammengebaut. Zwei Sonntage hat das gedauert.", "Eine Schraube war am Ende übrig. Wir wissen bis heute nicht, wo die fehlt."],
@@ -35,6 +35,10 @@ var _fps_t := 0.0
 var _fps_n := 0
 var _scale := 1.0
 var device := "touch"      ## touch, key oder pad: was zuletzt benutzt wurde
+var pad_id := 0
+var pad_kind := "xbox"     ## xbox, ps oder nintendo: bestimmt die Symbole
+var pad_pick := ""         ## feste Wahl aus dem Menue, leer = automatisch
+var _lit := -1
 var fullscreen := true
 
 func _ready() -> void:
@@ -53,7 +57,8 @@ func _ready() -> void:
 	if desktop():
 		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
-	_load_settings(); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
+	_load_settings(); if Input.get_connected_joypads().size() > 0: pad_id = Input.get_connected_joypads()[0]
+	pick_pad(); Input.joy_connection_changed.connect(_joy_changed); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
 	apply_quality.call_deferred()
 
 func _bind(action: String, keys: Array, joy: Array, axis := -1, dir := 0.0) -> void:
@@ -62,10 +67,10 @@ func _bind(action: String, keys: Array, joy: Array, axis := -1, dir := 0.0) -> v
 		var e := InputEventKey.new(); e.physical_keycode = k
 		InputMap.action_add_event(action, e)
 	for b: JoyButton in joy:
-		var e := InputEventJoypadButton.new(); e.button_index = b
+		var e := InputEventJoypadButton.new(); e.device = -1; e.button_index = b
 		InputMap.action_add_event(action, e)
 	if axis >= 0:
-		var e := InputEventJoypadMotion.new(); e.axis = axis as JoyAxis; e.axis_value = dir
+		var e := InputEventJoypadMotion.new(); e.device = -1; e.axis = axis as JoyAxis; e.axis_value = dir
 		InputMap.action_add_event(action, e)
 
 func desktop() -> bool: return not OS.has_feature("mobile") and not "--touch" in OS.get_cmdline_user_args()
@@ -73,22 +78,46 @@ func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdlin
 func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-const KEYS := {"jump": ["den gelben Knopf", "die Leertaste", "A"], "throw": ["den orangen Knopf", "die linke Maustaste", "X"], "pound": ["den blauen Knopf", "die rechte Maustaste", "B"]}
-## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die rechte Maustaste"]}
+## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
+## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:
-	var i := ["touch", "key", "pad"].find(device); var a := t.split("|"); var r := a[mini(i, a.size() - 1)]; for k: String in KEYS: r = r.replace("{%s}" % k, KEYS[k][i])
+	var i := ["touch", "key", "pad"].find(device); var a := t.split("|"); var r := a[mini(i, a.size() - 1)]
+	if i < 2: for k: String in KEYS: r = r.replace("{%s}" % k, KEYS[k][i])
 	return r
 func _input(e: InputEvent) -> void:
 	var d := device
 	if e is InputEventKey or (e is InputEventMouseButton and desktop()): d = "key"
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5): d = "pad"
 	elif e is InputEventScreenTouch and not desktop(): d = "touch"
-	if d != device: device = d; if hud: hud.refresh_texts()
+	elif e is InputEventMouseMotion and desktop() and e.screen_relative.length() > 6.0: d = "key"
+	if d == "pad" and e.device != pad_id and (e is InputEventJoypadButton or e is InputEventJoypadMotion): pad_id = e.device; _lit = -1; pick_pad()
+	set_device(d)
 	if not desktop(): return
 	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)): set_fullscreen(not fullscreen); save_settings()
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and state == State.PLAY and cam: cam.drag(e.screen_relative * 0.55)
+func set_device(d: String) -> void:
+	if d == device: return
+	device = d; if hud: hud.refresh_texts()
+## Symbole passend zum Controller, der gerade benutzt wird (oder fest gewaehlt ist)
+func pick_pad() -> void:
+	pad_kind = pad_pick if pad_pick != "" else Pads.kind(pad_id); Pads.bind_ui(pad_kind); if hud: hud.refresh_texts()
+func _joy_changed(id: int, on: bool) -> void:
+	_lit = -1
+	if on:
+		if device != "pad": pad_id = id
+		pick_pad()
+	elif id == pad_id and device == "pad":
+		set_device("key" if desktop() else "touch"); if hud and state == State.PLAY: hud.toggle_pause(); hud.pad_lost()
+	elif hud: hud.refresh_texts()
+## Lichtleiste (PS5, PS4): brennt wie Nilos Flamme und wird mit jedem Treffer dunkler
+func _pad_light() -> void:
+	var h := player.hp if player and state != State.TITLE else 3
+	if device != "pad" or h == _lit: return
+	_lit = h; if Input.has_joy_light(pad_id): Input.set_joy_light(pad_id, [Color(0.08, 0.02, 0.0), Color(0.55, 0.06, 0.0), Color(0.9, 0.28, 0.02), Color(1.0, 0.52, 0.10)][clampi(h, 0, 3)])
 func _mouse() -> void:
 	var want := Input.MOUSE_MODE_VISIBLE; if desktop() and DisplayServer.get_name() != "headless" and _win() and not (hud and hud._end.visible): want = Input.MOUSE_MODE_CAPTURED if state == State.PLAY and not get_tree().paused else (Input.MOUSE_MODE_HIDDEN if state == State.CUTSCENE else Input.MOUSE_MODE_VISIBLE)
+	if device == "pad" and want == Input.MOUSE_MODE_VISIBLE and desktop() and _win(): want = Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != want: Input.mouse_mode = want
 func move_input() -> Vector2:
 	if state != State.PLAY: return Vector2.ZERO
@@ -96,7 +125,7 @@ func move_input() -> Vector2:
 	return move_touch if move_touch.length() > v.length() else v
 
 func _process(dt: float) -> void:
-	_mouse()
+	_mouse(); _pad_light()
 	if state == State.PLAY and not get_tree().paused:
 		play_time += dt
 		_watch_fps(dt)
@@ -129,14 +158,14 @@ func apply_quality() -> void:
 func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("s", "quality", quality); c.set_value("s", "auto", auto_quality); c.set_value("s", "invert", invert_y)
-	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics); c.set_value("s", "full", fullscreen)
+	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics); c.set_value("s", "pad", pad_pick); c.set_value("s", "full", fullscreen)
 	c.save("user://settings.cfg")
 
 func _load_settings() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://settings.cfg") != OK: return
 	quality = c.get_value("s", "quality", 2); auto_quality = c.get_value("s", "auto", true); invert_y = c.get_value("s", "invert", false)
-	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true); fullscreen = c.get_value("s", "full", true)
+	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true); pad_pick = c.get_value("s", "pad", ""); fullscreen = c.get_value("s", "full", true)
 
 func item_count() -> int: return items.count(true)
 
@@ -146,7 +175,9 @@ func add_button() -> void:
 	changed.emit()
 
 func buzz(ms: int, amp := 0.5) -> void:
-	if haptics: Input.vibrate_handheld(ms, amp)
+	if not haptics: return
+	if device == "pad": Input.start_joy_vibration(pad_id, clampf(amp * 0.8, 0.0, 1.0), amp if ms >= 30 else 0.0, maxf(ms * 0.001, 0.05))
+	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
 	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO
