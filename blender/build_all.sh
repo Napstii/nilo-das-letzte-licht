@@ -1,5 +1,5 @@
 #!/bin/bash
 # Baut alle GLB-Modelle parallel. Voraussetzung: blender 5.x im PATH.
 cd "$(dirname "$0")"; mkdir -p ../build/log; run(){ blender -b -noaudio --python-exit-code 1 --python "$1" -- "${@:2}" > "../build/log/$2$1.log" 2>&1 && grep EXPORT "../build/log/$2$1.log" || { echo "FEHLER $*"; grep -B8 -A3 Error "../build/log/$2$1.log" | tail -25; }; }
-run env.py isl0 rocks plants & run env.py isl1 trees & run env.py props & run env.py tower ruins & run env.py grummel & run nilo.py - & wait
+run env.py isl0 rocks plants & run env.py isl1 trees & run env.py props & run env.py tower ruins & run env.py grummel & run nilo.py - & run mira.py - & wait
 true

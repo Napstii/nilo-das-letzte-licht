@@ -1,5 +1,6 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from acting import *
 S, C, PI = math.sin, math.cos, math.pi
 
 def build_nilo():
@@ -76,23 +77,30 @@ def build_nilo():
     arm = rig("NiloRig", bones); bind(o, arm); return arm, o
 
 def tw(t): return t * math.tau
-def anims(arm):
-    A = lambda n, d, f: action(arm, n, d, f)
-    blinkf = lambda t, c=.5, w=.035: 1 - .92 * max(0, 1 - abs(t - c) / w)
+def eyes(k, w=1.): return {"eye.L": {"s": (w, 1, k)}, "eye.R": {"s": (w, 1, k)}}
+def look(x, z=0): return {"eye.L": {"l": (x, 0, z)}, "eye.R": {"l": (x, 0, z)}}     # Augen wandern ueber das Glas
+def hold(x, y, z, k=1.): return {"@HL": {"l": (x, y, z)}, "@HR": {"l": (-x, y, z)}, "@hk": (k, k, 0)}      # beide Haende vor der Brust
+def neutral(): return {"arm.L": (0, 20, 0), "arm.R": (0, -20, 0), "fore.L": (-22, 0, 0), "fore.R": (-22, 0, 0), "spine": (2, 0, 0), "head": (-3, 0, 0), "thigh.L": (0, -3, 0), "thigh.R": (0, 3, 0), "foot.L": (0, 0, 9), "foot.R": (0, 0, -9), "body": {"l": (0, 0, -.006)}}
+def anims(arm, o):
+    A = lambda n, d, f: action(arm, n, d, f); N = neutral()
+    blinkf = lambda t, c=.5, w=.03: 1 - .92 * max(0, 1 - abs(t - c) / w)
     def idle(t):
-        b = S(tw(t)); k = blinkf(t, .32) * blinkf(t, .80)
-        return {"body": {"l": (0, 0, .008 * b - .004)}, "spine": (2 + 1.5 * b, 0, 0), "head": (-2 - 2.5 * S(tw(t) - .6), 3.5 * S(tw(t)), 5 * S(tw(t) - .4)), "arm.L": (4 * S(tw(t) - .5), 8 + 3 * b, 0), "arm.R": (-4 * S(tw(t) - .5), -8 - 3 * b, 0), "fore.L": (-16, 0, 0), "fore.R": (-16, 0, 0), "key": (0, 360 * t, 0), "eye.L": {"s": (1, 1, k)}, "eye.R": {"s": (1, 1, k)}, "thigh.L": (-3 - 1.5 * b, -4, 0), "thigh.R": (-3 - 1.5 * b, 4, 0), "shin.L": (6 + 2 * b, 0, 0), "shin.R": (6 + 2 * b, 0, 0), "foot.L": (-3, 4, 10), "foot.R": (-3, -4, -10)}
-    A("idle-loop", 2.8, idle)
-    def loco(sw, knee, lean, bob, arms, elbow, twist, lift):
+        a = tw(t); b = S(2 * a); w = S(a); k = blinkf(t, .22, .018) * blinkf(t, .27, .018) * blinkf(t, .74, .02)        # Gewicht verlagern, zwei Atemzuege
+        return legs({**N, "body": {"l": (.016 * w, 0, -.012 + .006 * b), "r": (0, 1.6 * w, 0)}, "hips": (0, -2.4 * w, 2 * w), "spine": (2.5 + 1.6 * b, 1.6 * w, -3 * w), "head": (-3 - 2.2 * S(2 * a - .7), -1.5 * w, 7 * S(a - .5)), "arm.L": (3 * S(2 * a - .6), 20 - 2.5 * b, 0), "arm.R": (-3 * S(2 * a - .9), -20 + 2.5 * b, 0), "fore.L": (-22 - 3 * S(2 * a - 1.2), 0, 0), "fore.R": (-22 - 3 * S(2 * a - 1.4), 0, 0), "key": (0, 360 * t, 0), **eyes(k)})
+    A("idle-loop", 5.2, idle)
+    def gait(foot, bob, hi, lean, pit, hy, roll, tws, arm_, elb, wide, side):
+        """foot: Fussbahn ueber eine Schrittfolge, 0 = Aufsetzen. Becken, Brust und Kopf drehen gegeneinander, Arme laufen nach."""
         def f(t):
-            a = tw(t); p = {}
-            for n, ph, s in ((".L", 0, 1), (".R", PI, -1)):
-                x = a + ph; fwd = S(x)                                # +1 = Bein vorn
-                p["thigh" + n] = (-sw * fwd - lift, 0, 0); p["shin" + n] = (knee * max(0, C(x)) ** 1.2 + 10 + 10 * max(0, -fwd), 0, 0); p["foot" + n] = (14 * -fwd + 12 * max(0, C(x)), 0, 0)
-                p["arm" + n] = (arms * fwd, s * -6, s * 8); p["fore" + n] = (-elbow - 16 * -fwd, 0, 0)
-            p["body"] = {"l": (0, 0, bob * abs(C(a + .5)) - bob * .55), "r": (lean, 3.5 * S(a), 0)}; p["hips"] = (0, 0, twist * S(a)); p["spine"] = (2, 0, -twist * 1.8 * S(a)); p["head"] = (-lean * .8 + 3 * S(2 * a - .8), -3 * S(a - .5), twist * .8 * S(a)); p["key"] = (0, 360 * t, 0); return p
+            a = tw(t); L, R = spline(foot, t), spline(foot, t + .5); up = C(2 * (a - tw(hi)))
+            st = C(a - .35)                                    # +1 = linkes Bein vorn
+            p = {"body": {"l": (-side * S(a - .2), 0, bob * up - bob * .9), "r": (lean + pit * S(2 * a + .4), roll * .5 * S(a - .2), 0)}, "hips": (0, roll * S(a - .2), -hy * st), "spine": (2 + pit * .7 * S(2 * a - .5), -roll * .9 * S(a - .5), (tws + hy) * C(a - .60)), "head": (-lean * .72 - 3 - pit * 1.2 * S(2 * a - 1.1), -roll * .5 * S(a - .9), -tws * .75 * C(a - .80)), "key": (0, 360 * t, 0)}
+            for n, s, q in ((".L", 1, 1), (".R", -1, -1)):
+                sw = q * C(a - .45); la = q * C(a - 1.0); p["arm" + n] = (arm_ * sw + 6, s * (wide - 7 * abs(sw)), s * 9 * sw); p["fore" + n] = (-elb + elb * .42 * la, 0, s * -10); p["hand" + n] = (14 * q * C(a - 1.5), 0, 0)
+            p["thigh.L"], p["thigh.R"] = (0, -2, 0), (0, 2, 0); p["foot.L"], p["foot.R"] = (0, 0, 5), (0, 0, -5); return legs(p, L, R)
         return f
-    A("walk-loop", .72, loco(30, 42, 4, .030, 28, 22, 6, 4)); A("run-loop", .46, loco(56, 88, 15, .085, 62, 72, 10, 16))
+    walk = [(0, .135, .100, -20), (.14, .070, .095, 0), (.34, -.045, .095, 3), (.50, -.135, .112, 26), (.60, -.150, .150, 42), (.74, -.020, .185, 22), (.88, .115, .160, -10)]
+    run = [(0, .150, .104, -16), (.09, .060, .095, 0), (.20, -.080, .097, 10), (.30, -.185, .135, 46), (.42, -.255, .250, 78), (.57, -.130, .300, 56), (.72, .080, .255, 14), (.87, .200, .175, -16)]
+    A("walk-loop", .62, gait(walk, .014, .30, 3, 1.5, 7, 4.5, 7, 34, 26, 16, .016)); A("run-loop", .42, gait(run, .040, .43, 13, 3.0, 11, 4.0, 13, 58, 78, 10, .010))
     tuck = {"thigh.L": (-95, 0, 0), "thigh.R": (-95, 0, 0), "shin.L": (115, 0, 0), "shin.R": (115, 0, 0), "arm.L": (-60, 0, 0), "arm.R": (-60, 0, 0), "fore.L": (-70, 0, 0), "fore.R": (-70, 0, 0), "spine": (18, 0, 0), "head": (14, 0, 0)}
     up = {"arm.L": (-150, -8, 0), "arm.R": (-35, 30, 0), "fore.L": (-15, 0, 0), "fore.R": (-50, 0, 0), "thigh.L": (-62, 0, 0), "thigh.R": (20, 0, 0), "shin.L": (75, 0, 0), "shin.R": (30, 0, 0), "spine": (-4, 0, -8), "head": (-14, 0, 6), "foot.R": (30, 0, 0)}
     crouch = {"body": {"l": (0, 0, -.10), "s": (1, 1, 1), "r": (14, 0, 0)}, "thigh.L": (-58, 0, 0), "thigh.R": (-58, 0, 0), "shin.L": (88, 0, 0), "shin.R": (88, 0, 0), "foot.L": (-34, 0, 0), "foot.R": (-34, 0, 0), "arm.L": (45, -25, 0), "arm.R": (45, 25, 0), "head": (-8, 0, 0)}
@@ -106,7 +114,8 @@ def anims(arm):
     def spin(t):
         p = blend(up, tuck, ease(t / .2)) if t < .5 else blend(tuck, star, ease((t - .5) / .22)) if t < .8 else blend(star, fall, ease((t - .8) / .2)); q = dict(p); q["body"] = {"r": (0, 0, 0) if t <= 0 else (-360 * ease(t * 1.25), 0, 720 * ease(t * 1.1))}; return q
     A("jump3", .80, spin)
-    A("land", .30, lambda t: keys(t, [(0, blend(fall, crouch, .6)), (.25, crouch), (.7, {"body": {"l": (0, 0, .012)}, "arm.L": (0, -14, 0), "arm.R": (0, 14, 0)}), (1, idle(0))]))
+    A("land", .34, lambda t: legs(keys(t, [(0, {**blend(fall, crouch, .6)}), (.22, {**crouch, "body": {"l": (0, 0, -.12), "r": (16, 0, 0)}}), (.62, {**N, "body": {"l": (0, 0, .010)}, "arm.L": (-8, -4, 0), "arm.R": (-8, 4, 0), "head": (-9, 0, 0)}), (1, idle(0))])))
+    act(arm, "skid", .42, [(0, {"body": {"l": (0, .02, -.05), "r": (-22, 0, 0)}, "arm.L": (-62, -30, 0), "arm.R": (-62, 30, 0), "head": (18, 0, 0), "@L": (.17, .10, -24), "@R": (.02, .095, 0)}), (.20, {"body": {"l": (0, .03, -.075), "r": (-26, 0, 0)}, "spine": (12, 0, 0), "arm.L": (-84, -44, 0), "arm.R": (-84, 44, 0), "head": (22, 0, 0), "@L": (.20, .10, -26), "@R": (.05, .095, 0)}, e_out), (.42, {"body": {"l": (0, 0, -.02), "r": (4, 0, 0)}, "@L": (.02, .095, 0)})], N, hold=0)
     def hover(t):
         a = tw(t); p = {"arm.L": (-172, -22, 0), "arm.R": (-172, 22, 0), "fore.L": (-20, 42, 0), "fore.R": (-20, -42, 0), "body": {"l": (0, 0, .018 * S(a)), "r": (6, 4 * S(a), 0)}, "head": (-4, 0, 0), "key": (0, 720 * t, 0)}
         for n, ph in ((".L", 0), (".R", PI)): p["thigh" + n] = (-22 + 24 * S(a + ph), 0, 0); p["shin" + n] = (42 + 24 * S(a + ph + 1), 0, 0); p["foot" + n] = (30, 0, 0)
@@ -125,32 +134,77 @@ def anims(arm):
     A("wall-loop", .4, lambda t: {**ws, "head": (-6, 2 * S(tw(t)), 38)})
     A("hurt", .5, lambda t: {"body": {"r": (-28 * (1 - t), 0, 0)}, "arm.L": (-40, -85 + 20 * S(tw(t) * 2), 0), "arm.R": (-40, 85 + 20 * S(tw(t) * 2), 0), "thigh.L": (-48, -10, 0), "thigh.R": (-30, 10, 0), "shin.L": (30, 0, 0), "shin.R": (40, 0, 0), "head": (-14, 8 * S(tw(t) * 2), 0), "eye.L": {"s": (1.2, 1, .3)}, "eye.R": {"s": (1.2, 1, .3)}, "mouth": {"s": (.6, 1, 2)}})
     ch = {"body": {"l": (0, 0, .0)}, "arm.L": (-155, -30, 0), "arm.R": (-155, 30, 0), "fore.L": (-12, 0, 0), "fore.R": (-12, 0, 0), "head": (-22, 0, 0), "spine": (-8, 0, 0), "eye.L": {"s": (1.15, 1, .42)}, "eye.R": {"s": (1.15, 1, .42)}, "mouth": {"s": (1.5, 1, 1.6)}, "thigh.L": (0, -8, 0), "thigh.R": (0, 8, 0)}
-    def win(t):
-        if t < .16: return blend(idle(0), crouch, ease(t / .16))
-        if t < .46:
-            k = (t - .16) / .30; p = dict(blend(crouch, {**ch, "thigh.L": (-70, 0, 0), "shin.L": (80, 0, 0)}, ease(k * 2.5))); p["body"] = {"l": (0, 0, .62 * 4 * k * (1 - k)), "r": (0, 0, 360 * ease(k))}; return p
-        if t < .56: return blend({**crouch}, ch, ease((t - .46) / .10))
-        k = (t - .56) / .44; p = dict(ch); p["head"] = (-22, 6 * S(k * tw(1.5)), 0); p["body"] = {"l": (0, 0, .02 * abs(S(k * tw(1.5))))}; return p
-    A("win", 2.2, win)
-    closed = {"eye.L": {"s": (1.1, 1, .1)}, "eye.R": {"s": (1.1, 1, .1)}}
-    lie = {"body": {"l": (0, .1, -.52), "r": (-84, 0, 0)}, "arm.L": (0, -52, 0), "arm.R": (0, 42, 0), "thigh.L": (-5, -10, 0), "thigh.R": (-12, 12, 0), "shin.R": (16, 0, 0), "head": (6, 12, 0), **closed}
-    sit = {"body": {"l": (0, 0, -.27), "r": (-6, 0, 0)}, "thigh.L": (-86, -12, 0), "thigh.R": (-86, 12, 0), "shin.L": (14, 0, 0), "shin.R": (14, 0, 0), "arm.L": (32, -14, 0), "arm.R": (32, 14, 0), "head": (4, 0, 0)}
-    A("sleep-loop", 3., lambda t: {**lie, "spine": (1.5 * S(tw(t)), 0, 0)})
-    shake = lambda k: {**sit, "head": (0, 0, 24 * S(k * tw(3)))}
-    def wake(t):
-        if t < .30: return {**lie, "eye.L": {"s": (1, 1, .1 + .5 * (S(t * 60) > .2) * (t > .12))}, "eye.R": {"s": (1, 1, .1 + .5 * (S(t * 60) > .2) * (t > .12))}}
-        if t < .46: return blend({**lie, "eye.L": {}, "eye.R": {}}, sit, ease((t - .30) / .16))
-        if t < .68: return shake((t - .46) / .22) if t < .60 else sit
-        if t < .82: return blend(sit, crouch, ease((t - .68) / .14))
-        return blend(crouch, idle(0), ease((t - .82) / .18))
-    A("wake", 4.2, wake)
-    A("sit-loop", 3., lambda t: {**sit, "thigh.L": (-86 , -8, 0), "shin.L": (55 + 22 * S(tw(t)), 0, 0), "shin.R": (55 - 22 * S(tw(t)), 0, 0), "head": (-6, 5 * S(tw(t)), 0), "spine": (4, 0, 0)})
-    A("look-loop", 3., lambda t: {**idle(t), "head": (-26 + 2 * S(tw(t)), 5, 0), "arm.R": (-38, 12, 0), "fore.R": (-95, 0, -20), "arm.L": (-34, -12, 0), "fore.L": (-92, 0, 20), "spine": (-5, 0, 0), "eye.L": {"s": (1.12, 1, 1.12)}, "eye.R": {"s": (1.12, 1, 1.12)}})
-    A("wave-loop", .9, lambda t: {**idle(0), "arm.R": (0, 142 + 5 * S(tw(t)), 0), "fore.R": (0, 26 * S(tw(t)), 0), "spine": (-3, -4, 0), "head": (-10, -6 + 4 * S(tw(t)), 0), "mouth": {"s": (1.5, 1, 1.6)}, "body": {"l": (0, 0, .015 * abs(S(tw(t))))}})
+    happy = {"mouth": {"s": (1.5, 1, 1.6)}}; shut = eyes(.10, 1.1)
+    drip = lambda z, h: {"head": (4, 0, z), "spine": (6, 0, -z * .35), "body": {"l": (0, 0, -.045), "r": (6, 0, 0)}, "arm.L": (-14, -14 + h, 0), "arm.R": (-14, 14 - h, 0), **eyes(.12, 1.1)}
+    act(arm, "shake", .95, [(0, {"head": (18, 0, 0), "spine": (12, 0, 0), "body": {"l": (0, 0, -.06)}}), (.16, drip(38, -20)), (.27, drip(-38, 20)), (.38, drip(34, -16)), (.49, drip(-30, 14)), (.60, drip(18, -6)), (.72, {"head": (-6, 0, 0)}), (.95, {})], N, hold=0)
+    # --- liegen: Bauch im Sand, Schluessel zeigt nach oben. Hoehe wird am Modell gemessen.
+    def ground(p, sink=.02):
+        for _ in range(3): b = dict(zip("rls", full(p["body"]))); z = lowest(arm, o, {k: v for k, v in p.items() if k[0] != "@"}); p = {**p, "body": {"r": b["r"], "s": b["s"], "l": (b["l"][0], b["l"][1], b["l"][2] - z - sink)}}
+        return p
+    F = {"@ik": (0, 0, 0)}
+    lie = ground({**F, "body": {"r": (86, 0, 0), "l": (0, .15, -.37)}, "head": (-14, 0, 34), "arm.L": (-96, -46, 0), "fore.L": (-30, 0, 0), "arm.R": (30, 6, 0), "fore.R": (-14, 0, 0), "thigh.L": (4, -10, 0), "thigh.R": (14, 12, 0), "shin.R": (22, 0, 0), "foot.L": (52, 0, 0), "foot.R": (44, 0, 0), **shut}, .035)
+    sit = ground({**F, "body": {"l": (0, 0, -.27), "r": (-5, 0, 0)}, "thigh.L": (-86, -12, 0), "thigh.R": (-86, 12, 0), "shin.L": (12, 0, 0), "shin.R": (16, 0, 0), "foot.L": (-6, 0, 10), "foot.R": (-10, 0, -14), "arm.L": (26, 14, 0), "arm.R": (26, -14, 0), "fore.L": (-10, 0, 0), "fore.R": (-10, 0, 0), "head": (4, 0, 0), "spine": (6, 0, 0)}, .01)
+    rest = {**sit, "head": (0, 0, 0)}
+    act(arm, "sit_floor-loop", 6., [(0, rest), (1.6, {**rest, "head": (-6, 4, 24), "spine": (4, 0, 5)}), (3.2, {**rest, "head": (-4, -3, -20), "spine": (4, 0, -4)}), (6, rest)], blinks=(.9, 2.6, 4.7), hold=0, over=lambda t, p: {**p, "foot.L": {"r": (p["foot.L"]["r"][0] + 9 * S(t * tw(1) / 1.5), 0, 10)}, "foot.R": {"r": (p["foot.R"]["r"][0] - 9 * S(t * tw(1) / 1.5), 0, -14)}, "key": {"r": (0, 60 * t, 0)}})
+    act(arm, "sleep-loop", 4., [(0, lie), (4, lie)], hold=0.)
+    jolt = lambda n: {**lie, "body": {**lie["body"], "l": (lie["body"]["l"][0], lie["body"]["l"][1], lie["body"]["l"][2] + .022), "r": (86, 3 * (-1) ** n, 0)}, "head": (-20, 0, 34), "key": (0, 180 * (n + 1), 0)}
+    kr = lambda n: {**lie, "key": (0, 180 * (n + 1), 0)}
+    ks = [(0, lie)]
+    for n in range(5): ks += [(.30 + .46 * n, jolt(n), e_over), (.44 + .46 * n, kr(n))]
+    act(arm, "wound_lie", 2.6, ks + [(2.6, kr(4))], hold=0.)
+    push = ground({**F, "body": {"r": (62, 0, 0), "l": (0, .10, -.26)}, "head": (-52, 0, 0), "arm.L": (-62, -8, 0), "arm.R": (-62, 8, 0), "fore.L": (-4, 0, 0), "fore.R": (-4, 0, 0), "thigh.L": (-6, -8, 0), "thigh.R": (-6, 8, 0), "shin.L": (28, 0, 0), "shin.R": (28, 0, 0), "foot.L": (40, 0, 0), "foot.R": (40, 0, 0)}, .02)
+    kneel = {"body": {"l": (0, .03, -.13), "r": (30, 0, 0)}, "head": (-12, 0, 0), "spine": (16, 0, 0), "arm.L": (-34, 12, 0), "arm.R": (-34, -12, 0), "@L": (.10, .095, 0), "@R": (-.12, .110, 38)}
+    li = lambda **k: {**lie, **k}
+    act(arm, "wake", 7.6, [(0, li()), (.5, li(**eyes(.10))), (.62, li(**eyes(.55)), e_out), (.95, li(**eyes(.10))), (1.15, li(**eyes(.8)), e_out), (1.75, li(head=(-34, 0, 20), **eyes(.7))), (1.95, li(head=(-10, 0, 26), **eyes(.10)), e_in), (2.35, li(head=(-10, 0, 26), **eyes(.10))),
+        (3.05, {**push, **eyes(.75)}), (3.35, {**push, "head": (-48, 0, 14), **eyes(1)}), (3.95, kneel), (4.15, kneel), (4.65, {"body": {"l": (0, 0, .012), "r": (-3, 0, 0)}, "head": (4, 0, 0)}, e_over),
+        (4.95, {"head": (8, 0, -34)}), (5.10, {"head": (8, 0, 34)}), (5.25, {"head": (6, 0, -28)}), (5.40, {"head": (4, 0, 22)}), (5.60, {}), (6.2, {"spine": (10, 0, 0), "head": (24, 0, -8), **hold(.10, -.215, .50), **look(0, -.012)}), (6.42, {"spine": (12, 0, 0), "head": (26, 0, -8), **hold(.13, -.235, .44), **look(0, -.012)}), (6.60, {"spine": (10, 0, 0), "head": (24, 0, -8), **hold(.10, -.215, .50)}), (7.3, {}), (7.6, {})], N, blinks=(4.4, 5.75, 7.35), hold=.4)
+    # --- Blick hoch zum Turm: erst Augen, dann Kopf, dann Koerper; Haende am Schal, Schritt vor, Nicken
+    brim = hold(.085, -.195, .610)
+    act(arm, "lookup", 5.4, [(0, {}), (.35, look(0, .016)), (.9, {"head": (-26, 0, 6), "spine": (-6, 0, 0), **look(0, .010)}), (1.5, {**brim, "head": (-28, 0, 6), "spine": (-8, 0, 0), "body": {"l": (0, .01, 0), "r": (-3, 0, 0)}, **eyes(1.12, 1.1)}), (3.0, {**brim, "head": (-29, 3, 2), "spine": (-8, 0, 0), "body": {"l": (0, .01, 0), "r": (-3, 0, 0)}, **eyes(1.12, 1.1)}), (3.5, {"head": (6, 0, 0), "spine": (6, 0, 0), **look(0, -.010)}), (3.8, {"head": (10, 0, 0), "spine": (7, 0, 0), "body": {"l": (0, 0, -.03)}}), (4.1, {"head": (-10, 0, 0), "spine": (-2, 0, 0), "body": {"l": (0, 0, .008)}, "arm.L": (-46, 16, 0), "fore.L": (-88, 0, 0), "arm.R": (-46, -16, 0), "fore.R": (-88, 0, 0)}, e_over), (4.8, {"head": (-8, 0, 0), "arm.L": (-40, 16, 0), "fore.L": (-84, 0, 0), "arm.R": (-40, -16, 0), "fore.R": (-84, 0, 0)}), (5.4, {"head": (-8, 0, 0)})], N, blinks=(1.1, 2.4, 3.45, 4.7))
+    act(arm, "look-loop", 4., [(0, {"head": (-24, 0, 3), "spine": (-6, 0, 0)}), (2, {"head": (-26, 3, -3), "spine": (-6, 0, 0)}), (4, {"head": (-24, 0, 3), "spine": (-6, 0, 0)})], N, blinks=(1.2, 3.1), hold=0)
+    # --- Fundstueck: buecken, aufheben, vor das Gesicht halten, wenden, an sich druecken
+    grab = {"body": {"l": (0, .03, -.14), "r": (34, 0, 0)}, "spine": (24, 0, 0), "head": (-12, 0, 0), **hold(.115, -.225, .470), "@L": (.08, .095, 0), "@R": (-.07, .100, 16)}
+    show = {"spine": (-3, 0, 0), "head": (15, 0, 0), **hold(.105, -.240, .545), **look(0, -.008)}
+    hug = {"spine": (7, 0, 0), "head": (22, 0, -9), **hold(.085, -.205, .505), "body": {"l": (0, 0, -.02)}}
+    act(arm, "pickup", 7.0, [(0, {}), (.20, {"spine": (-5, 0, 0), "head": (6, 0, 0), "arm.L": (14, 16, 0), "arm.R": (14, -16, 0)}), (.62, grab), (.80, grab), (1.40, show, e_over), (2.1, {**show, "head": (15, 0, 14)}), (2.8, {**show, "head": (13, 0, -14)}), (3.4, {**show, "head": (9, 0, 0)}), (4.2, {**hug, **shut}), (6.1, {**hug, "head": (24, 0, -11), **shut}), (7.0, {})], N, blinks=(1.5, 2.45), hold=.7)
+    # --- Turm bei Nacht: sitzt am Rand, wartet, dreht sich zur Lampe, laeuft ab
+    dang = {**sit, "shin.L": (62, 0, 0), "shin.R": (74, 0, 0), "foot.L": (12, 0, 0), "foot.R": (12, 0, 0), "body": {"l": sit["body"]["l"], "r": (0, 0, 0)}, "arm.L": (10, 10, 0), "arm.R": (10, -10, 0), "fore.L": (-12, 0, 0), "fore.R": (-12, 0, 0)}
+    dg = lambda **k: {**dang, **k}
+    sw = lambda t, p, k=1.: {**p, "shin.L": {"r": (p["shin.L"]["r"][0] + 15 * k * S(t * 3.1), 0, 0)}, "shin.R": {"r": (p["shin.R"]["r"][0] - 15 * k * S(t * 3.1 + .5), 0, 0)}, "key": {"r": (0, 200 * t, 0)}}
+    act(arm, "sit-loop", 4.054, [(0, dg()), (2, dg(head=(0, 4, 9))), (4.054, dg())], blinks=(1.1, 3.0), hold=0, over=sw)
+    act(arm, "wave_sit", 4.8, [(0, dg()), (.5, dg(**{"arm.R": (0, 126, 0), "fore.R": (0, 22, 0)}, head=(-6, 5, 0), spine=(-2, 5, 0), **happy))] + [(.5 + .24 * (i + 1), dg(**{"arm.R": (0, 126 + 16 * (-1) ** i, 0), "fore.R": (0, 26 * (-1) ** i, 0)}, head=(-6, 5 + 2 * (-1) ** i, 0), spine=(-2, 5, 0), **happy)) for i in range(9)] + [(3.4, dg(**{"arm.R": (-10, 60, 0)})), (4.1, dg(head=(6, 0, 0))), (4.8, dg(head=(6, 0, 0)))], blinks=(3.3,), over=lambda t, p: sw(t, p, .5))
+    def keyrun(t): T1 = 6.2; x = min(t / T1, 1); return 200 * T1 * (x - x * x / 2)                    # Schluessel wird langsamer und bleibt stehen
+    def tired(t, p): k = max(0, 1 - t / 5.4); q = sw(t, p, .55 * k); q["key"] = {"r": (0, keyrun(t), 0)}; return q
+    slump = dg(spine=(26, 0, 0), head=(30, 6, 0), **{"arm.L": (-4, 22, 0), "arm.R": (-4, -22, 0), "fore.L": (-4, 0, 0), "fore.R": (-4, 0, 0)}, **shut)
+    act(arm, "rundown_sit", 9.0, [(0, dg(head=(-4, 0, 0))), (1.0, dg(head=(-4, 0, 0), **look(-.012))), (1.7, dg(head=(-8, 0, -62), spine=(0, 0, -26), **{"arm.R": (30, -10, 0)})), (3.0, dg(head=(-10, 0, -64), spine=(0, 0, -26), **{"arm.R": (30, -10, 0)})), (3.8, dg(head=(6, 0, 0), spine=(6, 0, 0))), (4.7, dg(head=(10, 0, 6), spine=(9, 0, 0), **eyes(.75))), (5.3, dg(head=(20, 3, 6), spine=(15, 0, 0), **eyes(.45)), e_in), (5.6, dg(head=(13, 2, 5), spine=(12, 0, 0), **eyes(.7)), e_out), (6.4, dg(head=(17, 3, 5), spine=(16, 0, 0), **eyes(.45))), (7.3, slump, e_in), (9.0, slump)], blinks=(2.2, 3.5), hold=.5, over=tired)
+    # --- Feder laeuft im Spiel ab: Bewegung zerfaellt in immer langsamere Rucke
+    low = {"body": {"l": (0, .02, -.085), "r": (15, 0, 0)}, "spine": (28, 0, 0), "head": (34, 7, 0), "arm.L": (-34, 24, 0), "arm.R": (-34, -24, 0), "fore.L": (-3, 0, 0), "fore.R": (-3, 0, 0), "@L": (.05, .095, 0), "@R": (-.03, .095, 0), **shut}
+    beats = [0, .10, .22, .37, .56, .80, 1.10, 1.48, 1.94, 2.5]
+    def ruck(t):
+        i = max(k for k in range(len(beats)) if beats[k] <= t); x = min((t - beats[i]) / .07, 1); return (i + e_out(x)) / len(beats) * 2.2
+    act(arm, "rundown", 3.0, [(0, {"body": {"l": (0, 0, -.01), "r": (-9, 0, 0)}, "arm.L": (-30, -34, 0), "arm.R": (-30, 34, 0), "head": (-9, 0, 0), **eyes(1.2, 1.15)}), (.5, {"arm.L": (-26, -4, 0), "arm.R": (-26, 4, 0), "head": (-2, 0, 22)}), (1.0, {"body": {"l": (0, 0, -.02), "r": (4, 3, 0)}, "head": (8, 0, -16), "arm.L": (-34, 10, 0), "arm.R": (-20, -12, 0), **eyes(.7)}), (1.6, {"body": {"l": (0, .01, -.05), "r": (9, 0, 0)}, "spine": (16, 0, 0), "head": (18, 4, 0), "arm.L": (-34, 20, 0), "arm.R": (-30, -20, 0), **eyes(.4)}), (2.2, low), (3.0, low)], N, hold=0., stepped=ruck, over=lambda t, p: {**p, "key": {"r": (0, 260 * min(ruck(t), 2.2), 0)}})
+    up2 = {"body": {"l": (0, 0, .02), "r": (-4, 0, 0)}, "head": (-12, 0, 0), "arm.L": (-20, -52, 0), "arm.R": (-20, 52, 0), **eyes(1.15, 1.1)}
+    lj = lambda n: {**low, "body": {"l": (0, .02, -.085 + .012 * n), "r": (15 - 3 * n, 4 * (-1) ** n, 0)}, "spine": (28 - 5 * n, 0, 0), "head": (34 - 9 * n, 7 * (-1) ** n, 0), "key": (0, 180 * (n + 1), 0), **eyes(.10 if n < 2 else .5, 1.1)}
+    ks = [(0, low)]
+    for n in range(4): ks += [(.22 + .30 * n, lj(n), e_over), (.40 + .30 * n, lj(n))]
+    act(arm, "rewind", 2.5, ks + [(1.42, {**kneel, "@L": FOOT, "@R": FOOT, "body": {"l": (0, 0, -.10), "r": (8, 0, 0)}, "key": (0, 720, 0)}), (1.66, {**up2, "key": (0, 760, 0)}, e_over), (1.82, {"head": (0, 0, -30), "key": (0, 800, 0)}), (1.94, {"head": (0, 0, 28), "key": (0, 830, 0)}), (2.06, {"head": (0, 0, -14), "key": (0, 860, 0)}), (2.5, {"key": (0, 900, 0)})], N, hold=0.)
+    # --- Lampe anzuenden: Flamme in den Haenden, zoegern, hochgeben
+    cup = {**hold(.085, -.235, .530), "head": (17, 0, 0), "spine": (4, 0, 0), **look(0, -.010)}
+    act(arm, "offer", 6.4, [(0, {"head": (-24, 0, 0), "spine": (-6, 0, 0)}), (1.0, {"head": (-26, 0, 4), "spine": (-6, 0, 0)}), (1.7, cup), (3.0, {**cup, "head": (19, 4, 0)}), (3.6, {**cup, "head": (-22, 0, 0), "spine": (-4, 0, 0)}), (4.1, {**cup, "body": {"l": (0, 0, -.09), "r": (10, 0, 0)}, "head": (-22, 0, 0), **hold(.10, -.215, .46)}), (4.45, {"body": {"l": (0, 0, .015), "r": (-7, 0, 0)}, "spine": (-9, 0, 0), "head": (-26, 0, 0), "arm.L": (-172, 14, 0), "arm.R": (-172, -14, 0), "fore.L": (-6, 0, 0), "fore.R": (-6, 0, 0), "@L": (0, .115, 22), "@R": (0, .115, 22)}, e_over), (5.3, {"spine": (-9, 0, 0), "head": (-27, 0, 0), "arm.L": (-160, 10, 0), "arm.R": (-160, -10, 0), "fore.L": (-10, 0, 0), "fore.R": (-10, 0, 0), **eyes(1.1, 1.1)}), (6.4, {"spine": (-7, 0, 0), "head": (-25, 0, 0), "arm.L": (-10, 14, 0), "arm.R": (-10, -14, 0)})], N, blinks=(.6, 2.3, 3.4, 5.9))
+    # --- Boot entdeckt
+    act(arm, "notice", 6.0, [(0, dg(head=(20, 0, 0), spine=(14, 0, 0), **eyes(.7))), (1.6, dg(head=(20, 3, 0), spine=(14, 0, 0), **eyes(.7))), (1.8, dg(head=(18, 3, 0), spine=(14, 0, 0), **look(.012, .008))), (2.05, dg(head=(-8, 0, 12), spine=(-3, 0, 5), **eyes(1.18, 1.12)), e_over), (3.0, dg(head=(-4, 0, 13), spine=(12, 0, 6), **{"arm.L": (-20, 8, 0), "arm.R": (-20, -8, 0)}, **eyes(1.18, 1.12))), (3.5, dg(head=(-4, 0, 13), spine=(12, 0, 6), **eyes(1, 1.05))), (3.9, dg(**{"arm.R": (0, 146, 0), "arm.L": (0, -146, 0)}, head=(-12, 0, 10), spine=(-6, 0, 4), **happy), e_over)] + [(3.9 + .2 * (i + 1), dg(**{"arm.R": (0, 146 + 18 * (-1) ** i, 0), "arm.L": (0, -146 + 18 * (-1) ** i, 0), "fore.R": (0, 20 * (-1) ** i, 0), "fore.L": (0, 20 * (-1) ** i, 0)}, head=(-12, 6 * (-1) ** i, 10), spine=(-6, 4 * (-1) ** i, 4), **happy)) for i in range(10)], blinks=(.9, 2.6), over=lambda t, p: sw(t, p, .4))
+    # --- Wiedersehen: hochschauen, umdrehen (Drehung macht das Spiel), Schulterblick, aufgezogen werden
+    act(arm, "greet", 3.4, [(0, {"body": {"l": (0, 0, -.03), "r": (-6, 0, 0)}, "arm.L": (-40, -16, 0), "arm.R": (-40, 16, 0), "head": (-18, 0, 0)}), (.35, {"head": (-28, 0, 0), "spine": (-7, 0, 0), **eyes(1.15, 1.1)}), (1.3, {"head": (-30, 5, 0), "spine": (-7, 0, 0), **eyes(1.15, 1.1)}), (1.7, {"head": (-28, 0, 0), "spine": (-9, 0, 0), "arm.L": (-112, 20, 0), "arm.R": (-112, -20, 0), "fore.L": (-12, 0, 0), "fore.R": (-12, 0, 0), **happy}, e_over), (2.6, {"head": (-28, -4, 0), "spine": (-9, 0, 0), "arm.L": (-116, 20, 0), "arm.R": (-116, -20, 0), "fore.L": (-12, 0, 0), "fore.R": (-12, 0, 0), **happy}), (3.4, {"head": (-10, 0, 0)})], N, blinks=(.9, 2.7))
+    back = {"head": (-8, 0, 46), "spine": (3, 0, 14), **look(.012, .006)}
+    ks = [(0, {}), (.6, back), (1.3, back)]; tm = 1.3
+    for n in range(7): q = {"body": {"l": (0, 0, .006), "r": (3 if n % 2 else -3, 2 * (-1) ** n, 0)}, "head": (-4 - n, 3 * (-1) ** n, 24 - 4 * n), "arm.L": (-4, 12 - n, 0), "arm.R": (-4, -12 + n, 0), "key": (0, 180 * (n + 1), 0), **(shut if n > 1 else {}), **(happy if n > 2 else {})}; ks += [(tm + .24, q, e_over), (tm + .52, q)]; tm += .62
+    act(arm, "wound", 7.6, ks + [(tm + .5, {"head": (-12, 0, 0), "spine": (-4, 0, 0), "key": (0, 1260, 0), "body": {"l": (0, 0, .012)}, **happy, **shut}), (7.6, {"head": (-10, 6, 0), "spine": (-2, 0, 0), "key": (0, 1260, 0), **happy, **shut})], N, hold=.6)
+    act(arm, "win", 2.2, [(0, {}), (.22, {"body": {"l": (0, 0, -.10), "r": (12, 0, 0)}, "arm.L": (40, 0, 0), "arm.R": (40, 0, 0)}), (.52, {"body": {"l": (0, 0, .30), "r": (-6, 0, 0)}, "arm.L": (-160, 0, 0), "arm.R": (-160, 0, 0), "head": (-16, 0, 0), "@L": (-.04, .33, 40), "@R": (.05, .36, 30), **happy}, e_out), (.80, {"body": {"l": (0, 0, -.09), "r": (8, 0, 0)}, "arm.L": (-120, 0, 0), "arm.R": (-120, 0, 0), **happy}, e_in), (1.1, {"arm.L": (-60, 10, 0), "arm.R": (-60, -10, 0), "fore.L": (-90, 0, 0), "fore.R": (-90, 0, 0), "head": (-10, 0, 0), **happy}, e_over), (2.2, {})], N, blinks=(1.3,))
+    act(arm, "wave-loop", .9, [(0, {"arm.R": (0, 130, 0), "fore.R": (0, -20, 0), "head": (-8, -5, 0), **happy}), (.45, {"arm.R": (0, 146, 0), "fore.R": (0, 28, 0), "head": (-8, 0, 0), **happy}), (.9, {"arm.R": (0, 130, 0), "fore.R": (0, -20, 0), "head": (-8, -5, 0), **happy})], N, hold=0)
     set_pose(arm, {})
 
 if __name__ == "__main__":
-    reset(); arm, o = build_nilo(); anims(arm); export("nilo", [arm, o], True)
+    reset(); arm, o = build_nilo(); anims(arm, o); export("nilo", [arm, o], True)
     if "--preview" in sys.argv:
         SP = "/tmp/claude-0/s/401147757561/scratchpad/"
         preview(SP + "n1.png", (.9, -2.6, 1.15), (0, 0, .68), lens=62)

@@ -14,6 +14,8 @@ var _manual := 0.0
 var _ground := 0.0
 var _boss := 0.0
 var boss_focus: Node3D
+var live := false        ## rechnet weiter, waehrend die Filmkamera uebergibt
+var near_k := 0.0        ## 1 = ganz nah dran (Feder laeuft ab)
 
 func _ready() -> void:
 	Game.cam = self; fov = 52; near = 0.1; far = 900; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
@@ -21,11 +23,19 @@ func _ready() -> void:
 func drag(d: Vector2) -> void:
 	yaw -= d.x * 0.0052 * Game.sens; pitch = clampf(pitch - d.y * 0.0038 * Game.sens * (-1.0 if Game.invert_y else 1.0), -1.15, 0.25); _manual = 1.6
 func shake(v: float) -> void: _trauma = minf(1.0, _trauma + v)
+var _turn := 0.0
+## front: schwenkt dabei vor sein Gesicht
+func closeup(k: float, sec: float, front := false) -> void:
+	if k > 0.0: _turn = wrapf(target.yaw + 0.45 - yaw, -PI, PI) if front else 0.0
+	if _nt: _nt.kill()
+	if sec <= 0.0: near_k = k; return
+	_nt = create_tween().set_ignore_time_scale(true); _nt.tween_property(self, "near_k", k, sec).set_trans(Tween.TRANS_SINE)
+var _nt: Tween
 func snap(y: float) -> void:
 	yaw = y; pitch = -0.33; _focus = target.global_position + Vector3.UP * 1.15; _ground = target.global_position.y; _look = Vector3.ZERO; _d = dist; _place(0.0)
 
 func _process(dt: float) -> void:
-	if target == null or not current: return
+	if target == null or not (current or live): return
 	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(Vector2(c.x, c.y) * dt * 620.0)
 	_manual = maxf(0.0, _manual - dt)
@@ -49,9 +59,9 @@ func _process(dt: float) -> void:
 	_place(dt)
 
 func _place(dt: float) -> void:
-	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var want := dist * (1.0 + 0.45 * _boss) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch))
+	var b := Basis.from_euler(Vector3(lerpf(pitch, -0.16, near_k), yaw + _turn * near_k, 0)); var want := dist * (1.0 + 0.45 * _boss * (1.0 - near_k)) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch)) * lerpf(1.0, 0.42, near_k)
 	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus, _focus + b.z * (want + 0.4), 1))
 	if h: want = maxf(1.6, _focus.distance_to(h.position) - 0.4)
-	_d = want if want < _d or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * 3.5))
+	_d = want if (want < _d and near_k <= 0.0) or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * 3.5))
 	var o := _focus + b.z * _d; o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
 	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)

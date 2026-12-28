@@ -180,6 +180,13 @@ def sfx():
     save("funke", mix(*[dly(bell(m, .25, .5) * .7, i * .07) for i, m in enumerate((88, 93, 91, 95))]), .35)
     save("nilo_happy", mix(*[dly(sweep(np.linspace(a, b, int(.12*SR))) * env(T(.12), .01, .06), i * .12) for i, (a, b) in enumerate(((520, 700), (650, 880), (800, 1150)))]), .35)
     save("nilo_sad", mix(*[dly(sweep(np.linspace(a, b, int(.28*SR))) * env(T(.28), .03, .13), i * .27) for i, (a, b) in enumerate(((560, 480), (470, 350)))]), .32)
+def sfx2():
+    """Feder, Schluessel, Flamme aus, Abschuetteln"""
+    cl = lambda f, a=1.: (filt(noise(.05), [1800, 7000], "band") * env(T(.05), .0006, .004) * .9 + sweep(f * (1 + .2 * np.exp(-T(.05) * 200))) * env(T(.05), .0006, .010) + .35 * np.sin(2*np.pi*f*2.76*T(.05)) * env(T(.05), .0006, .016)) * a
+    save("ratchet", reverb(mix(*[dly(cl(620 + 55*i, .55 + .11*i), .034*i) for i in range(6)], dly(bell(66, .3, 2.2) * .22, .19)), .5, .10), .55)
+    save("tick", mix(cl(980, .9), dly(cl(720, .55), .055)), .42)
+    t = T(1.1); save("flameout", reverb(filt(noise(1.1), [200, 1500], "band") * env(t, .02, .20) * .9 + sweep(340 * np.exp(-t * 2.6) + 60) * env(t, .02, .30) * .5, 1.2, .25), .5)
+    x = [dly(filt(noise(.09), [900, 5200], "band") * env(T(.09), .008, .022), .085*i) for i in range(6)]; save("shake", mix(*x), .4)
 def amb():
     D = 16; t = T(D * 2); w = np.zeros((len(t), 2))
     for c in (0, 1):
@@ -198,4 +205,4 @@ def amb():
 def run(f): f(); return f.__name__
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    with Pool(4) as p: print(p.map(run, [world, finale, title, sfx, amb, boss, memory], chunksize=1))
+    with Pool(4) as p: print(p.map(run, [world, finale, title, sfx, sfx2, amb, boss, memory], chunksize=1))

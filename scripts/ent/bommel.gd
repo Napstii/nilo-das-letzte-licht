@@ -29,9 +29,11 @@ func _speed() -> float: return 1.0 + 0.18 * (3 - hp)
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null: return
 	_t += dt; var to := p.global_position - global_position; var flat := Vector2(to.x, to.z).length(); var play := Game.state == Game.State.PLAY and not p._dead
+	if Game.state == Game.State.CUTSCENE: _t = 0.0; if st == B.WAKE: _face(to, dt)
+	if Game.state == Game.State.CUTSCENE and st != B.DEAD: return
 	match st:
 		B.SLEEP:
-			if play and flat < 8.5 and absf(to.y) < 3.0 and p.is_on_floor(): st = B.WAKE; _t = 0; _play("alert", 0.7); Sfx.play("roar"); Game.cam.shake(0.7); Game.buzz(200, 0.8); Game.cam.boss_focus = self; Sfx.music("boss", 0.4); Game.hud.boss(true, hp)
+			if play and flat < 8.5 and absf(to.y) < 3.0 and p.is_on_floor(): _meet()
 		B.WAKE: _face(to, dt); if _t > 1.3: _go_crouch()
 		B.CROUCH: _face(to, dt * 1.5); if _t > 0.62 / _speed(): _leap(p)
 		B.AIR:
@@ -53,6 +55,12 @@ func _physics_process(dt: float) -> void:
 	elif flat < 1.95 and dy < 2.0 and st in [B.AIR, B.CROUCH, B.LAND]: p.hurt(global_position, 10.0)
 	if flat > 26.0 or p.global_position.y < home.y - 8: _reset()
 
+var _seen := false
+func wake() -> void: st = B.WAKE; _t = 0; _play("alert", 0.7)
+func _meet() -> void:
+	Game.cam.boss_focus = self; Game.hud.boss(true, hp)
+	if _seen or Game.level.fast: wake(); Sfx.play("roar"); Game.cam.shake(0.7); Game.buzz(200, 0.8); Sfx.music("boss", 0.4)
+	else: _seen = true; Game.level.story.boss_intro(self)
 func _go_crouch() -> void: st = B.CROUCH; _t = 0; _play("crouch", _speed())
 func _go_dizzy() -> void: st = B.DIZZY; _t = 0; _play("dizzy"); Sfx.at("alert", global_position, 0, 0, 0.5)
 func _leap(p: Nilo) -> void:

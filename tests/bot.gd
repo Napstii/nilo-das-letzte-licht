@@ -6,6 +6,7 @@ var ok := 0
 var bad := 0
 
 func _ready() -> void:
+	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
 	l = (load("res://scenes/level_01.tscn") as PackedScene).instantiate(); add_child(l); p = l.player
 	var part := OS.get_cmdline_user_args()[0]
@@ -13,6 +14,7 @@ func _ready() -> void:
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame
 func check(n: String, c: bool, info := "") -> void:
+	info += "  [%.1fs]" % (Time.get_ticks_msec() / 1000.0)
 	if c: ok += 1
 	else: bad += 1
 	print(("  ok     " if c else "  FEHLER ") + n + "  " + info)
@@ -72,6 +74,12 @@ func werte() -> void:
 	var t := Game.hud.pad; t.visible = true; await _f(2); var vis := Game.hud.root.get_viewport_rect()
 	check("Touch-Tasten liegen im Bild", t.size.x > 600 and ["jump", "throw", "pound"].all(func(b: String) -> bool: return vis.grow(-t._btn[b].r).has_point(t._pos(b))), str(t.size)); var e := InputEventScreenTouch.new(); e.index = 3; e.pressed = true; e.position = t._pos("jump"); t._input(e); check("Touch-Sprungknopf", Input.is_action_pressed("jump")); e.pressed = false; t._input(e); check("Touch loslassen", not Input.is_action_pressed("jump"))
 	e.index = 4; e.pressed = true; e.position = Vector2(300, 500); t._input(e); var g := InputEventScreenDrag.new(); g.index = 4; g.position = Vector2(300, 400); t._input(g); check("Touch-Stick", Game.move_touch.y < -0.9, str(Game.move_touch)); t.release_all(); check("Stick loslassen", Game.move_touch == Vector2.ZERO)
+
+	# Energie alle: Feder laeuft ab, Funke zieht ihn an der letzten Laterne wieder auf
+	await put(0, 1.9, 6.0); p.hp = 1; p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD); await _f(100); check("Feder laeuft ab", p._dead and p._anim == "rundown" and l.look.env.adjustment_saturation < 0.5, "%s %.2f" % [p._anim, l.look.env.adjustment_saturation]); await _f(300)
+	check("Funke zieht Nilo wieder auf", p.hp == 3 and not p._dead and p.st == Nilo.S.NORMAL and p.glow_k > 0.99 and absf(l.look.env.adjustment_saturation - 0.98) < 0.01 and Game.cam.near_k < 0.01 and Game.hud._black.modulate.a < 0.01 and Engine.time_scale == 1.0 and p.global_position.distance_to(p.checkpoint) < 1.5, "hp %d glow %.2f nah %.2f" % [p.hp, p.glow_k, Game.cam.near_k])
+	p.hp = 1; p.teleport(Vector3(0, 3, 40), PI); await _f(420); check("Ertrinken mit letzter Energie", p.hp == 3 and not p._dead and p.global_position.y > 1.0 and Game.hud._black.modulate.a < 0.01)
+	Game.device = "key"; check("Schildtexte je Eingabegeraet", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste."); Game.device = "touch"
 
 func leg(n: String, r: bool) -> void: check(n, r, "bei %s" % p.global_position.snapped(Vector3.ONE * 0.1))
 ## Wie ein echter Spieler: bei einem Rempler nochmal versuchen
@@ -156,3 +164,26 @@ func boss() -> void:
 		hits = maxi(hits, 3 - b.hp)
 	rel("jump"); stop(); check("Bommel besiegt", hits >= 3, "Treffer %d, Energie %d, Stuerze %d, %.0f s" % [hits, p.hp, Game.falls, t0 / 60.0]); await _f(130); check("Aufwind erscheint", l._lift != null); if l._lift == null: return
 	p.inv = 9999; await go(-9.6, -132, 0.8); await go(-9.6, -137.2, 0.5); await _f(5); check("Sache 5 eingesammelt", Game.items[4]); await go(-4, -137.6, 0.5); await _f(330); check("Aufwind traegt bis zur Galerie", l.ended, "bei %s" % p.global_position.round())
+
+## Echtes Finale statt Abkuerzung: genau eine Schlusskarte, und ein Neustart beginnt wieder bei Tageslicht
+func look() -> Array: var e: Environment = (l.get_node("Umgebung") as WorldEnvironment).environment; var s := l.get_node("Sonne") as DirectionalLight3D; return [snappedf(e.background_energy_multiplier, 0.01), e.fog_light_color.to_html(), snappedf(e.ambient_light_energy, 0.01), snappedf(e.adjustment_saturation, 0.01), snappedf(s.light_energy, 0.01), s.light_color.to_html(), Engine.time_scale]
+func finale() -> void:
+	var sc := load("res://scenes/level_01.tscn") as PackedScene; var fresh := look(); l.make_lift(); l.fast = false; await put(-4, 16, -137.6)
+	for i in 60 * 150:
+		await _f(1); if l.ended and i % 30 == 0: break
+	await _f(60 * 12); var b := Game.hud._end.find_children("*", "Button", true, false).size(); check("Finale laeuft durch", l.ended); check("Genau eine Schlusskarte", b >= 1 and Game.hud._end.find_children("*", "Label", true, false).filter(func(x: Label) -> bool: return x.text.begins_with("Fortsetzung")).size() == 1, "%d Knoepfe" % b)
+	check("Es ist Nacht geworden", look() != fresh, str(look())); l.free(); await _f(5); Game.reset_run(); l = sc.instantiate(); add_child(l); p = l.player; await _f(10); check("Neustart bei Tageslicht", look() == fresh, "%s statt %s" % [look(), fresh])
+
+## Echte Tasten-, Maus- und Gamepad-Ereignisse der PC-Fassung (braucht ein Fenster: Maus einfangen)
+func key(k: Key, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = on; Input.parse_input_event(e)
+func mouse(b: MouseButton, on: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(400, 200); Input.parse_input_event(e)
+func tasten() -> void:
+	await put(0, 1.9, 6.0); await _f(20); var a := p.global_position; key(KEY_W, true); await _f(50); key(KEY_W, false); await _f(20); var d := p.global_position - a
+	check("W laeuft nach vorn", d.length() > 2.0 and d.normalized().dot(-Basis(Vector3.UP, Game.cam.yaw).z) > 0.9, str(d.snapped(Vector3.ONE * 0.1)))
+	var y := p.global_position.y; key(KEY_SPACE, true); await _f(14); key(KEY_SPACE, false); check("Leertaste springt", p.global_position.y > y + 0.5); await _f(60)
+	check("Maus ist im Spiel eingefangen", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED); var w: float = Game.cam.yaw; var m := InputEventMouseMotion.new(); m.relative = Vector2(120, 0); m.screen_relative = m.relative; Input.parse_input_event(m); await _f(20)
+	check("Maus dreht die Kamera", absf(wrapf(Game.cam.yaw - w, -PI, PI)) > 0.1, "%.2f" % (Game.cam.yaw - w))
+	mouse(MOUSE_BUTTON_LEFT, true); await _f(6); mouse(MOUSE_BUTTON_LEFT, false); check("Linke Maustaste wirft Funke", p.funke.st != Funke.F.HOME, str(p.funke.st)); await _f(90)
+	check("Kein Touch-Feld am PC", not (Game.hud.find_children("*", "", true, false).any(func(n: Node) -> bool: return n is TouchPad and (n as Control).visible)))
+	key(KEY_ESCAPE, true); await get_tree().process_frame; key(KEY_ESCAPE, false); await get_tree().process_frame; await get_tree().process_frame; check("Esc pausiert", get_tree().paused); check("Maus im Menue frei", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	Game.hud.toggle_pause(); await _f(5); check("Weiter spielt weiter", not get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)

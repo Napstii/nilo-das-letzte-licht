@@ -14,4 +14,4 @@ func _ready() -> void:
 func _process(dt: float) -> void: _t += dt; _m.rotation.y = _t * 1.1; _m.rotation.z = 0.16; _m.position.y = sin(_t * 1.8) * 0.12
 func _got(b: Node3D) -> void:
 	if not b is Nilo or Game.items[index] or Game.state != Game.State.PLAY: return
-	set_deferred("monitoring", false); remove_child(_m); Game.level.collect_item(index, _m); queue_free()
+	set_deferred("monitoring", false); var at := _m.global_transform; remove_child(_m); Game.level.add_child(_m); _m.global_transform = at; Game.level.collect_item(index, _m); queue_free()

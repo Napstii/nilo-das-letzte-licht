@@ -2,7 +2,7 @@ class_name Funke
 extends Area3D
 ## Nilos Flamme. Fliegt auf Knopfdruck voraus, bleibt kurz stehen und dient als Trittstein, Waffe und Schalter.
 
-enum F { HOME, OUT, HOLD, BACK }
+enum F { HOME, OUT, HOLD, BACK, STAGE }
 const REACH := 2.3
 var owner_p: Nilo
 var st := F.HOME
@@ -19,13 +19,22 @@ func _ready() -> void:
 	var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.62; c.shape = s; add_child(c)
 	_mesh = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); _mesh.mesh = q
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
-	m.albedo_texture = load("res://assets/textures/p_star.png"); m.albedo_color = Color(2.2, 1.12, 0.34); _mesh.material_override = m; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_mesh)
+	m.albedo_texture = load("res://assets/textures/p_star.png"); m.albedo_color = Color(1.5, 1.12, 0.46) if Look.plus() else Color(2.2, 1.12, 0.34); _mesh.material_override = m; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_mesh)
 	_trail = CPUParticles3D.new(); _trail.amount = 18; _trail.lifetime = 0.45; _trail.local_coords = false; _trail.gravity = Vector3.UP; _trail.spread = 180; _trail.initial_velocity_max = 0.5; _trail.scale_amount_min = 0.4
-	var q2 := QuadMesh.new(); q2.size = Vector2(0.24, 0.24); q2.material = Fx._mat("p_glow", true); _trail.mesh = q2; _trail.color = Color(1.8, 0.95, 0.35, 0.8)
+	var q2 := QuadMesh.new(); q2.size = Vector2(0.24, 0.24); q2.material = Fx._mat("p_glow", true); _trail.mesh = q2; _trail.color = Color(1.1, 0.80, 0.36, 0.7) if Look.plus() else Color(1.8, 0.95, 0.35, 0.8)
 	var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0)); _trail.scale_amount_curve = cv; add_child(_trail)
 	area_entered.connect(_touch); body_entered.connect(_touch); snap_home()
 
 func home() -> Vector3: return owner_p.global_position + Vector3(0, 1.35, 0) + owner_p.facing().rotated(Vector3.UP, 2.3) * 0.62 + Vector3.UP * sin(Time.get_ticks_msec() * 0.004) * 0.08
+var _pull := 6.0
+var _rot := 0.0
+var _ang := 0.0
+## Zwischensequenz: schwebt zu einem Ort (weltbezogen), spin() laesst ihn dort kreisen
+func stage(pos: Vector3, pull := 6.0, jump := false) -> void:
+	st = F.STAGE; _goal = pos; _pull = pull; _rot = 0.0
+	if jump: global_position = pos; reset_physics_interpolation(); _trail.restart()
+func spin(turns: float) -> void: _rot = turns * TAU
+func release() -> void: if st == F.STAGE: st = F.HOME
 func snap_home() -> void:
 	st = F.HOME
 	if is_inside_tree(): global_position = home(); reset_physics_interpolation()
@@ -46,6 +55,7 @@ func _physics_process(dt: float) -> void:
 	if owner_p == null: return
 	_t += dt
 	match st:
+		F.STAGE: _ang += dt * _rot; global_position = global_position.lerp(_goal + Vector3(cos(_ang), 0.35 * sin(_ang * 0.7), sin(_ang)) * (0.13 if _rot > 0.0 else 0.03), 1.0 - exp(-dt * _pull)); _mesh.scale = _mesh.scale.lerp(Vector3.ONE * 0.62, dt * 8.0); return
 		F.HOME: global_position = global_position.lerp(home(), 1.0 - exp(-dt * 11.0))
 		F.OUT:
 			var k := minf(_t / 0.20, 1.0); global_position = _from.lerp(_goal, 1.0 - pow(1.0 - k, 2.4))
@@ -63,5 +73,5 @@ func _physics_process(dt: float) -> void:
 			bounce_ready = false; owner_p.bounce(3.3); Fx.burst("glow", global_position); Fx.ring(global_position, 1.2, 0.3); st = F.BACK; _t = 0
 
 func _touch(n: Node3D) -> void:
-	if st in [F.HOME] or n in _hit: return
+	if st in [F.HOME, F.STAGE] or n in _hit: return
 	if n.has_method("hit"): _hit.append(n); n.hit("funke", owner_p); Fx.burst("spark", global_position)

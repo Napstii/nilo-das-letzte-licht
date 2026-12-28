@@ -66,3 +66,9 @@ func intensity(on: bool) -> void: _layer_goal = 0.0 if on else -34.0
 func _process(dt: float) -> void:
 	_layer = move_toward(_layer, _layer_goal, dt * (26.0 if _layer_goal > _layer else 9.0))
 	_sync.set_sync_stream_volume(1, _layer)
+
+## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
+func duck(on: bool) -> void:
+	var t := create_tween().set_parallel().set_ignore_time_scale(true)
+	if _music: t.tween_property(_music, "volume_db", -34.0 if on else -7.0, 0.9)
+	for n: String in ["amb_sea", "amb_birds"]: t.tween_property(_loops[n], "volume_db", ({"amb_sea": -13.0, "amb_birds": -17.0}[n] as float) - (18.0 if on else 0.0), 0.9)

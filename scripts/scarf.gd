@@ -19,7 +19,7 @@ func _ready() -> void:
 	_p.resize(N); _o.resize(N)
 
 func _process(dt: float) -> void:
-	visible = body.visual.visible and body.model.visible and body._anim not in ["sleep", "wake"]      # liegend klemmt er unter dem Ruecken
+	visible = body.visual.visible and body.model.visible and body._anim not in ["sleep", "wake", "wound_lie"]      # liegend klemmt er unter dem Ruecken
 	var x := body.get_global_transform_interpolated(); var vis := Basis(Vector3.UP, body.visual.rotation.y); var back := vis * Vector3(0, 0, -1); var side := vis * Vector3(1, 0, 0)
 	var a := x.origin + vis * Vector3(-0.075, 0.66, -0.15)
 	if _p[0].distance_to(a) > 3.0: for i in N: _p[i] = a + Vector3.DOWN * SEG * i; _o[i] = _p[i]
@@ -27,11 +27,15 @@ func _process(dt: float) -> void:
 	for k in n_steps: _step(from.lerp(a, float(k + 1) / n_steps), x.origin, back, side)
 	_p[0] = a; _o[0] = a
 	_im.clear_surfaces(); _im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var q: PackedVector3Array = []                                       # weiche Kurve durch die Kettenglieder
+	for i in N - 1:
+		for k in 3: q.append(_p[i].cubic_interpolate(_p[i + 1], _p[maxi(i - 1, 0)], _p[mini(i + 2, N - 1)], k / 3.0))
+	q.append(_p[N - 1]); var m := q.size()
 	for pass_i in 2:
 		var s := 1.0 if pass_i == 0 else -1.0
-		for i in N:
-			var d := (_p[mini(i + 1, N - 1)] - _p[maxi(i - 1, 0)]).normalized(); var w := side * (0.055 + 0.018 * i / N) * s; var n := d.cross(side).normalized() * s
-			for e: float in [-1.0, 1.0]: _im.surface_set_normal(n); _im.surface_set_color(Color(1, 0, 0)); _im.surface_set_uv(Vector2(e * 0.06, i * SEG)); _im.surface_add_vertex(_p[i] + w * e + n * 0.012)
+		for i in m:
+			var d := (q[mini(i + 1, m - 1)] - q[maxi(i - 1, 0)]).normalized(); var w := side * (0.055 + 0.018 * i / m) * s; var n := d.cross(side).normalized() * s
+			for e: float in [-1.0, 1.0]: _im.surface_set_normal(n); _im.surface_set_color(Color(1, 0, 0)); _im.surface_set_uv(Vector2(e * 0.06, i * SEG / 3.0)); _im.surface_add_vertex(q[i] + w * e + n * 0.012)
 	_im.surface_end()
 
 ## Ein fester Simulationsschritt, damit der Schal bei 30 und 120 Bildern gleich faellt

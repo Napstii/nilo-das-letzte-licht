@@ -35,7 +35,7 @@ func build() -> void:
 	rng.seed = 11; lvl = Node3D.new(); lvl.name = "Level01"; lvl.set_script(load("res://scripts/level.gd"))
 	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://level/layout.json"))
 	# Licht und Himmel
-	var we := WorldEnvironment.new(); we.name = "Umgebung"; var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sky := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/textures/sky.hdr"); sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky
+	var we := WorldEnvironment.new(); we.name = "Umgebung"; var e := Environment.new(); e.background_mode = Environment.BG_SKY; var sky := Sky.new(); var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/sky.gdshader"); pm.set_shader_parameter("pano", load("res://assets/textures/sky.hdr")); sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 0.85; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.12; e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.04; e.glow_hdr_threshold = 1.05; e.fog_enabled = true; e.fog_light_color = Color(0.70, 0.76, 0.82); e.fog_density = 0.0017; e.fog_sun_scatter = 0.12; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = 0.35; e.adjustment_enabled = true; e.adjustment_saturation = 1.16; e.adjustment_contrast = 1.06; we.environment = e; own(we)
 	var s := DirectionalLight3D.new(); s.name = "Sonne"; s.basis = Basis.looking_at(-Level.SUN_DIR.normalized(), Vector3.UP); s.light_color = Color(1.0, 0.89, 0.72); s.light_energy = 1.75; s.light_angular_distance = 0.6; s.shadow_enabled = true; s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.directional_shadow_split_1 = 0.28; s.directional_shadow_max_distance = 52; s.shadow_bias = 0.04; s.shadow_normal_bias = 1.4; s.shadow_blur = 1.3; own(s)
 	var sea := MeshInstance3D.new(); sea.name = "Meer"; var pl := PlaneMesh.new(); pl.size = Vector2(1800, 1800); pl.subdivide_depth = 24; pl.subdivide_width = 24; sea.mesh = pl; sea.position = Vector3(10, 0, -66); sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ShaderMaterial.new(); wm.shader = load("res://shaders/water.gdshader"); wm.set_shader_parameter("wn", load("res://assets/textures/water_n.png")); wm.set_shader_parameter("shore", load("res://assets/textures/shore.png")); wm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); sea.material_override = wm; own(sea)
@@ -52,7 +52,7 @@ func build() -> void:
 	glb("boat", g(-6.5, 9.5, -0.15), 118).rotation.z = 0.28
 	for q: Array in [[0, -8, 1, 1.1], [1, 10, -3.5, 1.0], [2, -9, -2.5, 1.3], [0, 9, 9, 0.8]]: rock(q[0], q[1], q[2], q[3])
 	tree(0, -5.5, 0.5, 1.0); tree(2, 6.5, -1.0, 1.1); glb("barrel", g(-4.2, 8.0), 20); glb("barrel", g(-3.4, 8.9), 80); glb("spool", g(7.0, 5.0), 30, 0.9); glb("bush", g(-3.0, -2.0), 10, 1.4)
-	sgn(2.6, 6.2, 12, "Linker Daumen läuft. Rechter Daumen guckt.\nDer große Knopf springt.   – M."); sgn(-2.6, -4.6, -10, "Dreimal hintereinander springen geht höher.\nFrag nicht, warum.   – M.")
+	sgn(2.6, 6.2, 12, "Links laufen, rechts umschauen.\nDer große Knopf ist zum Springen.|WASD zum Laufen, Maus zum Umschauen.\nLeertaste zum Springen.|Linker Stick läuft, rechter schaut sich um.\nA springt."); sgn(-2.6, -4.6, -10, "Drei Sprünge direkt nacheinander:\nDer letzte geht richtig hoch.")
 	line(Vector2(0.2, 5), Vector2(0.6, -4), 6)
 	for q: Vector2 in [Vector2(5, 7.5), Vector2(-7.5, 4), Vector2(8, 2)]: ent(Gull.new(), "Moewe", g(q.x, q.y), rng.randf() * 360)
 	glb("block0", Vector3(0.2, 0.0, -12.4), 8); glb("block1", Vector3(-0.6, 0.45, -16.2), -14); arc(Vector3(0.4, 1.6, -8.8), Vector3(0.2, 2, -12.4), 1.0, 2); coins([Vector3(0.2, 2.8, -12.4), Vector3(-0.6, 3.25, -16.2)])
@@ -63,7 +63,7 @@ func build() -> void:
 	for q: Array in [[9, -26, 1.3], [-11, -28, 1.2], [1.5, -40, 1.4], [16, -35.5, 1.1], [-2, -44, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
 	glb("domino", g(4.5, -22), -30); glb("domino", g(6.2, -22.9), -22); glb("domino", g(8.0, -23.4), -12); glb("spool", g(10.5, -36.5), 0, 1.0)
 	for x in 3: glb("fence", g(12.5 + x * 1.9, -28.4 + x * 0.5), -14)
-	ent(Checkpoint.new(), "Laterne1", g(-1.8, -20.5)); sgn(2.2, -21.2, 14, "In der Luft nochmal drücken und halten: Schweben.\nBeine strampeln hilft nicht, sieht aber gut aus.   – M."); sgn(-3.4, -28.6, -18, "Flamme werfen. Stehen lassen. Draufspringen.   – M.")
+	ent(Checkpoint.new(), "Laterne1", g(-1.8, -20.5)); sgn(2.2, -21.2, 14, "Drück in der Luft noch mal {jump} und halt fest.\nDann schwebst du ein Stück."); sgn(-3.4, -28.6, -18, "Drück {throw}, dann fliegt Funke los.\nAuf ihm kannst du landen und gleich weiterspringen.")
 	line(Vector2(-0.5, -23), Vector2(-1.8, -28), 5); line(Vector2(3, -30), Vector2(13, -37), 7)
 	for q: Array in [[5.5, -27.5], [9, -32.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[-6.5, -28.2], [-7.6, -28.0], [12.5, -36.8]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-15, 15))
@@ -75,7 +75,7 @@ func build() -> void:
 	for x in 3: glb("fence", g(36 + x * 2.0, -42.9 + x * 0.35), -10)
 	line(Vector2(34, -48.5), Vector2(41, -57), 6); ent(Grummel.new(), "Grummel", g(38, -51.5, 0.1))
 	for q: Array in [[35.0, -52.2], [36.1, -52.6], [35.5, -53.4]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	sgn(36.8, -47.4, -12, "Im Laufen drücken: Rutschen. In der Luft: Stampfen.\nHilft gegen Kisten. Und gegen Ärger.   – M."); var sp := SpringPad.new(); sp.height = 9.6; ent(sp, "Feder1", g(44.2, -57.0))
+	sgn(36.8, -47.4, -12, "Drück beim Rennen {pound}, dann rutschst du.\nIn der Luft krachst du damit auf den Boden.\nKisten halten beides nicht aus."); var sp := SpringPad.new(); sp.height = 9.6; ent(sp, "Feder1", g(44.2, -57.0))
 	for i in 4: coins([Vector3(44.6 + i * 0.7, y(44.2, -57) + 3.6 + i * 1.9, -57.6 - i * 0.9)])
 
 	# 4 NADEL -> Bleistift
@@ -88,11 +88,11 @@ func build() -> void:
 	for q: Array in [[30, -85, 1.2], [15, -90.5, 1.3], [21, -97, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
 	ent(Checkpoint.new(), "Laterne4", g(33.0, -83.6)).set("face", -2.0); var w := g(19.4, -81.6, -0.35); glb("ruin_wall", w + Vector3(-1.75, 0, 0), 90); glb("ruin_wall", w + Vector3(1.75, 0, 0), 90); glb("ruin_block", w + Vector3(-3.4, 3.9, 0), 0, 1.0); it = MemoryItem.new(); it.index = 2; ent(it, "Sache3", w + Vector3(-3.4, 7.3, 0))
 	for i in 3: coins([w + Vector3(0, 2.2 + i * 1.8, 0)])
-	glb("ruin_block", w + Vector3(-3.4, 1.9, 0)); glb("ruin_block", w + Vector3(-3.4, 0, 0)); sgn(22.6, -84.6, -20, "Zwischen zwei Wänden: springen, springen, springen.   – M.")
+	glb("ruin_block", w + Vector3(-3.4, 1.9, 0)); glb("ruin_block", w + Vector3(-3.4, 0, 0)); sgn(22.6, -84.6, -20, "Hier kommst du hoch, wenn du immer\nvon einer Wand zur anderen springst.")
 	line(Vector2(30, -83), Vector2(23.5, -86.5), 5); line(Vector2(17, -87), Vector2(11, -88.5), 4)
 	for q: Array in [[25, -84.5], [20.5, -90], [13, -86.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[27.5, -91], [28.6, -90.4], [16, -93.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	glb("ruin_slab", g(8.2, -91.4, 0.05), 10); ent(DeskBell.new(), "Klingel", g(8.2, -91.4, 0.05)); sgn(11.8, -92.6, 25, "Bitte klingeln.   – M.")
+	glb("ruin_slab", g(8.2, -91.4, 0.05), 10); ent(DeskBell.new(), "Klingel", g(8.2, -91.4, 0.05)); sgn(11.8, -92.6, 25, "Nilo, wirf Funke auf die Klingel,\nwenn du rüber willst.   Mira")
 	var ax := g(6.2, -91.8); var ez := g(-19.4, -94.8)
 	for i in 6: var k := (i + 1.0) / 7.0; var bp := ButtonPlatform.new(); bp.hidden_until = true; var q := ax.lerp(ez, k) + Vector3(0, 0.25, sin(i * 1.4) * 1.0); plat(bp, "Bruecke%d" % i, q); coins([q + Vector3.UP * 0.8])
 

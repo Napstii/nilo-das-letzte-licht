@@ -10,7 +10,7 @@ var _cam := -1
 var _btn := {"jump": {"id": -1, "r": 74.0, "o": Vector2(-150, -140), "c": Color(0.93, 0.69, 0.22)}, "throw": {"id": -1, "r": 56.0, "o": Vector2(-300, -96), "c": Color(0.89, 0.42, 0.16)}, "pound": {"id": -1, "r": 56.0, "o": Vector2(-116, -298), "c": Color(0.17, 0.45, 0.52)}}
 var _seen := false
 
-func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = not Game.desktop()
 func _pos(b: String) -> Vector2: return size + _btn[b].o
 func release_all() -> void:
 	_stick = -1; _cam = -1; Game.move_touch = Vector2.ZERO
@@ -37,7 +37,7 @@ func _input(e: InputEvent) -> void:
 			if d.length() > R * 1.35: _so = _sp - d.normalized() * R * 1.35      # Stick wandert mit dem Daumen
 			d = _sp - _so; var l := clampf((d.length() / R - 0.12) / 0.80, 0, 1); Game.move_touch = d.normalized() * l; queue_redraw()
 		elif e.index == _cam: Game.cam.drag(e.relative)
-func _process(_dt: float) -> void: modulate.a = move_toward(modulate.a, 1.0 if Game.state == Game.State.PLAY else 0.0, 0.08)
+func _process(_dt: float) -> void: modulate.a = move_toward(modulate.a, 1.0 if Game.state == Game.State.PLAY and not Game.player._dead else 0.0, 0.08)
 func _draw() -> void:
 	var o := _so if _stick >= 0 else Vector2(210, size.y - 180); var k := 0.85 if _stick >= 0 else 0.4
 	draw_circle(o, R + 16, Color(0.05, 0.06, 0.08, 0.26 * k), true, -1, true); draw_arc(o, R + 16, 0, TAU, 56, Color(1, 0.95, 0.85, 0.45 * k), 3.0, true)

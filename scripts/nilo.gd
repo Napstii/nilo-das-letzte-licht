@@ -46,6 +46,7 @@ var _squash := 0.0
 var _squash_v := 0.0
 var _lean := Vector2.ZERO
 var _step := 0.0
+var _sp_old := 0.0
 var _was_floor := true
 var _fall_v := 0.0
 var _anim := ""
@@ -58,6 +59,11 @@ var _shadow: MeshInstance3D
 var _ray: RayCast3D
 var _dead := false
 var _idle_t := 0.0
+var _glow := 1.0
+var glow_k := 1.0          ## Regie: 0 = Laterne aus
+var _still := false        ## Regie: steht exakt, ohne Schwerkraft
+var _held: BoneAttachment3D
+var _bob := 0.0
 
 static func v0(h: float) -> float: return sqrt(2.0 * G_UP * h)
 
@@ -115,10 +121,10 @@ func _physics_process(dt: float) -> void:
 		S.HURT:
 			velocity.y -= G_DOWN * dt
 			if _t > 0.45 and (floor_now or _t > 0.9): st = S.NORMAL
-		S.LOCK: velocity = Vector3(0, velocity.y - G_DOWN * dt, 0)
+		S.LOCK: velocity = Vector3.ZERO if _still else Vector3(0, velocity.y - G_DOWN * dt, 0)
 		S.LIFT: velocity = velocity.lerp(Vector3(0, 9.0, 0), dt * 3.0)
 	_fall_v = velocity.y
-	move_and_slide()
+	if not _still: move_and_slide()
 	if is_on_floor() and not _was_floor: _landed()
 	elif not is_on_floor() and _was_floor: _air_from = global_position.y
 	_was_floor = is_on_floor()
@@ -237,23 +243,52 @@ func hurt(from: Vector3, force := 7.0) -> void:
 	var d := global_position - from; d.y = 0; d = d.normalized() if d.length() > 0.05 else -facing()
 	velocity = d * force + Vector3.UP * 8.0; yaw = atan2(-d.x, -d.z); play("hurt", 0.03); Sfx.play("hurt"); Game.cam.shake(0.55); Game.buzz(90, 1.0); Fx.burst("spark", global_position + Vector3.UP * 0.9); Game.changed.emit()
 	Fx.hitstop(0.07)
-	if hp <= 0: _respawn(0.7)
+	Game.hud.hit_pulse()
+	if hp <= 0: _run_down()
 
 func heal(n: int) -> void: hp = mini(HP_MAX, hp + n); Game.changed.emit()
 
 func _drown() -> void:
-	Fx.burst("splash", Vector3(global_position.x, 0.1, global_position.z), 1.4); Sfx.play("splash"); Game.buzz(60, 0.7)
-	hp -= 1; Game.changed.emit(); visual.visible = false; _respawn(0.35)
+	Fx.burst("splash", Vector3(global_position.x, 0.1, global_position.z), 1.6); Fx.ring(Vector3(global_position.x, 0.05, global_position.z), 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash"); Game.buzz(60, 0.7); Sfx.hover(false)
+	hp -= 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
+	await _w(0.45); await Game.hud.iris_out(0.35)
+	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
+	_home(); Game.cam.snap(checkpoint_yaw + PI); play("shake", 0.0); _anim_hold = 0.95; st = S.LOCK; await _w(0.10); Game.hud.iris_in(0.4); Sfx.play("shake", -5); await _w(0.12)
+	for i in 3: Fx.burst("drops", global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
+	st = S.NORMAL; inv = 1.2; _dead = false
+func _home() -> void: visual.visible = true; teleport(checkpoint + Vector3.UP * 0.05, checkpoint_yaw); Game.changed.emit()
+func _w(s: float) -> void: await get_tree().create_timer(s, false, false, true).timeout
 
-func _respawn(delay: float) -> void:
-	_dead = true; Game.falls += 1; Sfx.hover(false)
-	await get_tree().create_timer(delay).timeout
-	await Game.hud.iris_out()
-	if hp <= 0: hp = HP_MAX
-	teleport(checkpoint + Vector3.UP * 0.2, checkpoint_yaw); visual.visible = true; st = S.NORMAL; inv = 1.2; _dead = false; Game.changed.emit()
-	Game.cam.snap(checkpoint_yaw + PI)
-	await get_tree().create_timer(0.12).timeout
-	Game.hud.iris_in()
+## Energie alle: Die Feder laeuft ab. Er wird ruckelig, sinkt zusammen, die Laterne geht aus. An der letzten Laterne zieht Funke ihn wieder auf.
+func _run_down() -> void:
+	_dead = true; Game.falls += 1; Sfx.hover(false); Sfx.duck(true); funke.release(); Engine.time_scale = 0.35; Game.hud.focus(0.85, 1.4); Game.cam.closeup(1.0, 1.5, true)
+	var t := create_tween().set_ignore_time_scale(true).set_parallel(); t.tween_method(Game.level.look.colour, 1.0, 0.0, 1.8); t.tween_property(self, "glow_k", 0.0, 2.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await _w(0.35); Engine.time_scale = 1.0
+	for i in 40:
+		if is_on_floor() or global_position.y < 0.0: break
+		await get_tree().physics_frame
+	st = S.LOCK; velocity = Vector3.ZERO; act("rundown", 0.08, 0.1)
+	for d: float in [0.10, 0.13, 0.17, 0.22, 0.28, 0.36, 0.46]: Sfx.play("tick", -4, 0.02, 1.15 - d); await _w(d)
+	Sfx.play("flameout", -5); Game.buzz(40, 0.4); await _w(0.55); Game.hud.black(1.0, 0.45); await _w(0.55); await _rewound()
+func _rewound() -> void:
+	hp = HP_MAX; glow_k = 0.0; st = S.LOCK; _home(); Game.cam.snap(checkpoint_yaw + PI - 0.5); Game.cam.closeup(1.0, 0.0); Game.level.look.colour(0.25); Game.hud.focus(0.6, 0.0); act("rewind", 0.0); anim.pause(); _squash = 0.0
+	funke.stage(global_position + off(Vector3(0.7, 1.1, -0.5)), 9.0, true); await _w(0.15); Game.hud.black(0.0, 0.35); funke.stage(global_position + off(Vector3(0, 0.74, -0.46)), 12.0); await _w(0.42); anim.play(); funke.spin(3.0)
+	var t := create_tween().set_parallel(); t.tween_method(Game.level.look.colour, 0.25, 1.0, 1.6); t.tween_property(self, "glow_k", 1.0, 1.5); Game.hud.focus(0.0, 1.6); await _w(0.20)
+	for i in 4: Sfx.play("ratchet", -3, 0.0, 0.9 + i * 0.07); Fx.burst("spark", global_position + off(Vector3(0, 0.74, -0.46)), 0.4); _squash_v = 1.6; Game.buzz(12, 0.35); await _w(0.30)
+	Sfx.play("nilo_happy", -5); funke.release(); Sfx.duck(false); Game.cam.closeup(0.0, 0.9); await _w(0.50); st = S.NORMAL; _anim_hold = 0.35; inv = 1.4; _dead = false; Game.changed.emit()
+
+# ---------------------------------------------------------------- Regie
+func stage(pos: Vector3, y: float) -> void: _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
+func release() -> void: _still = false; st = S.NORMAL; velocity = Vector3.ZERO; _anim_hold = 0.0
+## Spielt eine Szene immer von vorn (oder ab from), auch wenn sie schon laeuft
+func act(a: String, blend := 0.15, from := 0.0, speed := 1.0) -> void: _anim = a; anim.speed_scale = 1.0; anim.stop(blend > 0.0); anim.play(a, blend, speed); anim.seek(from, true)
+func off(v: Vector3) -> Vector3: return Basis(Vector3.UP, yaw) * v
+func floor_point() -> Vector3:
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 6.0, 1)); return h.position if h else global_position
+## Legt einen Gegenstand in beide Haende
+func hold(m: Node3D, i := 0) -> void:
+	if _held == null: _held = BoneAttachment3D.new(); _held.bone_name = "spine"; (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_held)
+	var sk := _held.get_parent() as Skeleton3D; m.reparent(_held, false); m.transform = sk.get_bone_global_rest(sk.find_bone("spine")).affine_inverse() * Transform3D(Basis.from_euler([Vector3(0.0, 0.0, 1.95), Vector3(-0.35, 0, 0.10), Vector3(-0.45, 0, 0.06), Vector3(-0.45, 0, -0.05), Vector3(-0.15, 0.4, 0.10)][i]).scaled(Vector3.ONE * 0.44), Vector3(0, 0.575, 0.355))
 
 func teleport(p: Vector3, y: float) -> void:
 	global_position = p; velocity = Vector3.ZERO; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
@@ -270,27 +305,30 @@ func _visuals(dt: float, _dir: Vector3) -> void:
 	_lean.x = lerpf(_lean.x, clampf(turn * 2.4, -0.32, 0.32) * clampf(sp / RUN, 0, 1), dt * 9.0); model.rotation.z = -_lean.x
 	_squash_v += (-_squash * 420.0 - _squash_v * 21.0) * dt; _squash += _squash_v * dt; var s := clampf(_squash, -0.36, 0.34)   # gedaempfte Feder
 	model.scale = Vector3(1.0 - s * 0.55, 1.0 + s, 1.0 - s * 0.55)
+	var brake := _sp_old > 5.6 and _dir.length() < 0.1 and sp > 2.0 and on and st == S.NORMAL; _sp_old = maxf(sp, move_toward(_sp_old, sp, dt * 30.0))
+	if brake and _anim == "run" and _anim_hold <= 0.0: act("skid", 0.06); _anim_hold = 0.26; Sfx.play("land", -20, 0.1, 1.3); Fx.burst("dust", global_position + facing() * 0.25, 0.9)
+	if _anim == "skid" and _dir.length() > 0.3: _anim_hold = 0.0
 	if st == S.NORMAL and _anim_hold <= 0.0:
 		if on:
-			if sp > 4.4: play("run", 0.10, clampf(sp / RUN, 0.6, 1.5)); _idle_t = 0
-			elif sp > 0.5: play("walk", 0.12, clampf(sp / 2.6, 0.5, 1.7)); _idle_t = 0
-			else: _idle_t += dt; play("sit" if _idle_t > 14.0 else "idle", 0.22)
+			if sp > (3.4 if _anim == "run" else 4.0): play("run", 0.14, clampf(sp / RUN * 1.06, 0.62, 1.4)); _idle_t = 0
+			elif sp > 0.35: play("walk", 0.16, clampf(sp / 1.75, 0.55, 2.0)); _idle_t = 0
+			else: _idle_t += dt; play("idle" if _idle_t < 14.0 else "sit_floor", 0.20 if _idle_t < 14.0 else 0.5)
 		elif _hovering: play("hover", 0.08)
 		elif velocity.y < 2.0: play("fall", 0.18)
-	if on and st == S.NORMAL and sp > 0.8:
-		_step += sp * dt
-		if _step > (1.75 if sp > 4.4 else 0.95):
-			_step = 0; Sfx.play("step_%s%d" % [_ground(), randi() % 3], -9 if sp > 4.4 else -14, 0.1)
-			if sp > 6.0: Fx.burst("dust", global_position - facing() * 0.2, 0.55)
+	if on and st == S.NORMAL and _anim in ["run", "walk"]:                         # Fuss setzt bei 0 und 0.5 der Schrittfolge auf
+		var ph := fmod(anim.current_animation_position / maxf(anim.current_animation_length, 0.01) + 0.96, 1.0); var half := int(ph * 2.0)
+		if half != int(_step):
+			_step = half; var run := _anim == "run"; Sfx.play("step_%s%d" % [_ground(), randi() % 3], -9 if run else -15, 0.1)
+			if sp > 6.0: Fx.burst("dust", global_position - facing() * 0.12 + facing().cross(Vector3.UP) * (0.1 if half == 0 else -0.1), 0.5)
 	if _ray.is_colliding():
 		var p := _ray.get_collision_point(); var h := global_position.y - p.y; _shadow.visible = h > 0.12 and h < 25; _shadow.global_position = p + _ray.get_collision_normal() * 0.04
 		_shadow.scale = Vector3.ONE * clampf(1.0 - h * 0.05, 0.45, 1.0)
 	else: _shadow.visible = false
 	var glow := [0.10, 0.34, 0.66, 1.0][clampi(hp, 0, 3)] as float
 	if hp == 1: glow *= 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.009)
-	if _globe: _globe.set_shader_parameter("glow", lerpf(_globe.get_shader_parameter("glow"), glow, dt * 6.0))
-	_light.light_energy = 0.35 + glow * 0.75
-	model.visible = inv <= 0.0 or st == S.HURT or fmod(inv, 0.16) > 0.06
+	glow *= glow_k; _glow = lerpf(_glow, glow, 1.0 - exp(-dt * 9.0)); if _globe: _globe.set_shader_parameter("glow", _glow)
+	_light.light_energy = (0.35 * glow_k + _glow * 0.9)
+	model.visible = _dead or inv <= 0.0 or st == S.HURT or fmod(inv, 0.16) > 0.06
 
 func _ground() -> String:
 	var c := _ray.get_collider() as Node if _ray.is_colliding() else null

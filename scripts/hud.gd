@@ -25,10 +25,17 @@ var _end: Control
 var _boss_ui: Control
 var _boss_hp := 0
 var _pulse := 0.0
+var _lens: ShaderMaterial
+var _black: ColorRect
+var _bt: Tween
+var _st: Tween
+var _card: Control
+var _note_raw := ""
 
 func _ready() -> void:
 	Game.hud = self; layer = 10; process_mode = Node.PROCESS_MODE_ALWAYS
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
+	var lr := ColorRect.new(); lr.set_anchors_preset(Control.PRESET_FULL_RECT); lr.mouse_filter = Control.MOUSE_FILTER_IGNORE; _lens = ShaderMaterial.new(); _lens.shader = load("res://shaders/lens.gdshader"); _lens.set_shader_parameter("dark", 0.0); lr.material = _lens; root.add_child(lr)
 	pad = TouchPad.new(); root.add_child(pad)
 	_play_ui = _full(); root.add_child(_play_ui)
 	_status = Control.new(); _status.draw.connect(_draw_status); _status.position = Vector2(46, 34); _status.mouse_filter = Control.MOUSE_FILTER_IGNORE; _play_ui.add_child(_status)
@@ -41,22 +48,25 @@ func _ready() -> void:
 	_mem = TextureRect.new(); _mem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _mem.stretch_mode = TextureRect.STRETCH_SCALE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/memory.gdshader"); sm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); _mem.material = sm; _mem.visible = false; _mem.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_mem)
 	for i in 2: var b := ColorRect.new(); b.color = Color(0.02, 0.022, 0.03); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); _bars.append(b)
 	_sub = _label("", f_hand, 40, PAPER); _sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); _sub.offset_top = -80; _sub.offset_bottom = -6; _sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _outline(_sub, 12); root.add_child(_sub)
-	_skip = _label("Tippen: weiter", f_hand, 26, Color(PAPER, 0.6)); _skip.set_anchors_preset(Control.PRESET_TOP_RIGHT); _skip.offset_left = -240; _skip.offset_top = 18; _skip.offset_right = -36; _skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _skip.visible = false; root.add_child(_skip)
-	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 0.0); _iris.material = im; root.add_child(_iris)
+	_skip = _label("Nochmal tippen zum Überspringen", f_hand, 26, Color(PAPER, 0.6)); _skip.set_anchors_preset(Control.PRESET_TOP_RIGHT); _skip.offset_left = -520; _skip.offset_top = 18; _skip.offset_right = -36; _skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _skip.visible = false; root.add_child(_skip)
+	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
+	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
 	_make_title(); _make_pause(); _make_end()
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh()
 
+func refresh_texts() -> void:
+	(_title.get_node("tap") as Label).text = Game.tx("Tippen, um zu starten|Leertaste drücken|A drücken"); if _note.modulate.a > 0.5: _note_l.text = Game.tx(_note_raw); _note.reset_size()
 func _full() -> Control: var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 func _label(t: String, f: Font, s: int, c: Color) -> Label: var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 func _outline(l: Label, n: int) -> void: l.add_theme_constant_override("outline_size", n); l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
 
 func _process(dt: float) -> void:
 	_pulse = maxf(0, _pulse - dt * 4.0); _count.scale = Vector2.ONE * (1.0 + _pulse * 0.25); _status.queue_redraw()
-	_play_ui.modulate.a = move_toward(_play_ui.modulate.a, 1.0 if Game.state == Game.State.PLAY else 0.0, dt * 4.0); _play_ui.visible = _play_ui.modulate.a > 0.01
-	(_iris.material as ShaderMaterial).set_shader_parameter("aspect", root.size.x / maxf(root.size.y, 1.0))
+	_play_ui.modulate.a = move_toward(_play_ui.modulate.a, 1.0 if Game.state == Game.State.PLAY and not (Game.player and Game.player._dead) else 0.0, dt * 4.0); _play_ui.visible = _play_ui.modulate.a > 0.01
+	for m: ShaderMaterial in [_iris.material, _lens]: m.set_shader_parameter("aspect", root.size.x / maxf(root.size.y, 1.0))
 	if _title.visible: (_title.get_node("tap") as Label).modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)
 func _unhandled_input(e: InputEvent) -> void:
-	if (e is InputEventScreenTouch and e.pressed) or (e.is_action_pressed("jump") and not e.is_echo()): tapped.emit()
+	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and Game.desktop()) or (e.is_action_pressed("jump") and not e.is_echo()): tapped.emit()
 	if e.is_action_pressed("pause") and Game.state in [Game.State.PLAY, Game.State.PAUSE]: toggle_pause()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST or w == NOTIFICATION_APPLICATION_PAUSED:
@@ -82,56 +92,78 @@ func _draw_boss() -> void:
 	for i in 3: var c := Vector2((i - 1) * 46, 92); _boss_ui.draw_circle(c, 17, INK, true, -1, true); _boss_ui.draw_circle(c, 13, Color(0.75, 0.13, 0.08) if i < _boss_hp else Color(0.3, 0.3, 0.32), true, -1, true)
 func note(t: String) -> void:
 	var tw := create_tween(); if t == "": tw.tween_property(_note, "modulate:a", 0.0, 0.25); return
-	_note_l.text = t; _note.reset_size(); await get_tree().process_frame; var y := root.size.y - _note.size.y - 44; _note.position = Vector2((root.size.x - _note.size.x) / 2, y + 24); tw.tween_property(_note, "modulate:a", 1.0, 0.2); create_tween().tween_property(_note, "position:y", y, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_note_raw = t; _note_l.text = Game.tx(t); _note.reset_size(); await get_tree().process_frame; var y := root.size.y - _note.size.y - 44; _note.position = Vector2((root.size.x - _note.size.x) / 2, y + 24); tw.tween_property(_note, "modulate:a", 1.0, 0.2); create_tween().tween_property(_note, "position:y", y, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # ---------------------------------------------------------------- Kino
-func bars(on: bool) -> void:
-	note(""); var t := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); var h := 82.0 if on else 0.0; t.tween_property(_bars[0], "offset_bottom", h, 0.6); t.tween_property(_bars[1], "offset_top", -h, 0.6); _skip.visible = on; if not on: _sub.text = ""
-func subtitle(t: String) -> void:
-	_sub.text = t; _sub.visible_ratio = 0; if t == "": return
-	var n := t.length(); var tw := create_tween(); tw.tween_property(_sub, "visible_ratio", 1.0, n * 0.028)
-	for i in range(0, n, 3): if t[i] != " ": get_tree().create_timer(i * 0.028).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip", -14, 0.12))
+func bars(on: bool, slow := false) -> void:
+	note(""); var t := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT if slow else Tween.EASE_OUT); var h := 82.0 if on else 0.0; t.tween_property(_bars[0], "offset_bottom", h, 1.2 if slow else 0.6); t.tween_property(_bars[1], "offset_top", -h, 1.2 if slow else 0.6); _skip.visible = false; if not on: say("")
+func skip_hint() -> void: _skip.text = Game.tx("Nochmal tippen zum Überspringen|Nochmal klicken zum Überspringen|Nochmal A zum Überspringen"); _skip.visible = true; _skip.modulate.a = 1.0; var t := create_tween(); t.tween_interval(1.8); t.tween_property(_skip, "modulate:a", 0.0, 0.6)
+## Untertitel. who: nilo, mira oder titel (Name eines Fundstuecks)
+func say(t: String, who := "nilo") -> void:
+	if _st: _st.kill()
+	_st = create_tween()
+	if t == "": _st.tween_property(_sub, "modulate:a", 0.0, 0.22); return
+	_sub.text = t; _sub.modulate.a = 0.0; _sub.add_theme_color_override("font_color", Color(1.0, 0.80, 0.50) if who == "titel" else (Color(0.80, 0.90, 1.0) if who == "mira" else PAPER)); _st.tween_property(_sub, "modulate:a", 1.0, 0.25)
+	if who == "titel": return
+	for i in clampi(t.length() / 7, 1, 7): get_tree().create_timer(i * 0.105 + randf() * 0.03).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip", -13, 0.16, 1.15 if who == "nilo" else 0.62))
+func black(k: float, sec: float) -> void:
+	if _bt: _bt.kill()
+	if sec <= 0.0: _black.modulate.a = k; return
+	_bt = create_tween().set_ignore_time_scale(true); _bt.tween_property(_black, "modulate:a", k, sec).set_trans(Tween.TRANS_SINE)
+## Dunkler Kreis um Nilo, waehrend die Feder ablaeuft
+func focus(k: float, sec: float) -> void: var t := create_tween().set_ignore_time_scale(true); t.tween_property(_lens, "shader_parameter/dark", k, maxf(sec, 0.001)).set_trans(Tween.TRANS_SINE)
+func hit_pulse() -> void: flash(Color(1.0, 0.30, 0.10), 0.35)
+func flash(c: Color, sec: float) -> void: create_tween().tween_method(func(k: float) -> void: _lens.set_shader_parameter("pulse", Color(c, k)), 0.9, 0.0, sec)
+## Namenstafel fuer den Boss
+func card(a: String, b: String) -> void:
+	if _card: _card.queue_free()
+	_card = _full(); root.add_child(_card); root.move_child(_card, _black.get_index() - 1); var x := _label(a, f_big, 150, PAPER); _outline(x, 22); x.position = Vector2(100, root.size.y - 350); _card.add_child(x); var y := _label(b, f_hand, 46, Color(1.0, 0.78, 0.42)); _outline(y, 12); y.position = Vector2(108, root.size.y - 186); _card.add_child(y)
+	_card.modulate.a = 0.0; _card.position.x = -60; var cd := _card; var t := create_tween(); t.set_parallel(); t.tween_property(cd, "modulate:a", 1.0, 0.18); t.tween_property(cd, "position:x", 0.0, 0.5).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT); t.chain().tween_interval(1.35); t.chain().tween_property(cd, "modulate:a", 0.0, 0.3); t.chain().tween_callback(func() -> void: if is_instance_valid(cd): cd.queue_free(); if _card == cd: _card = null)
 func memory(i: int) -> void:
 	_mem.texture = load("res://assets/memories/memory_%d.jpg" % (i + 1)); var h := root.size.y - 2 * 82 - 34; _mem.size = Vector2(h * 16.0 / 9.0, h); _mem.position = (root.size - _mem.size) / 2; _mem.pivot_offset = _mem.size / 2; _mem.rotation = [-0.018, 0.014, -0.010, 0.016, -0.014][i]; _mem.visible = true
 	var m := _mem.material as ShaderMaterial; m.set_shader_parameter("reveal", 0.0); m.set_shader_parameter("zoom", 1.0); var t := create_tween().set_parallel(); t.tween_property(m, "shader_parameter/reveal", 1.0, 1.1); t.tween_property(m, "shader_parameter/zoom", 1.09, 14.0)
 func memory_off() -> void: var t := create_tween(); t.tween_property(_mem.material, "shader_parameter/reveal", 0.0, 0.5); t.tween_callback(func() -> void: _mem.visible = false)
 func iris_out(sec := 0.45) -> void: var t := create_tween(); t.tween_property(_iris.material, "shader_parameter/open", 0.0, sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN); await t.finished
-func iris_in(sec := 0.6) -> void: create_tween().tween_property(_iris.material, "shader_parameter/open", 1.0, sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+func iris_in(sec := 0.6) -> void: create_tween().tween_property(_iris.material, "shader_parameter/open", 1.0, maxf(sec, 0.001)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 # ---------------------------------------------------------------- Titel, Pause, Ende
 func _make_title() -> void:
 	_title = _full(); root.add_child(_title); var a := _label("NILO", f_big, 230, PAPER); a.position = Vector2(96, 150); _outline(a, 26); _title.add_child(a)
 	var b := _label("Das letzte Licht", f_hand, 62, Color(1.0, 0.78, 0.42)); b.position = Vector2(112, 388); _outline(b, 14); _title.add_child(b)
-	var c := _label("Tippen zum Losgehen", f_hand, 38, PAPER); c.name = "tap"; c.position = Vector2(114, 520); _outline(c, 12); _title.add_child(c)
-	var v := _label("Prototyp 0.1", f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
+	var c := _label(Game.tx("Tippen, um zu starten|Leertaste drücken|A drücken"), f_hand, 38, PAPER); c.name = "tap"; c.position = Vector2(114, 520); _outline(c, 12); _title.add_child(c)
+	var v := _label("Prototyp " + Game.VERSION, f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
 func title(on: bool) -> void: var t := create_tween(); _title.visible = true; _title.modulate.a = 0.0 if on else 1.0; t.tween_property(_title, "modulate:a", 1.0 if on else 0.0, 0.7); if not on: t.tween_callback(func() -> void: _title.visible = false)
 func _btn(t: String, cb: Callable) -> Button:
-	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(520, 66); b.add_theme_font_override("font", f_hand); b.add_theme_font_size_override("font_size", 34); var s := StyleBoxFlat.new(); s.bg_color = PAPER; s.set_corner_radius_all(4); s.shadow_size = 4; s.shadow_offset = Vector2(2, 3); s.shadow_color = Color(0, 0, 0, 0.4); var h := s.duplicate(); h.bg_color = Color(1.0, 0.82, 0.5)
-	for k in ["normal", "hover"]: b.add_theme_stylebox_override(k, s)
-	b.add_theme_stylebox_override("pressed", h); for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, INK)
+	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_ALL if Game.desktop() else Control.FOCUS_NONE; b.custom_minimum_size = Vector2(520, 66); b.add_theme_font_override("font", f_hand); b.add_theme_font_size_override("font_size", 34); var s := StyleBoxFlat.new(); s.bg_color = PAPER; s.set_corner_radius_all(4); s.shadow_size = 4; s.shadow_offset = Vector2(2, 3); s.shadow_color = Color(0, 0, 0, 0.4); var h := s.duplicate(); h.bg_color = Color(1.0, 0.82, 0.5)
+	b.add_theme_stylebox_override("normal", s); b.add_theme_stylebox_override("focus", h); b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", h); for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, INK)
 	b.pressed.connect(func() -> void: Sfx.play("ui", -6); cb.call(b)); return b
 func _make_pause() -> void:
 	_pause = ColorRect.new(); _pause.color = Color(0.04, 0.05, 0.08, 0.72); _pause.set_anchors_preset(Control.PRESET_FULL_RECT); _pause.visible = false; root.add_child(_pause); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 12); _pause.add_child(v)
-	var h := _label("PAUSE", f_big, 74, PAPER); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(h); v.add_child(_btn("Weiterspielen", func(_b: Button) -> void: toggle_pause()))
-	var q := func() -> String: return "Grafik: " + ("Automatisch" if Game.auto_quality else ["Niedrig", "Mittel", "Hoch"][Game.quality])
+	var h := _label("PAUSE", f_big, 74, PAPER); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(h); _first = _btn("Weiter", func(_b: Button) -> void: toggle_pause()); v.add_child(_first)
+	var q := func() -> String: return "Grafik: " + ("Automatisch" if Game.auto_quality else ["Niedrig", "Mittel", "Hoch", "Ultra"][Game.quality])
 	v.add_child(_btn(q.call(), func(b: Button) -> void:
 		if Game.auto_quality: Game.auto_quality = false; Game.quality = 0
-		elif Game.quality < 2: Game.quality += 1
+		elif Game.quality < Game.q_max(): Game.quality += 1
 		else: Game.auto_quality = true
 		Game.apply_quality(); b.text = q.call(); Game.save_settings()))
 	v.add_child(_btn("Kamera-Tempo: %d %%" % roundi(Game.sens * 100), func(b: Button) -> void: Game.sens = 0.6 if Game.sens > 1.7 else Game.sens + 0.2; b.text = "Kamera-Tempo: %d %%" % roundi(Game.sens * 100); Game.save_settings()))
 	v.add_child(_btn("Kamera hoch/runter: " + ("umgekehrt" if Game.invert_y else "normal"), func(b: Button) -> void: Game.invert_y = not Game.invert_y; b.text = "Kamera hoch/runter: " + ("umgekehrt" if Game.invert_y else "normal"); Game.save_settings()))
-	v.add_child(_btn("Vibration: " + ("an" if Game.haptics else "aus"), func(b: Button) -> void: Game.haptics = not Game.haptics; b.text = "Vibration: " + ("an" if Game.haptics else "aus"); Game.save_settings()))
-	v.add_child(_btn("Von vorn anfangen", func(_b: Button) -> void: _restart()))
+	if Game.desktop(): v.add_child(_btn("Vollbild: " + ("an" if Game.fullscreen else "aus"), func(b: Button) -> void: Game.set_fullscreen(not Game.fullscreen); b.text = "Vollbild: " + ("an" if Game.fullscreen else "aus"); Game.save_settings()))
+	else: v.add_child(_btn("Vibration: " + ("an" if Game.haptics else "aus"), func(b: Button) -> void: Game.haptics = not Game.haptics; b.text = "Vibration: " + ("an" if Game.haptics else "aus"); Game.save_settings()))
+	v.add_child(_btn("Neu anfangen", func(_b: Button) -> void: _restart()))
+	if Game.desktop(): v.add_child(_btn("Spiel beenden", func(_b: Button) -> void: get_tree().quit()))
 func toggle_pause() -> void:
 	var on := not get_tree().paused; if on: pad.release_all()
-	get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false)
+	get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); if on and Game.device == "pad": _first.grab_focus()
+var _first: Button
 func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.reset_run(); Game.buttons_total = 0; Game.state = Game.State.TITLE; get_tree().reload_current_scene()
 func _make_end() -> void:
 	_end = _full(); _end.visible = false; root.add_child(_end); var v := VBoxContainer.new(); v.name = "v"; v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 14); _end.add_child(v)
 func ending_card() -> void:
-	var v := _end.get_node("v"); var a := _label("Fortsetzung folgt.", f_big, 88, PAPER); _outline(a, 18); v.add_child(a); var m := int(Game.play_time) / 60; var s := int(Game.play_time) % 60
-	var b := _label("Knöpfe %d von %d     Miras Sachen %d von 5     Zeit %d:%02d" % [mini(Game.buttons, 9999), Game.buttons_total, Game.item_count(), m, s], f_hand, 38, PAPER); _outline(b, 12); v.add_child(b)
-	if Game.item_count() < 5: var c := _label("Da liegt noch was von ihr herum.", f_hand, 32, Color(1.0, 0.78, 0.42)); _outline(c, 10); v.add_child(c)
+	if _end.visible: return
+	var v := _end.get_node("v"); var a := _label("Fortsetzung folgt", f_big, 88, PAPER); _outline(a, 18); v.add_child(a); var m := int(Game.play_time) / 60; var s := int(Game.play_time) % 60
+	var b := _label("%d von %d Knöpfen   ·   %d von 5 Fundstücken   ·   %d:%02d Minuten" % [mini(Game.buttons, Game.buttons_total), Game.buttons_total, Game.item_count(), m, s], f_hand, 36, PAPER); _outline(b, 12); v.add_child(b)
+	if Game.item_count() < 5: var c := _label("Ein paar von Miras Sachen liegen noch auf den Inseln.", f_hand, 32, Color(1.0, 0.78, 0.42)); _outline(c, 10); v.add_child(c)
 	for l in v.get_children(): (l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var bt := _btn("Nochmal von vorn", func(_b: Button) -> void: _restart()); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); _end.visible = true; _end.modulate.a = 0; create_tween().tween_property(_end, "modulate:a", 1.0, 1.2)
+	var bt := _btn("Noch mal spielen", func(_b: Button) -> void: _restart()); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); _end.visible = true; _end.modulate.a = 0; create_tween().tween_property(_end, "modulate:a", 1.0, 1.2); if Game.device == "pad": bt.grab_focus()

@@ -5,13 +5,14 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Das Sternenheft", "Der Zettel von der Tasse", "Miras Thermoskanne"]
+const VERSION := "0.2"
+const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Unser Sternenheft", "Ein Zettel aus der Küche", "Miras Thermoskanne"]
 const ITEM_TEXTS: Array = [
-	["Vierzehn Schrauben hat sie bei mir gebraucht.", "Eine ist übrig geblieben. Sie sagt, das muss so."],
-	["Damit hat sie mich immer aufgefangen.", "Meistens."],
-	["Wir waren bei 212, da ist sie eingeschlafen.", "Ich hab nicht allein weitergezählt. Das wäre geschummelt."],
-	["Da steht: „Der Kleine mit der Lampe heißt Nilo.“", "Erst hing nur der eine Zettel. Dann stand auf einem, wie man Tee macht."],
-	["Noch halb voll.", "Sie hat gesagt, sie fährt nur kurz nach Hause.", "Wir waren zu Hause."],
+	["Mit dem hat sie mich zusammengebaut. Zwei Sonntage hat das gedauert.", "Eine Schraube war am Ende übrig. Wir wissen bis heute nicht, wo die fehlt."],
+	["Springen konnte ich gleich am ersten Tag. Landen nicht.", "Da hat sie sich eben unten hingestellt und mich gefangen."],
+	["Hier schreiben wir auf, wie viele Sterne wir geschafft haben. 212 ist unser Rekord.", "Dann ist Mira eingeschlafen. Ich hab ihr die Decke geholt."],
+	["Mira vergisst in letzter Zeit viel. Darum hängen bei uns überall Zettel.", "Auf dem hier steht, wie ich heiße."],
+	["Die stand noch auf dem Steg. „Ich fahr dann mal nach Hause“, hat Mira gesagt.", "Dabei waren wir doch zu Hause."],
 ]
 
 var state: State = State.TITLE
@@ -33,6 +34,8 @@ var haptics := true
 var _fps_t := 0.0
 var _fps_n := 0
 var _scale := 1.0
+var device := "touch"      ## touch, key oder pad: was zuletzt benutzt wurde
+var fullscreen := true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -45,10 +48,12 @@ func _ready() -> void:
 	_bind("cam_up", [KEY_I], [], JOY_AXIS_RIGHT_Y, -1.0)
 	_bind("cam_down", [KEY_K], [], JOY_AXIS_RIGHT_Y, 1.0)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A])
-	_bind("throw", [KEY_E], [JOY_BUTTON_X, JOY_BUTTON_Y])
+	_bind("throw", [KEY_E, KEY_F], [JOY_BUTTON_X, JOY_BUTTON_Y])
 	_bind("pound", [KEY_SHIFT, KEY_Q], [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER])
+	if desktop():
+		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
-	_load_settings()
+	_load_settings(); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
 	apply_quality.call_deferred()
 
 func _bind(action: String, keys: Array, joy: Array, axis := -1, dir := 0.0) -> void:
@@ -63,47 +68,75 @@ func _bind(action: String, keys: Array, joy: Array, axis := -1, dir := 0.0) -> v
 		var e := InputEventJoypadMotion.new(); e.axis = axis as JoyAxis; e.axis_value = dir
 		InputMap.action_add_event(action, e)
 
+func desktop() -> bool: return not OS.has_feature("mobile") and not "--touch" in OS.get_cmdline_user_args()
+func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdline_user_args()      # Tests duerfen den PC-Betrieb erzwingen
+func q_max() -> int: return 3 if Look.plus() else 2
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste", "A"], "throw": ["den orangen Knopf", "die linke Maustaste", "X"], "pound": ["den blauen Knopf", "die rechte Maustaste", "B"]}
+## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}
+func tx(t: String) -> String:
+	var i := ["touch", "key", "pad"].find(device); var a := t.split("|"); var r := a[mini(i, a.size() - 1)]; for k: String in KEYS: r = r.replace("{%s}" % k, KEYS[k][i])
+	return r
+func _input(e: InputEvent) -> void:
+	var d := device
+	if e is InputEventKey or (e is InputEventMouseButton and desktop()): d = "key"
+	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5): d = "pad"
+	elif e is InputEventScreenTouch and not desktop(): d = "touch"
+	if d != device: device = d; if hud: hud.refresh_texts()
+	if not desktop(): return
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)): set_fullscreen(not fullscreen); save_settings()
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and state == State.PLAY and cam: cam.drag(e.screen_relative * 0.55)
+func _mouse() -> void:
+	var want := Input.MOUSE_MODE_VISIBLE; if desktop() and DisplayServer.get_name() != "headless" and _win() and not (hud and hud._end.visible): want = Input.MOUSE_MODE_CAPTURED if state == State.PLAY and not get_tree().paused else (Input.MOUSE_MODE_HIDDEN if state == State.CUTSCENE else Input.MOUSE_MODE_VISIBLE)
+	if Input.mouse_mode != want: Input.mouse_mode = want
 func move_input() -> Vector2:
 	if state != State.PLAY: return Vector2.ZERO
 	var v := Input.get_vector("left", "right", "up", "down")
 	return move_touch if move_touch.length() > v.length() else v
 
 func _process(dt: float) -> void:
+	_mouse()
 	if state == State.PLAY and not get_tree().paused:
 		play_time += dt
 		_watch_fps(dt)
 
 ## Senkt die Renderaufloesung schrittweise, falls das Geraet 55 fps nicht haelt.
 func _watch_fps(dt: float) -> void:
-	if not auto_quality or OS.get_name() != "Android": return
+	if not auto_quality or DisplayServer.get_name() == "headless" or not (OS.has_feature("mobile") or OS.has_feature("windows")): return
 	_fps_t += dt; _fps_n += 1
 	if _fps_t < 3.0: return
 	var fps := _fps_n / _fps_t
 	_fps_t = 0.0; _fps_n = 0
-	if fps < 54.0:
+	if fps < (54.0 if not desktop() else 50.0):
 		if _scale > 0.62:
 			_scale -= 0.1; get_viewport().scaling_3d_scale = _scale
 		elif quality > 0:
 			quality -= 1; apply_quality()
 
 func apply_quality() -> void:
-	var vp := get_viewport()
-	_scale = [0.62, 0.78, 0.92][quality]
-	vp.scaling_3d_scale = _scale
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][quality]
+	var vp := get_viewport(); quality = mini(quality, q_max()); var m := mini(quality, 2)
+	if Look.plus():
+		_scale = [0.72, 0.88, 1.0, 1.0][quality]; vp.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_4X][quality]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if m < 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300); vp.mesh_lod_threshold = 0.7
+		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true); RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
+	else:
+		_scale = [0.66, 0.82, 1.0][m]; vp.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][m]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if m == 0 else Viewport.SCREEN_SPACE_AA_FXAA
+		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW, false)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _scale < 1.0 and Look.plus() else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = _scale; vp.use_debanding = true
 	if level and level.has_method("set_quality"): level.set_quality(quality)
 
 func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("s", "quality", quality); c.set_value("s", "auto", auto_quality); c.set_value("s", "invert", invert_y)
-	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics)
+	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics); c.set_value("s", "full", fullscreen)
 	c.save("user://settings.cfg")
 
 func _load_settings() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://settings.cfg") != OK: return
 	quality = c.get_value("s", "quality", 2); auto_quality = c.get_value("s", "auto", true); invert_y = c.get_value("s", "invert", false)
-	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true)
+	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true); fullscreen = c.get_value("s", "full", true)
 
 func item_count() -> int: return items.count(true)
 

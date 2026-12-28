@@ -6,6 +6,7 @@ enum G { WALK, ALERT, CHASE, DIZZY, DEAD }
 @export var roam := 4.5
 var home := Vector3.ZERO
 var st := G.WALK
+var rest := 0.0          ## kurz desinteressiert, z. B. nach einer Zwischensequenz
 var _t := 0.0
 var _goal := Vector3.ZERO
 var _yaw := 0.0
@@ -17,9 +18,12 @@ func _ready() -> void:
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb("grummel"); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); _play("idle"); _t = randf() * 2.0
 
+func calm() -> void:
+	if st == G.DEAD: return
+	st = G.WALK; _t = 0.0; rest = 3.0; _goal = home; if home.distance_to(Game.player.global_position) > 2.5: global_position = home; reset_physics_interpolation()
 func _play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.12, sp)
 func _physics_process(dt: float) -> void:
-	var p := Game.player; _t += dt
+	var p := Game.player; _t += dt; rest -= dt
 	if p == null or st == G.DEAD: return
 	var to := p.global_position - global_position; var d := to.length()
 	if d > 55.0: return
@@ -30,7 +34,7 @@ func _physics_process(dt: float) -> void:
 			if g.length() < 0.4 or _t > 5.0:
 				_play("idle"); if _t > 1.6 + fmod(home.x * 7.3, 1.5): _t = 0; var a := randf() * TAU; _goal = home + Vector3(cos(a), 0, sin(a)) * randf_range(1.5, roam)
 			else: v = g.normalized() * 1.3; _play("walk", 0.9)
-			if active and d < 7.0 and absf(to.y) < 2.5: st = G.ALERT; _t = 0; _play("alert"); Sfx.at("alert", global_position)
+			if active and rest <= 0.0 and d < 7.0 and absf(to.y) < 2.5: st = G.ALERT; _t = 0; _play("alert"); Sfx.at("alert", global_position)
 		G.ALERT: _face(to, dt * 3.0); if _t > 0.5: st = G.CHASE; _t = 0
 		G.CHASE:
 			_play("chase"); to.y = 0; v = to.normalized() * 4.3

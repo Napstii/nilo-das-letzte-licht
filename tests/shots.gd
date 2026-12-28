@@ -7,7 +7,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); var out := a[0]; var names: Array = Array(a.slice(1)).filter(func(x: String) -> bool: return not x.begins_with("--")); if names.is_empty(): names = V.keys()
 	var l := (load("res://scenes/level_01.tscn") as PackedScene).instantiate() as Level; add_child(l); await get_tree().create_timer(1.0).timeout; Game.state = Game.State.CUTSCENE
 	for n: String in names:
-		if V.has(n): l._cut.fov = 55; l._cut.global_position = V[n][0]; l._cut.look_at(V[n][1]); l._cut.make_current()
+		if V.has(n): l.story.c.fov = 55; l.story.c.global_position = V[n][0]; l.story.c.look_at(V[n][1]); l.story.c.make_current()
 		for i in 4: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 	get_tree().quit()
