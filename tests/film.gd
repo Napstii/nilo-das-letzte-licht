@@ -7,11 +7,11 @@ var tag := ""
 
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
-	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri"]: Game.entry = "test"
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -101,3 +101,9 @@ func licht() -> void: var b := _leuchte("strand1"); await put(b.global_position.
 func bummel() -> void:
 	await put(-14, 2.4, 92); Game.cam.snap(-1.2); for q: Array in [[-6, 88], [2, 84], [6, 90]]: go(q[0], q[1], 0.6, 5.0); await sec(1.1); await snap()
 	await put(-52, 5.5, 36, -PI / 2); for q: Array in [[-60, 35], [-68, 32], [-74, 29]]: go(q[0], q[1], 0.6, 5.0); await sec(1.0); await snap()
+## Spuren aus der Naehe: laufen, springen, stampfen; dann schaut eine eigene Kamera auf den Boden
+func _spurbild(a: Vector2, b: Vector2) -> void:
+	await put(a.x, 6.0, a.y); await _f(70); var t: int = l.spuren.anzahl(); go(b.x, b.y, 0.6, 4.0); await sec(1.2); await snap(); await sec(0.6); press("jump"); await sec(0.3); rel("jump"); await sec(0.9); stop()
+	var c := Camera3D.new(); add_child(c); var m := p.global_position; var d := Vector3(a.x - b.x, 0, a.y - b.y).normalized(); c.fov = 50; c.global_position = m - d * 1.2 + Vector3.UP * 2.4 + d.cross(Vector3.UP) * 1.4; c.look_at(m + d * 2.0); c.make_current(); await _f(3); await snap(); print("SPUREN ", l.spuren.anzahl() - t, " art ", l.bodenart(p.global_position)); c.queue_free(); Game.cam.make_current()
+func spurs() -> void: await _spurbild(Vector2(-14, 92), Vector2(-2, 86))
+func spuri() -> void: await _spurbild(Vector2(-14, -5), Vector2(-2, -7))

@@ -35,6 +35,7 @@ func snap(y: float) -> void:
 	yaw = y; pitch = -0.33; _focus = target.global_position + Vector3.UP * 1.15; _ground = target.global_position.y; _look = Vector3.ZERO; _d = dist; _place(0.0)
 
 func _process(dt: float) -> void:
+	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 1.0 if current else 0.0))
 	if target == null or not (current or live): return
 	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(c * pow(minf(c.length(), 1.0), 0.7) * dt * 700.0)      # fein in der Mitte, schnell am Rand
