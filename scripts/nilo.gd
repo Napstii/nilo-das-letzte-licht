@@ -90,9 +90,23 @@ func _ready() -> void:
 	_shadow = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.1, 1.1); _shadow.mesh = q; _shadow.top_level = true
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = load("res://assets/textures/p_glow.png"); m.albedo_color = Color(0.02, 0.02, 0.05, 0.75); _shadow.material_override = m
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_shadow)
-	checkpoint = global_position
+	checkpoint = global_position; anziehen(Game.hut, Game.farbe)
 	play("idle")
 
+## Hut auf den Deckel, Farbe aufs Blech. Leer heisst: so, wie Mira ihn gebaut hat
+var _zeug: Array[Node3D] = []
+func anziehen(h: String, f: String) -> void:
+	for n in _zeug: n.get_parent().remove_child(n); n.queue_free()
+	_zeug.clear(); var sk := model.find_child("Skeleton3D", true, false) as Skeleton3D; var teile: Array = []; var anstrich: Dictionary = {}
+	if Kleider.WAREN.has(h): teile += Kleider.WAREN[h].teile
+	if Kleider.WAREN.has(f): teile += Kleider.WAREN[f].teile; anstrich = Kleider.WAREN[f].anstrich
+	for t: Array in teile:                                            # Teile sind in Koerpermassen gebaut und haengen fest am Knochen
+		var b := BoneAttachment3D.new(); b.bone_name = t[1]; sk.add_child(b); var m := Ent.glb(t[0]); b.add_child(m); m.transform = sk.get_bone_global_rest(sk.find_bone(t[1])).affine_inverse(); _zeug.append(b)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var q := n as MeshInstance3D; if q.get_parent() is BoneAttachment3D or q.mesh == null or q.find_parent("huetchen") != null: continue
+		for i in q.mesh.get_surface_count():
+			var m := q.mesh.surface_get_material(i); if m == null or m.resource_path.ends_with("n_glow.tres"): continue
+			var name_ := m.resource_path.get_file().get_basename(); if name_.begins_with("n_"): q.set_surface_override_material(i, load("res://assets/materials/%s.tres" % anstrich[name_]) if anstrich.has(name_) else null)
 func _setup_material(n: Node) -> void:
 	if n is MeshInstance3D:
 		for i in n.mesh.get_surface_count():

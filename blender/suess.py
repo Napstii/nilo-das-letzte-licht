@@ -363,6 +363,60 @@ def beisser():
     L = 7.2; p = [(-L, 0, 0)] + [(x, 0, 0) for x in [(-L + 2 * L * i / 56) for i in range(1, 57)]] + [(L + .62 * S(q), .62 * (1 - C(q)), 0) for q in [PI * i / 12 for i in range(1, 13)]] + [(L - .25, 1.24, 0)]
     st = rope(p, .21, ("sahne", "himbeer"), 4.2); done("beissstange", [st, sphere("e", (-L, 0, 0), (.21, .21, .21), Z("sahne"), 16, 10)], dist=.6)
 
+# ================================================================ Kaufladen: Herr Suessholz, Hut und Guss
+def kaufladen():
+    fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "Londrina.ttf"))
+    # Huetchen, in Nilos Koerpermassen gebaut: Krempe ist eine Lakritzschnecke, Krone gerippt, am Band steckt ein Konfekt
+    lk = Z("lakritz"); tl = Matrix.Translation((0, 0, 1.17)) @ Euler((math.radians(-5), math.radians(9), 0)).to_matrix().to_4x4() @ Matrix.Translation((0, 0, -1.17)); P = []
+    pts = []; n = 150
+    for i in range(n + 1): a = i / n * math.tau * 3.6; r = .205 + .042 * a / math.tau; pts.append((C(a) * r, S(a) * r, 1.165 - .10 * (r - .2) + .030 * max(0, (r - .29) / .06) * abs(C(a))))
+    P.append(tube("kr", pts, [.0245] * n + [.012], lk, 10)); P.append(lathe("bo", [(.30, 1.140), (.33, 1.150), (.20, 1.172), (.18, 1.168)], lk, 40))
+    cr = lathe("cr", [(.188, 1.15), (.206, 1.17), (.208, 1.24), (.214, 1.34), (.210, 1.40), (.188, 1.445), (.140, 1.472), (.07, 1.482), (0, 1.478)], lk, 96)
+    for v in cr.data.vertices: a = math.atan2(v.co.y, v.co.x); r = math.hypot(v.co.x, v.co.y); k = 1 + .030 * abs(S(a * 12)) * min(1, r / .15) - .03; v.co.x *= k; v.co.y *= k; v.co.z -= .030 * math.exp(-((v.co.x) / .05) ** 2) * (v.co.z > 1.44)
+    P += [cr, lathe("ba", [(.206, 1.185), (.2165, 1.188), (.2185, 1.236), (.208, 1.240)], Z("rosa"), 64)]
+    for j, c in enumerate(("sahne", "lakritz", "himbeer", "lakritz", "sahne")): P.append(at(box("kf", (0, 0, 0), (.082, .080, .0175), Z(c), .004, 2), (.150, -.190, 1.205 + j * .0175 - .012), Euler((.28, -.30, .66))))
+    [p.data.transform(tl) for p in P]; done("huetchen", P, dist=.2)
+    # Schokoguss: weisse Schokolade laeuft ueber die Schultern der Keksdose
+    R = lambda z: np.interp(z, [.32, .345, .43, .52, .60, .648, .67], [.228, .222, .208, .192, .174, .160, .150]); v, f = [], []; n = 168; m = 17; rr = random.Random(4); na = [((k + rr.uniform(.15, .85)) * math.tau / 11, rr.uniform(.075, .125), rr.choice((.035, .055, .075, .105, .145))) for k in range(11)]
+    def tief(a):                                                                    # runde Nasen statt Zacken
+        t = .572 + .006 * S(a * 5)
+        for a0, w_, L_ in na: d = abs((a - a0 + PI) % math.tau - PI) / w_; t = min(t, .572 - L_ * math.sqrt(1 - d * d)) if d < 1 else t
+        return t
+    for i in range(n):
+        a = math.tau * i / n; low = sum(tief(a + q * .012) for q in (-2, -1, 0, 1, 2)) / 5
+        for j in range(m): u = j / (m - 1); z = .668 + (low - .668) * u; th = .010 + .008 * math.exp(-((u - .90) / .09) ** 2) - .020 * max(0, (u - .94) / .06); r = R(z) + th; v.append((C(a) * r, S(a) * r, z))
+    for i in range(n):
+        for j in range(m - 1): k = (i + 1) % n; f.append([i * m + j, i * m + j + 1, k * m + j + 1, k * m + j])
+    r_ = random.Random(9); st_ = []
+    for i in range(34):
+        a = i * 2.39996; z = r_.uniform(.585, .645); d = Vector((C(a), S(a), .25)).normalized(); o = sphere("s", (0, 0, 0), (.0055, .0055, .015), Z(("himbeer", "minze", "zitrone", "blau")[i % 4]), 7, 5); o.data.transform(Matrix.Translation((C(a) * (R(z) + .013), S(a) * (R(z) + .013), z)) @ (d.to_track_quat("X", "Z").to_matrix().to_4x4()) @ Matrix.Rotation(r_.uniform(0, PI), 4, "X")); st_.append(o)
+    done("schokoguss", [obj("g", v, f, Z("sahne"))] + st_, dist=.12)
+    # Farbtopf mit Pinsel
+    v, f = [], []; ps = [lathe("t", [(0, 0), (.30, 0), (.32, .02), (.34, .56), (.36, .58), (.36, .61), (.325, .61), (.31, .50), (0, .50)], Z("minze"), 48), lathe("s", [(0, .555), (.29, .555), (.325, .55)], Z("milch"), 40), drip(.335, .60, .34, 5, Z("milch"), 1.1, 90, .035, .02, 3.)]
+    ps[-1].data.transform(Matrix.Diagonal((1., 1., 1., 1))); ps += [lathe("lb", [(.336, .16), (.340, .162), (.346, .30), (.340, .302)], Z("sahne"), 40), tube("bg", [(C(a) * .37, S(a) * .06 - .02, .56 + .30 * S(a)) for a in np.linspace(0, PI, 16)], .012, Z("sahne"), 6)]
+    ps += [at(o, (.10, -.05, .66), Euler((.25, 1.05, .5))) for o in (tube("st", [(0, 0, -.30), (0, 0, .10), (0, 0, .46)], [.030, .036, .022], B("keks"), 12), tube("bo", [(0, 0, -.30), (0, 0, -.42), (0, 0, -.52)], [.055, .075, .012], Z("milch"), 14), lathe("zw", [(.036, -.32), (.060, -.31), (.060, -.24), (.036, -.22)], Z("zitrone"), 18))]
+    done("farbtopf", ps, False, 0., .4)
+    # Bude
+    ps = [box("th", (0, -.55, .50), (3.9, .80, 1.0), Z("schoko"), .05, 2), box("pl", (0, -.58, 1.05), (4.25, 1.05, .13), B("keks"), .05, 3), box("rw", (0, .95, 1.45), (4.0, .16, 2.9), B("lebkuchen"), .07, 3), box("bo", (0, .1, .03), (4.1, 2.1, .10), B("waffel"), .04, 2)]
+    ps += [box("fe", (-1.62 + .54 * i, -.955, .28 + .44 * j), (.46, .07, .36), Z("milch"), .045, 3) for i in range(7) for j in range(2)] + [box("sw", (s * 1.92, .15, .5), (.12, 1.6, 1.0), B("lebkuchen"), .05, 2) for s in (-1, 1)]
+    ps += [box("rg", (0, .72, z), (3.6, .40, .07), B("keks"), .03, 2) for z in (1.62, 2.22)] + [tube("zz", [(-2.05 + 4.1 * t / 40, -1.11, 1.02 + (.045 if t % 2 else -.045)) for t in range(41)], .035, Z("sahne"), 8)]
+    for x in (-2.02, 2.02): ps += [rope(line((x, y, 0), (x, y, h), 30), .10, ("sahne", "himbeer"), 6., 14) for y, h in ((-1.02, 2.95), (.98, 3.42))]
+    n = 11; W = 4.7; F = lambda t: (1.15 - 2.95 * t, 3.52 - .62 * t - .16 * S(PI * t))
+    for i in range(n):
+        x0, x1 = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n; v = []; q = 9
+        for j in range(q + 1): y, z = F(j / q); v += [(x0, y, z), (x1, y, z)]
+        g = obj("mk", v, [[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(q)], Z("himbeer" if i % 2 == 0 else "sahne")); mod(g, "SOLIDIFY", thickness=.07, offset=0.); ps.append(g)
+        y, z = F(1.); e = [((x0 + x1) / 2 + (x1 - x0) / 2 * C(a), y - .01, z + .02 - .30 * S(a)) for a in np.linspace(0, PI, 13)]; g = obj("za", e, [list(range(13))], Z("himbeer" if i % 2 == 0 else "sahne")); mod(g, "SOLIDIFY", thickness=.07, offset=0.); ps.append(g)
+    ps += [box("sc", (0, -1.55, 3.42), (3.3, .14, .80), B("lebkuchen"), .09, 3), tube("sr", [(1.55 * abs(C(a)) ** .35 * (1 if C(a) > 0 else -1), -1.63, 3.42 + .31 * abs(S(a)) ** .35 * (1 if S(a) > 0 else -1)) for a in np.linspace(0, math.tau, 80)], .030, Z("sahne"), 8)] + [tube("sa", [(s * 1.2, -1.50, 3.1), (s * 1.2, -1.3, 2.86)], .05, Z("himbeer"), 8) for s in (-1, 1)]
+    tc = bpy.data.curves.new("t", "FONT"); tc.body = "Süßholz"; tc.font = fnt; tc.size = .74; tc.extrude = .035; tc.bevel_depth = .014; tc.align_x = "CENTER"; tc.align_y = "CENTER"; tc.resolution_u = 4; to = bpy.data.objects.new("t", tc); bpy.context.collection.objects.link(to); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(to.evaluated_get(dg)); bpy.data.objects.remove(to); to = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(to); me.materials.clear(); me.materials.append(Z("sahne")); at(to, (0, -1.65, 3.42), Euler((PI / 2, 0, 0))); ps.append(to)
+    # Ware im Regal: Bonbonglaeser, Schnecken, Kartons
+    for i, (x, c) in enumerate(((-1.45, "zitrone"), (-.95, "blau"), (1.0, "himbeer"), (1.5, "minze"))): ps += [lathe("gl", [(0, 0), (.17, 0), (.18, .03), (.18, .32), (.13, .37), (.13, .40), (0, .40)], Z(c), 24, (x, .70, 1.655)), sphere("dk", (x, .70, 2.08), (.15, .15, .06), Z("lakritz"), 18, 10)]
+    for i, x in enumerate((-1.3, -.7, .75, 1.35)): sp = [tube("ls", [(C(a) * (.03 + .026 * a), S(a) * (.03 + .026 * a), 0) for a in np.linspace(0, 5.2 * PI, 70)], .034, Z("lakritz"), 7), sphere("m", (0, 0, .01), (.06, .06, .05), Z(("rosa", "zitrone", "blau", "minze")[i]), 14, 8)]; ps += [at(o, (x, .66, 2.26 + .46), Euler((PI / 2 - .12, 0, i * 1.1))) for o in sp]
+    done("kaufladen", ps, True, 0., 1.0)
+    # Matte zum Draufstellen
+    ps = [cookie(1.0, .10, B("waffel"), 3, 0, .01)[0], torus("r", (0, 0, .03), .93, .055, Z("himbeer"), 56, 10)]; hu = [(-.42, -.17), (.42, -.17), (.42, -.08), (.26, -.08), (.23, .30), (-.23, .30), (-.26, -.08), (-.42, -.08)]; g = obj("h", [(x, y, .092) for x, y in hu], [list(range(8))], B("kakao")); mod(g, "SOLIDIFY", thickness=.02, offset=1.); ps.append(g); ps.append(box("hb", (0, .0, .114), (.46, .07, .010), Z("rosa"), .004, 1))
+    done("matte", ps, False, None, .3)
+
 # ================================================================ Bruchstuecke und Waffelroellchen
 def bruch():
     """Keks in neun Brocken (Voronoi mit schraegen, krümeligen Bruchflaechen). Jeder Brocken hat seinen Ursprung in der eigenen Mitte"""

@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.4.1"
+const VERSION := "0.5.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -200,7 +200,7 @@ func buzz(ms: int, amp := 0.5) -> void:
 	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
-	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0
+	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""
 
 # ---------------------------------------------------------------- Lichter, Spielstand, Reise
 ## Alles auf Anfang, auch der gespeicherte Stand
@@ -212,6 +212,15 @@ func add_light(w: String, id: String) -> void:
 	if has_light(w, id): return
 	if not lights.has(w): lights[w] = []
 	lights[w].append(id); changed.emit(); save_game()
+## Anziehsachen aus den Laeden: was ihm gehoert und was er gerade traegt
+var kleider: Array = []
+var hut := ""
+var farbe := ""
+func trage(id: String) -> void:
+	var a: String = Kleider.WAREN[id].art; if a == "hut": hut = "" if hut == id else id
+	else: farbe = "" if farbe == id else id
+	if player: player.anziehen(hut, farbe)
+func traegt(id: String) -> bool: return hut == id or farbe == id
 func pay(n: int) -> bool:
 	if buttons < n: return false
 	buttons -= n; changed.emit(); return true
@@ -219,7 +228,7 @@ func save_game() -> void:
 	if no_save: return
 	var c := ConfigFile.new(); for k: String in SAVED: c.set_value("s", k, get(k))
 	if c.save(save_path) == OK: has_save = true
-const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls"]
+const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe"]
 func load_game() -> void:
 	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return
 	for k: String in SAVED:

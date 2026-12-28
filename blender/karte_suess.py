@@ -39,6 +39,7 @@ for e in json.load(open(A[1])):
     elif f == "schokowuerfel": gx = float(sc.height([[x]], [[z]])[0, 0]); mini(f, B(x, z, max(0, (y - gx) * .5)), e["r"], 1.25 * e["k"])
     elif f == "waffelsteg" and -14 < z < 0 or f == "waffelsteg" and z < -60: mini(f, B(x, z, .2 if z > -40 else (y - 3.7) * .8), e["r"], 1.0)
     elif n.startswith("Gelee"): mini("gelee%d" % (len(lamps) % 3), B(x, z), 0, 2.2) if not (abs(x) < 34 and -112 < z < -44) else None
+    elif n == "Laden": mini("kaufladen", B(x, z), 0, 1.9)
     elif n.startswith("Kanone"): mini("knallkanone", B(x, z), 200, 2.4)
     elif n.startswith("Laterne") and (round(x), round(z)) not in lamps:
         lamps.add((round(x), round(z)))

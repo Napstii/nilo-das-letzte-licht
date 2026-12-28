@@ -8,7 +8,9 @@ var _zimt_an := false
 
 func _ready() -> void:
 	lied = "suess"; tagzeit = "suess"; grund("suess"); start_yaw = PI; look.mood("suess"); _boat_y = -0.12; boat_at(Vector3(8.6, -0.12, 108.4), -PI / 2)
-	halme = Halme.new(); halme.boden = boden; halme.mesh = _first_mesh(Ent.glb("tuft")); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); gm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); gm.set_shader_parameter("root", Color(0.10, 0.27, 0.17)); gm.set_shader_parameter("tip_a", Color(0.42, 0.72, 0.42)); gm.set_shader_parameter("tip_b", Color(0.80, 0.86, 0.60)); halme.mat = gm; add_child(halme)
+	halme = Halme.new(); halme.boden = boden; var ld := get_node_or_null("Laden") as Laden
+	if ld: halme.kahl = [Vector3(ld.global_position.x, 2.3, ld.global_position.z), Vector3(ld.matte().x, 1.35, ld.matte().z)]
+	halme.mesh = _first_mesh(Ent.glb("tuft")); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); gm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); gm.set_shader_parameter("root", Color(0.10, 0.27, 0.17)); gm.set_shader_parameter("tip_a", Color(0.42, 0.72, 0.42)); gm.set_shader_parameter("tip_b", Color(0.80, 0.86, 0.60)); halme.mat = gm; add_child(halme)
 	set_quality(Game.quality); story = StorySuess.new(); add_child(story); story.setup(self); ($Beisser as Grossbeisser).beaten.connect(_geschafft); ($Kasse as Schalter).gedrueckt.connect(_kauf)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame
@@ -44,6 +46,9 @@ func rede(v: Volk) -> String:
 			if n == 0: return "Suchst du die Glühdinger? Eins liegt da rechts, auf den Keksen.\nIch darf da nicht hoch. Wegen Brösel."
 			if n < Lichter.HEIMWEG: return "%s hast du schon! Oma sagt, mit zehn kommt man über den Winter.\nOma sagt das aber über alles." % ("Eins" if n == 1 else str(n))
 			return "%d Stück! Euer Leuchtturm muss ja brennen wie Weihnachten." % n
+		"laden":
+			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Mehr hab ich nicht. Der nächste Hut dauert noch,\nder muss erst ziehen."
+			return "Süßholz mein Name. Hüte und Güsse.\nStell dich auf die Matte, Kleiner. Gucken kostet nichts."
 		"zimt": return "Die Birne? Hat mir das Dach eingeschlagen. Neues Dach kostet %d Knöpfe.\nStampf auf den roten Bonbon, wenn du sie haben willst." % PREIS if not _hat("dorf2") else "Das Dach ist wieder dicht. Jetzt tropft es bei Muskat."
 		"opa": return "Verstecken spielen, haben sie gesagt. Das war Dienstag.\nDrei Enkel sind es. Glaub ich. Findest du sie?" if not _hat("dorf3") else "Alle drei wieder da. Jetzt ist es laut. War auch schön, vorher."
 		"anis":

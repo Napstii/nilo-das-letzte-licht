@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.4: das Vorspiel auf der Insel und die erste große Welt, das Süße Paradies.
+3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.5: das Vorspiel auf der Insel und die erste große Welt, das Süße Paradies.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -9,11 +9,11 @@ Nilo ist ein Blechspielzeug aus einer Schiffslaterne und zwei Keksdosen. Gebaut 
 Was danach kommt, verrät das Vorspiel. Nur so viel: Für die große Lichterkette fehlen Birnchen, und die liegen verstreut in anderen Welten.
 
 - **Die Insel**: Vorspiel und Übungsgelände. Hinter jedem Abschnitt braucht man einen Handgriff mehr.
-- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Ab zehn Lichtern reicht es für den Leuchtturm.
+- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, der Rest ist Zugabe. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung.
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.4.1
+Aktueller Stand: Prototyp 0.5.0
 
 - **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (80 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
 - **[Nilo-Android.apk](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Android.apk)** (101 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
@@ -24,7 +24,7 @@ Aktueller Stand: Prototyp 0.4.1
 |---|---|---|---|---|---|
 | Laufen | WASD | linker Stick | linker Stick | linker Stick | linker Daumen |
 | Kamera | Maus | rechter Stick | rechter Stick | rechter Stick | rechts wischen |
-| Springen, in der Luft nochmal halten: schweben | Leertaste | ✕ | A | B | großer gelber Knopf |
+| Springen, gedrückt halten: schweben | Leertaste | ✕ | A | B | großer gelber Knopf |
 | Flamme werfen, halten: länger stehen lassen | linke Maustaste oder E | □ oder △ | X oder Y | Y oder X | orange |
 | Stampfen (Luft) / Rutschen (Boden) | rechte Maustaste, Umschalt oder Q | ○ oder R1 | B oder RB | A oder R | blau |
 | Karte | M oder Tab | Touchpad | Ansicht | − | Karte oben rechts |
@@ -37,6 +37,7 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 
 - Drei Sprünge direkt hintereinander im Laufen werden immer höher.
 - Die geworfene Flamme ist auch ein Trittstein.
+- Auf der Karte zeigt ein roter Kringel, welche Laterne gerade ausgewählt ist.
 - An engen Wänden kann man sich hochspringen.
 
 ## Bauen

@@ -165,6 +165,9 @@ func _male() -> void:
 		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (_licht in Game.tips or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).global_position), 27.0, 1.0)
 	for f: Vector3 in Game.level.fundorte: birne(_marken, punkt(f), 1.0, true)
 	var n := Game.player; if n == null: return
+	var ld := Game.level.get_node_or_null("Laden") as Node3D
+	if ld:                                                             # kleiner Hut: hier gibt es was zum Anziehen
+		var q := punkt(ld.global_position) + Vector2(0, -12); _marken.draw_circle(q, 17, Hud.PAPER, true, -1, true); _marken.draw_arc(q, 17, 0, TAU, 32, Hud.INK, 3.0, true); _marken.draw_rect(Rect2(q + Vector2(-6.5, -9), Vector2(13, 13)), Hud.INK); _marken.draw_line(q + Vector2(-11, 5), q + Vector2(11, 5), Hud.INK, 4.0, true); _marken.draw_line(q + Vector2(-6.5, 1), q + Vector2(6.5, 1), Color(0.86, 0.42, 0.50), 3.0)
 	if _ziel and is_instance_valid(_ziel): _male_ziel(punkt(n.global_position))
 	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
 	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung

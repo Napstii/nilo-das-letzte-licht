@@ -30,6 +30,8 @@ var _foot: PadText
 var _sym: Button
 var _back := false
 var _end: Control
+var laden: Ladenbild
+var _kleid: HBoxContainer
 var _boss_ui: Control
 var _boss_hp := 0
 var _boss_max := 3
@@ -75,7 +77,7 @@ func _ready() -> void:
 	_fund = _full(); _fund.visible = false; root.add_child(_fund); karte = Karte.new(); root.add_child(karte); karte.bauen(self)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
-	_make_fahrt(); _make_title(); _make_pause(); _make_end()
+	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); _make_title(); _make_pause(); _make_end()
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
 func refresh_texts() -> void:
@@ -233,17 +235,26 @@ func _make_pause() -> void:
 	if Game.desktop(): v.add_child(_btn("Vollbild: " + ("an" if Game.fullscreen else "aus"), func(b: Button) -> void: Game.set_fullscreen(not Game.fullscreen); b.text = "Vollbild: " + ("an" if Game.fullscreen else "aus"); Game.save_settings()))
 	v.add_child(_btn("Vibration: " + ("an" if Game.haptics else "aus"), func(b: Button) -> void: Game.haptics = not Game.haptics; b.text = "Vibration: " + ("an" if Game.haptics else "aus"); Game.save_settings()))
 	_sym = _btn("", func(_b: Button) -> void: Game.pad_pick = {"": "xbox", "xbox": "ps", "ps": "nintendo", "nintendo": ""}[Game.pad_pick]; Game.pick_pad(); _sym.text = _sym_text(); Game.save_settings()); v.add_child(_sym)
+	_kleid = HBoxContainer.new(); _kleid.add_theme_constant_override("separation", 9); v.add_child(_kleid)
 	v.add_child(_btn("Neu anfangen", func(b: Button) -> void: _nochmal(b, "Sicher? Der Spielstand ist dann weg.", _restart)))
 	if Game.desktop(): v.add_child(_btn("Spiel beenden", func(_b: Button) -> void: get_tree().quit()))
 	# Steuerung neben dem Menue
-	_legend = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(24); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 9; sb.shadow_offset = Vector2(3, 5); _legend.add_theme_stylebox_override("panel", sb); _legend.set_anchors_preset(Control.PRESET_CENTER); _legend.offset_left = 306; _legend.grow_vertical = Control.GROW_DIRECTION_BOTH; _legend.rotation = 0.012; _pause.add_child(_legend)
+	_legend = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(24); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 9; sb.shadow_offset = Vector2(3, 5); _legend.add_theme_stylebox_override("panel", sb); _legend.set_anchors_preset(Control.PRESET_CENTER); _legend.offset_left = 282; _legend.grow_vertical = Control.GROW_DIRECTION_BOTH; _legend.rotation = 0.012; _pause.add_child(_legend)
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 12); _legend.add_child(g)
 	for w: Array in LEGEND: var k := PadText.new().setup(f_hand, 30, Color(0.62, 0.20, 0.10), HORIZONTAL_ALIGNMENT_CENTER); k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _legend_l.append(k); g.add_child(k); var x := _label(w[1], f_hand, 28, INK); g.add_child(x)
 	_foot = PadText.new().setup(f_hand, 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER); _foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _foot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _foot.grow_vertical = Control.GROW_DIRECTION_BEGIN; _foot.offset_right = -40; _foot.offset_bottom = -26; _foot.offset_left = -40; _foot.offset_top = -26; _outline(_foot, 10); _pause.add_child(_foot)
 func toggle_pause() -> void:
 	var on := not get_tree().paused; if on: pad.release_all()
-	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); if on: refresh_texts(); _back = false; if Game.device == "pad": _first.grab_focus()
+	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); if on: refresh_texts(); _kleiderreihe()
+	_back = false; if Game.device == "pad": _first.grab_focus()
 var _first: Button
+## Gekaufte Sachen lassen sich ueberall an- und ausziehen
+func _kleiderreihe() -> void:
+	for c in _kleid.get_children(): _kleid.remove_child(c); c.queue_free()
+	_kleid.visible = not Game.kleider.is_empty(); (_kleid.get_parent() as VBoxContainer).add_theme_constant_override("separation", 6 if _kleid.visible else 9); (_kleid.get_parent().get_child(0) as Label).add_theme_font_size_override("font_size", 54 if _kleid.visible else 74); var n := Game.kleider.size()
+	for id: String in Game.kleider:
+		var tx := func() -> String: return Kleider.WAREN[id].name + (": an" if Game.traegt(id) else ": aus")
+		var b := _btn(tx.call(), func(q: Button) -> void: Game.trage(id); q.text = tx.call(); Game.save_game()); b.custom_minimum_size.x = (520.0 - 9.0 * (n - 1)) / n; b.add_theme_font_size_override("font_size", 34 if n == 1 else 26); _kleid.add_child(b)
 func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.neu(); Game.state = Game.State.TITLE; Game.player = null; get_tree().change_scene_to_file(Game.WELTEN.insel.scene)
 func _make_end() -> void:
 	_end = _full(); _end.visible = false; root.add_child(_end); var v := VBoxContainer.new(); v.name = "v"; v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 14); _end.add_child(v)
