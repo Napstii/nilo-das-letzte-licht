@@ -6,6 +6,13 @@ Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entste
 
 Nilo ist ein Blechspielzeug aus einer Schiffslaterne und zwei Keksdosen. Gebaut hat ihn Mira, die auf der Insel Spielzeug repariert und abends das Leuchtfeuer anmacht. Vorgestern ist sie mit dem Boot los und nicht zurückgekommen, und heute Nacht ist die Lampe ausgegangen.
 
+## Herunterladen
+
+Unter [Releases](https://github.com/Napstii/nilo-das-letzte-licht/releases/latest) liegen beide Fassungen:
+
+- **Nilo-Windows.zip**: entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **Nilo-Android.apk**: auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+
 ## Steuerung
 
 | | Tastatur und Maus | PlayStation | Xbox | Nintendo | Touch |
