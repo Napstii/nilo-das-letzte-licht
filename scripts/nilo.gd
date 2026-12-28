@@ -167,15 +167,18 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 		elif st == S.NORMAL: st = S.POUND_UP; _t = 0; _hovering = false; Sfx.hover(false); play("pound_start", 0.03); Sfx.play("pound_start")
 
 var _cuttable := true
-func _jump(h: float, a: String, snd: String, cut := true) -> void:
-	velocity.y = v0(h); _cuttable = cut; _buf = 0; _coy = 0; _hover = HOVER; _hovering = false; _long = false
+var _walls := 0            ## Wandspruenge in Folge an derselben Wand
+var _wall_old := Vector3.ZERO
+func _jump(h: float, a: String, snd: String, cut := true, refill := true) -> void:
+	velocity.y = v0(h); _cuttable = cut; _buf = 0; _coy = 0; _hovering = false; _long = false
+	if refill: _hover = HOVER; _walls = 0
 	_squash_v = 5.5; play(a, 0.05); _anim_hold = {"jump": 0.3, "jump2": 0.5, "jump3": 0.75}.get(a, 0.3)
 	Sfx.play(snd); Fx.burst("dust", global_position)
 	if a == "jump3": Fx.burst("spark", global_position + Vector3.UP * 0.6); Game.buzz(18, 0.4)
 
 func _landed() -> void:
 	var hard := clampf(-_fall_v / FALL_MAX, 0.0, 1.0)
-	_chain_t = 0.0; _hover = HOVER; _hovering = false; Sfx.hover(false); funke.bounce_ready = true
+	_chain_t = 0.0; _hover = HOVER; _walls = 0; _hovering = false; Sfx.hover(false); funke.bounce_ready = true
 	if st == S.POUND: _pound_hit(); return
 	if st == S.LIFT: return
 	if hard > 0.12:
@@ -220,7 +223,8 @@ func _wall(dt: float, dir: Vector3) -> void:
 	if Engine.get_physics_frames() % 6 == 0: Fx.burst("dust", global_position - _wall_n * 0.3 + Vector3.UP * 0.2, 0.5)
 	if _buf > 0:
 		st = S.NORMAL; velocity.x = _wall_n.x * 8.2; velocity.z = _wall_n.z * 8.2; yaw = atan2(_wall_n.x, _wall_n.z)
-		_jump(2.7, "jump2", "jump2", false); _lock_air = 0.20; Game.buzz(14, 0.3)
+		_walls = _walls + 1 if _walls > 0 and _wall_n.dot(_wall_old) > 0.7 else 1; _wall_old = _wall_n      # dieselbe Wand traegt jedes Mal weniger, das Schweben laedt erst am Boden wieder auf
+		_jump(2.7 * pow(0.3, _walls - 1), "jump2", "jump2", false, false); _lock_air = 0.20; Game.buzz(14, 0.3)
 	elif is_on_floor() or not is_on_wall() or (dir != Vector3.ZERO and dir.normalized().dot(_wall_n) > 0.5 and _t > 0.12): st = S.NORMAL
 
 func _throw() -> void:

@@ -82,6 +82,21 @@ func werte() -> void:
 	Game.device = "key"; check("Schildtexte je Eingabegeraet", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste."); Game.device = "touch"
 
 func leg(n: String, r: bool) -> void: check(n, r, "bei %s" % p.global_position.snapped(Vector3.ONE * 0.1))
+## Wandsprung und Schweben im Wechsel an einer einzelnen Wand: das darf nicht endlos nach oben fuehren
+func wand() -> void:
+	var b := StaticBody3D.new(); Ent.box(b, Vector3(20, 80, 1)); l.add_child(b); b.global_position = Vector3(0, 40, 14.5); p.inv = 9999; await put(0, 1.9, 12.5, 0.0); var y0 := p.global_position.y; var top := y0; press("jump"); var n := 0
+	for i in 60 * 14:
+		steer(p.global_position.x, 30.0); await _f(1); top = maxf(top, p.global_position.y)
+		if p.st == Nilo.S.WALL: rel("jump"); await _f(1); press("jump"); n += 1; await _f(2)
+		elif not p.is_on_floor() and p.velocity.y < 0.4 and not p._hovering and p._hover > 0.0: rel("jump"); await _f(1); press("jump"); await _f(1)
+	rel("jump"); stop(); check("Eine Wand allein fuehrt nicht endlos hoch", top - y0 < 7.0 and n > 0, "%.1f m nach %d Wandspruengen" % [top - y0, n]); b.queue_free()
+	# zwischen zwei Waenden geht es weiter hoch
+	var q := StaticBody3D.new(); Ent.box(q, Vector3(1, 60, 8), Vector3(-2, 0, 0)); Ent.box(q, Vector3(1, 60, 8), Vector3(2, 0, 0)); l.add_child(q); q.global_position = Vector3(0, 30, 10); await put(0, 1.9, 10); y0 = p.global_position.y; top = y0; var side := 1.0; press("jump")
+	for i in 60 * 10:
+		steer(p.global_position.x + side * 3.0, 10.0); await _f(1); top = maxf(top, p.global_position.y)
+		if p.st == Nilo.S.WALL: rel("jump"); await _f(1); press("jump"); await _f(1); side = -side
+	rel("jump"); stop(); check("Zwischen zwei Waenden geht es weiter hoch", top - y0 > 12.0, "%.1f m" % (top - y0)); q.queue_free()
+
 ## Wie ein echter Spieler: bei einem Rempler nochmal versuchen
 func climb() -> bool:
 	for k in 5:
