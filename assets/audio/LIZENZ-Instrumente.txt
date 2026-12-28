@@ -1,4 +1,4 @@
-Instrumentenaufnahmen in mus_suess_a.ogg und mus_suess_b.ogg:
+Instrumentenaufnahmen in allen Musikstuecken (mus_*.ogg):
 
 MuseScore_General_HQ SoundFont (MIT, parts PD or CC0):
 

@@ -13,9 +13,9 @@ Was danach kommt, verrät das Vorspiel. Nur so viel: Für die große Lichterkett
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.5.2
+Aktueller Stand: Prototyp 0.5.3
 
-- **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (84 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Windows.zip](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Windows.zip)** (85 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
 - **[Nilo-Android.apk](https://github.com/Napstii/nilo-das-letzte-licht/raw/downloads/Nilo-Android.apk)** (103 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
@@ -46,8 +46,8 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 | Befehl | Zweck |
 |---|---|
 | `blender/build_all.sh` | alle Modelle und Animationen (Blender 5.3) |
-| `python3 tools/textures.py`, `python3 tools/synth.py` | Texturen und Himmel, Musik und Geräusche |
-| `python3 tools/band.py` | Musik im Süßen Paradies (braucht FluidSynth und das SoundFont unten) |
+| `python3 tools/textures.py`, `python3 tools/synth.py` | Texturen und Himmel, Geräusche |
+| `python3 tools/band.py` | die ganze Musik (braucht FluidSynth und das SoundFont unten) |
 | `python3 tools/pads.py` | Controller-Symbole nach `assets/ui/pads/` |
 | `godot --headless --path . --import` | nach Änderungen an Dateien in `assets/` |
 | `godot --headless --path . res://tools/build_level.tscn` | Insel aus `level/layout.json` zusammensetzen |
@@ -66,7 +66,7 @@ Eine APK mit anderem Schlüssel lässt sich erst installieren, nachdem die alte 
 
 ## Instrumente
 
-Die Band im Süßen Paradies spielt mit Aufnahmen aus dem SoundFont [MuseScore_General](https://musescore.org/en/handbook/soundfonts-and-sfz-files) von S. Christian Collins, Frank Wen, Michael Cowgill und anderen (MIT-Lizenz, Text in `assets/audio/LIZENZ-Instrumente.txt`). Stück und Satz sind für das Spiel geschrieben.
+Die Musik spielt mit Instrumentenaufnahmen aus dem SoundFont [MuseScore_General](https://musescore.org/en/handbook/soundfonts-and-sfz-files) von S. Christian Collins, Frank Wen, Michael Cowgill und anderen (MIT-Lizenz, Text in `assets/audio/LIZENZ-Instrumente.txt`). Alle Stücke sind für das Spiel geschrieben.
 
 ## Schriften
 

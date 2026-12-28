@@ -1,4 +1,4 @@
-"""Synthetisiert Soundeffekte und Musik. Das Suesse Paradies spielt eine Band aus Instrumentenaufnahmen: tools/band.py"""
+"""Synthetisiert die Geraeusche. Die Musik spielt eine Band aus Instrumentenaufnahmen: tools/band.py"""
 import os, subprocess, tempfile, numpy as np
 from multiprocessing import Pool
 from scipy.signal import butter, sosfilt, fftconvolve
@@ -61,84 +61,13 @@ def shaker(): return filt(noise(.08), 6500, "high") * env(T(.08), .012, .018)
 def snap(): return filt(noise(.16), [1400, 4200], "band") * env(T(.16), .001, .03)
 def tom(m): t = T(.5); return sweep(m2f(m) * (1 + .5 * np.exp(-t * 25))) * env(t, .002, .14) + .1 * filt(noise(.5), 900) * env(t, .002, .05)
 
-# ---------- Musik ----------
-CH = {"D": [50, 57, 62, 66, 69], "A": [49, 57, 61, 64, 69], "Bm": [47, 54, 59, 62, 66], "G": [43, 55, 59, 62, 67], "F#m": [42, 54, 57, 61, 66], "Em": [40, 52, 55, 59, 64], "E": [40, 52, 56, 59, 64]}
+# ---------- Leitmotiv, gespielt von band.py ----------
 PROG = "D A Bm G D A G A Bm F#m G D Em Bm G A".split()
 # Leitmotiv "Leuchte mir heim": (Beat, Dauer, MIDI)
 MEL = [(0,1.5,74),(1.5,.5,76),(2,2,78), (4,1.5,76),(5.5,.5,74),(6,2,73), (8,1,74),(9,1,78),(10,1.5,81),(11.5,.5,79), (12,3,79),
        (16,1.5,78),(17.5,.5,79),(18,2,81), (20,1,76),(21,1,78),(22,2,79), (24,1.5,78),(25.5,.5,76),(26,1,74),(27,1,71), (28,3.5,73),
        (32,1,78),(33,.5,81),(33.5,.5,83),(34,2,83), (36,1.5,81),(37.5,.5,78),(38,2,76), (40,1,79),(41,1,81),(42,1,83),(43,1,86), (44,3,81),
        (48,1.5,79),(49.5,.5,78),(50,2,76), (52,1.5,78),(53.5,.5,76),(54,2,74), (56,1,71),(57,1,74),(58,1,76),(59,1,78), (60,3.5,76)]
-class Track:
-    def __init__(s, bpm, beats, tail=3): s.b = 60 / bpm; s.len = beats * s.b; s.x = np.zeros((int((s.len + tail) * SR), 2)); s.r = np.random.default_rng(9)
-    def add(s, beat, y, g=1., pan=0.):
-        i = max(0, int((beat * s.b + s.r.normal(0, .003)) * SR)); e = min(len(s.x), i + len(y))
-        s.x[i:e, 0] += y[:e - i] * g * np.cos((pan + 1) * np.pi / 4); s.x[i:e, 1] += y[:e - i] * g * np.sin((pan + 1) * np.pi / 4)
-def world():
-    a, b = Track(108, 128), Track(108, 128)
-    for rep in range(2):
-        for i, c in enumerate(PROG):
-            o = rep * 64 + i * 4; n = CH[c]
-            for m in n[1:4]: a.add(o, strings(m, 4 * a.b), .20, (m % 5 - 2) * .25)
-            for k, idx in enumerate((1, 3, 2, 4, 3, 2, 4, 3)): a.add(o + k * .5, piano(n[idx] + 12, 1.1, .7), .17, -.25)
-            for k in (0, 1.5, 2.5): b.add(o + k, bass(n[0] if n[0] > 40 else n[0] + 12, .55), .62)
-            for k in np.arange(0, 4, .5): b.add(o + k, marimba(n[1 + int(k * 2 + i) % 4] + 12, .6), .30 if k % 1 else .2, .4)
-            for k in (1, 3): b.add(o + k, snap(), .5, .1)
-            for k in (0, 2, 2.75): b.add(o + k, kick(), .75)
-            for k in np.arange(0, 4, .25): b.add(o + k, shaker(), .34 if (k * 2) % 2 == 1 else .16, -.4)
-            for k in (.5, 1.5, 2.5, 3.5): b.add(o + k, pizz(n[2 + int(k) % 3], .4), .22, -.3)
-        for t, d, m in MEL:
-            if rep == 0: a.add(t, flute(m, d * a.b * .95), .26, .15); a.add(t, bell(m + 12, 1.2, .6), .06, .3)
-            else:
-                a.add(64 + t, bell(m, 1.6), .20, .2); a.add(64 + t, strings(m, d * a.b, .1), .22, -.1)
-                b.add(64 + t, marimba(m, .7), .30, .1); b.add(64 + t, flute(m - 12, d * a.b * .9), .12, -.2)
-    s = max(np.abs(a.x).max(), np.abs(b.x).max())
-    save("mus_world_a", reverb(a.x, 2.2, .3), .55, 4, a.len); save("mus_world_b", reverb(b.x, 1.0, .14), .55, 4, b.len)
-def title():
-    a = Track(68, 64, 5)
-    for i, c in enumerate(PROG):
-        n = CH[c]
-        for k, idx in enumerate((0, 1, 2, 3, 4, 3, 2, 1)): a.add(i * 4 + k * .5, piano(n[idx], 2.6, .55), .22, -.2)
-        for m in n[1:4]: a.add(i * 4, strings(m, 4 * a.b, 1.0), .13 + .06 * (i > 7), (m % 5 - 2) * .3)
-    for t, d, m in MEL:
-        a.add(t, piano(m, 3., .8), .42, .1)
-        if t >= 32: a.add(t, strings(m, d * a.b, .25), .2, .2)
-    save("mus_title", reverb(a.x, 3.2, .4), .7, 4, a.len)
-def memory():
-    a = Track(72, 32, 5)
-    for i, c in enumerate(PROG[:8]):
-        n = CH[c]
-        for m in n[1:4]: a.add(i * 4, strings(m, 4 * a.b, 1.2), .10, (m % 5 - 2) * .3)
-        for k in range(4): a.add(i * 4 + k, bell(n[1 + k % 4] + 12, 2, .4), .10, -.3)
-    for t, d, m in MEL:
-        if t < 32: a.add(t, bell(m + 12, 2.6, .8), .30, .15)
-    save("mus_memory", reverb(a.x, 3.4, .42), .6, 4, a.len)
-def finale():
-    a = Track(80, 64, 6)
-    for i, c in enumerate(PROG):
-        n = CH[c]; o = i * 4; g = .6 + .4 * min(i / 8, 1)
-        for m in n[1:]: a.add(o, strings(m, 4 * a.b, .25), .19 * g, (m % 5 - 2) * .35)
-        a.add(o, strings(n[0], 4 * a.b, .2), .3 * g); a.add(o, tom(n[0]), .8 * g); a.add(o + 2.5, tom(n[0]), .4 * g)
-        for k, idx in enumerate((1, 2, 3, 4) * 2): a.add(o + k * .5, piano(n[idx] + 12, 1.6, .8), .16, .3)
-        for k in np.arange(0, 4, .5): a.add(o + k, bell(n[1 + int(k * 2) % 4] + 24, .8, .4), .035, -.5)
-    for t, d, m in MEL:
-        a.add(t, horn(m - 12, d * a.b), .20, -.2); a.add(t, strings(m, d * a.b, .08), .34, .1); a.add(t, piano(m, 2.5, 1), .24)
-        if t >= 32: a.add(t, strings(m + 12, d * a.b, .1), .2, .3); a.add(t, flute(m, d * a.b), .12, -.4)
-    save("mus_finale", reverb(a.x, 2.8, .34), .8, 4, a.len)
-def boss():
-    a = Track(144, 64); pr = "Bm Bm G A Bm Bm Em F#m Bm Bm G A Em G F#m F#m".split()
-    for i, c in enumerate(pr):
-        n = CH[c]; o = i * 4
-        for k in np.arange(0, 4, .5): a.add(o + k, bass(n[0] if n[0] > 41 else n[0] + 12, .22), .6); a.add(o + k, pizz(n[1 + int(k * 2) % 3], .3), .35, .3)
-        for k in (0, .75, 1.5, 2.5, 3): a.add(o + k, tom(38 + (k == 3) * 5), .8)
-        for k in (1, 3): a.add(o + k, snap(), .8)
-        for k in np.arange(0, 4, .25): a.add(o + k, shaker(), .3, -.3)
-        for m in n[1:4]: a.add(o, strings(m, 3.6 * a.b, .04), .14, (m % 5 - 2) * .3)
-    for r in (0, 32):
-        for t, d, m in [(0,1,66),(1,.5,71),(1.5,.5,73),(2,1.5,74),(3.5,.5,73),(4,2,71),(6,2,66),(8,1,67),(9,1,71),(10,1.5,74),(11.5,.5,76),(12,3,73),(16,1,66),(17,.5,71),(17.5,.5,73),(18,1.5,74),(19.5,.5,76),(20,2,78),(22,2,74),(24,1.5,76),(25.5,.5,74),(26,2,71),(28,3,70)]:
-            a.add(r + t, horn(m - 12, d * a.b), .28, -.1)
-            if r: a.add(r + t, strings(m, d * a.b, .03), .25, .2)
-    save("mus_boss", reverb(a.x, 1.2, .18), .7, 4, a.len)
 
 # ---------- Effekte ----------
 def sfx():
@@ -224,4 +153,4 @@ def run(f): f(); return f.__name__
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     import sys; nur = [globals()[n] for n in sys.argv[1:]]
-    with Pool(4) as p: print(p.map(run, nur or [world, finale, title, sfx, sfx2, amb, boss, memory, sfx3], chunksize=1))
+    with Pool(4) as p: print(p.map(run, nur or [sfx, sfx2, amb, sfx3], chunksize=1))
