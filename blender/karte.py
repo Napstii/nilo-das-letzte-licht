@@ -2,7 +2,7 @@
 blender -b --python karte.py -- papier.png level.json ziel.png [breite] [samples]"""
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from memories import *
-A = sys.argv[sys.argv.index("--") + 1:]; WID = int(A[3]) if len(A) > 3 else 960; SMP = int(A[4]) if len(A) > 4 else 16
+A = sys.argv[sys.argv.index("--") + 1:]; WID = int(A[3]) if len(A) > 3 else 960; SMP = int(A[4]) if len(A) > 4 else 16; SPIEL = A[5] if len(A) > 5 else ""     # SPIEL: Karte fuers Spiel, ohne Figur, Garn und Kram
 def B(x, z, up=0.): X, Y = 26 - z - 98, 60 - (x + 52); return V((X, Y, hgt(X, Y) + up))
 def hgt(X, Y):                                                       # Papier liegt nicht ganz flach: Falten und hochstehende Ecken
     h = .25 + .35 * noise.noise(V((X * .025, Y * .03, 3))) + .10 * noise.noise(V((X * .09, Y * .09, 8)))
@@ -43,14 +43,16 @@ for e in json.load(open(A[1])):
     elif e["n"].startswith("Kiste"): mini("crate", B(x, z), e["r"] - 90, 1.5)
     elif e["n"].startswith("Schild"): mini("sign", B(x, z), 10, 1.6)
     elif e["n"].startswith("Laterne"):
-        k = int(e["n"][-1]); mini("lantern", B(x, z), 0, 2.1)
+        k = int(e["n"].strip("Laternb") or 1); mini("lantern", B(x, z), 0, 2.1)
         if k <= 4: light("POINT", B(x, z - .0, 4.9) + V((0, -.9, 0)), 260, (1, .60, .24), .5)
-mini("bell", B(8.2, -91.4, .2), 0, 1.9)
+mini("bell", B(11.9, -84, .2), 0, 1.9)
 mini("platform", B(23.5, -42, .3), 20, 1.3)
 mini("mill", B(41.5, -52.5), -20, 1.5); mini("tower", B(-9, -146.5), 14, .92)
 a, c = B(48.2, -68.4), B(36.3, -80.5); m = (a + c) / 2; mini("pencil", m + V((0, 0, 2.2)), math.degrees(math.atan2(-(c - a).x, (c - a).y)), 2.0)
 for x, z, y in ((8, -27, -30), (13, -86, 40), (-28, -97, 20)): mini("grummel", B(x, z), y, 4.2)
 mini("grummel", B(0, -131), -24, 10.5); mini("crown", B(0, -131, 9.6), 0, 9.5, 6)
+if SPIEL:
+    import karte_spiel; karte_spiel.fertig(B, 98, 60, ((-40, 0), (40, 0), (-40, -150), (40, -150)), A[2], SPIEL, WID, SMP); sys.exit(0)
 # Nilo als Spielfigur, wo man gerade steht
 nl = nilo_at(B(24.5, -88.5), 14, {"arm.R": (-150, 18, 0), "arm.L": (-10, -14, 0), "head": (-6, 0, 8), "mouth": {"s": (1.3, 1, 1.3)}}, 1.15, 10.5); light("POINT", B(31, -88.5, 8), 260, (1, .66, .30), .6)
 # Garn: der Weg bis hierher, mit Stecknadeln

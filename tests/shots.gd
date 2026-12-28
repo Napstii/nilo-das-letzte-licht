@@ -15,8 +15,15 @@ func _ready() -> void:
 	var l := (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate() as Welt; add_child(l); print("da ", Time.get_ticks_msec()); await get_tree().create_timer(1.0).timeout; print("bereit ", Time.get_ticks_msec()); Game.state = Game.State.CUTSCENE; Game.hud.visible = false
 	var cam := Camera3D.new(); cam.far = 900; l.add_child(cam)
 	for n: String in names:
+		if n.begins_with("karte"): _karte(l, n)
 		if A.has(n): cam.fov = 55; cam.global_position = A[n][0]; cam.look_at(A[n][1]); cam.make_current(); if w == "suess": await get_tree().create_timer(0.7).timeout
-		get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true
+		get_viewport().disable_3d = n.begins_with("karte"); RenderingServer.render_loop_enabled = true
 		for i in 5: await RenderingServer.frame_post_draw
 		RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = true; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n]); print(n, " ", Time.get_ticks_msec())
 	get_tree().quit()
+
+## karte, karte_lat (Laternen), karte_reise: die Karte so, wie man sie im Spiel sieht
+func _karte(l: Welt, n: String) -> void:
+	Game.state = Game.State.PLAY; Game.hud.visible = true; Game.buttons = 43; Game.set_device("pad" if n == "karte" else "touch"); for q: Checkpoint in l.laternen(): q.lit = true
+	if l.welt == "suess": for id: String in ["strand1", "dorf1", "dorf3", "wald2", "gelee1"]: Game.add_light("suess", id)
+	Game.tips.append("berg1"); Game.tips.append("fluss1"); Game.hud.karte._tab = "laternen" if n == "karte_lat" else "lichter"; Game.hud.karte.visible = false; Game.hud.karte.oeffne("reise" if n == "karte_reise" else "welt"); Game.hud.karte.modulate.a = 1.0; get_tree().paused = false

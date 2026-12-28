@@ -225,11 +225,52 @@ func boss() -> void:
 ## Echtes Finale statt Abkuerzung: genau eine Schlusskarte, und ein Neustart beginnt wieder bei Tageslicht
 func look() -> Array: var e: Environment = (l.get_node("Umgebung") as WorldEnvironment).environment; var s := l.get_node("Sonne") as DirectionalLight3D; return [snappedf(e.background_energy_multiplier, 0.01), e.fog_light_color.to_html(), snappedf(e.ambient_light_energy, 0.01), snappedf(e.adjustment_saturation, 0.01), snappedf(s.light_energy, 0.01), s.light_color.to_html(), Engine.time_scale]
 func finale() -> void:
-	var sc := load("res://scenes/level_01.tscn") as PackedScene; var fresh := look(); l.make_lift(); l.fast = false; await put(-4, 16, -137.6)
-	for i in 60 * 150:
-		await _f(1); if l.ended and i % 30 == 0: break
-	await _f(60 * 12); var b := Game.hud._end.find_children("*", "Button", true, false).size(); check("Finale laeuft durch", l.ended); check("Genau eine Schlusskarte", b >= 1 and Game.hud._end.find_children("*", "Label", true, false).filter(func(x: Label) -> bool: return x.text.begins_with("Fortsetzung")).size() == 1, "%d Knoepfe" % b)
-	check("Es ist Nacht geworden", look() != fresh, str(look())); l.free(); await _f(5); Game.reset_run(); l = sc.instantiate(); add_child(l); p = l.player; await _f(10); check("Neustart bei Tageslicht", look() == fresh, "%s statt %s" % [look(), fresh])
+	var sc := load("res://scenes/level_01.tscn") as PackedScene; var fresh := look(); l.make_lift(); l.fast = false; await put(-4, 16, -137.6); var dunkel := false
+	for i in 60 * 200:
+		await _f(1); if i % 60 == 0 and look() != fresh: dunkel = true
+		if l.ended and Game.state == Game.State.PLAY: break
+	await _f(60 * 3); check("Finale laeuft durch bis zum Morgen danach", l.ended and Game.intro_done and Game.state == Game.State.PLAY); check("Dazwischen war es Nacht", dunkel); check("Mira ist zu Hause", l.mira_da != null and l.mira_da.visible)
+	check("Noch keine Schlusskarte", not Game.hud._end.visible); check("Nilo steht bei Mira am Kran", p.global_position.distance_to(l.boden_an(Level.HOF)) < 5.0 and p.is_on_floor(), str(p.global_position)); check("Karte oeffnet sich", await _karte_auf()); Game.hud.karte.schliesse()
+	l.free(); await _f(5); Game.reset_run(); l = sc.instantiate(); add_child(l); p = l.player; await _f(10); check("Neustart bei Tageslicht", look() == fresh, "%s statt %s" % [look(), fresh])
+func _karte_auf() -> bool: press("map"); await frames(2); rel("map"); await frames(3); return Game.hud.karte.visible and get_tree().paused
+
+# ---------------------------------------------------------------- Karte, Spielstand, Reise
+func _zeilen() -> Array: return Game.hud.karte._liste.get_children().filter(func(b: Node) -> bool: return b is Button)
+func _karte(w: String) -> void:
+	var k := Game.hud.karte; var gut := true; var aussen := []; Game.no_save = true
+	check(w + ": Karte oeffnet mit M", await _taste(KEY_M) and k.visible and get_tree().paused); check(w + ": Bild und Lage da", k._bild.texture != null and k._hin.get(w, []).size() == 9); await frames(3)
+	var s: Vector2 = k._bild.size; for q: Checkpoint in l.laternen(): var u := k.punkt(q.global_position) - k._bild.position; if u.x < 30 or u.y < 30 or u.x > s.x - 30 or u.y > s.y - 30: aussen.append(q.name)
+	for q: Node in l.lichter(): var u := k.punkt((q as Node3D).global_position) - k._bild.position; if u.x < 30 or u.y < 30 or u.x > s.x - 30 or u.y > s.y - 30: aussen.append((q as Licht).id)
+	check(w + ": alles liegt auf dem Blatt", aussen.is_empty(), str(aussen)); await _taste(KEY_M); check(w + ": M schliesst", not k.visible and not get_tree().paused and gut)
+func _taste(k: Key) -> bool: key(k, true); await frames(2); key(k, false); await frames(4); return true
+func suess_karte() -> void:
+	await frames(5); var k := Game.hud.karte; await _karte("suess"); await _taste(KEY_M); var n := Lichter.zahl("suess")
+	check("Zeigt, was noch fehlt", k._rest.text == "Noch %d Lichter,  0 von %d gefunden" % [n, n], k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
+	Game.buttons = 5; var b: Button = _zeilen()[0]; b.pressed.emit(); check("Zu wenig Knoepfe: kein Tipp", Game.tips.is_empty() and Game.buttons == 5 and "fehlen" in b.text, b.text)
+	Game.buttons = 25; b.pressed.emit(); check("Tipp gekauft", Game.tips.size() == 1 and Game.buttons == 15 and b.text == Lichter.alle("suess")[0].tipp, b.text); b.pressed.emit(); check("Zweimal zahlt niemand", Game.buttons == 15); await _taste(KEY_M)
+	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text.begins_with("Noch %d Lichter,  1 von" % (n - 1)), k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
+	var fern_: Checkpoint = l.get_node("LaterneTorte"); fern_.lit = true; await _taste(KEY_M); await _taste(KEY_M); await _taste(KEY_E) if k._tab != "laternen" else null; var z := _zeilen().filter(func(x: Button) -> bool: return x.text == fern_.ort); check("Laterne steht in der Liste", z.size() == 1)
+	if z.size() == 1: (z[0] as Button).pressed.emit(); await _f(90); check("Laterne bringt Nilo hin", p.global_position.distance_to(fern_.platz()) < 2.0 and not k.visible and not get_tree().paused, str(p.global_position))
+	joy(JOY_BUTTON_BACK, true); await frames(3); joy(JOY_BUTTON_BACK, false); await frames(3); check("Controller: Select/View/Minus oeffnet", k.visible and Game.device == "pad"); var t0: String = k._tab; await click(JOY_BUTTON_RIGHT_SHOULDER); check("Controller: Schultertaste blaettert", k._tab != t0); check("Controller: Zeile gewaehlt", get_viewport().gui_get_focus_owner() is Button); await click(JOY_BUTTON_B); check("Controller: Zurueck schliesst", not k.visible and not get_tree().paused)
+	joy(JOY_BUTTON_TOUCHPAD, true); await frames(3); joy(JOY_BUTTON_TOUCHPAD, false); await frames(3); check("PS5: Touchpad oeffnet", k.visible); k.schliesse()
+	Game.set_device("touch"); await frames(3); var kb: Button = Game.hud.find_child("kartenknopf", true, false); check("Handy: Kartenknopf sichtbar", kb != null and kb.is_visible_in_tree()); if kb: kb.pressed.emit(); await frames(3); check("Handy: Kartenknopf oeffnet", k.visible and (k.get_node("zu") as Button).visible); (k.get_node("zu") as Button).pressed.emit(); check("Handy: Zu schliesst", not k.visible)
+func insel_karte() -> void:
+	await frames(5); await _karte("insel"); await _taste(KEY_M); check("Vor dem Abschied: Fundstuecke statt Lichter", Game.hud.karte._rest.text == "0 von 5 Fundstücken", Game.hud.karte._rest.text); await _taste(KEY_M)
+func _neue_welt(w: String) -> void:
+	await _f(2); l.free(); await _f(2); l = (load(Game.WELTEN[w].scene) as PackedScene).instantiate(); add_child(l); p = l.player
+func reise() -> void:
+	Game.save_path = "user://test_stand.cfg"; DirAccess.remove_absolute(Game.save_path); Game.no_save = false; Game.intro_done = true; Game.has_save = false; l.zuhause(); Game.buttons = 77; Game.items[2] = true; Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
+	var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var k := Game.hud.karte; check("Eimer oeffnet die Reisekarte", k.visible and k.modus == "reise"); k.schliesse(); await _f(100); check("Wer schliesst, huepft heraus", Game.state == Game.State.PLAY and p.global_position.distance_to(a.global_position) > 1.4)
+	await _f(60); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Süßes Paradies")); check("Suesses Paradies steht zur Wahl", z.size() == 1); if z.is_empty(): return
+	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Suess: break
+	await _f(30); check("Angekommen im Suessen Paradies", l is Suess and Game.world == "suess" and Game.state == Game.State.PLAY); check("Knoepfe sind noch da", Game.buttons == 77)
+	Game.add_light("suess", "strand1"); Game.add_light("suess", "dorf1"); Game.lamps["suess"] = ["LaterneDorf"]; Game.last_lamp["suess"] = "LaterneDorf"; Game.tips.append("berg1"); Game.save_game(); var alt := {}; for q: String in Game.SAVED: alt[q] = var_to_str(Game.get(q))
+	Game.reset_run(); check("Alles vergessen", Game.light_count("suess") == 0); Game.load_game(); var weg := []; for q: String in Game.SAVED: if var_to_str(Game.get(q)) != alt[q]: weg.append(q)
+	check("Spielstand kommt vollstaendig zurueck", weg.is_empty() and Game.has_save, str(weg)); await _neue_welt("suess"); await _f(10); check("Gefundenes haengt nicht noch mal da", l.lichter().filter(func(b: Licht) -> bool: return b.id == "strand1" and b._alt).size() == 1); check("Laterne brennt noch", (l.get_node("LaterneDorf") as Checkpoint).lit)
+	var b_: Node3D = l.get_node("Abreise"); await put(b_.global_position.x, b_.global_position.y + 0.8, b_.global_position.z); await _f(20); check("Boot oeffnet die Reisekarte", Game.hud.karte.visible); z = _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Miras Inseln")); if z.is_empty(): check("Heimweg", false); return
+	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Level: break
+	await _f(30); check("Wieder zu Hause", l is Level and Game.world == "insel" and l.mira_da != null); l.story.heimkehr(); for i in 60 * 60: await _f(1); if Game.state == Game.State.PLAY: break
+	check("Zwei Birnen brennen", Game.flags.get("gezeigt", 0) == 2 and Game.state == Game.State.PLAY, str(Game.flags)); DirAccess.remove_absolute(Game.save_path); Game.no_save = true
 
 ## Echte Tasten-, Maus- und Gamepad-Ereignisse der PC-Fassung (braucht ein Fenster: Maus einfangen)
 func key(k: Key, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = on; Input.parse_input_event(e)

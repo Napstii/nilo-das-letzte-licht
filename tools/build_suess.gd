@@ -212,7 +212,8 @@ func berg() -> void:
 
 func tp(w: float, r: float, h: float) -> Vector3: return Vector3(TORTE.x + sin(w) * r, TORTE.y + h, TORTE.z + cos(w) * r)
 func torte() -> void:
-	for i in 4: glb("torte%d" % i, TORTE + Vector3.UP * [0.0, 7.0, 14.0, 21.5][i]); belegt.append(Vector3(0, 33.5, -78)); laterne("Torte", "Am Fuß der Torte", g(4.6, -41.0), PI); volk("Kardamom", 0, "Kardamom", "kardamom", -5.0, -41.0, 30)
+	for i in 4: glb("torte%d" % i, TORTE + Vector3.UP * [0.0, 7.0, 14.0, 21.5][i])
+	belegt.append(Vector3(0, 33.5, -78)); laterne("Torte", "Am Fuß der Torte", g(4.6, -41.0), PI); volk("Kardamom", 0, "Kardamom", "kardamom", -5.0, -41.0, 30)
 	# unten -> 12: Marshmallows und Butterkekse
 	var a := [[0.0, 5.0, -41.0]]; var f := func(l: Array, m: String, w: float, r: float, h: float) -> void: var p := tp(w, r, h); tritt(m, p, rad_to_deg(w), 1.0, TORTE.y + [0.0, 7.0, 14.0, 21.5][0 if r > 31.4 else (1 if r > 23.9 else (2 if r > 16.8 else 3))]); l.append([p.x, p.y, p.z])
 	var m0 := tp(0.10, 34.4, 0.0); glb("marsh0", m0, 0, 1.25); a.append([m0.x, 6.75, m0.z]); f.call(a, "butterkeks", 0.22, 34.0, 3.4); f.call(a, "butterkeks", 0.34, 33.8, 5.2); var e := tp(0.40, 29.8, 7.0); a.append([e.x, 12.0, e.z]); weg("torte1", a); laterne("Torte1", "Torte, erste Etage", tp(0.50, 27.2, 7.0), 2.2)

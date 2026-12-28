@@ -10,7 +10,7 @@ const L := {"insel": [], "suess": [
 	{"id": "dorf2", "g": "Lebkuchendorf", "name": "Frau Zimts letzte Birne", "tipp": "Frau Zimt verkauft sie für 50 Knöpfe. Handeln zwecklos."},
 	{"id": "dorf3", "g": "Lebkuchendorf", "name": "Drei kleine Lebkuchen", "tipp": "Opa Spekulatius sucht seine Enkel. Die verstecken sich gut."},
 	{"id": "dorf4", "g": "Lebkuchendorf", "name": "Dem Nachbarn aufs Dach", "tipp": "Auf dem höchsten Haus im Dorf. Fang klein an."},
-	{"id": "fluss1", "g": "Schokofluss", "name": "Kekse schwimmen doch", "tipp": "Auf dem Fluss treibt ein Keks, und da liegt was drauf."},
+	{"id": "fluss1", "g": "Schokofluss", "name": "Kekse schwimmen doch", "tipp": "Hängt unter der Waffelbrücke. Zu Fuß kommt da keiner hin, auf dem Keks schon."},
 	{"id": "fluss2", "g": "Schokofluss", "name": "Wer trödelt, badet", "tipp": "Stampf auf den Bonbonknopf am Ufer. Dann hast du zwanzig Sekunden."},
 	{"id": "wald1", "g": "Zuckerwattewald", "name": "Klebrige Finger", "tipp": "Ganz oben an der größten Zuckerstange im Wald."},
 	{"id": "wald2", "g": "Zuckerwattewald", "name": "Fünf Kirschen für Anis", "tipp": "Anis will backen. Die Kirschen liegen irgendwo im Wald."},

@@ -22,14 +22,14 @@ var _frisch := ""              ## Tipp gerade gekauft: Marke blinkt
 var _geht := false
 
 func bauen(h: Hud) -> void:
-	hud = h; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
+	hud = h; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
 	var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")) if FileAccess.file_exists("res://assets/welt/karte.json") else {}; if js is Dictionary: _hin = js
 	var tisch := TextureRect.new(); tisch.texture = load("res://assets/textures/wood_a.png"); tisch.stretch_mode = TextureRect.STRETCH_TILE; tisch.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; tisch.set_anchors_preset(PRESET_FULL_RECT); tisch.modulate = Color(0.34, 0.27, 0.25); tisch.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tisch)
 	_bild = TextureRect.new(); _bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _bild.set_anchors_preset(PRESET_FULL_RECT); _bild.offset_right = -500; _bild.offset_left = 20; _bild.offset_top = 12; _bild.offset_bottom = -12; _bild.mouse_filter = MOUSE_FILTER_IGNORE; add_child(_bild)
 	_marken = Control.new(); _marken.set_anchors_preset(PRESET_FULL_RECT); _marken.mouse_filter = MOUSE_FILTER_IGNORE; _marken.draw.connect(_male); add_child(_marken)
 	var z := PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Hud.PAPER; sb.set_corner_radius_all(3); sb.content_margin_left = 24; sb.content_margin_right = 20; sb.content_margin_top = 14; sb.content_margin_bottom = 14; sb.shadow_color = Color(0, 0, 0, 0.4); sb.shadow_size = 12; sb.shadow_offset = Vector2(4, 6); z.add_theme_stylebox_override("panel", sb); z.set_anchors_preset(PRESET_RIGHT_WIDE); z.offset_left = -486; z.offset_right = -26; z.offset_top = 22; z.offset_bottom = -66; add_child(z)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); z.add_child(v)
-	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); v.add_child(_rest)
+	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); _rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _rest.custom_minimum_size.x = 390; v.add_child(_rest)
 	_birnen = Control.new(); _birnen.custom_minimum_size = Vector2(400, 62); _birnen.draw.connect(_male_birnen); _birnen.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_birnen)
 	_reiter = HBoxContainer.new(); _reiter.add_theme_constant_override("separation", 8); v.add_child(_reiter)
 	for q: Array in [["lichter", "Lichter"], ["laternen", "Laternen"]]: var b := hud._btn(q[1], func(_b: Button) -> void: _tab = q[0]; _fuelle(true)); b.custom_minimum_size = Vector2(150, 42); b.add_theme_font_size_override("font_size", 28); b.focus_mode = FOCUS_NONE; b.set_meta("menu", false); b.remove_meta("menu"); b.set_meta("tab", q[0]); _reiter.add_child(b); _tabs.append(b)
@@ -39,13 +39,13 @@ func bauen(h: Hud) -> void:
 
 func oeffne(m := "welt") -> void:
 	if visible: return
-	modus = m; _frisch = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; create_tween().tween_property(self, "modulate:a", 1.0, 0.18)
+	modus = m; _frisch = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; var tw := create_tween(); tw.tween_property(self, "modulate:a", 1.0, 0.18); tw.tween_callback(func() -> void: if visible: get_viewport().disable_3d = true)      # der Tisch deckt alles zu, die Welt dahinter muss niemand zeichnen
 	var pfad: String = Game.WELTEN[Game.world].karte; _bild.texture = load(pfad) if ResourceLoader.exists(pfad) else null
 	if Lichter.zahl(Game.world) == 0: _tab = "laternen"
 	_fuelle(true)
 func schliesse() -> void:
 	if not visible or _geht: return
-	visible = false; get_tree().paused = false; Game.state = Game.State.PLAY; Sfx.play("karte", -8, 0.0, 1.25); zu.emit()
+	visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.PLAY; Sfx.play("karte", -8, 0.0, 1.25); zu.emit()
 func _zeile(t: String, cb: Callable, an := true) -> Button:
 	var b := hud._btn(t, cb); b.custom_minimum_size = Vector2(0, 50); b.add_theme_font_size_override("font_size", 26); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67) if an else Color(0.93, 0.89, 0.79); s.shadow_size = 0; s.content_margin_left = 14; s.content_margin_right = 10; s.content_margin_top = 5; s.content_margin_bottom = 6; b.add_theme_stylebox_override("normal", s)
 	for k in ["focus", "hover", "pressed"]: var h := s.duplicate() as StyleBoxFlat; h.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, h)
@@ -94,7 +94,7 @@ func _zur(q: Checkpoint) -> void:
 	_geht = true; await hud.iris_out(0.3); _geht = false; schliesse(); var p := Game.player; p.checkpoint = q.platz(); p.checkpoint_yaw = q.face; Game.last_lamp[Game.world] = str(q.name); p.teleport(q.platz() + Vector3.UP * 0.05, q.face); p.st = Nilo.S.NORMAL; Game.cam.snap(q.face + PI); hud.iris_in(0.5); Sfx.play("checkpoint", -8)
 func _reise(w: String) -> void:
 	if _geht: return
-	_geht = true; visible = false; get_tree().paused = false; Game.state = Game.State.CUTSCENE; zu.emit(); Game.level.story.abfahrt(w)
+	_geht = true; visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.CUTSCENE; zu.emit(); Game.level.story.abfahrt(w)
 func _input(e: InputEvent) -> void:
 	if e.is_action_pressed("map") and not e.is_echo():
 		if visible: schliesse(); get_viewport().set_input_as_handled()
