@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Nilo – Das letzte Licht"
-config/version="0.6.0"
+config/version="0.6.1"
 run/main_scene="res://scenes/level_01.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://assets/ui/icon.png"

@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## Kaugummikugel aus dem Kugelspucker. Mit Ziel fliegt sie genau hin, ohne Ziel im flachen Bogen, prallt ab und kullert aus.
 const TEMPO := 25.0
 const R := 0.09
-const WEIT := 15.0
+const WEIT := 20.0
 const FARBEN := ["l_himbeer", "z_zitrone", "z_minze", "r_weiss", "r_orange"]
 static var _form: SphereMesh
 var v := Vector3.ZERO
@@ -41,7 +41,10 @@ func _physics_process(dt: float) -> void:
 	if ziel != null and is_instance_valid(ziel) and ziel.is_in_group("hittable") and taugt(ziel):
 		var z := punkt(ziel); global_position = a.move_toward(z, TEMPO * dt); v = (z - a).normalized() * TEMPO; if global_position.distance_to(z) < 0.30: _treffer(ziel)
 		return
-	ziel = null; v.y -= (7.0 if _prall == 0 else 26.0) * dt; var b := a + v * dt; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b + v.normalized() * R, 1 | 4))
+	ziel = null; v.y -= (7.0 if _prall == 0 else 26.0) * dt; var b := a + v * dt
+	for q: Node in get_tree().get_nodes_in_group("hittable"):              # die Scheibe selbst hat keinen Koerper, nur ihr Bein
+		if q is Zielscheibe and Geometry3D.get_closest_point_to_segment(q.mitte(), a, b).distance_to(q.mitte()) < 0.5: _treffer(q); return
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b + v.normalized() * R, 1 | 4))
 	if h:
 		if _prall == 0 and h.collider.has_method("hit"): _treffer(h.collider); return
 		_prall += 1; if _prall < 4: Sfx.at("bounce", a, -13 - _prall * 3, 0.1, 2.3)
