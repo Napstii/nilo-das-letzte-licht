@@ -1,0 +1,13 @@
+{
+ "sea_level": 0.0,
+ "islands": [
+  {"name":"strand",  "x":0,   "y":1.6, "z":4,    "rx":15, "rz":13, "depth":6,  "seed":1, "sand":1.0},
+  {"name":"wiese",   "x":0,   "y":3.0, "z":-32,  "rx":20, "rz":14, "depth":8,  "seed":2, "sand":0.0},
+  {"name":"huegel",  "x":-8,  "y":6.0, "z":-37,  "rx":7,  "rz":6,  "depth":5,  "seed":3, "sand":0.0},
+  {"name":"muehle",  "x":38,  "y":6.0, "z":-50,  "rx":11, "rz":10, "depth":10, "seed":4, "sand":0.0},
+  {"name":"nadel",   "x":52,  "y":12.0,"z":-66,  "rx":5,  "rz":5,  "depth":16, "seed":5, "sand":0.0},
+  {"name":"ruinen",  "x":22,  "y":10.0,"z":-86,  "rx":18, "rz":14, "depth":14, "seed":6, "sand":0.0},
+  {"name":"kristall","x":-26, "y":13.0,"z":-96,  "rx":8,  "rz":7,  "depth":17, "seed":7, "sand":0.0},
+  {"name":"turm",    "x":-4,  "y":15.0,"z":-138, "rx":22, "rz":19, "depth":19, "seed":8, "sand":0.0}
+ ]
+}
