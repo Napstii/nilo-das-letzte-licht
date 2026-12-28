@@ -34,3 +34,12 @@ func posen() -> void:
 func schlaf() -> void:
 	await put(0.3, 2.0, 11.5, PI); Game.state = Game.State.CUTSCENE; p.st = Nilo.S.LOCK; Game.hud._play_ui.visible = false; var o := p.global_position; l._cut.fov = 40; l._cut.make_current(); p.play("sleep", 0.0); await sec(0.5)
 	l._cut.global_position = o + Vector3(2.7, 0.5, 0.9); l._cut.look_at(o + Vector3(0, 0.25, 0.45)); await snap(); p.play("wake", 0.1); await sec(0.8); await snap()
+## GPU-Last an typischen Stellen: Zeichenaufrufe und Dreiecke je Qualitaetsstufe
+func last() -> void:
+	for q in [2, 1, 0]:
+		Game.quality = q; Game.apply_quality()
+		for v: Array in [["Strand", 0.3, 2.0, 10.5, PI], ["Wiese", 2, 3.4, -22, PI], ["Ruinen", 30, 10.6, -80, PI], ["Turm", -8, 15.8, -122, PI]]:
+			await put(v[1], v[2], v[3], v[4]); _draw(true)
+			for i in 3: await RenderingServer.frame_post_draw
+			print("LAST q%d %s aufrufe=%d dreiecke=%dk" % [q, v[0], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000)]); _draw(false)
+	n = 12
