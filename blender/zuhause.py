@@ -67,5 +67,40 @@ def druckknopf():
     k = lathe("sw", [(0, .20), (.80, .20), (.82, .30), (.80, .40), (.72, .47), (.50, .52), (0, .54)], M("t_red"), 40); bake_ao(k, dist=.4); wear(k); k.name = "sw"
     b = [lathe("dose", [(0, 0), (1.04, 0), (1.10, .04), (1.10, .10), (1.05, .14), (1.05, .22), (1.08, .26), (1.05, .30), (.88, .31), (.86, .28), (.86, .16), (0, .14)], M("t_mustard"), 44)] + [sphere("niete", (C(a) * .965, S(a) * .965, .305), .035, M("t_tin"), 10, 6) for a in [i * math.tau / 8 for i in range(8)]]
     o = join(b, "dose"); bake_ao(o, [k], ground=0., dist=.5); wear(o); o.name = "dose"; export("druckknopf", [o, k])
+def kleiderschrank():
+    """Miras Werkstattecke mit offenem Kleiderschrank, Garnrolle zum Draufstellen davor (Ursprung). Schaut nach -y"""
+    r = random.Random(5); w = M("m_wood"); p = M("e_petrol"); c = M("e_creme"); g = M("m_brass"); W = 2.3; H = 3.0; Y0 = 1.15; Y1 = 1.95; ps = []
+    x = -4.6
+    while x < 6.6: b = r.uniform(.42, .58); ps.append(box("wand", (x + b / 2, 2.12 + r.uniform(0, .025), 2.0), (b - .02, .10, 4.4), M("e_wein"), .018, 2)); x += b
+    ps += [box("leiste", (1, 2.03, .16), (11.4, .10, .32), c, .03, 3), box("latte", (1, 2.02, 2.42), (11.4, .09, .14), w, .025, 2)]
+    for i in range(11): ps.append(box("diele", (1, -2.6 + .46 * i, -.05), (11.4, .45, .10), w, .014, 2))
+    for sx in (-1, 1): ps += [box("seite", (sx * W / 2, (Y0 + Y1) / 2, H / 2 + .1), (.10, Y1 - Y0, H), p, .025, 3), sphere("fuss", (sx * (W / 2 - .06), Y0 + .10, .08), (.11, .11, .09), g, 18, 10)]
+    ps += [box("rueck", (0, Y1 - .03, H / 2 + .1), (W, .05, H), c, .01, 1), box("boden", (0, (Y0 + Y1) / 2, .20), (W, Y1 - Y0, .10), p, .02, 2), box("lade", (0, Y0 + .02, .43), (W - .14, .10, .36), p, .035, 3), box("ladeb", (0, (Y0 + Y1) / 2 + .03, .64), (W - .06, Y1 - Y0 - .06, .06), w, .015, 2)]
+    ps += [box("fach", (0, (Y0 + Y1) / 2 + .03, 2.52), (W - .06, Y1 - Y0 - .06, .06), w, .015, 2), box("deckel", (0, (Y0 + Y1) / 2, H + .13), (W + .16, Y1 - Y0 + .10, .12), p, .03, 3), box("sims", (0, (Y0 + Y1) / 2 - .02, H + .24), (W + .34, Y1 - Y0 + .22, .12), p, .05, 4)]
+    gb = []                                                                          # geschwungener Giebel mit Messingknopf
+    for i in range(25): t = -1 + i / 12; gb.append((t * (W / 2 + .10), Y0 - .02, H + .30 + .42 * (1 - abs(t)) ** 1.4 * (1 + .35 * S(abs(t) * 7))))
+    o = obj("giebel", [(a, b, H + .26) for a, b, z in gb] + gb, [(i, i + 1, 26 + i, 25 + i) for i in range(24)], p); mod(o, "SOLIDIFY", thickness=.09, offset=0.); ps += [o, sphere("knauf", (0, Y0 - .03, H + .80), .095, g, 20, 12)]
+    ps += [sphere("griff", (sx * .55, Y0 - .06, .43), .05, g, 16, 10) for sx in (-1, 1)] + [tube("stange", [(-W / 2, 1.55, 2.30), (W / 2, 1.55, 2.30)], .032, g, 12)]
+    for sx in (-1, 1):                                                               # offene Tueren, innen helles Papier
+        a = sx * math.radians(118); D = W / 2; T = Matrix.Translation((sx * W / 2, Y0 - .03, 0)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((-sx * D / 2, 0, 0))
+        q = [box("tuer", (0, 0, 1.92), (D - .02, .07, 2.52), p, .02, 3), box("papier", (0, .040, 1.92), (D - .26, .02, 2.24), c, .008, 1), box("feld", (0, -.045, 1.92), (D - .30, .03, 2.18), p, .03, 3), sphere("tk", (-sx * (D / 2 - .10), -.075, 1.8), .045, g, 16, 10)]
+        for o in q: o.data.transform(T); ps.append(o)
+    for i, (x, f) in enumerate(((-.78, "t_mustard"), (-.42, "t_red"), (.30, "e_creme"), (.70, "t_blue"))):      # Buegel mit Stoffresten
+        ps += [tube("haken", [(x, 1.55, 2.24)] + [(x, 1.55 + .045 * C(t), 2.32 + .045 * S(t)) for t in [-PI / 2 + PI * 1.4 * k / 10 for k in range(11)]], .010, M("m_iron"), 6), tube("buegel", [(x + .05 * t, 1.55 + .30 * t, 2.22 - .13 * abs(t) ** 1.5) for t in [-1 + k / 8 for k in range(17)]], .026, w, 8)]
+        L = r.uniform(.75, 1.15); v = []; fl = []; n = 25; m = 12
+        for a in range(n):
+            t = -1 + 2 * a / (n - 1)
+            for b in range(m): k = b / (m - 1); v.append((x + .05 * t + .035 * S(t * 9 + i * 2) * (.3 + k), 1.55 + .29 * t * (1 + .10 * k), 2.235 - .13 * abs(t) ** 1.5 - L * k - .02 * S(t * 7) * k))
+        for a in range(n - 1):
+            for b in range(m - 1): j = a * m + b; fl.append((j, j + 1, j + m + 1, j + m))
+        o = obj("stoff", v, fl, M(f)); mod(o, "SOLIDIFY", thickness=.022, offset=0.); ps.append(o)
+    for j, (x, f) in enumerate(((-.72, "e_rot"), (.62, "e_gruen"))): ps += [lathe("schachtel", [(0, 0), (.27, 0), (.28, .02), (.28, .26), (0, .26)], M(f), 36, (x, 1.58, 2.55)), lathe("dk", [(0, .35), (.29, .35), (.305, .33), (.305, .23), (.285, .23)], c, 36, (x, 1.58, 2.55)), torus("bd", (x, 1.58, 2.70), .284, .014, g, 36, 6)]
+    # Hakenleiste rechts und links, Bord mit Kram
+    for i in range(12):
+        x = -4.2 + i * .82
+        if abs(x) > 1.5: ps += [tube("zapfen", [(x, 1.98, 2.42), (x, 1.80, 2.46), (x, 1.76, 2.50)], [.03, .028, .040], g, 10)]
+    ps += [tube("schnur", [(-2.56, 1.78, 2.45), (-2.52, 1.74, 1.9), (-2.60, 1.76, 1.45)], .012, M("t_thread"), 6), torus("reif", (-2.60, 1.80, 1.16), .28, .035, M("t_mustard"), 36, 10, Euler((PI / 2, 0, 0))), torus("reif2", (-3.38, 1.80, 2.08), .36, .03, M("e_rot"), 40, 10, Euler((PI / 2, 0, 0)))]
+    ps += [lathe("spule", [(0, 0), (.50, 0), (.52, .03), (.52, .07), (.50, .10), (.36, .12), (.36, .30), (.50, .32), (.52, .35), (.52, .39), (.50, .42), (0, .42)], w, 48)] + [torus("garn", (0, 0, .135 + .021 * i), .362, .0135, M("t_red"), 44, 7) for i in range(8)]
+    o = join(ps, "kleiderschrank"); bake_ao(o, dist=.9); wear(o); o.name = "kleiderschrank"; export("kleiderschrank", [o])
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

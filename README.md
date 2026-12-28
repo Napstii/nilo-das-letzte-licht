@@ -9,7 +9,7 @@ Nilo ist ein Blechspielzeug aus einer Schiffslaterne und zwei Keksdosen. Gebaut 
 Was danach kommt, verrät das Vorspiel. Nur so viel: Für die große Lichterkette fehlen Birnchen, und die liegen verstreut in anderen Welten.
 
 - **Die Insel**: Vorspiel und Übungsgelände. Hinter jedem Abschnitt braucht man einen Handgriff mehr.
-- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, der Rest ist Zugabe. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung.
+- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, der Rest ist Zugabe. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
 
 ## Herunterladen
 
@@ -28,6 +28,7 @@ Aktueller Stand: Prototyp 0.5.0
 | Flamme werfen, halten: länger stehen lassen | linke Maustaste oder E | □ oder △ | X oder Y | Y oder X | orange |
 | Stampfen (Luft) / Rutschen (Boden) | rechte Maustaste, Umschalt oder Q | ○ oder R1 | B oder RB | A oder R | blau |
 | Karte | M oder Tab | Touchpad | Ansicht | − | Karte oben rechts |
+| Kleiderschrank (auf der Karte) | K | △ | Y | X | Knopf unten links |
 | Pause | Esc | Options | Menü | + | oben rechts |
 | Menü: auswählen / zurück | Maus oder Pfeile und Enter / Esc | ✕ / ○ | A / B | A / B | tippen |
 | Zwischensequenz überspringen | zweimal Leertaste | zweimal ✕ | zweimal A | zweimal A | zweimal tippen |

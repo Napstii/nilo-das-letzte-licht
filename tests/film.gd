@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "anprobe", "beisskampf"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -112,7 +112,15 @@ func beisskampf() -> void:
 		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 14: break
 func anprobe() -> void:
 	Game.buttons = 200; var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; await put(m.x + f.x * 5.0, m.y + 0.3, m.z + f.z * 5.0, atan2(-f.x, -f.z)); await snap(); Game.set_device("key"); await go(m.x, m.z, 0.4); stop(); await sec(1.6)
-	var z := Game.hud.laden._liste; (z.get_child(1) as Button).grab_focus(); await sec(1.4); (z.get_child(0) as Button).pressed.emit(); await sec(0.8); await snap(); (z.get_child(1) as Button).pressed.emit(); await sec(2.2); await snap(); Game.hud.laden.schliesse(); await sec(1.2); await snap(); await go(m.x + f.x * 6.0, m.z + f.z * 6.0, 0.4, 2.0); await snap(); stop(); Game.hud.toggle_pause(); await snap()
+	var z := Game.hud.laden._liste; (z.get_child(1) as Button).grab_focus(); await sec(1.4); (z.get_child(0) as Button).pressed.emit(); await sec(0.8); await snap(); (z.get_child(1) as Button).pressed.emit(); await sec(2.2); await snap(); Game.hud.laden.schliesse(); await sec(1.2); await snap(); await go(m.x + f.x * 6.0, m.z + f.z * 6.0, 0.4, 2.0); await snap(); stop()
+func schrank() -> void:
+	Game.kleider.assign(["lakritzhut"]); Game.hut = "lakritzhut"; Game.farbe = ""; p.anziehen("lakritzhut", ""); var ka := Game.hud.karte; ka.oeffne(); ka.schrank.oeffne(); await sec(0.5); ka.schrank._karten[1].grab_focus(); await sec(0.4); await snap(); Game.kleider.append("schoko"); ka.schrank.schliesse(); ka.schrank.oeffne(); await sec(0.4); ka.schrank._karten[0].pressed.emit(); ka.schrank._karten[1].pressed.emit(); await sec(1.4); await snap()
+## Schrank oft auf und zu: muss ohne Absturz durchlaufen
+func schranklast() -> void:
+	Game.kleider.assign(["lakritzhut", "schoko"]); var ka := Game.hud.karte; ka.oeffne(); await frames(20)
+	print("FILM los ", Time.get_ticks_msec())
+	for i in 24: ka.schrank.oeffne(); await frames(i % 4); ka.schrank._karten[0].pressed.emit(); ka.schrank._karten[1].pressed.emit(); await frames(i % 3); ka.schrank.schliesse(); if i % 3 == 0: await frames(1)
+	ka.schliesse(); await frames(10); print("FILM schranklast fertig ", Time.get_ticks_msec())
 func fertig() -> void: var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 6.0); Game.state = Game.State.CUTSCENE; b._seen = true; l.story.boss_down(b); await rolle(1.0, 1.4, 8)
 func licht() -> void:
 	var b := _leuchte("strand1")

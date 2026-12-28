@@ -25,4 +25,5 @@ func bedienen() -> void:
 	p.stage(b, atan2(f.x, f.z) + 0.25); p.act("idle"); p.funke.stage(b + s * 0.9 + Vector3.UP * 1.5, 4.0)
 	# Nilo steht links im Bild, rechts bleibt Platz fuer den Zettel; hinter ihm die Bude
 	var ziel := b - s * 0.62 + Vector3.UP * 0.92; Game.level.story.c.shot(b + f * 4.6 - s * 0.5 + Vector3.UP * 1.9, ziel, b + f * 3.3 - s * 0.35 + Vector3.UP * 1.30, ziel, 0.9, 40, {"ease": "out", "blur": 0.05, "fill": 0.4, "hand": 0.4})
-	Game.hud.laden.oeffne(self); await Game.hud.laden.zu; p.anziehen(Game.hut, Game.farbe); p.funke.release(); r.finish(0.7)
+	var n := Game.kleider.size(); Game.hud.laden.oeffne(self); await Game.hud.laden.zu; p.anziehen(Game.hut, Game.farbe); p.funke.release(); r.finish(0.7)
+	if Game.kleider.size() > n: Game.hud.note(Game.tx("Umziehen geht überall: auf der Karte {map} in den Kleiderschrank." if Game.device == "pad" else "Umziehen geht überall: auf der Karte in den Kleiderschrank.")); await get_tree().create_timer(6.0).timeout; if Game.state == Game.State.PLAY: Game.hud.note("")

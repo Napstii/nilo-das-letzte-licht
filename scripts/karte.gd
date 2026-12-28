@@ -22,6 +22,8 @@ var _frisch := ""              ## Tipp gerade gekauft: Marke blinkt
 var _geht := false
 var _ziel: Checkpoint          ## anvisierte Laterne: wird auf der Karte gezeigt
 var _ziel_t := 0.0
+var schrank: Schrank
+var _sk: Button
 var _licht := ""               ## anvisierter Tipp
 
 func bauen(h: Hud) -> void:
@@ -39,6 +41,13 @@ func bauen(h: Hud) -> void:
 	_scroll = ScrollContainer.new(); _scroll.size_flags_vertical = SIZE_EXPAND_FILL; _scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _scroll.follow_focus = true; v.add_child(_scroll); _liste = VBoxContainer.new(); _liste.size_flags_horizontal = SIZE_EXPAND_FILL; _liste.add_theme_constant_override("separation", 5); _scroll.add_child(_liste)
 	_fuss = PadText.new().setup(hud.f_hand, 28, Hud.PAPER, HORIZONTAL_ALIGNMENT_RIGHT); _fuss.set_anchors_preset(PRESET_BOTTOM_RIGHT); _fuss.offset_left = -520; _fuss.offset_right = -30; _fuss.offset_top = -52; _fuss.offset_bottom = -10; hud._outline(_fuss, 10); add_child(_fuss)
 	var x := hud._btn("Zu", func(_b: Button) -> void: schliesse()); x.custom_minimum_size = Vector2(86, 46); x.focus_mode = FOCUS_NONE; x.remove_meta("menu"); x.position = Vector2(24, 18); x.name = "zu"; add_child(x)
+	_sk = hud._btn("Kleiderschrank", func(_b: Button) -> void: schrank.oeffne()); _sk.custom_minimum_size = Vector2(264, 60); _sk.focus_mode = FOCUS_NONE; _sk.remove_meta("menu"); _sk.add_theme_font_size_override("font_size", 30); _sk.alignment = HORIZONTAL_ALIGNMENT_RIGHT; _sk.set_anchors_preset(PRESET_BOTTOM_LEFT); _sk.offset_left = 24; _sk.offset_right = 288; _sk.offset_top = -80; _sk.offset_bottom = -20; _sk.rotation = -0.012; add_child(_sk)
+	for k in ["normal", "hover", "pressed", "focus"]: (_sk.get_theme_stylebox(k) as StyleBoxFlat).content_margin_right = 20
+	_sk.draw.connect(func() -> void: huetlein(_sk, Vector2(38, 32), 1.5))
+	schrank = Schrank.new(); add_child(schrank); schrank.bauen(self)
+## Kleiner gezeichneter Hut: Laden auf der Karte, Kleiderschrank
+static func huetlein(c: CanvasItem, q: Vector2, s := 1.0) -> void:
+	c.draw_rect(Rect2(q + Vector2(-6.5, -9) * s, Vector2(13, 13) * s), Hud.INK); c.draw_line(q + Vector2(-11, 5) * s, q + Vector2(11, 5) * s, Hud.INK, 4.0 * s, true); c.draw_line(q + Vector2(-6.5, 1) * s, q + Vector2(6.5, 1) * s, Color(0.86, 0.42, 0.50), 3.0 * s)
 
 func oeffne(m := "welt") -> void:
 	if visible: return
@@ -96,9 +105,11 @@ func _waehle(q: Checkpoint) -> void:
 	_zur(q)
 func _z(w: String, g: String, nur: bool) -> int: return Lichter.alle(w).filter(func(i: Dictionary) -> bool: return i.g == g and (not nur or Game.has_light(w, i.id))).size()
 func _texte() -> void:
+	if schrank.visible: schrank._texte(); return
+	_sk.visible = Game.intro_done or not Game.kleider.is_empty()
 	var t := "Knöpfe: %d" % Game.buttons
-	if Game.device == "key": t += ("     Q / E  Reiter" if _reiter.visible else "") + "     M  Zu"
-	elif Game.device == "pad": t += ("     {lt} {rt}  Reiter" if _reiter.visible else "") + "     {back}  Zu"
+	if Game.device == "key": t += ("     Q / E  Reiter" if _reiter.visible else "") + ("     K  Schrank" if _sk.visible else "") + "     M  Zu"
+	elif Game.device == "pad": t += ("     {lt} {rt}  Reiter" if _reiter.visible else "") + ("     {top}  Schrank" if _sk.visible else "") + "     {back}  Zu"
 	_fuss.put(t); (get_node("zu") as Button).visible = Game.device == "touch" or Game.desktop() and Game.device == "key"
 func _fokus() -> void:
 	if not visible or Game.device == "touch": return
@@ -116,15 +127,17 @@ func _reise(w: String) -> void:
 	if _geht: return
 	_geht = true; visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.CUTSCENE; zu.emit(); Game.level.story.abfahrt(w)
 func _input(e: InputEvent) -> void:
+	if schrank.visible: return
 	if e.is_action_pressed("map") and not e.is_echo():
 		if visible: schliesse(); get_viewport().set_input_as_handled()
 		elif Game.state == Game.State.PLAY and not get_tree().paused and not Game.player._dead: oeffne(); get_viewport().set_input_as_handled()
 		return
 	if not visible: return
+	if _sk.visible and not _geht and ((e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_K)): schrank.oeffne(); get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"): get_viewport().set_input_as_handled(); schliesse(); return
 	if _reiter.visible and ((e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_Q, KEY_E])): _tab = "laternen" if _tab == "lichter" else "lichter"; Sfx.play("ui", -8); _fuelle(true); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")) and get_viewport().gui_get_focus_owner() == null: _fokus()
-func _process(dt: float) -> void: if visible: _t += dt; _marken.queue_redraw()
+func _process(dt: float) -> void: if visible and not schrank.visible: _t += dt; _marken.queue_redraw()
 
 # ---------------------------------------------------------------- Zeichnen
 ## Weltkoordinate -> Bildpunkt auf dem Schirm
@@ -167,7 +180,7 @@ func _male() -> void:
 	var n := Game.player; if n == null: return
 	var ld := Game.level.get_node_or_null("Laden") as Node3D
 	if ld:                                                             # kleiner Hut: hier gibt es was zum Anziehen
-		var q := punkt(ld.global_position) + Vector2(0, -12); _marken.draw_circle(q, 17, Hud.PAPER, true, -1, true); _marken.draw_arc(q, 17, 0, TAU, 32, Hud.INK, 3.0, true); _marken.draw_rect(Rect2(q + Vector2(-6.5, -9), Vector2(13, 13)), Hud.INK); _marken.draw_line(q + Vector2(-11, 5), q + Vector2(11, 5), Hud.INK, 4.0, true); _marken.draw_line(q + Vector2(-6.5, 1), q + Vector2(6.5, 1), Color(0.86, 0.42, 0.50), 3.0)
+		var q := punkt(ld.global_position) + Vector2(0, -12); _marken.draw_circle(q, 17, Hud.PAPER, true, -1, true); _marken.draw_arc(q, 17, 0, TAU, 32, Hud.INK, 3.0, true); huetlein(_marken, q)
 	if _ziel and is_instance_valid(_ziel): _male_ziel(punkt(n.global_position))
 	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
 	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung
