@@ -17,6 +17,7 @@ var _fuss: PadText
 var _tab := "lichter"
 var _tabs: Array[Button] = []
 var _t := 0.0
+var _vorab := ""
 var _hin := {}                 ## Welt -> 3x3-Abbildung x/z -> Bild (0..1)
 var _frisch := ""              ## Tipp gerade gekauft: Marke blinkt
 var _geht := false
@@ -29,6 +30,7 @@ var _licht := ""               ## anvisierter Tipp
 func bauen(h: Hud) -> void:
 	hud = h; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
 	var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")) if FileAccess.file_exists("res://assets/welt/karte.json") else {}; if js is Dictionary: _hin = js
+	var pfad: String = Game.WELTEN[Game.world].karte; if ResourceLoader.exists(pfad): ResourceLoader.load_threaded_request(pfad); _vorab = pfad      # nebenher laden, damit die Karte sofort aufgeht
 	var tisch := TextureRect.new(); tisch.texture = load("res://assets/textures/wood_a.png"); tisch.stretch_mode = TextureRect.STRETCH_TILE; tisch.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; tisch.set_anchors_preset(PRESET_FULL_RECT); tisch.modulate = Color(0.34, 0.27, 0.25); tisch.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tisch)
 	_bild = TextureRect.new(); _bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _bild.set_anchors_preset(PRESET_FULL_RECT); _bild.offset_right = -500; _bild.offset_left = 20; _bild.offset_top = 12; _bild.offset_bottom = -12; _bild.mouse_filter = MOUSE_FILTER_IGNORE; add_child(_bild)
 	_marken = Control.new(); _marken.set_anchors_preset(PRESET_FULL_RECT); _marken.mouse_filter = MOUSE_FILTER_IGNORE; _marken.draw.connect(_male); add_child(_marken)
@@ -52,7 +54,7 @@ static func huetlein(c: CanvasItem, q: Vector2, s := 1.0) -> void:
 func oeffne(m := "welt") -> void:
 	if visible: return
 	modus = m; _frisch = ""; _ziel = null; _licht = ""; _geht = false; hud.pad.release_all(); hud.note(""); get_tree().paused = true; Game.state = Game.State.PAUSE; Sfx.hover(false); Sfx.play("karte", -3); visible = true; modulate.a = 0.0; var tw := create_tween(); tw.tween_property(self, "modulate:a", 1.0, 0.18); tw.tween_callback(func() -> void: if visible: get_viewport().disable_3d = true)      # der Tisch deckt alles zu, die Welt dahinter muss niemand zeichnen
-	var pfad: String = Game.WELTEN[Game.world].karte; _bild.texture = load(pfad) if ResourceLoader.exists(pfad) else null
+	var pfad: String = Game.WELTEN[Game.world].karte; _bild.texture = (ResourceLoader.load_threaded_get(pfad) if _vorab == pfad else load(pfad)) if ResourceLoader.exists(pfad) else null; _vorab = ""
 	if Lichter.zahl(Game.world) == 0: _tab = "laternen"
 	_fuelle(true)
 func schliesse() -> void:
