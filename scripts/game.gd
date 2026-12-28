@@ -171,7 +171,7 @@ func apply_quality() -> void:
 		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true); RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
 	else:
 		_scale = [0.66, 0.82, 1.0][m]; vp.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][m]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if m == 0 else Viewport.SCREEN_SPACE_AA_FXAA
-		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW, false)
+		RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW, false); vp.mesh_lod_threshold = [3.5, 2.5, 1.6][m]
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _scale < 1.0 and Look.plus() else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = _scale; vp.use_debanding = true
 	if level and level.has_method("set_quality"): level.set_quality(quality)
 

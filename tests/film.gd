@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -50,10 +50,11 @@ func schlaf() -> void:
 	await put(0.3, 2.0, 11.5, PI); Game.state = Game.State.CUTSCENE; p.st = Nilo.S.LOCK; Game.hud._play_ui.visible = false; var o := p.global_position; l.story.c.fov = 40; l.story.c.make_current(); p.play("sleep", 0.0); await sec(0.5)
 	l.story.c.global_position = o + Vector3(2.7, 0.5, 0.9); l.story.c.look_at(o + Vector3(0, 0.25, 0.45)); await snap(); p.play("wake", 0.1); await sec(0.8); await snap()
 ## GPU-Last an typischen Stellen: Zeichenaufrufe und Dreiecke je Qualitaetsstufe
+func lasts() -> void: await last()
 func last() -> void:
 	for q in [2, 1, 0]:
 		Game.quality = q; Game.apply_quality()
-		for v: Array in [["Strand", 0.3, 2.0, 10.5, PI], ["Wiese", 2, 3.4, -22, PI], ["Ruinen", 30, 10.6, -80, PI], ["Turm", -8, 15.8, -122, PI]]:
+		for v: Array in [["Strand", 0.3, 2.0, 10.5, PI], ["Wiese", 2, 3.4, -22, PI], ["Ruinen", 30, 10.6, -80, PI], ["Turm", -8, 15.8, -122, PI]] if Game.world == "insel" else [["Strand", -14, 2.4, 92, 0.0], ["Dorf", 0, 6.0, 44, 0.0], ["Wald", -52, 5.5, 36, 1.5], ["Werk", 50, 8.0, 20, 2.0], ["Torte", 10, 30.0, -60, PI]]:
 			await put(v[1], v[2], v[3], v[4]); _draw(true)
 			for i in 3: await RenderingServer.frame_post_draw
 			print("LAST q%d %s aufrufe=%d dreiecke=%dk" % [q, v[0], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000)]); _draw(false)

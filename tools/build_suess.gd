@@ -46,11 +46,13 @@ func weg(n: String, pts: Array) -> void:
 func st(m: String, x: float, yy: float, z: float, yaw := 0.0, sc := 1.0) -> Array: tritt(m, Vector3(x, yy, z), yaw, sc); return [x, yy, z]
 
 # ---------------------------------------------------------------- Streuen
+## Grosse Pflanzen in kleinen Feldern: die Detailstufe gilt immer fuer ein ganzes Feld
+func feld(m: String) -> float: return 16.0 if m.begins_with("watte") else (26.0 if m.begins_with("lutscher") or m.begins_with("kugel") else 40.0)
 func leg(m: String, p: Vector3, yaw: float, sc: float, col_r := 0.0, kipp := 0.0) -> void:
 	var k := Vector2i(floori(p.x / 40.0), floori(p.z / 40.0)); var b := Basis(Vector3.UP, yaw).rotated(Vector3(cos(yaw * 3.0), 0, sin(yaw * 3.0)), kipp).scaled(Vector3.ONE * sc)
-	if not deko.has(m): deko[m] = {}
-	if not deko[m].has(k): deko[m][k] = []
-	deko[m][k].append(Transform3D(b, p))
+	var f := feld(m); var dk := Vector2i(floori(p.x / f), floori(p.z / f)); if not deko.has(m): deko[m] = {}
+	if not deko[m].has(dk): deko[m][dk] = []
+	deko[m][dk].append(Transform3D(b, p))
 	if col_r > 0.0:
 		if not stuetzen.has(k): stuetzen[k] = []
 		stuetzen[k].append([p, col_r * sc, 5.0])
@@ -74,9 +76,10 @@ func pflanzen() -> void:
 			for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
 				var xf := Transform3D.IDENTITY; var q: Node = mi
 				while q != src and q is Node3D: xf = (q as Node3D).transform * xf; q = q.get_parent()
-				var o := Vector3((k.x + 0.5) * 40.0, 0, (k.y + 0.5) * 40.0); var f: PackedFloat32Array = []
+				var o := Vector3((k.x + 0.5) * feld(m), 0, (k.y + 0.5) * feld(m)); var f: PackedFloat32Array = []
 				for t: Transform3D in deko[m][k]: var u := Transform3D(t.basis, t.origin - o) * xf; var q2 := u.basis; f.append_array([q2.x.x, q2.y.x, q2.z.x, u.origin.x, q2.x.y, q2.y.y, q2.z.y, u.origin.y, q2.x.z, q2.y.z, q2.z.z, u.origin.z])
 				var n := Deko.new(); n.form = mi.mesh; n.lagen = f; n.position = o; n.name = "Deko_" + m; n.visibility_range_end = weit.get(m, 95.0) + 28.0; n.visibility_range_end_margin = 5.0
+				if m.begins_with("watte"): var e := (load("res://assets/models/%s_schatten.glb" % m) as PackedScene).instantiate(); n.schatten = (e.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; e.free()
 				if m == "streusel" or m.begins_with("drop"): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				own(n)
 		src.free()
