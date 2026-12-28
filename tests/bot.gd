@@ -414,3 +414,10 @@ func suess_alle() -> void:
 		while p._dead or p.st == Nilo.S.LOCK: await _f(5)
 		var b := _leuchte(i.id); if b: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); p.hp = 3; await _f(4)
 	check("Alle 24 eingesammelt", Game.light_count("suess") == 24, str(Lichter.alle("suess").map(func(i: Dictionary) -> String: return i.id).filter(func(i: String) -> bool: return not Game.has_light("suess", i)))); check("Orte gemerkt", l.fundorte.size() == 24)
+## Mit dem Ruecken an einer duennen Wand darf die Kamera nicht dahinter rutschen; ein Schild im Vorbeigehen darf sie nicht hochreissen
+func kamera() -> void:
+	p.inv = 9999; var b := StaticBody3D.new(); Ent.box(b, Vector3(8, 2.9, 0.5)); l.add_child(b); b.global_position = Vector3(0, 2.6, 12.0)
+	for a: float in [0.6, 1.2, 2.2]:
+		await put(0, 1.9, 12.0 - a, 0.0); Game.cam.snap(0.0); await _f(90); var bauch := p.global_position + Vector3.UP * 1.05; var sicht: bool = Game.cam.is_position_in_frustum(bauch); var q := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(bauch, Game.cam.global_position, 1))
+		check("Wand %.1f m im Ruecken: Kopf frei und im Bild, Blick nach vorn" % a, q.is_empty() and sicht and Game.cam.global_rotation.x > -1.15, "Kamera %.1f m weg, %.1f m hoch, Neigung %.2f" % [Game.cam.global_position.distance_to(bauch), Game.cam.global_position.y - bauch.y, Game.cam.global_rotation.x])
+	b.queue_free(); await put(0, 1.9, 8.0); Game.cam.snap(0.0); await _f(120); var r: float = Game.cam.global_rotation.x; await _f(60); check("Freies Feld: Kamera ruhig", absf(Game.cam.global_rotation.x - r) < 0.02 and r > -0.6, "Neigung %.2f" % r)

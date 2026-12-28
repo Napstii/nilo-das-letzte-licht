@@ -7,11 +7,11 @@ var tag := ""
 
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
-	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri"]: Game.entry = "test"
+	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -111,3 +111,11 @@ func _spurbild(a: Vector2, b: Vector2) -> void:
 	var c := Camera3D.new(); add_child(c); var m := p.global_position; var d := Vector3(a.x - b.x, 0, a.y - b.y).normalized(); c.fov = 50; c.global_position = m - d * 1.2 + Vector3.UP * 2.4 + d.cross(Vector3.UP) * 1.4; c.look_at(m + d * 2.0); c.make_current(); await _f(3); await snap(); print("SPUREN ", l.spuren.anzahl() - t, " art ", l.bodenart(p.global_position)); c.queue_free(); Game.cam.make_current()
 func spurs() -> void: await _spurbild(Vector2(-14, 92), Vector2(-2, 86))
 func spuri() -> void: await _spurbild(Vector2(-14, -5), Vector2(-2, -7))
+func klingel() -> void:
+	l.get_node("Sache3").queue_free()
+	var k := (l.get_node("Klingel") as Node3D).global_position; print("LAST klingel ", k); await put(14.6, 11.0, -86.4, 0.0); Game.cam.snap(atan2(14.6 - k.x, -86.4 - k.z)); await _f(40); await snap()
+	await put(15.7, 16.4, -81.9, 0.0); print("LAST oben ", p.global_position); Game.cam.snap(atan2(p.global_position.x - k.x, p.global_position.z - k.z)); await _f(40); await snap(); Game.cam.snap(-PI / 2); await _f(20); await snap(); n = 12
+func ruecken() -> void:
+	var b := StaticBody3D.new(); Ent.box(b, Vector3(8, 2.9, 0.5)); var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(8, 2.9, 0.5); m.mesh = bm; b.add_child(m); l.add_child(b); b.global_position = Vector3(0, 2.6, 12.0); p.inv = 0
+	for a: float in [0.6, 1.2]: await put(0, 1.9, 12.0 - a, 0.0); Game.cam.snap(0.0); await _f(90); await snap()
+	n = 12

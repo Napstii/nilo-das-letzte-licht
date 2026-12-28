@@ -60,11 +60,16 @@ func _process(dt: float) -> void:
 	_place(dt)
 
 var _duenn: Array[RID] = []
+var _heb := 0.0
 func _place(dt: float) -> void:
 	var b := Basis.from_euler(Vector3(lerpf(pitch, -0.16, near_k), yaw + _turn * near_k, 0)); var want := dist * (1.0 + 0.45 * _boss * (1.0 - near_k)) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch)) * lerpf(1.0, 0.42, near_k)
 	if _duenn.is_empty(): for q: CollisionObject3D in get_tree().get_nodes_in_group("duenn"): _duenn.append(q.get_rid())
 	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus, _focus + b.z * (want + 0.4), 1, _duenn))      # an duennen Stangen ruckt die Kamera nicht heran
-	if h: want = maxf(1.6, _focus.distance_to(h.position) - 0.4)
+	if h: want = maxf(0.3, _focus.distance_to(h.position) - 0.4)
 	_d = want if (want < _d and near_k <= 0.0) or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * 3.5))
-	var o := _focus + b.z * _d; o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
+	# Wand dicht im Ruecken: nicht hindurch, sondern ueber Nilos Kopf steigen und nach vorn unten schauen
+	var heb := clampf(2.4 - _d, 0.0, 2.1) * 0.85 * (1.0 - near_k); var dach := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_focus + b.z * _d, _focus + b.z * _d + Vector3.UP * (heb + 0.3), 1, _duenn)) if heb > 0.05 else {}
+	if dach: heb = maxf(0.0, dach.position.y - (_focus + b.z * _d).y - 0.3)
+	_heb = heb if dt == 0.0 else lerpf(_heb, heb, 1.0 - exp(-dt * 7.0)); b = Basis.from_euler(Vector3(maxf(b.get_euler().x - _heb * 0.43, -1.3), b.get_euler().y, 0)); var zur := Basis.from_euler(Vector3(b.get_euler().x + _heb * 0.43, b.get_euler().y, 0)).z
+	var o := _focus + zur * _d + Vector3.UP * _heb; o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
 	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)
