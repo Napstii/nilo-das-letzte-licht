@@ -16,12 +16,6 @@ func ankunft() -> void:
 	c.shot(g + d * 1.7 - s * 0.7 + Vector3.UP * 1.05, g + Vector3.UP * 0.95, g + d * 1.45 - s * 0.6 + Vector3.UP * 1.05, g + Vector3.UP * 0.96, 3.0, 40, {"blur": 0.12}); p.play("idle", 0.2); await say("Dann meinte Mira doch nicht meine Zähne.", 0.3); k.play("idle")
 	Game.flags["suess_da"] = true; Game.save_game(); p.stage(l.start, PI); Game.cam.snap(0.0); finish(1.2); await get_tree().create_timer(0.8).timeout; Game.hint.emit("Drück {map}, dann siehst du Miras Karte.\nDarauf steht auch, wie viele Lichter hier noch fehlen.")
 	await get_tree().create_timer(7.0).timeout; if Game.hud._note_raw.begins_with("Drück {map}"): Game.hint.emit("")
-## Wiederkommen oder Weiterspielen: kurz, ohne grosse Szene
-func landen() -> void:
-	Game.state = Game.State.CUTSCENE; Game.hud.black(1.0, 0.0); l.look.mood("suess"); var h := l.start; var y := PI
-	if Game.entry == "weiter":
-		for q: Checkpoint in l.laternen(): if str(q.name) == Game.last_lamp.get("suess", ""): h = q.platz(); y = q.face
-	p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music("suess", 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
 func boss_intro(b: Grossbeisser) -> void:
 	begin(); p.stage(p.floor_point(), p.yaw); p.play("idle", 0.2); var o := b.global_position; var d := p.global_position - o; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); Sfx.music("", 0.3); p.yaw = atan2(-d.x, -d.z)
 	c.shot(o + d * 6.6 + s * 1.4 + Vector3.UP * 0.7, o + Vector3.UP * 1.3, o + d * 5.4 + s * 1.0 + Vector3.UP * 0.8, o + Vector3.UP * 1.7, 1.8, 40, {"blur": 0.05}); await w(1.2); b.wake(); snd("alert", -2, 0.6); await w(0.5)

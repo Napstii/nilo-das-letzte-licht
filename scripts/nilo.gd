@@ -230,6 +230,10 @@ func _try_wall(dir: Vector3) -> void:
 	if absf(n.y) > 0.25 or dir.normalized().dot(n) > -0.35: return
 	var c := get_last_slide_collision()
 	if c and c.get_collider() is CollisionObject3D and (c.get_collider() as CollisionObject3D).collision_layer & 4: return
+	var q := c.get_collider() as Node if c else null
+	for i in 3:                                                    # frisch lackiert, da haelt kein Schuh
+		if q and q.is_in_group("glatt"): return
+		if q: q = q.get_parent()
 	var sp := get_world_3d().direct_space_state
 	for h: float in [0.25, 1.0]:                                  # Wand muss auf ganzer Koerperhoehe da sein
 		if sp.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * h, global_position + Vector3.UP * h - n * 0.65, 1)).is_empty(): return

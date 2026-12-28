@@ -64,6 +64,13 @@ func abfahrt(w_: String) -> void:
 	begin(); p.funke.visible = true; var a := l.boat.position; a.y = -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); var t := im_boot(a + f * 5.0, a + f * 16.0, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7, 4.0, true)
 	var s := f.cross(Vector3.UP); c.shot(a + f * 11.0 + s * 3.6 + Vector3.UP * 1.3, a + f * 6.0 + Vector3.UP * 1.1, a + f * 10.0 + s * 4.4 + Vector3.UP * 1.9, a + f * 12.0 + Vector3.UP * 1.3, 3.4, 42, {"blur": 0.05, "hand": 1.4}); snd("splash", -14, 0.8); await w(2.9); Game.hud.say(""); Sfx.music("", 0.6); await dip(1.0, 0.45); t.kill(); Game.travel(w_, "reise")
 
+## Weiterspielen oder zum zweiten Mal hier: kurz, ohne grosse Szene
+func landen(stimmung: String, musik: String) -> void:
+	Game.state = Game.State.CUTSCENE; Game.hud.black(1.0, 0.0); l.look.mood(stimmung); var h := l.start; var y := l.start_yaw
+	if Game.entry in ["weiter", ""]:
+		for q: Checkpoint in l.laternen(): if str(q.name) == Game.last_lamp.get(l.welt, ""): h = q.platz(); y = q.face
+	Game.entry = ""; p.release(); p.glow_k = 1.0; p.funke.visible = true; p.funke.release(); p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music(musik, 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
+
 # ---------------------------------------------------------------- Lichter
 ## Kurzer Blick auf etwas, das gerade erschienen ist
 func zeig(ziel: Vector3, sek := 2.0, laut := "") -> void:

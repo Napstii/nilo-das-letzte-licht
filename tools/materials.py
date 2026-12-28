@@ -26,6 +26,8 @@ felt("t_felt", (.40, .24, .36), (.72, .54, .62), scale=4.); felt("t_patch", (.72
 tres("n_glow", "globe", dict(noise_t="noise"), dict(glow=1.)); tres("m_leaf", "leaf", dict(leaf="leaf"), {})
 std("n_eye", col=(.012, .010, .010), rough=.10, coat=1.); std("n_white", col=(1, 1, 1), rough=.3, emit=.6); std("m_window", col=(.05, .08, .10), rough=.06, metal=.4); std("m_glass", col=(.55, .40, .24), rough=.12, emit=.35, ecol=(1., .62, .26)); std("m_petal", col=(.95, .80, .52), rough=.8); std("m_white", col=(.86, .86, .84), rough=.7); std("m_stem", col=(.8, .72, .56), rough=.8)
 
+for k, c in {"rot": (.45, .07, .05), "blau": (.06, .15, .30), "gruen": (.09, .24, .15), "ocker": (.68, .40, .08), "wein": (.26, .05, .11), "creme": (.74, .64, .46), "petrol": (.04, .25, .27)}.items(): toy("e_" + k, c, lack=0., rough=.80, chips=.30, scale=1.1, under=tuple(min(1., q * 1.7 + .10) for q in c), under_metal=0.)   # Leineneinbaende
+
 # ---------- Suesses Paradies ----------
 COL = {"rosa": (.86, .42, .50), "himbeer": (.62, .05, .13), "minze": (.36, .70, .55), "zitrone": (.93, .68, .12), "blau": (.22, .50, .78), "sahne": (.92, .86, .75), "karamell": (.58, .28, .07), "schoko": (.085, .034, .016), "milch": (.24, .105, .045), "lakritz": (.016, .014, .02), "flieder": (.52, .38, .76), "orange": (.92, .36, .05)}
 def zucker(n, c, **p): tres(n, "zucker", dict(noise_t="noise", detail_n="detail_n"), dict(col=c, **p))

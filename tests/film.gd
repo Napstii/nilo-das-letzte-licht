@@ -7,8 +7,9 @@ var tag := ""
 
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
-	l = (load("res://scenes/level_01.tscn") as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false)
-	if tag.begins_with("ende") or tag in ["sache", "sache2", "bommel", "feder"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder"]: Game.entry = "test"
+	l = (load("res://scenes/level_01.tscn") as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
+	if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -74,3 +75,14 @@ func pads() -> void:
 		Game.pad_pick = k; Game.pick_pad(); Game.hud.title(true); Game.hint.emit(["Drück beim Rennen {pound}, dann rutschst du.\nIn der Luft krachst du damit auf den Boden.\nKisten halten beides nicht aus.", "a|b|{ls} zum Laufen, {rs} zum Umschauen.\n{jump} zum Springen.", "Drück {throw}, dann fliegt Funke los.\nAuf ihm kannst du landen und gleich weiterspringen."][Pads.KINDS.find(k)]); Game.hud.skip_hint(); await sec(0.9); await snap()
 		Game.hud.title(false); Game.hint.emit(""); await sec(0.8); Game.hud.toggle_pause(); await sec(0.4); await snap(); Game.hud.toggle_pause(); await sec(0.2)
 	Game.set_device("key" if Game.desktop() else "touch"); Game.hud.toggle_pause(); Game.hud.pad_lost(); await sec(0.3); await snap()
+
+# ---- Geschichte nach dem Vorspann ----
+func morgen(teil := 0) -> void: l.get_node("Bommel").free(); await put(-4, 16, -130); l.story.begin(); l.story.morgen(); await rolle(1.0 + teil * 16.8, 2.1, 8)
+func _lichter(k: int) -> void:
+	Game.no_save = true; Game.intro_done = true
+	for i: Dictionary in Lichter.alle("suess").slice(0, k): Game.add_light("suess", i.id)
+	l.zuhause()
+func heimkehr() -> void: _lichter(4); l.story.heimkehr(); await rolle(1.0, 1.5, 6)
+func zehn(teil := 0) -> void: _lichter(11); Game.flags["gezeigt"] = 3; l.story.heimkehr(); await rolle(4.6 + teil * 17.0, 2.1, 8)
+func _bleib(_w: String) -> void: pass
+func abfahrt() -> void: _lichter(0); Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("suess"); await rolle(0.6, 1.2, 7)

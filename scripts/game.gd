@@ -76,7 +76,7 @@ func _ready() -> void:
 		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["pound", MOUSE_BUTTON_RIGHT]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
-	no_save = no_save or "--fast" in OS.get_cmdline_user_args(); load_game()
+	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); load_game()
 	_load_settings(); if Input.get_connected_joypads().size() > 0: pad_id = Input.get_connected_joypads()[0]
 	pick_pad(); Input.joy_connection_changed.connect(_joy_changed); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
 	apply_quality.call_deferred()

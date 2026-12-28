@@ -11,8 +11,9 @@ func _ready() -> void:
 	halme = Halme.new(); halme.boden = boden; halme.mesh = _first_mesh(Ent.glb("tuft")); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); gm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); gm.set_shader_parameter("root", Color(0.10, 0.27, 0.17)); gm.set_shader_parameter("tip_a", Color(0.42, 0.72, 0.42)); gm.set_shader_parameter("tip_b", Color(0.80, 0.86, 0.60)); halme.mat = gm; add_child(halme)
 	set_quality(Game.quality); story = StorySuess.new(); add_child(story); story.setup(self); ($Beisser as Grossbeisser).beaten.connect(_geschafft); ($Kasse as Schalter).gedrueckt.connect(_kauf)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
+	Game.hud.black(1.0, 0.0); await get_tree().process_frame
 	if Game.entry == "reise" and not Game.flags.has("suess_da"): story.ankunft()
-	else: story.landen()
+	else: story.landen("suess", "suess")
 func set_quality(q: int) -> void:
 	super(q); if halme == null: return
 	var p := Look.plus(); halme.dichte = ([4.0, 8.0, 13.0, 16.0] if p else [1.5, 3.0, 5.0, 5.0])[q]; halme.weit = ([28.0, 38.0, 50.0, 60.0] if p else [16.0, 22.0, 28.0, 28.0])[q]; halme.neu()

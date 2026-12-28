@@ -10,7 +10,14 @@ func gal(a: float, r: float, up := 0.0) -> Vector3: return Level.TOWER + Vector3
 # ---------------------------------------------------------------- Titel und Vorspann
 func title() -> void:
 	Game.state = Game.State.TITLE; p.stage(p.global_position, PI); p.act("sleep"); p.glow_k = 0.0; p.funke.visible = false; l.look.mood("abend"); l.light(1.0, 0.1); Sfx.music("title"); Game.hud.title(true); Game.hud.black(1.0, 0.0); Game.hud.black(0.0, 1.6)
-	c.shot(Vector3(38, 25, -98), Vector3(13, 30, -145), Vector3(28, 33, -88), Vector3(13, 31, -145), 45.0, 42.0, {"hand": 0.6}); await get_tree().create_timer(0.8).timeout; await Game.hud.tapped; Sfx.play("ui"); Game.hud.title(false); Game.hud.black(1.0, 0.7); await get_tree().create_timer(0.75).timeout; await intro()
+	c.shot(Vector3(38, 25, -98), Vector3(13, 30, -145), Vector3(28, 33, -88), Vector3(13, 31, -145), 45.0, 42.0, {"hand": 0.6}); await get_tree().create_timer(0.8).timeout
+	if not Game.has_save: await Game.hud.tapped; await _titel_weg(); await intro(); return
+	var was: String = await Game.hud.gewaehlt; await _titel_weg()
+	if was == "neu": Game.neu(); Game.player = null; get_tree().reload_current_scene(); return
+	if Game.world != "insel": Game.travel(Game.world, "weiter"); return
+	l.light(0.0, 0.01); landen("tag", "world")
+func _titel_weg() -> void: Sfx.play("ui"); Game.hud.title(false); Game.hud.black(1.0, 0.7); await get_tree().create_timer(0.75).timeout
+func von_vorn() -> void: Game.hud.black(1.0, 0.0); await get_tree().create_timer(0.3).timeout; await intro()
 
 func intro() -> void:
 	begin(); p.funke.visible = false; l.look.mood("abend"); l.light(1.0, 0.01); var home := l.start
@@ -93,6 +100,61 @@ func ending() -> void:
 	c.shot(m + tm * 1.45 + om * 1.02 + Vector3.UP * 1.05, m - tm * 0.95 + Vector3.UP * 1.45, m + tm * 1.3 + om * 1.02 + Vector3.UP * 1.08, m - tm * 1.0 + Vector3.UP * 1.6, 3.4, 46, {"blur": 0.05, "fill": 0.6}); await w(0.5); await say("Na, wen haben wir denn hier?", 0.0, "mira")
 	p.act("greet", 0.3, 2.5, 0.8); c.shot(m - tm * 1.55 + om * 0.75 + Vector3.UP * 1.25, m + Vector3.UP * 0.95, m - tm * 1.35 + om * 0.65 + Vector3.UP * 1.22, m + Vector3.UP * 0.96, 2.4, 38, {"blur": 0.13, "fill": 0.5}); await w(1.5)
 	act("meet", 1.0, 3.6, 0.2); c.shot(m + tm * 0.95 + om * 0.80 + Vector3.UP * 1.12, m - tm * 0.85 + Vector3.UP * 1.36, m + tm * 0.72 + om * 0.68 + Vector3.UP * 1.12, m - tm * 0.85 + Vector3.UP * 1.37, 3.6, 38, {"blur": 0.13, "fill": 0.6}); await w(0.8); await say("Nilo.", 1.7, "mira")
-	p.act("win", 0.15); snd("nilo_happy", -2); act("bend", 1.0, 0.0, 0.5); c.shot(m + om * 4.2 + tm * 0.6 + Vector3.UP * 1.5, m - tm * 0.5 + Vector3.UP * 1.05, m + om * 26 + tm * 13 + Vector3.UP * 9.0, Level.TOWER + Vector3(0, 21.5, 0), 13.0, 42, {"hand": 0.7}); Sfx.music("title", 2.0)
-	if _all: Game.hud.black(0.0, 0.8)
-	await get_tree().create_timer(2.3).timeout; p.play("wave", 0.3); await get_tree().create_timer(1.4).timeout; Game.hud.say(""); Game.hud.bars(false, true); _run = false; l.ended = true; Game.hud.ending_card()
+	p.act("win", 0.15); snd("nilo_happy", -2); act("bend", 1.0, 0.0, 0.5); c.shot(m + om * 4.2 + tm * 0.6 + Vector3.UP * 1.5, m - tm * 0.5 + Vector3.UP * 1.05, m + om * 24 + tm * 12 + Vector3.UP * 8.0, Level.TOWER + Vector3(0, 22.0, 0), 8.0, 42, {"hand": 0.7}); Sfx.music("title", 2.0); await w(2.3); p.play("wave", 0.3); await w(3.4); await dip(1.0, 1.4); await w(0.5)
+	await morgen()
+
+# ---------------------------------------------------------------- Der Morgen danach
+## Hoehe des Hofs und feste Marken fuer die Szenen am Kran
+func _hof(x: float, z: float) -> Vector3: return l.boden_an(Vector3(x, 15.2, z))
+func morgen() -> void:
+	Game.intro_done = true; Game.last_lamp["insel"] = "Laterne6"; Game.save_game(); l.zuhause(); l.mira_da.visible = false; l.look.mood("tag"); l.light(0.0, 0.01); Sfx.music("memory", 1.0); l.boat_at(Level.LIEGEPLATZ, PI / 2); l.lantern(0.0)
+	# Oben an der Lampe: Funke ist am Ende
+	var a := 0.62; var n := gal(a, 3.45); var o := out(a); var t := tang(a); var fk := p.funke; p.release(); p.stage(n, a + PI); p.act("idle"); p.glow_k = 0.55; fk.visible = true; fk.stage(n + o * -0.55 + Vector3.UP * 0.55, 6.0, true); var mb := -t * 0.70 + o * 0.70; ashore(n + t * 1.15 - o * 0.1, atan2(mb.x, mb.z)); act("idle", 1.0, 0.0, 0.0)
+	c.shot(n + o * 3.5 - t * 1.1 + Vector3.UP * 1.9, n + t * 0.5 + Vector3.UP * 1.10, n + o * 3.0 - t * 0.8 + Vector3.UP * 1.8, n + t * 0.5 + Vector3.UP * 1.14, 5.4, 46, {"blur": 0.06, "fill": 0.5}); Game.hud.black(0.0, 1.0); snd("funke", -10, 0.7); await w(1.3); await say("Funke? Komm, einmal noch.", 0.2); fk.stage(n - o * 0.5 + Vector3.UP * 0.30, 2.0); snd("flameout", -14, 1.2)
+	c.shot(n + t * 0.1 + o * 1.35 + Vector3.UP * 1.62, n + t * 1.15 + Vector3.UP * 1.72, n + t * 0.05 + o * 1.15 + Vector3.UP * 1.62, n + t * 1.15 + Vector3.UP * 1.74, 5.6, 40, {"blur": 0.12, "fill": 0.55}); await w(0.4); await say("Die Lampe zieht ihn leer.", 0.5, "mira"); await say("Das geht keine drei Nächte mehr gut.", 0.4, "mira")
+	# Die leere Kette
+	mira.visible = false; p.visual.visible = false; fk.visible = false; var k0: Vector3 = l.kette.ort(5); var k1: Vector3 = l.kette.ort(15); c.shot(k0 + Vector3(-1.8, 0.4, 5.0), k0 + Vector3(1.5, -0.2, 0), k1 + Vector3(-1.5, -0.2, 5.4), k1 + Vector3(1.5, -0.2, 0), 7.4, 42, {"blur": 0.05}); await w(0.8); await say("Früher hing da die große Lichterkette dran.", 0.3, "mira"); await say("Hat der Sturm geholt, letzten Herbst.", 0.7, "mira"); await say("Oder vorletzten.", 0.6, "mira")
+	# Unten am Kran
+	var h := _hof(12.2, -132.2); var mh := _hof(10.6, -133.2); var d := (mh - h); d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.visual.visible = true; fk.visible = true; p.stage(h, atan2(d.x, d.z)); p.act("idle"); p.glow_k = 1.0; fk.stage(h - d * 0.5 + s * 0.6 + Vector3.UP * 1.35, 4.0, true); ashore(mh, atan2(-d.x, -d.z)); act("idle", 1.0, 1.0, 0.0); Sfx.music("world", 2.0)
+	c.shot(h - d * 2.4 + s * 1.5 + Vector3.UP * 1.45, mh + Vector3.UP * 1.28, h - d * 2.2 + s * 1.3 + Vector3.UP * 1.4, mh + Vector3.UP * 1.32, 5.6, 44, {"blur": 0.08}); await w(0.5); await say("Dann such ich die Birnen eben.", 0.3); await say("Das sind vierundzwanzig, Nilo.", 0.4, "mira")
+	c.shot(mh - d * 0.2 + s * 0.9 + Vector3.UP * 1.25, h + Vector3.UP * 0.92, mh - d * 0.45 + s * 0.8 + Vector3.UP * 1.2, h + Vector3.UP * 0.95, 3.6, 38, {"blur": 0.12}); p.act("win", 0.2); await w(0.2); await say("So weit kann ich zählen!", 0.6)
+	act("meet", 1.0, 3.4, 0.35); c.shot(h + d * 0.2 + s * 0.8 + Vector3.UP * 1.15, mh + Vector3.UP * 1.36, h + d * 0.4 + s * 0.75 + Vector3.UP * 1.15, mh + Vector3.UP * 1.38, 8.2, 38, {"blur": 0.12}); p.play("idle", 0.3); await w(0.3); await say("Hier, meine Karte. Ist alles drauf, was ich noch weiß.", 0.3, "mira"); snd("karte", -4); await say("Der Eimer bringt dich zum Boot. Fang beim Süßen Paradies an.", 0.4, "mira")
+	c.shot(h - d * 1.9 - s * 1.7 + Vector3.UP * 1.1, (h + mh) * 0.5 + Vector3.UP * 0.95, h - d * 1.7 - s * 1.5 + Vector3.UP * 1.08, (h + mh) * 0.5 + Vector3.UP * 0.97, 7.0, 42, {"blur": 0.07}); await say("Und pass auf die Zähne auf.", 0.4, "mira"); await say("Auf meine?", 0.5); await say("Nein.", 0.9, "mira")
+	_daheim(h, atan2(-d.x, -d.z)); finish(1.2); l.ended = true; await get_tree().create_timer(0.7).timeout; Game.hint.emit("Spring in den Eimer am Kran,\ndann geht die Reise los."); await get_tree().create_timer(8.0).timeout; if Game.hud._note_raw.begins_with("Spring in den Eimer"): Game.hint.emit("")
+## Aufraeumen nach einer Szene im Hof: Nilo steht am Boden, Mira auf ihrem Platz
+func _daheim(h: Vector3, y: float) -> void:
+	p.release(); p.stage(h, y); p.play("idle", 0.2); p.glow_k = 1.0; p.visual.visible = true; p.funke.visible = true; p.funke.release(); p.heal(3); p.checkpoint = l.boden_an(Level.HOF); p.checkpoint_yaw = PI / 2; mira.visible = false; l.mira_da.visible = true; l.look.mood("tag"); l.light(0.0, 0.01); l.lantern(0.0); l.boat_at(Level.LIEGEPLATZ, PI / 2); Game.cam.snap(y + PI); Sfx.music("world", 1.0)
+
+## Nilo wird im Eimer hinuntergelassen, dann rudert das Boot los
+func abfahrt(w_: String) -> void:
+	begin(); var e := l.get_node("Eimer") as Node3D; var o := e.position; var b := o + Vector3.UP * 0.12; p.funke.visible = true; p.stage(b, PI / 2); p.act("look"); p.funke.stage(b + Vector3(0.3, 1.5, 0.5), 5.0, true); l.mira_da.visible = false; var k := _hof(13.7, -132.6); ashore(k, atan2(1.3, -0.8)); act("wind", 1.0, 0.0, 0.0)
+	c.shot(o + Vector3(4.6, 1.7, 3.4), o + Vector3(-1.6, 1.0, 0), o + Vector3(5.4, -0.6, 4.4), o + Vector3(-0.4, -2.2, 0), 3.4, 50, {"blur": 0.05}); await w(0.5); clicks(0.0, 0.42, 6, -6.0); var sl := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.026; sm.bottom_radius = 0.026; sl.mesh = sm; sl.material_override = load("res://assets/materials/t_thread.tres"); e.add_child(sl); var t := create_tween(); t.tween_method(func(q: float) -> void: sm.height = q + 0.6; sl.position.y = 4.5 + sm.height * 0.5; e.position = o + Vector3.DOWN * q; p.global_position = b + Vector3.DOWN * q, 0.0, 6.0, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN); await w(1.1); await say("Schön festhalten!", 0.2, "mira"); await w(0.4); t.kill(); mira.visible = false; await super(w_)
+
+# ---------------------------------------------------------------- Heimkommen
+func heimkehr() -> void:
+	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); begin(); Game.hud.black(1.0, 0.0); l.look.mood("tag"); l.light(0.0, 0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt)
+	var a := Vector3(64, -0.12, -112); var z := Vector3(30, -0.12, -131); var bt := im_boot(a, z, 9.0); var f := (z - a).normalized(); var s := f.cross(Vector3.UP); p.funke.stage(a + f * 2.0 + Vector3.UP * 1.7, 3.0, true)
+	c.shot(a - f * 4.6 + s * 2.2 + Vector3.UP * 1.9, a + f * 12 + Vector3.UP * 6.5, a + f * 3.0 + s * 2.6 + Vector3.UP * 2.2, a + f * 30 + Vector3.UP * 14.0, 4.4, 46, {"blur": 0.02, "hand": 1.4}); Game.hud.black(0.0, 0.8); await w(4.2); if bt: bt.kill()
+	var h: Vector3 = l.boden_an(Level.HOF); p.stage(h, 2.4); p.act("idle"); p.funke.stage(h + Vector3(0.6, 1.4, 0.4), 6.0, true); l.boat_at(Level.LIEGEPLATZ, PI / 2); l.lantern(0.0)
+	if neu >= Lichter.HEIMWEG and not Game.flags.has("zehn"): await zehn(h, alt, neu); return
+	if neu > alt: await _einschrauben(h, alt, neu)
+	Game.flags["gezeigt"] = neu; Game.save_game(); _daheim(h, 2.4); finish(1.0)
+## Neue Birnen leuchten eine nach der anderen auf
+func _einschrauben(h: Vector3, alt: int, neu: int) -> void:
+	var m: Vector3 = l.kette.ort((alt + neu) / 2); c.shot(h + Vector3(-4.0, 1.4, 5.0), m + Vector3(0, -0.4, 0), h + Vector3(-3.2, 1.9, 4.4), m, 3.2 + (neu - alt) * 0.16, 52, {"blur": 0.02}); await w(0.7)
+	for i in range(alt + 1, neu + 1): l.kette.zeige(i); snd("coin", -6, 0.7 + i * 0.03); if not _all: Fx.burst("glow", l.kette.ort(i - 1) + Vector3.DOWN * 0.4, 0.8); await w(0.16)
+	l.kette.zeige(neu); await w(1.6)
+func zehn(h: Vector3, alt: int, neu: int) -> void:
+	l.mira_da.visible = false; l.look.mood("abend"); var mh := _hof(8.4, -136.2); var d := mh - h; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.stage(h, atan2(d.x, d.z)); p.act("offer"); ashore(mh, atan2(-d.x, -d.z)); act("bend", 1.0, 0.0, 0.0); Sfx.music("memory", 1.0)
+	c.shot(h - d * 2.2 + s * 1.5 + Vector3.UP * 1.4, mh + Vector3.UP * 1.0, h - d * 1.8 + s * 1.2 + Vector3.UP * 1.35, mh + Vector3.UP * 1.05, 5.0, 42, {"blur": 0.09, "fill": 0.4}); await w(0.7); await say("Zehn Stück?" if neu == 10 else "%d Stück?" % neu, 0.3, "mira"); await say("Zeig mal.", 0.5, "mira")
+	await _einschrauben(h, alt, neu); Game.flags["gezeigt"] = neu; Game.flags["zehn"] = true; Game.save_game()
+	l.look.mood("nacht", 3.0); act("idle", 1.0, 0.0, 0.4); p.play("idle", 0.3); mira.rotation.y = 0.5; p.yaw = 0.5; c.shot(h + Vector3(0.6, 1.0, 5.2), (h + mh) * 0.5 + Vector3.UP * 1.5, h + Vector3(0.2, 1.2, 4.4), (h + mh) * 0.5 + Vector3.UP * 1.7, 5.6, 44, {"blur": 0.05, "fill": 0.6}); await w(1.4); await say("So hell war es hier schon lange nicht mehr.", 1.0, "mira")
+	# Da draussen blinkt etwas zurueck
+	var fern := Vector3(-150, 19, 70); var g := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(28, 28); g.mesh = q; var mt: StandardMaterial3D = Fx._mat("p_glow", true); mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.disable_fog = true; mt.albedo_color = Color(0, 0, 0); g.material_override = mt; l.add_child(g); g.position = fern
+	var r := (fern - h); r.y = 0; r = r.normalized(); var rs := r.cross(Vector3.UP); p.stage(h, atan2(r.x, r.z)); p.act("notice", 0.1); p.funke.stage(h - rs * 1.0 - r * 0.6 + Vector3.UP * 0.5, 6.0, true); ashore(h + rs * 1.25 - r * 0.2, atan2(r.x, r.z)); act("see", 1.0, 0.0, 0.0)
+	c.shot(h - r * 5.2 - rs * 0.1 + Vector3.UP * 1.75, h + r * 40 + Vector3.UP * 0.6, h - r * 4.4 + Vector3.UP * 1.75, h + r * 40 + Vector3.UP * 1.4, 10.0, 44, {"fill": 0.35}); await w(1.5)
+	for i in 3: var t := create_tween(); t.tween_property(mt, "albedo_color", Color(1.9, 1.35, 0.75), 0.12); t.tween_interval(0.28); t.tween_property(mt, "albedo_color", Color(0, 0, 0), 0.25); snd("tick", -16, 0.5); await w(0.95)
+	await say("Da blinkt wer zurück!", 0.7); await say("Da ist nichts, Nilo. Da war noch nie was.", 1.0, "mira")
+	var t2 := create_tween(); t2.tween_property(mt, "albedo_color", Color(1.9, 1.35, 0.75), 0.12); t2.tween_interval(0.4); t2.tween_property(mt, "albedo_color", Color(0, 0, 0), 0.5); await w(2.2); await dip(1.0, 1.0); g.queue_free(); _all = false; Game.hud.black(0.0, 0.8); c.shot(Vector3(38, 25, -98), Vector3(13, 30, -145), Vector3(28, 33, -88), Vector3(13, 31, -145), 45.0, 42.0, {"hand": 0.6}); Sfx.music("title", 1.0); mira.visible = false
+	_run = false; Game.hud.bars(false); Game.hud.ending_card(); while await Game.hud.gewaehlt != "ende": pass
+	Game.hud.black(1.0, 0.4); await get_tree().create_timer(0.45).timeout; _daheim(h, 2.4); Game.hud.black(0.0, 0.6); finish(0.0)

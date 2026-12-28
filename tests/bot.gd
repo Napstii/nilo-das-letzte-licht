@@ -104,15 +104,14 @@ func climb() -> bool:
 		await go(2.4, -31.6, 0.6); await leap(1.3, -34.6)
 	return false
 func weg1() -> void:
-	p.inv = 9999; await put(0.3, 2.0, 10.5); leg("Strand queren", await go(0.5, -7.6)); leg("Bauklotz 1", await leap(0.2, -12.4)); leg("Bauklotz 2", await leap(-0.6, -16.2)); leg("Wiese", await leap(-0.8, -20.6))
-	await go(-0.5, -28, 0.8); await go(2.4, -31.6, 0.6); leg("Klotz am Huegel", await leap(1.3, -34.6)); leg("Huegel", await climb()); await go(-9.0, -38.2, 0.4); await _f(10); check("Sache 1 eingesammelt", Game.items[0]); await go(-2.5, -35, 0.6); await go(3, -32, 0.8); await go(12, -34, 0.8); await go(15.4, -39.3, 0.5); var mp := l.find_child("Plattform1") as MovingPlatform
+	p.inv = 9999; await put(0.3, 2.0, 10.5); leg("Strand queren", await go(0.5, -7.6)); leg("Bauklotz", await leap(0.2, -11.6)); leg("Wiese (schwebend)", await leap(-0.6, -19.6, true))
+	await go(-0.5, -28, 0.8); await go(2.4, -31.6, 0.6); leg("Klotz am Huegel", await leap(1.3, -34.6)); leg("Huegel", await climb()); await go(-9.0, -38.2, 0.4); await _f(10); check("Sache 1 eingesammelt", Game.items[0]); leg("Klotzturm (Dreisprung)", await dreisprung()); var mp := l.find_child("Plattform1") as MovingPlatform
 	for i in 900: await _f(1); if mp.position.distance_to(mp._o) < 0.4 and mp._t / mp.period * 2.0 - floor(mp._t / mp.period * 2.0 / 2) * 2 < 0.5: break
 	leg("Auf die Plattform", await leap(mp.position.x, mp.position.z))
 	for i in 900: steer(mp.position.x, mp.position.z, 0.2) if Vector2(mp.position.x - p.global_position.x, mp.position.z - p.global_position.z).length() > 0.5 else stop(); await _f(1); if mp.position.distance_to(mp._o + mp.travel) < 0.3: break
 	leg("Muehleninsel", await leap(32.0, -45.2))
 func weg3() -> void:
-	p.inv = 9999; await put(33, 6.4, -47.5)
-	await go(38, -54, 0.8); await go(42.5, -57.3, 0.6); var y := p.global_position.y; press("jump"); await _f(3); var fly := false
+	p.inv = 9999; await put(33.0, 6.6, -46.0); leg("Unter den Buechern durch", await rutschen()); await go(37.2, -51.6, 0.8); check("Feder ist noch weg", not l.get_node("Feder1").visible); await _stampf(39.6, 6.1, -54.4); await _f(40); check("Roter Knopf holt die Feder", l.get_node("Feder1").visible); await go(42.5, -57.3, 0.6); var y := p.global_position.y; press("jump"); await _f(3); var fly := false
 	for i in 160:
 		if p.velocity.y > 15: fly = true
 		steer(50.4 if fly else 44.2, -65.4 if fly else -57.0); await _f(1); if i > 60 and p.is_on_floor(): break
@@ -126,9 +125,9 @@ func weg2() -> void:
 		if p.global_position.y > 16.7: break
 		await _f(1)
 	for i in 80: steer(16.0, -81.6); await _f(1)
-	rel("jump"); stop(); check("Wandsprung-Schacht", Game.items[2], "%d Wandspruenge, bei %s" % [n, p.global_position.snapped(Vector3.ONE * 0.1)]); await put(12, 10.6, -89); await go(10.4, -91.2, 0.4); p.yaw = atan2(-2.2, -0.2); press("throw"); await _f(1); rel("throw"); await _f(140)
-	check("Klingel laesst Bruecke erscheinen", (l.get_node("Klingel") as DeskBell).used); await go(6.4, -92.6, 0.5)
-	for i in 6: var b := l.find_child("Bruecke%d" % i) as Node3D; leg("Bruecke %d" % i, await leap(b.position.x, b.position.z))
+	rel("jump"); stop(); check("Wandsprung-Schacht", Game.items[2], "%d Wandspruenge, bei %s" % [n, p.global_position.snapped(Vector3.ONE * 0.1)]); var kl := l.get_node("Klingel") as DeskBell; await _wurf(kl); check("Klingel laesst Bruecke erscheinen", kl.used); await put(9.0, 10.6, -90.6); await go(6.6, -91.9, 0.4); await _f(120)
+	for i in 2: var b := l.find_child("Bruecke%d" % i) as Node3D; leg("Bruecke %d" % i, await leap(b.position.x, b.position.z)); await go(b.position.x, b.position.z, 0.3, 1.0)
+	leg("Mit Funke zu Bruecke 2", await funkensprung()); var b3 := l.find_child("Bruecke3") as Node3D; leg("Bruecke 3", await leap(b3.position.x, b3.position.z))
 	leg("Knopfinsel", await leap(-20.4, -95.2)); await go(-25.5, -94.2, 0.6); await go(-29.0, -95.5, 0.5); await _f(10); check("Sache 4 eingesammelt", Game.items[3]); await go(-23.4, -99.0, 0.6); await go(-23.0, -99.7, 0.4)
 	for i in 6:
 		var b := l.find_child("Taktknopf%d" % i) as ButtonPlatform
@@ -137,6 +136,49 @@ func weg2() -> void:
 		leg("Taktknopf %d" % i, await leap(b.position.x, b.position.z))
 	for k in 5: await _f(1)
 	leg("Turminsel", await leap(-10.2, -124.0, true))
+
+## Drei Spruenge hintereinander auf den Klotzturm
+func dreisprung() -> bool:
+	for k in 3:
+		await put(0.4, 3.3, -28.4, 2.2); var n := 0; var z := Vector2(15.2, -39.0); p.inv = 9999
+		for i in 400:
+			var d := steer(z.x, z.y); if d < 0.4: stop()
+			if p.is_on_floor():
+				rel("jump"); await _f(1)
+				if n >= 3 and p.global_position.y > 6.0: stop(); return true
+				if (n == 0 and d < 18.0) or (n in [1, 2]): press("jump"); n += 1; await _f(2)
+				elif n >= 3: break
+			await _f(1)
+		rel("jump"); stop(); print("    Dreisprung endet bei ", p.global_position)
+	return false
+func rutschen(ducken := true) -> bool:
+	await go(33.4, -46.4, 0.4); var i := 0
+	while i < 150:
+		i += 1; steer(38.0, -51.0); if ducken and i == 6: press("pound"); await _f(1); rel("pound")
+		await _f(1); if p.global_position.x - p.global_position.z > 85.6: break
+	stop(); await _f(20); return p.global_position.x - p.global_position.z > 85.0
+## Oben am Schacht stehen und Funke auf die Klingel werfen
+func _wurf(k: Node3D) -> void:
+	p.teleport(Vector3(15.7, p.global_position.y + 0.3, -81.9), 0.0) if p.global_position.y > 14.0 else p.teleport(Vector3(15.7, 16.2, -81.9), 0.0); await _f(30); p.yaw = atan2(k.global_position.x - p.global_position.x, k.global_position.z - p.global_position.z); press("throw"); await _f(1); rel("throw"); await _f(70)
+func funkensprung(mit := true) -> bool:
+	var z := l.find_child("Bruecke2") as Node3D; var ziel := z.position
+	for k in 3:
+		var a := l.find_child("Bruecke1") as Node3D; await put(a.position.x + 0.9, a.position.y + 0.3, a.position.z, -PI / 2); press("jump"); var warf := false; var hoch := false
+		for i in 300:
+			var d := steer(ziel.x, ziel.z); if d < 0.8: steer(ziel.x, ziel.z, d * 0.5)
+			if mit and not warf and p.velocity.y < 6.5 and i > 6: warf = true; press("throw"); await _f(1); rel("throw")
+			if not hoch and p.velocity.y < 0.5 and (not mit or not p.funke.bounce_ready) and i > 12: hoch = true; rel("jump"); await _f(1); press("jump")
+			await _f(1); if (p.is_on_floor() and i > 8) or p._dead: break
+		rel("jump"); stop(); await _f(6); if p.is_on_floor() and p.global_position.distance_to(ziel) < 2.0: return true
+		print("    Funkensprung endet bei ", p.global_position.snapped(Vector3.ONE * 0.1)); await _f(90)
+	return false
+## Gegenprobe: ohne die jeweilige Faehigkeit ist an jeder Stelle Schluss
+func tore() -> void:
+	p.inv = 9999; await put(0.2, 1.4, -11.0); check("Strand: ohne Schweben kein Weiterkommen", not await leap(-0.6, -19.6)); await _f(120)
+	await put(8.0, 3.4, -33.8, 2.2); await leap(15.2, -39.0, true); check("Klotzturm: ein Sprung reicht nicht", p.global_position.y < 5.5, str(p.global_position.snapped(Vector3.ONE * 0.1))); await _f(60)
+	await put(33.0, 6.6, -46.0); check("Buecher: ohne Rutschen zu", not await rutschen(false)); await put(42.5, 6.4, -57.0); await _f(10); await leap(50.0, -65.6, true); check("Nadel: ohne Feder zu hoch", p.global_position.y < 9.0 or p._dead); await _f(150)
+	var k := l.get_node("Klingel") as DeskBell; await put(14.6, 10.8, -86.4, 0.0); for h in [2.4, 3.2]: p.teleport(Vector3(14.6, 10.3 + h, -86.4), 0.0); p.yaw = atan2(k.global_position.x - 14.6, k.global_position.z + 86.4); press("throw"); await _f(1); rel("throw"); await _f(80)
+	check("Klingel: von unten nicht zu treffen", not k.used); k.hit("funke", p); await _f(160); check("Bruecke: ohne Funke zu weit", not await funkensprung(false))
 func gegner() -> void:
 	var g: Grummel = null
 	for q in get_tree().get_nodes_in_group("hittable"):
