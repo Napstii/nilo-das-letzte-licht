@@ -81,6 +81,6 @@ func zeig(ziel: Vector3, sek := 2.0, laut := "") -> void:
 func licht(b: Node3D, name_: String, zahl: String) -> void:
 	begin(); Sfx.play("licht"); Game.buzz(120, 0.8); p.inv = 0; var fp := p.floor_point(); var luft := p.global_position.y - fp.y > 2.5; var g := p.global_position if luft or fp.y < -0.3 else fp; var yaw: float = Game.cam.yaw + 0.30; p.stage(g, yaw); p.act("win", 0.12); var r := Basis(Vector3.UP, yaw)
 	b.top_level = true; var from := b.global_position; Fx.burst("glow", from, 1.4); Fx.ring(g, 3.0, 0.5); var t := create_tween(); t.tween_method(func(k: float) -> void: b.global_position = from.lerp(g + Vector3.UP * 1.92, k) + Vector3.UP * sin(k * PI) * 0.5; b.rotation.y = k * TAU * 1.5; b.scale = Vector3.ONE * lerpf(1.0, 0.72, k), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	c.shot(g + r * Vector3(1.3, 1.0, 3.6), g + Vector3.UP * 1.25, g + r * Vector3(0.7, 0.9, 2.9), g + Vector3.UP * 1.28, 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
+	c.shot(g + r * Vector3(1.3, 1.0, 3.6), g + r * Vector3(-1.05, 1.32, 0), g + r * Vector3(0.7, 0.9, 2.9), g + r * Vector3(-0.92, 1.36, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
 	if t: t.kill()
 	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(Game.cam.yaw); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER

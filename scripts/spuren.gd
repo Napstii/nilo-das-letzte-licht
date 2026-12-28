@@ -10,7 +10,7 @@ var _jetzt := 0.0
 func _ready() -> void:
 	var n := 360 if Look.plus() else 150; multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_custom_data = true; var q := PlaneMesh.new(); q.size = Vector2.ONE; multimesh.mesh = q; multimesh.instance_count = n
 	for i in n: multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -50, 0))); multimesh.set_instance_custom_data(i, Color(100, 0, 0, 0))
-	_m = ShaderMaterial.new(); _m.shader = load("res://shaders/spur.gdshader"); _m.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); _m.render_priority = -1; var so := get_parent().get_node_or_null("Sonne") as Node3D
+	_m = ShaderMaterial.new(); _m.shader = load("res://shaders/spur%s.gdshader" % ("" if Look.plus() else "_handy")); _m.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); _m.render_priority = -1; var so := get_parent().get_node_or_null("Sonne") as Node3D
 	if so: _m.set_shader_parameter("sonne", so.global_basis.z)
 	material_override = _m; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 200, 800)); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

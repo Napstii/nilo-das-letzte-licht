@@ -147,8 +147,9 @@ func uhr(sek: float) -> void: _uhr_t = sek; _uhr.visible = sek > 0.0
 func lichtkarte(name_: String, zahl: String) -> void:
 	for x in _fund.get_children(): x.queue_free()
 	_fund.visible = true; _fund.modulate.a = 1.0; var u := _label("Lichtenergie", f_hand, 40, Color(1.0, 0.78, 0.42)); var a := _label(name_, f_big, 96, PAPER); var b := _label(zahl, f_hand, 40, PAPER)
-	for q: Array in [[u, 238, 12], [a, 196, 20], [b, 88, 12]]: var x: Label = q[0]; _outline(x, q[2]); x.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); x.offset_top = -q[1]; x.offset_bottom = -q[1] + 60; x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _fund.add_child(x)
-	a.pivot_offset = Vector2(root.size.x / 2, 60); a.scale = Vector2.ONE * 0.4; create_tween().tween_property(a, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); v.offset_left = 110; v.offset_right = 960; v.offset_top = -470; v.offset_bottom = -130; v.alignment = BoxContainer.ALIGNMENT_END; v.add_theme_constant_override("separation", -6); _fund.add_child(v)
+	for q: Array in [[u, 12], [a, 20], [b, 12]]: var x: Label = q[0]; _outline(x, q[1]); x.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(x)
+	a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; a.add_theme_constant_override("line_spacing", -22); v.pivot_offset = Vector2(0, 340); v.scale = Vector2.ONE * 0.5; create_tween().tween_property(v, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 func lichtkarte_weg() -> void: var t := create_tween(); t.tween_property(_fund, "modulate:a", 0.0, 0.3); t.tween_callback(func() -> void: _fund.visible = false)
 func boss(on: bool, hp: int, name_ := "BOMMEL") -> void: _boss_name = name_; _boss_hp = hp; _boss_ui.visible = on; _boss_ui.queue_redraw()
 func _draw_boss() -> void:

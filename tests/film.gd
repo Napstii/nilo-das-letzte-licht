@@ -92,11 +92,14 @@ func abfahrt() -> void: _lichter(0); Game.mover = _bleib; await put(9.6, 15.4, -
 # ---- Suesses Paradies ----
 func ankunft(teil := 0) -> void: l.story.ankunft(); await rolle(1.6 + teil * 18.0, 2.25, 8)
 func beisser() -> void:
-	var b := l.get_node("Beisser") as Node3D; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 9.0); await sec(0.5)
+	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 9.0); await sec(0.5)
 	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
 	await rolle(0.6, 0.8, 8)
-func fertig() -> void: var b := l.get_node("Beisser") as Node3D; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 6.0); Game.state = Game.State.CUTSCENE; l.story.boss_down(b); await rolle(1.2, 1.9, 8)
-func licht() -> void: var b := _leuchte("strand1"); await put(b.global_position.x + 3.0, b.global_position.y + 1.0, b.global_position.z); await go(b.global_position.x, b.global_position.z, 0.2, 3.0); await rolle(0.1, 0.55, 8)
+func fertig() -> void: var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 6.0); Game.state = Game.State.CUTSCENE; b._seen = true; l.story.boss_down(b); await rolle(1.0, 1.4, 8)
+func licht() -> void:
+	var b := _leuchte("strand1")
+	if OS.has_environment("NAME_"): get_tree().create_timer(1.6).timeout.connect(func() -> void: Game.hud.lichtkarte(OS.get_environment("NAME_"), "24 von 24"))
+	await put(b.global_position.x + 1.3, b.global_position.y - 0.6, b.global_position.z); go(b.global_position.x, b.global_position.z, 0.2, 3.0); press("jump"); await rolle(0.1, 0.55, 8)
 ## Zu Fuss durch Strand und Wald: Spuren, Halme, Kamera
 func bummel() -> void:
 	await put(-14, 2.4, 92); Game.cam.snap(-1.2); for q: Array in [[-6, 88], [2, 84], [6, 90]]: go(q[0], q[1], 0.6, 5.0); await sec(1.1); await snap()
