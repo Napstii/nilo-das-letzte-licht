@@ -24,6 +24,7 @@ var _sun: DirectionalLight3D
 var _grass: Array[MultiMeshInstance3D] = []
 var fundorte: Array[Vector3] = []  ## hier hingen die in dieser Runde gefundenen Lichter
 var _zahl := {}                   ## Gruppen: wie viel schon erledigt ist
+var _soll := {}                   ## ... und wie viele Teile es von Anfang an waren (Eingesammeltes verschwindet aus der Welt)
 
 func grund(name_: String) -> void:
 	welt = name_; Game.level = self; Game.world = name_; _sun = $Sonne; look = Look.new(); add_child(look); look.setup($Umgebung, _sun); fast = "--fast" in OS.get_cmdline_user_args()
@@ -46,7 +47,8 @@ func licht_gefunden(b: Licht, mesh: Node3D) -> void:
 	(story as Regie).licht(mesh, i.name, "%d von %d" % [Game.light_count(welt), Lichter.zahl(welt)])
 ## Eine Aufgabe zaehlt weiter; ist sie voll, erscheint das Licht, das daran haengt
 func zaehl(gruppe: String) -> void:
-	var soll := get_tree().get_nodes_in_group("g_" + gruppe).size(); _zahl[gruppe] = _zahl.get(gruppe, 0) + 1; if soll > 1: Game.hud.zaehler(_zahl[gruppe], soll)
+	if not _soll.has(gruppe): _soll[gruppe] = get_tree().get_nodes_in_group("g_" + gruppe).size()
+	var soll: int = _soll[gruppe]; _zahl[gruppe] = _zahl.get(gruppe, 0) + 1; if soll > 1: Game.hud.zaehler(_zahl[gruppe], soll)
 	if _zahl[gruppe] >= soll: fertig(gruppe)
 func fertig(gruppe: String) -> void: for b: Licht in lichter(): if b.quelle == gruppe: b.erscheine()
 

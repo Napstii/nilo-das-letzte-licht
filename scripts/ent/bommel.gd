@@ -22,7 +22,7 @@ var _waves: Array = []
 func _ready() -> void:
 	collision_layer = 4 | 1; collision_mask = 1; home = global_position; _m = Ent.glb("grummel"); _m.scale = Vector3.ONE * SC; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var sk := _m.find_child("Skeleton3D", true, false) as Skeleton3D; var at := BoneAttachment3D.new(); at.bone_name = "body"; sk.add_child(at); var k := Ent.glb("crown"); k.position = Vector3(0.05, 0.80, 0.0); k.rotation = Vector3(0.08, 0, 0.24); k.scale = Vector3.ONE * 0.72; at.add_child(k)
-	var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 1.35; s.height = 2.3; c.shape = s; c.position.y = 1.15; add_child(c); add_to_group("hittable"); set_meta("pound_r", 3.6); set_meta("dash_r", 0.0); _play("idle", 0.6)
+	var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 1.35; s.height = 2.3; c.shape = s; c.position.y = 1.15; add_child(c); add_to_group("hittable"); set_meta("pound_r", 0.0); set_meta("dash_r", 0.0); _play("idle", 0.6)
 
 func _play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.12, sp)
 func _speed() -> float: return 1.0 + 0.18 * (3 - hp)
@@ -74,9 +74,8 @@ func _push_out() -> void:
 	var p := Game.player; var d := p.global_position - global_position; if absf(d.y) > 2.6: return
 	d.y = 0; var l := d.length(); if l > 1.85: return
 	p.global_position += (d / l if l > 0.05 else p.facing()) * (1.85 - l); p.global_position.y = maxf(p.global_position.y, global_position.y + 0.05)
-func hit(kind: String, by: Node3D) -> void:
-	if st == B.DIZZY and kind == "pound": _ouch(by)
-	elif kind == "funke" and st != B.DEAD: Sfx.at("stomp", global_position, -8, 0.1, 0.8)
+func hit(kind: String, _by: Node3D) -> void:
+	if kind == "funke" and st != B.DEAD: Sfx.at("stomp", global_position, -8, 0.1, 0.8)
 func _ouch(p: Nilo) -> void:
 	if st != B.DIZZY: return
 	hp -= 1; st = B.HURT; _t = 0; _cur = ""; _play("squash"); p.bounce(4.2, "stomp", "jump3"); Fx.burst("stuff", global_position + Vector3.UP * 2.8, 2.0); Fx.hitstop(0.12); Game.cam.shake(0.8); Game.buzz(120, 1.0); Sfx.play("roar", -2, 0.05, 1.25); Game.hud.boss(true, hp); if hp <= 0: _die()

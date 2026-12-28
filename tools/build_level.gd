@@ -8,7 +8,30 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void: build.call_deferred()
 func own(n: Node, p: Node = lvl) -> Node: p.add_child(n, true); n.owner = lvl; return n
 func glb(name: String, pos: Vector3, yaw := 0.0, sc := 1.0, p: Node = lvl) -> Node3D:
-	var n := (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D; n.position = pos; n.rotation.y = deg_to_rad(yaw); n.scale = Vector3.ONE * sc; own(n, p); return n
+	var n := (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D; n.position = pos; n.rotation.y = deg_to_rad(yaw); n.scale = Vector3.ONE * sc; own(n, p)
+	if KOERPER.has(name): festige(n, name)
+	return n
+## Modelle ohne eigenen Koerper bekommen hier einen: [Art, duenn]. Duenn heisst: die Kamera schaut daran vorbei, und niemand springt daran hoch
+const KOERPER := {"boat": ["genau", false], "eimer": ["genau", false], "zaun": ["huelle", true], "fence": ["huelle", true], "kandis": ["huelle", false], "erdbeere": ["huelle", false], "sahne": ["huelle", false], "wolke": ["huelle", false], "barrel": ["huelle", false], "rock0": ["huelle", false], "rock1": ["huelle", false], "rock2": ["huelle", false], "bush": ["strunk", true]}
+var _formen := {}
+func form(name: String, art: String) -> Shape3D:
+	if _formen.has(name): return _formen[name]
+	var src := (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate(); var v: PackedVector3Array = []; var f: PackedVector3Array = []
+	for m: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
+		for q in m.mesh.get_faces(): f.append(m.transform * q)
+	src.free(); var e: Shape3D
+	if art == "genau":
+		for i in range(0, f.size(), 3): if maxf(f[i].y, maxf(f[i + 1].y, f[i + 2].y)) < 1.2: v.append_array(f.slice(i, i + 3))      # ohne Buegel, Seil und Laterne
+		e = ConcavePolygonShape3D.new(); e.set_faces(v); e.backface_collision = true
+	elif art == "strunk": e = CylinderShape3D.new(); e.radius = 0.42; e.height = 1.7
+	else:
+		if art == "kopf":                                                # nur Kugel oder Scheibe, nicht der Stiel
+			for i in range(0, f.size(), 3): if Vector2(f[i].x, f[i].z).length() > 0.34: v.append_array(f.slice(i, i + 3))
+		var am := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v if art == "kopf" else f; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); e = am.create_convex_shape(true, true)
+	_formen[name] = e; return e
+func festige(n: Node3D, name: String) -> void:
+	var b := StaticBody3D.new(); b.name = "Fest"; if KOERPER[name][1]: b.add_to_group("duenn", true)
+	own(b, n); var c := CollisionShape3D.new(); c.shape = form(name, KOERPER[name][0]); own(c, b)
 func ent(n: Node3D, name: String, pos: Vector3, yaw := 0.0) -> Node3D: n.name = name; n.position = pos; n.rotation.y = deg_to_rad(yaw); own(n); return n
 func y(x: float, z: float, fallback := 0.0) -> float:
 	var best := -99.0
@@ -27,7 +50,7 @@ func arc(a: Vector3, b: Vector3, h: float, n: int) -> void: for i in n: var k :=
 func tree(k: int, x: float, z: float, s := 1.0) -> void:
 	var p := g(x, z); glb("tree%d" % k, p, rng.randf() * 360, s); var b := StaticBody3D.new(); b.position = p; b.add_to_group("duenn", true); own(b); var c := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.26 * s; sh.height = 3.0; c.shape = sh; c.position.y = 1.5; own(c, b)
 func rock(k: int, x: float, z: float, s := 1.0) -> void:
-	var p := g(x, z); glb("rock%d" % k, p, rng.randf() * 360, s); var b := StaticBody3D.new(); b.position = p; own(b); var c := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 0.72 * s; c.shape = sh; c.position.y = 0.22 * s; own(c, b)
+	var p := g(x, z); glb("rock%d" % k, p, rng.randf() * 360, s)
 func plat(n: ButtonPlatform, name: String, p: Vector3) -> void: ent(n, name, p)
 func sgn(x: float, z: float, yaw: float, t: String) -> void: var s := HintSign.new(); s.text = t; ent(s, "Schild", g(x, z), yaw)
 
@@ -86,7 +109,7 @@ func build() -> void:
 	var bw := g(35.2, -48.2); glb("buecher", bw, -45); var bk := StaticBody3D.new(); bk.name = "Buecherwand"; bk.position = bw; bk.rotation.y = deg_to_rad(-45); own(bk)
 	for sx: float in [-1.0, 1.0]: kasten(bk, Vector3(10.6, 6.9, 1.85), Vector3(sx * 6.50, 2.9, 0))
 	kasten(bk, Vector3(2.8, 5.2, 1.85), Vector3(0, 3.54, 0)); kasten(bk, Vector3(2.5, 0.28, 2.3), Vector3(0, -0.12, 0))
-	line(Vector2(33.6, -46.6), Vector2(38.4, -51.4), 5); ent(Grummel.new(), "Grummel", g(37.4, -56.0, 0.1))
+	line(Vector2(33.4, -46.4), Vector2(34.1, -47.1), 2); line(Vector2(36.5, -49.5), Vector2(38.6, -51.6), 3); ent(Grummel.new(), "Grummel", g(37.4, -56.0, 0.1))
 	for q: Array in [[34.4, -54.4], [35.5, -54.9], [34.8, -55.8]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
 	sgn(35.7, -45.3, -35, "Drück beim Rennen {pound}, dann rutschst du.\nDu passt überall drunter durch. Na ja, fast."); sgn(37.2, -53.2, -30, "Spring und drück in der Luft {pound}.\nDann krachst du nach unten. Der rote Knopf braucht das."); var dk := Schalter.new(); dk.model = "druckknopf"; ent(dk, "Knopf_Feder", g(39.6, -54.4)); var sp := SpringPad.new(); sp.height = 9.6; ent(sp, "Feder1", g(44.2, -57.0))
 	for i in 4: coins([Vector3(44.6 + i * 0.7, y(44.2, -57) + 3.6 + i * 1.9, -57.6 - i * 0.9)])
@@ -103,7 +126,7 @@ func build() -> void:
 	for i in 3: coins([w + Vector3(0, 2.2 + i * 1.8, 0)])
 	glb("ruin_block", w + Vector3(-3.4, 1.9, 0)); glb("ruin_block", w + Vector3(-3.4, 0, 0)); sgn(22.6, -84.6, -20, "Hier kommst du hoch, wenn du immer\nvon einer Wand zur anderen springst.") # Klingel: nur von oben zu treffen
 	var ks := g(11.9, -84.0, -0.1); glb("ruin_pillar", ks); glb("ruin_pillar", ks + Vector3.UP * 2.70, 40); glb("ruin_slab", ks + Vector3.UP * 5.84, 10); ent(DeskBell.new(), "Klingel", ks + Vector3.UP * 5.84)
-	line(Vector2(30, -83), Vector2(23.5, -86.5), 5); line(Vector2(17, -87), Vector2(11, -88.5), 4)
+	line(Vector2(29.0, -83.5), Vector2(23.5, -86.5), 5); line(Vector2(17, -88.4), Vector2(11.8, -89.0), 4)
 	for q: Array in [[25, -84.5], [20.5, -90], [13, -86.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[27.5, -91], [28.6, -90.4], [16, -93.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
 	sgn(14.6, -87.4, 25, "Nilo, die Brücke kommt, wenn es klingelt.\nKletter hoch und wirf Funke auf die Klingel.   Mira"); lat("Laterne4b", 9.6, -89.6, "Brücke", -1.7); sgn(8.6, -94.0, 40, "Da fehlt ein Knopf. Drück in der Luft {throw}\nund lande auf Funke, der wirft dich hoch.\nDanach kannst du noch schweben.")

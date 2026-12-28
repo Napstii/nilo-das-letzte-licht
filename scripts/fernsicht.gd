@@ -1,7 +1,7 @@
 class_name Fernsicht
 extends Node3D
 ## Leben ausserhalb der begehbaren Welt: ferne Inseln, Aufziehwal, Badeenten, Papierboote, Ballons, Drachen, Moewen, springende Fische.
-## Alles ohne Kollision; Bewegungen sind einfache Bahnen, damit es auch auf dem Handy fast nichts kostet.
+## Alle Tiere schauen im Modell nach +Z. Alles ohne Kollision; Bewegungen sind einfache Bahnen, damit es auch auf dem Handy fast nichts kostet.
 
 const PLAN := {
 	"insel": {"mitte": Vector3(10, 0, -66), "r": 105.0, "berge": [["ferninsel0", 250, 0.9, 1.6], ["ferninsel1", 300, 2.2, 1.9], ["ferninsel2", 210, 3.7, 1.3], ["ferninsel1", 340, 5.0, 2.4], ["ferninsel0", 380, 4.3, 2.2], ["ferninsel2", 330, 1.6, 2.0]], "wal": [[118.0, 0.020, 0.0], [175.0, -0.013, 2.0]], "enten": [[72.0, 0.4, 5]], "boote": 5, "ballons": [[Vector3(95, 42, -120), 14.0], [Vector3(-85, 55, -30), 20.0]], "drachen": Vector3(15, 21, -36), "bojen": [Vector3(26, 0, -18), Vector3(-24, 0, -62), Vector3(52, 0, -104), Vector3(-34, 0, -118)], "moewen": 9, "wolken": []},
@@ -49,11 +49,11 @@ func _process(dt: float) -> void:
 	for w: Dictionary in _wal:
 		w.a += w.v * dt; var n: Node3D = w.n; var u := fmod(_t + w.r, 26.0) / 26.0; var y := -0.9 + 1.0 * sin(_t * 0.6 + w.r); var kipp := 0.05 * sin(_t * 0.6 + w.r + 1.4)
 		if u > 0.72: var q := (u - 0.72) / 0.28; y = lerpf(y, -7.5, sin(q * PI)); kipp += 0.32 * sin(q * TAU)                       # abtauchen, Fluke zuletzt
-		n.position = m + Vector3(sin(w.a) * w.r, y, cos(w.a) * w.r); n.rotation = Vector3(kipp, w.a + PI / 2 * (1.0 if w.v > 0 else -1.0) + PI, 0.05 * sin(_t * 0.5)); (w.f as Node3D).rotation.x = 0.28 * sin(_t * 1.5 + w.r)
+		n.position = m + Vector3(sin(w.a) * w.r, y, cos(w.a) * w.r); n.rotation = Vector3(kipp, w.a + PI / 2 * (1.0 if w.v > 0 else -1.0), 0.05 * sin(_t * 0.5)); (w.f as Node3D).rotation.x = 0.28 * sin(_t * 1.5 + w.r)
 		if u > 0.30 and u < 0.34:
 			if not w.gespritzt: w.gespritzt = true; Fx.burst("splash" if Game.world == "insel" else "milch", n.to_global(Vector3(0, -0.6, 2.0)), 4.5)
 		else: w.gespritzt = false
-	for e: Dictionary in _enten: var a: float = e.a + _t * 0.012; (e.n as Node3D).position = m + Vector3(sin(a) * e.r, 0.05 * sin(_t * 1.7 + e.i) - 0.25, cos(a) * e.r); (e.n as Node3D).rotation = Vector3(0.06 * sin(_t * 1.3 + e.i), a + PI / 2 + PI + 0.12 * sin(_t * 0.7 + e.i), 0.08 * sin(_t * 1.9 + e.i * 1.3))
+	for e: Dictionary in _enten: var a: float = e.a + _t * 0.012; (e.n as Node3D).position = m + Vector3(sin(a) * e.r, 0.05 * sin(_t * 1.7 + e.i) - 0.25, cos(a) * e.r); (e.n as Node3D).rotation = Vector3(0.06 * sin(_t * 1.3 + e.i), a + PI / 2 + 0.12 * sin(_t * 0.7 + e.i), 0.08 * sin(_t * 1.9 + e.i * 1.3))
 	for b: Dictionary in _boote: b.a += b.v * dt; (b.n as Node3D).position = m + Vector3(sin(b.a) * b.r, 0.06 * sin(_t * 1.4 + b.h) - 0.15, cos(b.a) * b.r * 1.05); (b.n as Node3D).rotation = Vector3(0.09 * sin(_t * 1.1 + b.h), b.a + PI / 2, 0.13 * sin(_t * 1.6 + b.h))
 	for b: Dictionary in _ballons: (b.n as Node3D).position = b.o + Vector3(sin(_t * 0.03 + b.h) * b.r, sin(_t * 0.22 + b.h) * 1.8, cos(_t * 0.023 + b.h) * b.r); (b.n as Node3D).rotation = Vector3(0.03 * sin(_t * 0.6), _t * 0.05 + b.h, 0.03 * cos(_t * 0.5))
 	for b: Dictionary in _bojen: (b.n as Node3D).position = b.o + Vector3.UP * 0.12 * sin(_t * 1.1 + b.h); (b.n as Node3D).rotation = Vector3(0.10 * sin(_t * 0.9 + b.h), b.h, 0.12 * sin(_t * 1.2 + b.h)); (b.m as StandardMaterial3D).emission_energy_multiplier = 3.0 if fmod(_t + b.h, 3.0) < 0.35 else 0.05
@@ -74,5 +74,5 @@ func _springen(dt: float) -> void:
 		for f: Dictionary in _fische: if f.t < 0.0 and (b == null or b.hoehe(o.x, o.z) < -0.4) : f.t = 0.0; f.o = o; f.d = Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU); (f.n as Node3D).visible = true; Fx.burst(Game.level.nass(o), o, 0.7); break
 	for f: Dictionary in _fische:
 		if f.t < 0.0: continue
-		f.t += dt / 0.95; var n: Node3D = f.n; var u: float = f.t; n.position = f.o + f.d * u * 2.6 + Vector3.UP * (6.4 * u * (1.0 - u) - 0.1); n.rotation = Vector3((1.0 - 2.0 * u) * 1.05, atan2(-f.d.x, -f.d.z), 0); n.rotation.x = (1.0 - 2.0 * u) * 1.05
+		f.t += dt / 0.95; var n: Node3D = f.n; var u: float = f.t; n.position = f.o + f.d * u * 2.6 + Vector3.UP * (6.4 * u * (1.0 - u) - 0.1); n.rotation = Vector3((2.0 * u - 1.0) * 1.05, atan2(f.d.x, f.d.z), 0)
 		if u >= 1.0: f.t = -1.0; n.visible = false; Fx.burst(Game.level.nass(f.o), n.position, 0.8); Sfx.at("splash", n.position, -17, 0.1, 1.7)

@@ -21,7 +21,7 @@ var _cur := ""
 
 func _ready() -> void:
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb(model); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
-	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); _play("idle"); _t = randf() * 2.0
+	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); set_meta("pound_r", 0.8); _play("idle"); _t = randf() * 2.0
 	if gruppe != "": add_to_group("g_" + gruppe)
 
 func calm() -> void:
@@ -66,6 +66,10 @@ func hit(kind: String, by: Node3D) -> void:
 	if kind == "funke" and st != G.DIZZY: st = G.DIZZY; _t = 0; Sfx.at("stomp", global_position, -6, 0.1, 1.4); var d := (global_position - by.global_position); d.y = 0; velocity = d.normalized() * 6.0 + Vector3.UP * 4.0
 	else: _die()
 
+## Stampfer daneben: er purzelt weg und ist kurz benommen, besiegt ist er damit nicht
+func schubs(von: Vector3) -> void:
+	if st == G.DEAD: return
+	st = G.DIZZY; _t = 1.4; _play("dizzy"); var d := global_position - von; d.y = 0; velocity = d.normalized() * 7.0 + Vector3.UP * 5.0; Sfx.at("bounce", global_position, -6, 0.1, 1.2); Fx.burst("dust", global_position)
 func _die() -> void:
 	if st == G.DEAD: return
 	st = G.DEAD; remove_from_group("hittable"); collision_layer = 0; _play("squash"); Sfx.at("stomp", global_position); Game.cam.shake(0.22); Game.buzz(30, 0.7); Fx.burst("dust", global_position); Fx.hitstop(0.045)

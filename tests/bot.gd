@@ -31,14 +31,14 @@ func go(x: float, z: float, tol := 0.45, sec := 8.0) -> bool:
 		await _f(1)
 	stop(); return false
 ## Anlauf nehmen und zum Ziel springen; hover = am Scheitel schweben; funke = Flamme als Trittstein
-func leap(x: float, z: float, hover := false, funke := false) -> bool:
-	press("jump"); var re := false; var th := false; await _f(2)
+func leap(x: float, z: float, hover := false, funke := false, folgt: Node3D = null) -> bool:
+	press("jump"); var th := false; await _f(2)
 	for i in 240:
+		if folgt: x = folgt.global_position.x; z = folgt.global_position.z
 		var d := steer(x, z); if d < 0.9: steer(x, z, d * 0.5)
 		if d < 0.35: stop()
 		if funke and not th and p.velocity.y < 1.0: th = true; press("throw"); await _f(1); rel("throw")
-		if hover and not re and p.velocity.y < -0.5 and d > 1.0: re = true; rel("jump"); await _f(1); press("jump")
-		if hover and re and d < 0.6: rel("jump")
+		if (not hover and i > 3 and p.velocity.y < 0.3) or (hover and p.velocity.y < 1.2 and d < 0.6): rel("jump")
 		await _f(1); if p.is_on_floor() and i > 6: break
 	rel("jump"); stop(); await _f(4)
 	if p._dead or not p.is_on_floor() or Vector2(p.global_position.x - x, p.global_position.z - z).length() >= 1.9: print("    Sprung nach (%.1f, %.1f) endet bei %s" % [x, z, p.global_position.snapped(Vector3.ONE * 0.1)])
@@ -47,7 +47,7 @@ func leap(x: float, z: float, hover := false, funke := false) -> bool:
 func _rise(hold := 60) -> float:
 	var y0 := p.global_position.y; var m := y0; press("jump")
 	for i in 90:
-		if i == hold: rel("jump")
+		if i == hold or (i > 3 and p.velocity.y < 0.3): rel("jump")
 		await _f(1); m = maxf(m, p.global_position.y)
 		if i > 5 and p.is_on_floor(): break
 	rel("jump"); return m - y0
@@ -57,20 +57,30 @@ func werte() -> void:
 	var hs: Array = []; await put(-8, 1.9, 6.5)
 	for k in 3:
 		press("jump"); var y0 := p.global_position.y; var m := y0
-		for i in 120: steer(p.global_position.x + 4, 6.5 + sin(p.global_position.x) * 0.0); await _f(1); m = maxf(m, p.global_position.y); if i > 5 and p.is_on_floor(): break
+		for i in 120:
+			steer(p.global_position.x + 4, 6.5); await _f(1); m = maxf(m, p.global_position.y); if i > 3 and p.velocity.y < 0.3: rel("jump")
+			if i > 5 and p.is_on_floor(): break
 		rel("jump"); hs.append(m - y0); await _f(2)
 	stop(); check("Dreifachsprung steigert sich", hs[1] > hs[0] + 0.4 and hs[2] > hs[1] + 0.8, str(hs.map(func(v: float) -> String: return "%.2f" % v)))
 	await put(0, 1.9, 11.5); p.global_position.y += 0.9; p.velocity.y = -6; p.reset_physics_interpolation(); await _f(4); press("jump"); await _f(1); rel("jump"); var j := false
 	for i in 12: await _f(1); j = j or p.velocity.y > 3
 	check("Sprungpuffer vor der Landung", j)
 	await put(0, 12, 60); p._coy = 0.0; press("jump"); await _f(20); var vy := p.velocity.y; check("Schweben bremst den Fall", vy > -1.0, "vy=%.1f" % vy); rel("jump")
+	await put(0, 1.9, 11.5); press("jump"); var luft := 0; var kurz := 0
+	for i in 120: await _f(1); luft += int(p._hovering); if i > 5 and p.is_on_floor(): break
+	rel("jump"); await _f(20); press("jump")
+	for i in 120:
+		await _f(1); kurz += int(p._hovering); if i == 20: rel("jump")
+		if i > 5 and p.is_on_floor(): break
+	check("Gehaltener Sprungknopf geht ins Schweben ueber", luft > 40 and kurz == 0, "%d Takte, losgelassen %d" % [luft, kurz])
 	await put(-1, 1.9, 9); press("jump"); await _f(22); press("throw"); await _f(1); rel("throw"); var top := p.global_position.y; var got := false
 	for i in 80: Game.move_touch = Vector2(0, -1); await _f(1); top = maxf(top, p.global_position.y); got = got or not p.funke.bounce_ready
 	rel("jump"); stop(); check("Funke als Trittstein", got and top - 1.7 > 3.6, "Hoehe %.2f m" % (top - 1.7)); await _f(40)
 	await put(0, 1.9, 11.5); press("jump"); await _f(12); rel("jump"); press("pound"); await _f(1); rel("pound"); var pl := false
 	for i in 50: await _f(1); pl = pl or p.st == Nilo.S.POUND_LAND
-	check("Stampfer landet", pl); await _f(30); p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD); check("Treffer kostet Energie", p.hp == 2); await _f(80)
-	await put(0, 3, 40); await _f(140); check("Sturz ins Meer setzt zurueck", p.global_position.y > 1.0 and not p._dead, str(p.global_position.round()))
+	check("Stampfer landet", pl); await _f(30); p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD); check("Treffer kostet Energie", p.hp == 2, "hp %d %s" % [p.hp, Nilo.S.keys()[p.st]]); await _f(80)
+	await put(0, 3, 40); await _f(140); check("Sturz ins Meer setzt zurueck", p.global_position.y > 1.0 and not p._dead, "%s tot %s hp %d" % [p.global_position.round(), p._dead, p.hp])
+	await put(-8, 1.9, 6.5); await _f(20); var ufer := p.global_position; p.hp = 3; p.global_position = Vector3(-24, 2, 6.5); await _f(140); check("... und zwar dorthin, wo er zuletzt stand", p.global_position.distance_to(ufer) < 1.0 and not p._dead and p.global_position.distance_to(p.checkpoint) > 3.0, str(p.global_position.round()))
 	var t := Game.hud.pad; t.visible = true; await _f(2); var vis := Game.hud.root.get_viewport_rect()
 	check("Touch-Tasten liegen im Bild", t.size.x > 600 and ["jump", "throw", "pound"].all(func(b: String) -> bool: return vis.grow(-t._btn[b].r).has_point(t._pos(b))), str(t.size)); var e := InputEventScreenTouch.new(); e.index = 3; e.pressed = true; e.position = t._pos("jump"); t._input(e); check("Touch-Sprungknopf", Input.is_action_pressed("jump")); e.pressed = false; t._input(e); check("Touch loslassen", not Input.is_action_pressed("jump"))
 	e.index = 4; e.pressed = true; e.position = Vector2(300, 500); t._input(e); var g := InputEventScreenDrag.new(); g.index = 4; g.position = Vector2(300, 400); t._input(g); check("Touch-Stick", Game.move_touch.y < -0.9, str(Game.move_touch)); t.release_all(); check("Stick loslassen", Game.move_touch == Vector2.ZERO)
@@ -116,7 +126,7 @@ func weg1() -> void:
 	p.inv = 9999; await put(0.3, 2.0, 10.5); leg("Strand queren", await go(0.5, -7.6)); leg("Bauklotz", await leap(0.2, -11.6)); leg("Wiese (schwebend)", await leap(-0.6, -19.6, true))
 	await go(-0.5, -28, 0.8); await go(2.4, -31.6, 0.6); leg("Klotz am Huegel", await leap(1.3, -34.6)); leg("Huegel", await climb()); await go(-9.0, -38.2, 0.4); await _f(10); check("Sache 1 eingesammelt", Game.items[0]); leg("Klotzturm (Dreisprung)", await dreisprung()); var mp := l.find_child("Plattform1") as MovingPlatform
 	for i in 900: await _f(1); if mp.position.distance_to(mp._o) < 0.4 and mp._t / mp.period * 2.0 - floor(mp._t / mp.period * 2.0 / 2) * 2 < 0.5: break
-	leg("Auf die Plattform", await leap(mp.position.x, mp.position.z))
+	leg("Auf die Plattform", await leap(mp.position.x, mp.position.z, true, false, mp))
 	for i in 900: steer(mp.position.x, mp.position.z, 0.2) if Vector2(mp.position.x - p.global_position.x, mp.position.z - p.global_position.z).length() > 0.5 else stop(); await _f(1); if mp.position.distance_to(mp._o + mp.travel) < 0.3: break
 	leg("Muehleninsel", await leap(32.0, -45.2))
 func weg3() -> void:
@@ -124,7 +134,7 @@ func weg3() -> void:
 	for i in 160:
 		if p.velocity.y > 15: fly = true
 		steer(50.4 if fly else 44.2, -65.4 if fly else -57.0); await _f(1); if i > 60 and p.is_on_floor(): break
-	rel("jump"); check("Feder hebt auf die Nadel", p.global_position.y > y + 4 and not p._dead, "bei %s" % p.global_position.round()); await go(50.0, -65.6, 0.5); leg("Garnrolle", await leap(50.9, -67.7)); leg("Klotz mit Sache 2", await leap(53.2, -67.2)); await _f(15); check("Sache 2 eingesammelt", Game.items[1])
+	rel("jump"); check("Feder hebt auf die Nadel", p.global_position.y > y + 4 and not p._dead, "bei %s" % p.global_position.round()); await go(50.0, -65.6, 0.5); leg("Garnrolle", await leap(50.9, -67.7, true)); leg("Klotz mit Sache 2", await leap(53.2, -67.2, true)); await go(53.2, -67.2, 0.3, 1.0); await _f(15); check("Sache 2 eingesammelt", Game.items[1])
 func weg2() -> void:
 	p.inv = 9999; await put(48.6, 12.4, -67.6, 2.4 + PI); leg("Bleistift betreten", await go(47.2, -69.4, 0.5)); leg("Bleistift queren", await go(36.0, -80.8, 0.7)); await go(27, -84.5, 0.7); await go(19.4, -86, 0.5); await go(19.4, -82.4, 0.4)
 	press("jump"); await _f(2); var side := -1.0; var n := 0
@@ -133,8 +143,8 @@ func weg2() -> void:
 		if p.st == Nilo.S.WALL: rel("jump"); await _f(2); press("jump"); await _f(1); side = -side; n += 1; await _f(10)
 		if p.global_position.y > 16.7: break
 		await _f(1)
-	for i in 80: steer(16.0, -81.6); await _f(1)
-	rel("jump"); stop(); check("Wandsprung-Schacht", Game.items[2], "%d Wandspruenge, bei %s" % [n, p.global_position.snapped(Vector3.ONE * 0.1)]); var kl := l.get_node("Klingel") as DeskBell; await _wurf(kl); check("Klingel laesst Bruecke erscheinen", kl.used); await put(9.0, 10.6, -90.6); await go(6.6, -91.9, 0.4); await _f(120)
+	rel("jump"); for i in 110: steer(16.0, -81.6, 0.6); await _f(1)
+	stop(); check("Wandsprung-Schacht", Game.items[2], "%d Wandspruenge, bei %s" % [n, p.global_position.snapped(Vector3.ONE * 0.1)]); var kl := l.get_node("Klingel") as DeskBell; await _wurf(kl); check("Klingel laesst Bruecke erscheinen", kl.used); await put(9.0, 10.6, -90.6); await go(6.6, -91.9, 0.4); await _f(120)
 	for i in 2: var b := l.find_child("Bruecke%d" % i) as Node3D; leg("Bruecke %d" % i, await leap(b.position.x, b.position.z)); await go(b.position.x, b.position.z, 0.3, 1.0)
 	leg("Mit Funke zu Bruecke 2", await funkensprung()); var b3 := l.find_child("Bruecke3") as Node3D; leg("Bruecke 3", await leap(b3.position.x, b3.position.z))
 	leg("Knopfinsel", await leap(-20.4, -95.2)); await go(-25.5, -94.2, 0.6); await go(-29.0, -95.5, 0.5); await _f(10); check("Sache 4 eingesammelt", Game.items[3]); await go(-23.4, -99.0, 0.6); await go(-23.0, -99.7, 0.4)
@@ -414,6 +424,14 @@ func suess_alle() -> void:
 		while p._dead or p.st == Nilo.S.LOCK: await _f(5)
 		var b := _leuchte(i.id); if b: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); p.hp = 3; await _f(4)
 	check("Alle 24 eingesammelt", Game.light_count("suess") == 24, str(Lichter.alle("suess").map(func(i: Dictionary) -> String: return i.id).filter(func(i: String) -> bool: return not Game.has_light("suess", i)))); check("Orte gemerkt", l.fundorte.size() == 24)
+## Stampfen genau im Moment der Landung: Nilo darf nie im Fallbild haengen bleiben
+func haenger() -> void:
+	p.inv = 9999; var fest := []; var kante := 0
+	for i in 34:
+		await put(0, 1.9, 11.5); press("jump"); await _f(8); rel("jump"); while p.velocity.y > 0.0: await _f(1)
+		await _f(i); kante += int(p.is_on_floor()); press("pound"); await _f(2); rel("pound"); await _f(110)
+		if p.st != Nilo.S.NORMAL or not p.is_on_floor(): fest.append("%d: %s %s" % [i, Nilo.S.keys()[p.st], p._anim])
+	check("Stampfen in jedem Augenblick der Landung geht zu Ende", fest.is_empty() and kante > 3 and kante < 30, "%s, davon am Boden %d" % [fest, kante])
 ## Mit dem Ruecken an einer duennen Wand darf die Kamera nicht dahinter rutschen; ein Schild im Vorbeigehen darf sie nicht hochreissen
 func kamera() -> void:
 	p.inv = 9999; var b := StaticBody3D.new(); Ent.box(b, Vector3(8, 2.9, 0.5)); l.add_child(b); b.global_position = Vector3(0, 2.6, 12.0)
@@ -421,3 +439,31 @@ func kamera() -> void:
 		await put(0, 1.9, 12.0 - a, 0.0); Game.cam.snap(0.0); await _f(90); var bauch := p.global_position + Vector3.UP * 1.05; var sicht: bool = Game.cam.is_position_in_frustum(bauch); var q := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(bauch, Game.cam.global_position, 1))
 		check("Wand %.1f m im Ruecken: Kopf frei und im Bild, Blick nach vorn" % a, q.is_empty() and sicht and Game.cam.global_rotation.x > -1.15, "Kamera %.1f m weg, %.1f m hoch, Neigung %.2f" % [Game.cam.global_position.distance_to(bauch), Game.cam.global_position.y - bauch.y, Game.cam.global_rotation.x])
 	b.queue_free(); await put(0, 1.9, 8.0); Game.cam.snap(0.0); await _f(120); var r: float = Game.cam.global_rotation.x; await _f(60); check("Freies Feld: Kamera ruhig", absf(Game.cam.global_rotation.x - r) < 0.02 and r > -0.6, "Neigung %.2f" % r)
+## Auf eine hohe Kiste springen, dicht an Waenden entlang: die Kamera steckt nie in etwas und sieht Nilo immer
+func kamera2() -> void:
+	p.inv = 9999; var teile: Array = []; var ss := SphereShape3D.new(); ss.radius = 0.12
+	for q: Array in [[Vector3(4, 2.1, 4), Vector3(0, 2.9, 6)], [Vector3(0.6, 6, 8), Vector3(3.2, 4, 10)], [Vector3(5, 1.2, 2), Vector3(-3.6, 6.4, 7)]]: var b := StaticBody3D.new(); Ent.box(b, q[0], Vector3.ZERO); l.add_child(b); b.global_position = q[1]; teile.append(b)
+	for g: float in [0.0, 1.2, PI, -1.2]:
+		var drin := 0; var blind := 0; var n := 0
+		for x: float in [-1.0, 0.0, 1.2]:
+			await put(x, 1.9, 10.6, PI); Game.cam.snap(g); await _f(10); press("jump")
+			for i in 110:
+				steer(x, 6.0, 1.0); if i == 30: rel("jump")
+				await _f(1); var c: Vector3 = Game.cam.global_position; var sp := p.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); q.shape = ss; q.transform.origin = c; n += 1
+				if not sp.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return h.collider in teile).is_empty() or teile.any(func(b: StaticBody3D) -> bool: return AABB(b.global_position - (b.get_child(0) as CollisionShape3D).shape.size / 2, (b.get_child(0) as CollisionShape3D).shape.size).has_point(c)): drin += 1
+				var s := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.95, c, 1)); if s and s.collider in teile: blind += 1
+			stop(); rel("jump")
+		check("Sprung auf die Kiste, Blick %.1f: Kamera nie im Klotz, Nilo nie verdeckt" % g, drin == 0 and blind < n / 20, "drin %d, verdeckt %d von %d" % [drin, blind, n])
+	for b in teile: b.queue_free()
+## Stampfen neben einem Gegner wirft ihn nur um, obendrauf ist er besiegt
+func stampfen() -> void:
+	var g: Grummel = null
+	for q in get_tree().get_nodes_in_group("hittable"):
+		if not q is Grummel: continue
+		if g == null: g = q
+		else: q.queue_free()
+	p.inv = 9999; var h := g.home
+	for a: float in [1.0, 1.6, 2.4]: g.global_position = h; g.st = Grummel.G.WALK; g.rest = 99.0; await _stampf(h.x + a, h.y, h.z); check("Stampfer %.1f m daneben besiegt nicht" % a, is_instance_valid(g) and g.st != Grummel.G.DEAD); await _f(60)
+	g.global_position = h; g.velocity = Vector3.ZERO; g.st = Grummel.G.DIZZY; g._t = 0.0; await _f(3); var o := g.global_position; await put(o.x, o.y + 4.0, o.z); p.teleport(Vector3(g.global_position.x, o.y + 4.0, g.global_position.z), PI); press("pound"); await _f(2); rel("pound"); var weg := false
+	for i in 60: await _f(1); if not is_instance_valid(g) or g.st == Grummel.G.DEAD: weg = true; break
+	check("Stampfer obendrauf besiegt", weg)

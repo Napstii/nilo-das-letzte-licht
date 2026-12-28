@@ -68,6 +68,8 @@ var _cap: CapsuleShape3D
 var _capn: CollisionShape3D
 var _low := false          ## geduckt: beim Rutschen passt er unter niedrige Kanten
 var _rille := Vector3.INF
+var _sicher := Vector3.INF ## letzte feste Stelle: dorthin geht es nach einem Bad zurueck
+var _sicher_yaw := 0.0
 
 static func v0(h: float) -> float: return sqrt(2.0 * G_UP * h)
 
@@ -116,7 +118,8 @@ func _physics_process(dt: float) -> void:
 		S.WALL: _wall(dt, dir)
 		S.POUND_UP:
 			velocity = Vector3.ZERO
-			if _t > 0.22: st = S.POUND; _t = 0; velocity.y = -30.0; play("pound")
+			if floor_now: st = S.NORMAL; _start_dash(dir)                # genau beim Aufkommen gedrueckt: dann rutscht er
+			elif _t > 0.22: st = S.POUND; _t = 0; velocity.y = -30.0; play("pound")
 		S.POUND: velocity = Vector3(dir.x * 1.5, -30.0, dir.z * 1.5)
 		S.POUND_LAND:
 			velocity.x = 0; velocity.z = 0; velocity.y -= G_DOWN * dt
@@ -130,9 +133,9 @@ func _physics_process(dt: float) -> void:
 		S.LIFT: velocity = velocity.lerp(Vector3(0, 9.0, 0), dt * 3.0)
 	_fall_v = velocity.y
 	if not _still: move_and_slide()
-	if is_on_floor() and not _was_floor: _landed()
+	if is_on_floor() and (not _was_floor or st == S.POUND): _landed()      # ein Stampfer endet immer, auch wenn der Boden schon im selben Augenblick da war
 	elif not is_on_floor() and _was_floor: _air_from = global_position.y
-	_was_floor = is_on_floor()
+	_was_floor = is_on_floor(); if _was_floor and st == S.NORMAL and Engine.get_physics_frames() % 5 == 0: _merken()
 	if ctl and Input.is_action_just_pressed("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
 	if global_position.y < -0.55 and not _dead: _drown()
 	_visuals(dt, dir)
@@ -156,7 +159,10 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 		else: _chain = 0
 		_jump([H1, H2, H3][_chain], ["jump", "jump2", "jump3"][_chain], ["jump", "jump2", "jump3"][_chain])
 	elif not on:
-		_hovering = ctl and _hover > 0.0 and Input.is_action_pressed("jump") and velocity.y < 1.5 and (_hovering or _buf > 0.0)
+		var haelt := ctl and _hover > 0.0 and Input.is_action_pressed("jump") and (_hovering or not _boden_nah()); _hovering = haelt and velocity.y < 1.5 and (_hovering or _buf > 0.0)
+		if haelt and not _hovering and velocity.y < 0.0:                  # Knopf seit dem Absprung gehalten: am Scheitel geht es ins Schweben ueber, eine Wand hat Vorrang
+			if is_on_wall() and dir != Vector3.ZERO: _try_wall(dir)
+			_hovering = st == S.NORMAL
 		if _hovering:
 			_hover -= dt; _buf = 0.0; velocity.y = move_toward(velocity.y, 1.1, dt * 90.0)
 			if Engine.get_physics_frames() % 5 == 0: Fx.burst("dust", global_position, 0.6)
@@ -171,6 +177,8 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 		if on: _start_dash(dir)
 		elif st == S.NORMAL: st = S.POUND_UP; _t = 0; _hovering = false; Sfx.hover(false); play("pound_start", 0.03); Sfx.play("pound_start")
 
+## Gleich setzt er auf: dann merkt sich der Sprungknopf den naechsten Sprung, statt noch zu schweben
+func _boden_nah() -> bool: return velocity.y < -3.0 and _ray.is_colliding() and global_position.y - _ray.get_collision_point().y < 0.1 - velocity.y * BUFFER
 var _cuttable := true
 var _walls := 0            ## Wandspruenge in Folge an derselben Wand
 var _wall_old := Vector3.ZERO
@@ -195,7 +203,9 @@ func _pound_hit() -> void:
 	st = S.POUND_LAND; _t = 0; _squash_v = -11; play("pound_land", 0.02); _anim_hold = 0.34
 	Sfx.play("pound_hit"); Fx.burst("land", global_position, 1.4); Fx.ring(global_position, 2.6); Game.cam.shake(0.45); Game.buzz(45, 0.8)
 	for n in get_tree().get_nodes_in_group("hittable"):
-		if n.global_position.distance_to(global_position) < n.get_meta("pound_r", 2.5): n.hit("pound", self)
+		var d: float = n.global_position.distance_to(global_position)
+		if d < n.get_meta("pound_r", 2.5): n.hit("pound", self)
+		elif d < 2.8 and n.has_method("schubs"): n.schubs(global_position)      # daneben: der Stoss wirft nur um
 
 ## Flach machen: beim Rutschen, und danach so lange, wie noch etwas ueber ihm ist
 func _duck(on: bool) -> void:
@@ -278,11 +288,21 @@ func heal(n: int) -> void: hp = mini(HP_MAX, hp + n); Game.changed.emit()
 func _drown() -> void:
 	Fx.burst(Game.level.nass(global_position), Vector3(global_position.x, 0.1, global_position.z), 1.6); Fx.ring(Vector3(global_position.x, 0.05, global_position.z), 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash"); Game.buzz(60, 0.7); Sfx.hover(false)
 	hp -= 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
-	await _w(0.45); await Game.hud.iris_out(0.35)
+	var nah := _sicher; var nah_yaw := _sicher_yaw; await _w(0.45); await Game.hud.iris_out(0.35)
 	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
-	_home(); Game.cam.snap(checkpoint_yaw + PI); play("shake", 0.0); _anim_hold = 0.95; st = S.LOCK; await _w(0.10); Game.hud.iris_in(0.4); Sfx.play("shake", -5); await _w(0.12)
+	if nah != Vector3.INF: visual.visible = true; teleport(nah + Vector3.UP * 0.05, nah_yaw); Game.changed.emit(); Game.cam.snap(Game.cam.yaw)
+	else: _home(); Game.cam.snap(checkpoint_yaw + PI)
+	play("shake", 0.0); _anim_hold = 0.95; st = S.LOCK; await _w(0.10); Game.hud.iris_in(0.4); Sfx.play("shake", -5); await _w(0.12)
 	for i in 3: Fx.burst("drops", global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
 	st = S.NORMAL; inv = 1.2; _dead = false
+## Fester Boden rundherum, der bleibt, wo er ist? Dann ist das die Stelle fuer die Rueckkehr aus dem Wasser
+func _merken() -> void:
+	if not _ray.is_colliding() or global_position.y < 0.15: return
+	var c := _ray.get_collider(); if not c is StaticBody3D or c is AnimatableBody3D or c is SpringPad or c is Zeitkeks: return
+	var sp := get_world_3d().direct_space_state
+	for i in 4:
+		var o := global_position + Vector3(0.62, 0, 0).rotated(Vector3.UP, i * PI / 2); var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.5, o + Vector3.DOWN * 0.45, 1)); if not h or h.collider is AnimatableBody3D: return
+	_sicher = global_position; _sicher_yaw = yaw
 func _home() -> void: visual.visible = true; teleport(checkpoint + Vector3.UP * 0.05, checkpoint_yaw); Game.changed.emit()
 func _w(s: float) -> void: await get_tree().create_timer(s, false, false, true).timeout
 
@@ -319,7 +339,7 @@ func hold(m: Node3D, i := 0) -> void:
 	var sk := _held.get_parent() as Skeleton3D; m.reparent(_held, false); m.transform = sk.get_bone_global_rest(sk.find_bone("spine")).affine_inverse() * Transform3D(Basis.from_euler([Vector3(0.0, 0.0, 1.95), Vector3(-0.35, 0, 0.10), Vector3(-0.45, 0, 0.06), Vector3(-0.45, 0, -0.05), Vector3(-0.15, 0.4, 0.10)][i]).scaled(Vector3.ONE * 0.44), Vector3(0, 0.575, 0.355))
 
 func teleport(p: Vector3, y: float) -> void:
-	global_position = p; velocity = Vector3.ZERO; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
+	global_position = p; velocity = Vector3.ZERO; _sicher = Vector3.INF; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
 
 # ---------------------------------------------------------------- Darstellung
 func play(a: String, blend := 0.12, speed := 1.0) -> void:
