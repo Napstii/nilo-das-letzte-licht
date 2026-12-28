@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "safe.gdshaderinc"
 #include "cloud.gdshaderinc"
 uniform sampler2D noise_t : filter_linear_mipmap, repeat_enable;
 // Grashalme: Wind + weichen dem Spieler aus. INSTANCE_CUSTOM.r = Farbvariation
@@ -17,4 +18,4 @@ void vertex() {
 	tint *= mix(0.50, 1.10, smoothstep(0.0, 0.6, h));                       // dichter Bestand: unten dunkel
 #endif
 }
-void fragment() { ALBEDO = tint; ROUGHNESS = 0.85; SPECULAR = 0.15; BACKLIGHT = tint * 0.5; if (!FRONT_FACING) NORMAL = -NORMAL; }
+void fragment() { ALBEDO = tint; ROUGHNESS = 0.85; SPECULAR = 0.15; BACKLIGHT = tint * 0.5; if (!FRONT_FACING) NORMAL = -NORMAL; ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); BACKLIGHT = rein3(BACKLIGHT); }

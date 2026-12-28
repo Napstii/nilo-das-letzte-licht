@@ -134,7 +134,7 @@ func abfahrt(w_: String) -> void:
 func heimkehr() -> void:
 	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); begin(); Game.hud.black(1.0, 0.0); l.look.mood("tag"); l.light(0.0, 0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt)
 	var a := Vector3(64, -0.12, -112); var z := Vector3(30, -0.12, -131); var bt := im_boot(a, z, 9.0); var f := (z - a).normalized(); var s := f.cross(Vector3.UP); p.funke.stage(a + f * 2.0 + Vector3.UP * 1.7, 3.0, true)
-	c.shot(a - f * 4.6 + s * 2.2 + Vector3.UP * 1.9, a + f * 12 + Vector3.UP * 6.5, a + f * 3.0 + s * 2.6 + Vector3.UP * 2.2, a + f * 30 + Vector3.UP * 14.0, 4.4, 46, {"blur": 0.02, "hand": 1.4}); Game.hud.black(0.0, 0.8); await w(4.2); if bt: bt.kill()
+	c.shot(a - f * 6.8 + s * 2.4 + Vector3.UP * 2.7, a + f * 10 + Vector3.UP * 3.4, a + f * 6.0 + s * 3.2 + Vector3.UP * 2.6, a + f * 34 + Vector3.UP * 9.5, 4.4, 50, {"blur": 0.02, "hand": 1.4}); Game.hud.black(0.0, 0.8); await w(4.2); if bt: bt.kill()
 	var h: Vector3 = l.boden_an(Level.HOF); p.stage(h, 2.4); p.act("idle"); p.funke.stage(h + Vector3(0.6, 1.4, 0.4), 6.0, true); l.boat_at(Level.LIEGEPLATZ, PI / 2); l.lantern(0.0)
 	if neu >= Lichter.HEIMWEG and not Game.flags.has("zehn"): await zehn(h, alt, neu); return
 	if neu > alt: await _einschrauben(h, alt, neu)

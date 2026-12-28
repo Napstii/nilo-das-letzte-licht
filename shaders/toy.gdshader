@@ -14,5 +14,5 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	CLEARCOAT = 0.65 * lack * (1.0 - chip) * (1.0 - dust); CLEARCOAT_ROUGHNESS = 0.16 + n1.b * 0.14; RIM = 0.16; RIM_TINT = 0.85;      // Lackschicht und Randlicht (PC)
 #endif
-	vec2 d = texture(detail_n, UV * scale * 0.7).rg * 2.0 - 1.0; NORMAL = safe_n(safe_n(NORMAL, VIEW) + vec3(d * 0.06, 0.0), VIEW);
+	vec2 d = texture(detail_n, UV * scale * 0.7).rg * 2.0 - 1.0; NORMAL = safe_n(safe_n(NORMAL, VIEW) + vec3(d * 0.06, 0.0), VIEW); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
 }

@@ -13,6 +13,7 @@ func _ready() -> void:
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame
 	if Game.entry == "reise" and not Game.flags.has("suess_da"): story.ankunft()
+	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
 	else: story.landen("suess", "suess")
 func set_quality(q: int) -> void:
 	super(q); if halme == null: return

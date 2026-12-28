@@ -27,5 +27,5 @@ void fragment() {
 	ALBEDO = mix(rock, t, top); float ao = COLOR.r;
 	ALBEDO *= mix(vec3(0.55, 0.50, 0.55), vec3(1.0), ao); ALBEDO *= cloud_shade(noise_t, wp.xz); AO = ao; AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(0.88, 0.95, top) - 0.45 * (1.0 - smoothstep(0.0, 0.45, wp.y)); SPECULAR = 0.35;
-	NORMAL = normalize((VIEW_MATRIX * vec4(mix(rn, tn, top), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(rn, tn, top), 0.0)).xyz); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
 }

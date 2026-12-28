@@ -232,7 +232,7 @@ func finale() -> void:
 	await _f(60 * 3); check("Finale laeuft durch bis zum Morgen danach", l.ended and Game.intro_done and Game.state == Game.State.PLAY); check("Dazwischen war es Nacht", dunkel); check("Mira ist zu Hause", l.mira_da != null and l.mira_da.visible)
 	check("Noch keine Schlusskarte", not Game.hud._end.visible); check("Nilo steht bei Mira am Kran", p.global_position.distance_to(l.boden_an(Level.HOF)) < 5.0 and p.is_on_floor(), str(p.global_position)); check("Karte oeffnet sich", await _karte_auf()); Game.hud.karte.schliesse()
 	l.free(); await _f(5); Game.reset_run(); l = sc.instantiate(); add_child(l); p = l.player; await _f(10); check("Neustart bei Tageslicht", look() == fresh, "%s statt %s" % [look(), fresh])
-func _karte_auf() -> bool: press("map"); await frames(2); rel("map"); await frames(3); return Game.hud.karte.visible and get_tree().paused
+func _karte_auf() -> bool: await _taste(KEY_M); return Game.hud.karte.visible and get_tree().paused
 
 # ---------------------------------------------------------------- Karte, Spielstand, Reise
 func _zeilen() -> Array: return Game.hud.karte._liste.get_children().filter(func(b: Node) -> bool: return b is Button)

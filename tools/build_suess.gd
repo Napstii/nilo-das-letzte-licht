@@ -94,7 +94,7 @@ func build() -> void:
 
 func strand() -> void:
 	glb("steg", Vector3(7.0, 0.42, 104.2), 0); glb("steg", Vector3(7.0, 0.42, 107.6), 0); glb("boat", Vector3(8.6, -0.12, 108.4), -90, 1.6).name = "Boot"; ent(s(Abreise.new(), {"raus": Vector3(-1.6, 1.0, -4.5), "radius": 1.5, "hoch": 1.6}), "Abreise", Vector3(9.4, 0.1, 108.4))
-	volk("Kruemel", 2, "Krümel", "kruemel", -2.6, 90.5, 20, 0.62, "wave"); laterne("Strand", "Zuckerstrand", g(3.6, 89.0), PI)
+	volk("Kruemel", 3, "Krümel", "kruemel", -2.6, 90.5, 20, 0.62, "wave"); laterne("Strand", "Zuckerstrand", g(3.6, 89.0), PI)
 	# 1 Butterkekse
 	var h := y(11, 85); var a := [[8.2, y(8.2, 88), 88.0]]; a.append(st("butterkeks", 11, h + 1.5, 85, 20)); a.append(st("butterkeks", 15, h + 3.2, 82.6, -15)); a.append(st("butterkeks", 13, h + 5.0, 78.6, 30)); weg("strand1", a); licht("strand1", Vector3(13, h + 6.2, 78.6)); coins([Vector3(11, h + 2.4, 85), Vector3(15, h + 4.1, 82.6)])
 	# 2 Buddeln
@@ -114,9 +114,9 @@ func strand() -> void:
 func dorf() -> void:
 	var b := Vector3(0, y(0, 38), 38); glb("brunnen", b); belegt.append(Vector3(0, 6, 38)); licht("dorf1", b + Vector3.UP * 5.5); glb("marsh0", g(4.4, 36.4)); var w := [[8.0, y(8, 34.6), 34.6], [4.4, b.y + 1.4, 36.4]]; w.append(st("butterkeks", 2.2, b.y + 3.0, 33.0, 30)); w.append([0.6, b.y + 3.0, 37.0]); wege["brunnen"] = w
 	for q: Array in [[-12, 21, 0], [12, 20.5, 1], [-22, 29.5, 2], [21.5, 31.5, 0], [-18.5, 51, 1], [18.5, 54, 2], [-9.5, 61, 0], [10.5, 63.5, 1]]: var p := g(q[0], q[1], -0.05); glb("haus%d" % q[2], p, rad_to_deg(atan2(-q[0], 38 - q[1])), 1.0); belegt.append(Vector3(q[0], 4.6, q[1]))
-	laterne("Dorf", "Lebkuchendorf", g(5.6, 28.8), PI); volk("Zimt", 0, "Frau Zimt", "zimt", 12.0, 43.0, -120); glb("tisch", g(10.6, 41.6), 60); ent(s(Schalter.new(), {}), "Kasse", g(9.6, 45.6)); licht("dorf2", g(8.0, 48.6, 1.3), "zimt"); glb("bonbon", g(10.6, 41.6, 1.35), 40, 0.45)
-	volk("Opa", 1, "Opa Spekulatius", "opa", -9.6, 42.4, 110); licht("dorf3", g(-7.4, 46.6, 1.3), "kinder")
-	for q: Array in [[14.5, 14.2, 0, "Mist. Woran hast du mich erkannt?"], [-26.0, 57.0, 0, "Ich bin gar nicht da!"], [26.5, 60.5, 0, "Endlich! Mir ist der Fuß eingeschlafen."]]: var v := s(Versteck.new(), {"form": 2, "wer": "Lebkuchenkind", "rolle": "kinder", "text": q[3], "laune": "sorge"}); v.scale = Vector3.ONE * 0.58; ent(v, "Kind", g(q[0], q[1]), q[0] * 9)
+	laterne("Dorf", "Lebkuchendorf", g(5.6, 28.8), PI); volk("Zimt", 1, "Frau Zimt", "zimt", 12.0, 43.0, -120); glb("tisch", g(10.6, 41.6), 60); ent(s(Schalter.new(), {}), "Kasse", g(9.6, 45.6)); licht("dorf2", g(8.0, 48.6, 1.3), "zimt"); glb("bonbon", g(10.6, 41.6, 1.35), 40, 0.45)
+	volk("Opa", 2, "Opa Spekulatius", "opa", -9.6, 42.4, 110); licht("dorf3", g(-7.4, 46.6, 1.3), "kinder")
+	for q: Array in [[14.5, 14.2, 0, "Mist. Woran hast du mich erkannt?"], [-26.0, 57.0, 0, "Ich bin gar nicht da!"], [26.5, 60.5, 0, "Endlich! Mir ist der Fuß eingeschlafen."]]: var v := s(Versteck.new(), {"form": 3, "wer": "Lebkuchenkind", "rolle": "kinder", "text": q[3], "laune": "sorge"}); v.scale = Vector3.ONE * 0.58; ent(v, "Kind", g(q[0], q[1]), q[0] * 9)
 	glb("cupcake", g(26.5, 63.6), 0, 0.9); glb("marsh1", g(-26, 59.2), 0, 1.3); glb("zaun", g(13.2, 15.6), 20); glb("zaun", g(15.0, 15.4), 0)
 	# Ueber die Daecher
 	var d := g(-22, 29.5); var u := [[-12.6, y(-12.6, 32.4), 32.4]]; glb("zucker", g(-15.6, 34.2), 25); u.append([-15.6, y(-15.6, 34.2) + 1.5, 34.2]); u.append(st("riegel3", -18.8, d.y + 3.1, 36.4, 20)); u.append(st("keks", -23.2, d.y + 4.8, 36.8)); u.append(st("butterkeks", -27.4, d.y + 6.4, 33.8, 60)); u.append([-23.6, d.y + 6.4, 30.6]); weg("dach", u); licht("dorf4", d + Vector3.UP * 8.9)
@@ -126,7 +126,7 @@ func dorf() -> void:
 	for i in 10: coins([b + Vector3(sin(TAU * i / 10) * 5.6, 0.8, cos(TAU * i / 10) * 5.6)])
 	line(Vector2(0, 70), Vector2(0, 54), 7); line(Vector2(3, 20), Vector2(0.5, 6), 6)
 	for q: Array in [[-5.5, 20], [16.4, 40], [-3.0, 55.6]]: ent(s(Crate.new(), {"loot": 4}), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	var k := [["Muffin", 1, "Hier rollt der Teig noch von Hand.\nMeistens den Hang runter.", 8.2, 57.6, 200], ["Tante Vanille", 0, "Der Brunnen ist zum Anschauen.\nSteht nirgends, aber alle wissen es. Fast alle.", -3.4, 31.4, 20]]
+	var k := [["Muffin", 0, "Hier rollt der Teig noch von Hand.\nMeistens den Hang runter.", 8.2, 57.6, 200], ["Tante Vanille", 1, "Der Brunnen ist zum Anschauen.\nSteht nirgends, aber alle wissen es. Fast alle.", -3.4, 31.4, 20]]
 	for q: Array in k: var v := s(Volk.new(), {"form": q[1], "wer": q[0], "text": q[2]}); ent(v, "Leute", g(q[3], q[4]), q[5])
 
 func fluss() -> void:
@@ -196,7 +196,7 @@ func stufen(n: String, w0: float, r: float, unten: float, oben: float) -> void:
 		l.append([q.x, h, q.y]); k += 1
 	var e: Vector2 = p.call(w0 + k * 3.3 / r, r - 1.6); l.append([e.x, y(e.x, e.y), e.y]); weg(n, l)
 func berg() -> void:
-	laterne("Berg", "Schokoberg", g(-45.0, -50.0), -2.2); volk("Ingwer", 1, "Ingwer", "ingwer", -48.4, -47.4, 40)
+	laterne("Berg", "Schokoberg", g(-45.0, -50.0), -2.2); volk("Ingwer", 2, "Ingwer", "ingwer", -48.4, -47.4, 40)
 	stufen("berg1", 1.15, 31.0, 4.2, 9.5); stufen("berg2", 0.35, 22.5, 9.5, 15.5); stufen("berg3", -0.75, 14.0, 15.5, 21.5); laterne("Berg2", "Schokoberg, erste Stufe", g(-53.4, -62.0), 1.5); laterne("Berg3", "Schokoberg, Kraterrand", g(-72.6, -72.1), 2.4)
 	# Krater: Kekse ueber heissem Kakao
 	var o := Vector3(BERG.x, 18.3, BERG.y); var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 8.6; c.bottom_radius = 8.6; c.height = 0.4; c.radial_segments = 48; m.mesh = c; m.position = o - Vector3.UP * 0.2; m.material_override = load("res://assets/materials/s_fluss.tres"); m.name = "Kakao"; own(m); ent(s(Heiss.new(), {"radius": 7.4}), "Heiss", o); belegt.append(Vector3(o.x, 9.5, o.z))

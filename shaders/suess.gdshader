@@ -25,5 +25,5 @@ void fragment() {
 	vec3 schok = mix(vec3(0.12, 0.05, 0.023), vec3(0.24, 0.11, 0.05), md.r) * (0.85 + 0.3 * fi.g); vec3 t = mix(mix(g, s, ss), schok, hs); t = mix(t, path, ps); if (COLOR.g > 0.02) top = max(top, ss);
 	vec3 gn = unpack_n(texture(grass_n, wp.xz * 0.30).rg), sn = unpack_n(texture(sand_n, wp.xz * 0.17).rg), kn = unpack_n(texture(krume_n, wp.xz * 0.5).rg); vec3 un = mix(mix(gn * 0.5, sn * 0.45, ss), kn * 0.55, max(ps, hs * 0.6)); un.xy += cf * stein * ps * 0.9 * smoothstep(0.25, 0.45, kr); vec3 tn = normalize(n + vec3(un.x, 0.0, -un.y));
 	ALBEDO = mix(cs, t, top); float ao = COLOR.r; ALBEDO *= mix(vec3(0.58, 0.48, 0.52), vec3(1.0), ao); ALBEDO *= cloud_shade(noise_t, wp.xz); AO = ao; AO_LIGHT_AFFECT = 0.35;
-	ROUGHNESS = mix(mix(0.86, 0.42, max(cream, choc)), mix(0.92, 0.48, hs * (1.0 - ps)), top) - 0.35 * ss * (1.0 - smoothstep(0.0, 0.40, wp.y)); SPECULAR = 0.4; NORMAL = safe_n((VIEW_MATRIX * vec4(mix(rn, tn, top), 0.0)).xyz, VIEW);
+	ROUGHNESS = mix(mix(0.86, 0.42, max(cream, choc)), mix(0.92, 0.48, hs * (1.0 - ps)), top) - 0.35 * ss * (1.0 - smoothstep(0.0, 0.40, wp.y)); SPECULAR = 0.4; NORMAL = safe_n((VIEW_MATRIX * vec4(mix(rn, tn, top), 0.0)).xyz, VIEW); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
 }

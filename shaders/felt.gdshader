@@ -10,5 +10,5 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	RIM = 0.12; RIM_TINT = 1.0;
 #endif
-	NORMAL = safe_n(NORMAL + vec3(a - 0.5, b - 0.5, 0.0) * 0.55, VIEW); ROUGHNESS = 1.0; SPECULAR = 0.12; AO = COLOR.r; AO_LIGHT_AFFECT = 0.4;
+	NORMAL = safe_n(NORMAL + vec3(a - 0.5, b - 0.5, 0.0) * 0.55, VIEW); ROUGHNESS = 1.0; SPECULAR = 0.12; AO = COLOR.r; AO_LIGHT_AFFECT = 0.4; ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
 }

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "safe.gdshaderinc"
 // Erdbeermilch-Meer und Schokofluss. Karte: r = Abstand zur Kueste, g = Anteil Schokolade
 uniform sampler2D wn : filter_linear_mipmap_anisotropic; uniform sampler2D shore : filter_linear, repeat_disable; uniform sampler2D noise_t : filter_linear_mipmap;
 uniform vec3 tief : source_color = vec3(0.84, 0.47, 0.54); uniform vec3 flach : source_color = vec3(0.95, 0.74, 0.74); uniform vec3 schaum : source_color = vec3(0.98, 0.95, 0.93); uniform vec3 schoko : source_color = vec3(0.13, 0.055, 0.026); uniform vec4 feld = vec4(0.0, -8.0, 256.0, 0.0);
@@ -12,5 +13,5 @@ void fragment() {
 	vec3 col = mix(flach, tief, smoothstep(0.5, 15.0, d)); col *= 0.94 + 0.35 * (n.x + n.y); float nz = texture(noise_t, p * 0.11 + n * 0.12).g; float wv = fract(d * 0.25 - TIME * 0.13 + nz * 0.35);
 	float foam = smoothstep(0.80, 0.98, wv) * (1.0 - smoothstep(1.2, 6.0, d)) * smoothstep(0.30, 0.62, nz) + (1.0 - smoothstep(0.10, 0.85, d + nz * 0.9 - 0.35)); foam += smoothstep(0.70, 0.86, texture(noise_t, p * 0.030 + TIME * 0.004).g * 0.6 + texture(noise_t, p * 0.19).b * 0.45) * 0.35 * (1.0 - far); foam = clamp(foam, 0.0, 1.0) * (1.0 - ch);
 	float sw = texture(noise_t, p * vec2(0.035, 0.12) - TIME * fl * 1.3 + n * 0.25).g; vec3 sc = schoko * (0.75 + 0.7 * sw) + vec3(0.10, 0.045, 0.02) * smoothstep(0.62, 0.80, sw);   // helle Schlieren im Kakao
-	ALBEDO = mix(mix(col, schaum, foam), sc, ch); ROUGHNESS = mix(mix(mix(0.24, 0.40, far), 0.85, foam), 0.30, ch); SPECULAR = mix(0.4, 0.22, ch); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); EMISSION = col * 0.07 * (1.0 - ch);
+	ALBEDO = mix(mix(col, schaum, foam), sc, ch); ROUGHNESS = mix(mix(mix(0.24, 0.40, far), 0.85, foam), 0.30, ch); SPECULAR = mix(0.4, 0.22, ch); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); EMISSION = col * 0.07 * (1.0 - ch); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); EMISSION = max(EMISSION, vec3(0.0));
 }

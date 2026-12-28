@@ -256,8 +256,8 @@ def licht():
 
 # ================================================================ Figuren
 def volk():
-    """Lebkuchenleute: dicke, weiche Kekse mit Zuckerguss. Drei Backformen"""
-    for vi, (g, k1, k2, tall) in enumerate((("sahne", "himbeer", "minze", 1.), ("rosa", "zitrone", "blau", 1.), ("sahne", "blau", "orange", .92))):
+    """Lebkuchenleute: dicke, weiche Kekse mit Zuckerguss. Vier Backformen"""
+    for vi, (g, k1, k2, tall) in enumerate((("sahne", "himbeer", "minze", 1.), ("rosa", "zitrone", "blau", 1.), ("sahne", "blau", "orange", .92), ("sahne", "orange", "blau", .92))):
         P = []; T, W_ = mat("l_teig", TEIG["lebkuchen"], 0, .9), mat("l_" + g, COL[g], 0, .3); L = lambda n: mat("l_" + n, COL[n], 0, .2)
         def add(o, w): weight(o, w); P.append(o); return o
         def pill(a, b, ra, rb, w, y=.62): a, b = Vector(a), Vector(b); n = 9; pts = [a.lerp(b, i / n) for i in range(n + 1)]; o = tube("p", [a - (b - a).normalized() * ra * .75] + pts + [b + (b - a).normalized() * rb * .85], [ra * .55] + [ra + (rb - ra) * i / n for i in range(n + 1)] + [rb * .5], T, 22); mod(o, "SUBSURF", levels=1); [setattr(v.co, "y", v.co.y * y) for v in o.data.vertices]; return add(o, w)
@@ -276,6 +276,10 @@ def volk():
         elif vi == 1:                                                               # Dutt aus Sahne, Schuerze
             for i in range(3): add(torus("du", (0, .02, 1.74 + i * .075), .15 - .045 * i, .062, L("sahne"), 26, 10), "head")
             add(tube("sz", [(x, BY(x, .52 + .05 * abs(S(x * 16))) - .01, .52 + .05 * abs(S(x * 16)) - .06) for x in np.linspace(-.33, .33, 24)], .022, W_, 8), "body")
+        elif vi == 3:                                                               # Kind: Propellermuetze aus zwei Fruchtgummis
+            add(lathe("mu", [(.33, 1.62), (.35, 1.64), (.33, 1.74), (.24, 1.85), (.12, 1.91), (0, 1.925)], L("blau"), 30), "head"); add(tube("st", [(0, 0, 1.91), (0, 0, 2.02)], .018, W_, 8), "head")
+            for s, k in ((1, "zitrone"), (-1, "himbeer")): add(sphere("pr", (s * .135, 0, 2.03 + s * .012), (.135, .055, .018), L(k), 16, 8), "head")
+            add(sphere("kn", (0, 0, 2.045), .034, L("sahne"), 12, 8), "head")
         else:                                                                       # Schnurrbart, Tellermuetze aus einem Karamell
             for s in (1, -1): add(tube("sb", [(0, FY(0, 1.285) - .03, 1.285), (s * .09, FY(.09, 1.26) - .03, 1.262), (s * .18, FY(.18, 1.29) - .02, 1.30)], [.030, .034, .008], W_, 10), "head")
             add(lathe("mu", [(0, 1.70), (.30, 1.70), (.38, 1.74), (.36, 1.80), (.25, 1.83), (0, 1.84)], L("blau"), 30), "head")

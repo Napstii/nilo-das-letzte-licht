@@ -15,4 +15,5 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	ALBEDO *= mix(vec3(1.0), vec3(0.94, 1.10, 1.0), METALLIC);      // Messing bleibt auch im grossen Farbraum golden
 #endif
+	ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
 }

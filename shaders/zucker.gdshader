@@ -13,5 +13,5 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	CLEARCOAT = coat * (1.0 - sug); CLEARCOAT_ROUGHNESS = 0.10 + n.b * 0.10; RIM = 0.18 * trans; RIM_TINT = 0.7;
 #endif
-	vec2 d = texture(detail_n, UV * (1.4 + grain * 7.0)).rg * 2.0 - 1.0; NORMAL = safe_n(N + vec3(d * (0.05 + 0.40 * grain), 0.0), VIEW);
+	vec2 d = texture(detail_n, UV * (1.4 + grain * 7.0)).rg * 2.0 - 1.0; NORMAL = safe_n(N + vec3(d * (0.05 + 0.40 * grain), 0.0), VIEW); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0); BACKLIGHT = rein3(BACKLIGHT);
 }

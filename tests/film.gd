@@ -8,8 +8,10 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder"]: Game.entry = "test"
-	l = (load("res://scenes/level_01.tscn") as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
-	if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
+	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -86,3 +88,16 @@ func heimkehr() -> void: _lichter(4); l.story.heimkehr(); await rolle(1.0, 1.5, 
 func zehn(teil := 0) -> void: _lichter(11); Game.flags["gezeigt"] = 3; l.story.heimkehr(); await rolle(4.6 + teil * 17.0, 2.1, 8)
 func _bleib(_w: String) -> void: pass
 func abfahrt() -> void: _lichter(0); Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("suess"); await rolle(0.6, 1.2, 7)
+
+# ---- Suesses Paradies ----
+func ankunft(teil := 0) -> void: l.story.ankunft(); await rolle(1.6 + teil * 18.0, 2.25, 8)
+func beisser() -> void:
+	var b := l.get_node("Beisser") as Node3D; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 9.0); await sec(0.5)
+	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
+	await rolle(0.6, 0.8, 8)
+func fertig() -> void: var b := l.get_node("Beisser") as Node3D; await put(b.global_position.x, b.global_position.y + 0.4, b.global_position.z + 6.0); Game.state = Game.State.CUTSCENE; l.story.boss_down(b); await rolle(1.2, 1.9, 8)
+func licht() -> void: var b := _leuchte("strand1"); await put(b.global_position.x + 3.0, b.global_position.y + 1.0, b.global_position.z); await go(b.global_position.x, b.global_position.z, 0.2, 3.0); await rolle(0.1, 0.55, 8)
+## Zu Fuss durch Strand und Wald: Spuren, Halme, Kamera
+func bummel() -> void:
+	await put(-14, 2.4, 92); Game.cam.snap(-1.2); for q: Array in [[-6, 88], [2, 84], [6, 90]]: go(q[0], q[1], 0.6, 5.0); await sec(1.1); await snap()
+	await put(-52, 5.5, 36, -PI / 2); for q: Array in [[-60, 35], [-68, 32], [-74, 29]]: go(q[0], q[1], 0.6, 5.0); await sec(1.0); await snap()
