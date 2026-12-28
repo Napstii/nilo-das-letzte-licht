@@ -1,6 +1,6 @@
 #!/bin/bash
 # Alle Spieltests parallel (headless, so schnell wie moeglich): tools/test.sh [teil...]
-cd "$(dirname "$0")/.."; mkdir -p build/log; P=("$@"); [ $# = 0 ] && P=(werte weg1 weg2 boss); tools/check.sh || exit 1; rc=0; ids=()
+cd "$(dirname "$0")/.."; mkdir -p build/log; P=("$@"); [ $# = 0 ] && P=(werte weg1 weg2 weg3 gegner boss boden); tools/check.sh || exit 1; rc=0; ids=()
 for t in "${P[@]}"; do timeout ${T:-75} godot --headless --path . --fixed-fps 60 --audio-driver Dummy res://tests/bot.tscn -- "$t" --fast > "build/log/t_$t.log" 2>&1 & ids+=($!); done
 for i in "${ids[@]}"; do wait "$i" || rc=1; done
 for t in "${P[@]}"; do echo "== $t"; grep -E '^  (ok|FEHLER)|ERGEBNIS|SCRIPT ERROR|bot.gd:|nilo.gd:' "build/log/t_$t.log" | head -${N:-45}; done; exit $rc

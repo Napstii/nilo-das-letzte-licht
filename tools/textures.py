@@ -139,8 +139,9 @@ def dens(p):
     h = np.clip((p[..., 1] - 1.0) / 1.5, 0, 1)
     prof = np.clip(h * 7, 0, 1) * np.clip((1 - h) * 1.7, 0, 1)
     return np.clip(smp(p * [1, .9, 1], 15.) * .62 + smp(p, 4.1) * .20 - .62 - (1 - prof) * 1.4, 0, 1)
+SKY_W = 3072
 def sky_rows(rows):
-    W, H = 2048, 1024
+    W, H = SKY_W, SKY_W // 2
     v = (np.array(rows) + .5) / H; u = (np.arange(W) + .5) / W
     th = v[:, None] * math.pi; ph = u[None, :] * math.tau
     d = np.stack([np.sin(th) * np.sin(ph) * -1, np.broadcast_to(np.cos(th), (len(rows), W)), np.sin(th) * np.cos(ph)], -1)
@@ -155,9 +156,10 @@ def sky_rows(rows):
     if (y > .015).any():
         T = np.ones(y.shape); L = np.zeros(y.shape + (3,)); yy = np.maximum(y, .015)
         phase = .55 + 1.6 * np.clip(mu, 0, 1) ** 10
-        steps = 30; dt = 1.5 / steps / yy; dt = np.minimum(dt, .55)
+        steps = 48; dt = 1.5 / steps / yy; dt = np.minimum(dt, .36)
+        jit = np.random.default_rng(rows[0]).random(y.shape)            # versetzte Startpunkte statt sichtbarer Schichten
         for i in range(steps):
-            p = d * ((1.0 / yy) + (i + .5) * dt)[..., None]
+            p = d * ((1.0 / yy) + (i + jit) * dt)[..., None]
             de = dens(p) * (y > .015)
             if de.max() <= 0: continue
             sh = sum(dens(p + SUN * s) * w for s, w in ((.12, .2), (.35, .35), (.8, .5)))
@@ -182,10 +184,10 @@ def write_hdr(path, img):
             for ch in range(4):
                 for i in range(0, img.shape[1], 128): f.write(bytes([128]) + row[i:i + 128, ch].tobytes())
 def sky(pool):
-    vol(); H = 1024
-    img = np.zeros((H, 2048, 3), np.float32)
+    vol(); H = SKY_W // 2
+    img = np.zeros((H, SKY_W, 3), np.float32)
     for rows, c in pool.imap_unordered(sky_rows, [list(range(i, min(i + 16, H))) for i in range(0, H, 16)]): img[rows] = c
-    write_hdr(os.path.join(OUT, "sky.hdr"), img)
+    img = ni.gaussian_filter(img, (.7, .7, 0), mode=("nearest", "wrap", "nearest")); write_hdr(os.path.join(OUT, "sky.hdr"), img)
     Image.fromarray((np.clip(img / (1 + img * .35), 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).resize((1024, 512)).save("/tmp/claude-0/s/401147757561/scratchpad/sky_prev.png")
 def sdf():
     L = lc.load(); S = 1024; ext = 128.; cx, cz = 10., -66.       # Weltbereich 256 m

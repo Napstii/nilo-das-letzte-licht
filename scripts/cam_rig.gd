@@ -3,12 +3,12 @@ extends Camera3D
 ## Verfolgerkamera: ruhige Hoehe bei Spruengen, sanftes Mitdrehen, Kollisionsschutz, Erschuetterung.
 
 var yaw := 0.0
-var pitch := -0.36
-var dist := 7.4
+var pitch := -0.33
+var dist := 6.3
 var target: Nilo
 var _focus := Vector3.ZERO
 var _look := Vector3.ZERO
-var _d := 7.4
+var _d := 6.3
 var _trauma := 0.0
 var _manual := 0.0
 var _ground := 0.0
@@ -16,13 +16,13 @@ var _boss := 0.0
 var boss_focus: Node3D
 
 func _ready() -> void:
-	Game.cam = self; fov = 58; near = 0.1; far = 900; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
+	Game.cam = self; fov = 52; near = 0.1; far = 900; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
 
 func drag(d: Vector2) -> void:
 	yaw -= d.x * 0.0052 * Game.sens; pitch = clampf(pitch - d.y * 0.0038 * Game.sens * (-1.0 if Game.invert_y else 1.0), -1.15, 0.25); _manual = 1.6
 func shake(v: float) -> void: _trauma = minf(1.0, _trauma + v)
 func snap(y: float) -> void:
-	yaw = y; pitch = -0.36; _focus = target.global_position + Vector3.UP * 1.15; _ground = target.global_position.y; _look = Vector3.ZERO; _d = dist; _place(0.0)
+	yaw = y; pitch = -0.33; _focus = target.global_position + Vector3.UP * 1.15; _ground = target.global_position.y; _look = Vector3.ZERO; _d = dist; _place(0.0)
 
 func _process(dt: float) -> void:
 	if target == null or not current: return
@@ -44,8 +44,8 @@ func _process(dt: float) -> void:
 	# dreht beim Laufen langsam hinter Nilo
 	if _manual <= 0.0 and hv.length() > 2.5 and boss_focus == null:
 		var diff := wrapf(atan2(-hv.x, -hv.z) - yaw, -PI, PI); yaw += diff * dt * 0.85 * sin(minf(absf(diff), PI * 0.5)) * clampf(hv.length() / 7.6, 0, 1) * (1.0 if absf(diff) < 2.5 else 0.0)
-		pitch = lerpf(pitch, -0.36, dt * 0.5)
-	fov = lerpf(fov, 58.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0, dt * 6.0)
+		pitch = lerpf(pitch, -0.33, dt * 0.5)
+	fov = lerpf(fov, 52.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0, dt * 6.0)
 	_place(dt)
 
 func _place(dt: float) -> void:

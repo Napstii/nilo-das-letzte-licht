@@ -3,7 +3,7 @@ extends Area3D
 ## Nilos Flamme. Fliegt auf Knopfdruck voraus, bleibt kurz stehen und dient als Trittstein, Waffe und Schalter.
 
 enum F { HOME, OUT, HOLD, BACK }
-const REACH := 3.7
+const REACH := 2.3
 var owner_p: Nilo
 var st := F.HOME
 var bounce_ready := true
@@ -19,7 +19,7 @@ func _ready() -> void:
 	var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 0.62; c.shape = s; add_child(c)
 	_mesh = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.9, 0.9); _mesh.mesh = q
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
-	m.albedo_texture = load("res://assets/textures/p_star.png"); m.albedo_color = Color(2.2, 1.35, 0.5); _mesh.material_override = m; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_mesh)
+	m.albedo_texture = load("res://assets/textures/p_star.png"); m.albedo_color = Color(2.2, 1.12, 0.34); _mesh.material_override = m; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_mesh)
 	_trail = CPUParticles3D.new(); _trail.amount = 18; _trail.lifetime = 0.45; _trail.local_coords = false; _trail.gravity = Vector3.UP; _trail.spread = 180; _trail.initial_velocity_max = 0.5; _trail.scale_amount_min = 0.4
 	var q2 := QuadMesh.new(); q2.size = Vector2(0.24, 0.24); q2.material = Fx._mat("p_glow", true); _trail.mesh = q2; _trail.color = Color(1.8, 0.95, 0.35, 0.8)
 	var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0)); _trail.scale_amount_curve = cv; add_child(_trail)
@@ -33,9 +33,13 @@ func snap_home() -> void:
 func throw(dir: Vector3, speed: float, air: bool) -> bool:
 	if st != F.HOME: return false
 	st = F.OUT; _t = 0; _hit.clear(); _from = owner_p.global_position + Vector3.UP * 0.8
-	_goal = _from + dir * (REACH + speed * 0.10) + Vector3.UP * (-0.55 if air else -0.15)
+	_goal = _from + dir * (REACH + speed * 0.25) + Vector3.UP * (-0.55 if air else -0.15)
+	var best := 5.2                                                # sanfte Zielhilfe: naechstes Ziel im 35-Grad-Kegel
+	for n in get_tree().get_nodes_in_group("hittable"):
+		var to: Vector3 = n.global_position + Vector3.UP * 0.5 - _from; var fl := Vector3(to.x, 0, to.z)
+		if fl.length() < best and absf(to.y) < 2.2 and fl.normalized().dot(dir) > 0.82: best = fl.length(); _goal = _from + to
 	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_from, _goal, 1))
-	if h: _goal = h.position - dir * 0.35
+	if h: _goal = h.position - (_goal - _from).normalized() * 0.35
 	Sfx.play("throw", -2); return true
 
 func _physics_process(dt: float) -> void:

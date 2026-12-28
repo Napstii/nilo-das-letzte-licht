@@ -133,7 +133,7 @@ def anims(arm):
         k = (t - .56) / .44; p = dict(ch); p["head"] = (-22, 6 * S(k * tw(1.5)), 0); p["body"] = {"l": (0, 0, .02 * abs(S(k * tw(1.5))))}; return p
     A("win", 2.2, win)
     closed = {"eye.L": {"s": (1.1, 1, .1)}, "eye.R": {"s": (1.1, 1, .1)}}
-    lie = {"body": {"l": (0, .1, -.37), "r": (-84, 0, 0)}, "arm.L": (0, -52, 0), "arm.R": (0, 42, 0), "thigh.L": (-5, -10, 0), "thigh.R": (-12, 12, 0), "shin.R": (16, 0, 0), "head": (6, 12, 0), **closed}
+    lie = {"body": {"l": (0, .1, -.52), "r": (-84, 0, 0)}, "arm.L": (0, -52, 0), "arm.R": (0, 42, 0), "thigh.L": (-5, -10, 0), "thigh.R": (-12, 12, 0), "shin.R": (16, 0, 0), "head": (6, 12, 0), **closed}
     sit = {"body": {"l": (0, 0, -.27), "r": (-6, 0, 0)}, "thigh.L": (-86, -12, 0), "thigh.R": (-86, 12, 0), "shin.L": (14, 0, 0), "shin.R": (14, 0, 0), "arm.L": (32, -14, 0), "arm.R": (32, 14, 0), "head": (4, 0, 0)}
     A("sleep-loop", 3., lambda t: {**lie, "spine": (1.5 * S(tw(t)), 0, 0)})
     shake = lambda k: {**sit, "head": (0, 0, 24 * S(k * tw(3)))}

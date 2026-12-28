@@ -10,7 +10,7 @@ var _cam := -1
 var _btn := {"jump": {"id": -1, "r": 74.0, "o": Vector2(-150, -140), "c": Color(0.93, 0.69, 0.22)}, "throw": {"id": -1, "r": 56.0, "o": Vector2(-300, -96), "c": Color(0.89, 0.42, 0.16)}, "pound": {"id": -1, "r": 56.0, "o": Vector2(-116, -298), "c": Color(0.17, 0.45, 0.52)}}
 var _seen := false
 
-func _ready() -> void: set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 func _pos(b: String) -> Vector2: return size + _btn[b].o
 func release_all() -> void:
 	_stick = -1; _cam = -1; Game.move_touch = Vector2.ZERO

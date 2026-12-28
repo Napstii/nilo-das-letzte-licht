@@ -32,7 +32,7 @@ func _ready() -> void:
 	pad = TouchPad.new(); root.add_child(pad)
 	_play_ui = _full(); root.add_child(_play_ui)
 	_status = Control.new(); _status.draw.connect(_draw_status); _status.position = Vector2(46, 34); _status.mouse_filter = Control.MOUSE_FILTER_IGNORE; _play_ui.add_child(_status)
-	_count = _label("0", f_big, 46, PAPER); _count.position = Vector2(250, 28); _outline(_count, 10); _play_ui.add_child(_count)
+	_count = _label("0", f_big, 46, PAPER); _count.position = Vector2(262, 28); _outline(_count, 10); _play_ui.add_child(_count)
 	var pb := Button.new(); pb.text = "II"; pb.flat = true; pb.focus_mode = Control.FOCUS_NONE; pb.add_theme_font_override("font", f_big); pb.add_theme_font_size_override("font_size", 44); pb.add_theme_color_override("font_color", PAPER); pb.add_theme_constant_override("outline_size", 10); pb.add_theme_color_override("font_outline_color", INK); pb.set_anchors_preset(Control.PRESET_TOP_RIGHT); pb.offset_left = -120; pb.offset_right = -30; pb.offset_top = 20; pb.offset_bottom = 90; pb.pressed.connect(toggle_pause); _play_ui.add_child(pb)
 	_boss_ui = Control.new(); _boss_ui.set_anchors_preset(Control.PRESET_CENTER_TOP); _boss_ui.draw.connect(_draw_boss); _boss_ui.visible = false; _play_ui.add_child(_boss_ui)
 	# Notizzettel fuer Hinweise
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_note_l = _label("", f_hand, 33, INK); _note_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _note.add_child(_note_l); _note.rotation = -0.012; _note.mouse_filter = Control.MOUSE_FILTER_IGNORE; _note.modulate.a = 0; root.add_child(_note)
 	_mem = TextureRect.new(); _mem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _mem.stretch_mode = TextureRect.STRETCH_SCALE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/memory.gdshader"); sm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); _mem.material = sm; _mem.visible = false; _mem.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_mem)
 	for i in 2: var b := ColorRect.new(); b.color = Color(0.02, 0.022, 0.03); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); _bars.append(b)
-	_sub = _label("", f_hand, 40, PAPER); _sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); _sub.offset_top = -150; _sub.offset_bottom = -22; _sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _outline(_sub, 12); root.add_child(_sub)
+	_sub = _label("", f_hand, 40, PAPER); _sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); _sub.offset_top = -80; _sub.offset_bottom = -6; _sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _outline(_sub, 12); root.add_child(_sub)
 	_skip = _label("Tippen: weiter", f_hand, 26, Color(PAPER, 0.6)); _skip.set_anchors_preset(Control.PRESET_TOP_RIGHT); _skip.offset_left = -240; _skip.offset_top = 18; _skip.offset_right = -36; _skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _skip.visible = false; root.add_child(_skip)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 0.0); _iris.material = im; root.add_child(_iris)
 	_make_title(); _make_pause(); _make_end()
@@ -82,7 +82,7 @@ func _draw_boss() -> void:
 	for i in 3: var c := Vector2((i - 1) * 46, 92); _boss_ui.draw_circle(c, 17, INK, true, -1, true); _boss_ui.draw_circle(c, 13, Color(0.75, 0.13, 0.08) if i < _boss_hp else Color(0.3, 0.3, 0.32), true, -1, true)
 func note(t: String) -> void:
 	var tw := create_tween(); if t == "": tw.tween_property(_note, "modulate:a", 0.0, 0.25); return
-	_note_l.text = t; _note.reset_size(); await get_tree().process_frame; _note.position = Vector2((root.size.x - _note.size.x) / 2, 120); tw.tween_property(_note, "modulate:a", 1.0, 0.2); _note.position.y = 100; create_tween().tween_property(_note, "position:y", 120.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_note_l.text = t; _note.reset_size(); await get_tree().process_frame; var y := root.size.y - _note.size.y - 44; _note.position = Vector2((root.size.x - _note.size.x) / 2, y + 24); tw.tween_property(_note, "modulate:a", 1.0, 0.2); create_tween().tween_property(_note, "position:y", y, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # ---------------------------------------------------------------- Kino
 func bars(on: bool) -> void:
@@ -92,7 +92,7 @@ func subtitle(t: String) -> void:
 	var n := t.length(); var tw := create_tween(); tw.tween_property(_sub, "visible_ratio", 1.0, n * 0.028)
 	for i in range(0, n, 3): if t[i] != " ": get_tree().create_timer(i * 0.028).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip", -14, 0.12))
 func memory(i: int) -> void:
-	_mem.texture = load("res://assets/memories/memory_%d.jpg" % (i + 1)); var h := root.size.y * 0.80; _mem.size = Vector2(h * 16.0 / 9.0, h); _mem.position = (root.size - _mem.size) / 2 + Vector2(0, -38); _mem.pivot_offset = _mem.size / 2; _mem.rotation = [-0.018, 0.014, -0.010, 0.016, -0.014][i]; _mem.visible = true
+	_mem.texture = load("res://assets/memories/memory_%d.jpg" % (i + 1)); var h := root.size.y - 2 * 82 - 34; _mem.size = Vector2(h * 16.0 / 9.0, h); _mem.position = (root.size - _mem.size) / 2; _mem.pivot_offset = _mem.size / 2; _mem.rotation = [-0.018, 0.014, -0.010, 0.016, -0.014][i]; _mem.visible = true
 	var m := _mem.material as ShaderMaterial; m.set_shader_parameter("reveal", 0.0); m.set_shader_parameter("zoom", 1.0); var t := create_tween().set_parallel(); t.tween_property(m, "shader_parameter/reveal", 1.0, 1.1); t.tween_property(m, "shader_parameter/zoom", 1.09, 14.0)
 func memory_off() -> void: var t := create_tween(); t.tween_property(_mem.material, "shader_parameter/reveal", 0.0, 0.5); t.tween_callback(func() -> void: _mem.visible = false)
 func iris_out(sec := 0.45) -> void: var t := create_tween(); t.tween_property(_iris.material, "shader_parameter/open", 0.0, sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN); await t.finished

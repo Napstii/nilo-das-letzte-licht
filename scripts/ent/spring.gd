@@ -7,10 +7,14 @@ var _cap: Node3D
 var _stem: Node3D
 var _a := 0.0
 var _v := 0.0
+var _area: Area3D
 
 func _ready() -> void:
 	collision_layer = 1; var m := Ent.glb("spring"); add_child(m); _cap = m.get_node("cap"); _stem = m.get_node("stem"); Ent.cyl(self, 0.95, 0.85, 0.43)
-	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; add_child(a); Ent.cyl(a, 0.95, 0.5, 1.15); a.body_entered.connect(_hit)
+	_area = Area3D.new(); _area.collision_layer = 0; _area.collision_mask = 2; add_child(_area); Ent.cyl(_area, 0.95, 0.5, 1.15)
+
+func _physics_process(_dt: float) -> void:
+	for b in _area.get_overlapping_bodies(): _hit(b)
 
 func _hit(b: Node3D) -> void:
 	if b is Nilo and b.velocity.y <= 0.5 and Game.state == Game.State.PLAY:

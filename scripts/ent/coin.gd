@@ -16,7 +16,7 @@ func _ready() -> void:
 	var n := VisibleOnScreenNotifier3D.new(); add_child(n)
 
 func _process(dt: float) -> void:
-	_t += dt; var p := Game.player
+	_t += dt; _life += dt; var p := Game.player
 	if p == null: return
 	var d := global_position.distance_to(p.global_position + Vector3.UP * 0.6)
 	if d > 45.0: return
@@ -26,9 +26,9 @@ func _process(dt: float) -> void:
 		if vel.y < 0 and _floor > -50.0 and global_position.y < _floor + 0.45: global_position.y = _floor + 0.45; vel = Vector3(vel.x * 0.5, -vel.y * 0.45, vel.z * 0.5) if vel.y < -2.0 else Vector3.ZERO
 	if not _done and (d < 1.9 or _pull > 0.0) and (not loose or _age() > 0.35): _pull += dt * 26.0; global_position = global_position.move_toward(p.global_position + Vector3.UP * 0.6, _pull * dt)
 
-var _born := Time.get_ticks_msec()
+var _life := 0.0
 var _floor := -100.0
-func _age() -> float: return (Time.get_ticks_msec() - _born) / 1000.0
+func _age() -> float: return _life
 func _got(b: Node3D) -> void:
 	if _done or not b is Nilo or (loose and _age() < 0.25): return
 	_done = true; Game.add_button(); Sfx.coin(); Fx.burst("spark", global_position, 0.7); queue_free()

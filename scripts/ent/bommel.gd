@@ -57,9 +57,15 @@ func _go_crouch() -> void: st = B.CROUCH; _t = 0; _play("crouch", _speed())
 func _go_dizzy() -> void: st = B.DIZZY; _t = 0; _play("dizzy"); Sfx.at("alert", global_position, 0, 0, 0.5)
 func _leap(p: Nilo) -> void:
 	st = B.AIR; _t = 0; _jumps += 1; _from = global_position; _to = p.global_position; _to.y = home.y; var o := _to - home; o.y = 0; _to = home + o.limit_length(ARENA); var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_to + Vector3.UP * 4, _to + Vector3.DOWN * 4, 1, [get_rid()])); if h: _to.y = h.position.y
+	collision_layer = 0                                            # im Flug nicht fest: sonst drueckt er Nilo durch den Boden
 	_play("air"); Sfx.at("spring", global_position, 0, 0.05, 0.55)
 func _slam() -> void:
-	st = B.LAND; _t = 0; _cur = ""; _play("squash", 1.4); global_position = _to; Sfx.play("slam", -2); Game.cam.shake(0.65); Game.buzz(90, 1.0); Fx.burst("land", global_position, 3.0); Fx.ring(global_position, 12.0, 12.0 / (9.0 * _speed()), Color(1.0, 0.55, 0.25, 1.0)); Fx.ring(global_position, 11.0, 12.0 / (9.0 * _speed()), Color(1.0, 0.85, 0.5, 0.7)); _waves.append({"p": global_position, "r": 1.4})
+	st = B.LAND; _t = 0; _cur = ""; _play("squash", 1.4); global_position = _to; _push_out(); collision_layer = 4 | 1; Sfx.play("slam", -2); Game.cam.shake(0.65); Game.buzz(90, 1.0); Fx.burst("land", global_position, 3.0); Fx.ring(global_position, 12.0, 12.0 / (9.0 * _speed()), Color(1.0, 0.55, 0.25, 1.0)); Fx.ring(global_position, 11.0, 12.0 / (9.0 * _speed()), Color(1.0, 0.85, 0.5, 0.7)); _waves.append({"p": global_position, "r": 1.4})
+## Steht Nilo unter der Landestelle, wird er seitlich herausgeschoben, nie nach unten.
+func _push_out() -> void:
+	var p := Game.player; var d := p.global_position - global_position; if absf(d.y) > 2.6: return
+	d.y = 0; var l := d.length(); if l > 1.85: return
+	p.global_position += (d / l if l > 0.05 else p.facing()) * (1.85 - l); p.global_position.y = maxf(p.global_position.y, global_position.y + 0.05)
 func hit(kind: String, by: Node3D) -> void:
 	if st == B.DIZZY and kind == "pound": _ouch(by)
 	elif kind == "funke" and st != B.DEAD: Sfx.at("stomp", global_position, -8, 0.1, 0.8)
@@ -70,5 +76,5 @@ func _die() -> void:
 	st = B.DEAD; _waves.clear(); remove_from_group("hittable"); collision_layer = 0; Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music("", 0.6)
 	for i in 5: await get_tree().create_timer(0.28).timeout; Fx.burst("stuff", global_position + Vector3(randf_range(-1, 1), randf_range(0.6, 2.4), randf_range(-1, 1)), 1.6); Sfx.play("stomp", -6, 0.1, 0.8 + i * 0.1); var t := create_tween(); t.tween_property(_m, "scale", Vector3.ONE * SC * (0.85 - i * 0.15), 0.2).set_trans(Tween.TRANS_BACK)
 	Sfx.play("pound_hit"); Coin.spill(get_parent(), global_position + Vector3.UP, 12, home.y); beaten.emit(); queue_free()
-func _reset() -> void: st = B.SLEEP; hp = 3; _jumps = 0; _waves.clear(); global_position = home; _cur = ""; _play("idle", 0.6); Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music("world")
+func _reset() -> void: st = B.SLEEP; collision_layer = 4 | 1; hp = 3; _jumps = 0; _waves.clear(); global_position = home; _cur = ""; _play("idle", 0.6); Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music("world")
 func _face(d: Vector3, dt: float) -> void: _yaw = lerp_angle(_yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 5.0)); _m.rotation.y = _yaw

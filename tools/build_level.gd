@@ -58,19 +58,19 @@ func build() -> void:
 	glb("block0", Vector3(0.2, 0.0, -12.4), 8); glb("block1", Vector3(-0.6, 0.45, -16.2), -14); arc(Vector3(0.4, 1.6, -8.8), Vector3(0.2, 2, -12.4), 1.0, 2); coins([Vector3(0.2, 2.8, -12.4), Vector3(-0.6, 3.25, -16.2)])
 
 	# 2 WIESE + HUEGEL
-	for q: Array in [[0, -14, -26, 1.1], [1, -13.5, -33, 1.1], [0, 12, -24.5, 1.0], [2, 7.5, -41.5, 1.2], [1, 3, -42.5, 1.0], [2, -5, -21, 1.0], [0, 15, -39, 0.9], [1, -10.5, -40, 0.75]]: tree(q[0], q[1], q[2], q[3])
+	for q: Array in [[0, -14, -26, 1.1], [1, -13.5, -33, 1.1], [0, 12, -24.5, 1.0], [2, 7.5, -41.5, 1.2], [1, 3, -42.5, 1.0], [2, -5, -21, 1.0], [0, 9.5, -40.8, 0.9], [1, -10.5, -40, 0.75]]: tree(q[0], q[1], q[2], q[3])
 	for q: Array in [[0, 14.5, -31, 1.0], [2, -8, -24, 0.9], [1, 5, -37.5, 1.3], [0, -15.5, -29.5, 1.2]]: rock(q[0], q[1], q[2], q[3])
 	for q: Array in [[9, -26, 1.3], [-11, -28, 1.2], [1.5, -40, 1.4], [16, -35.5, 1.1], [-2, -44, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
 	glb("domino", g(4.5, -22), -30); glb("domino", g(6.2, -22.9), -22); glb("domino", g(8.0, -23.4), -12); glb("spool", g(10.5, -36.5), 0, 1.0)
 	for x in 3: glb("fence", g(12.5 + x * 1.9, -28.4 + x * 0.5), -14)
-	ent(Checkpoint.new(), "Laterne1", g(-1.8, -20.5)); sgn(2.2, -21.2, 14, "In der Luft nochmal drücken und halten: Schweben.\nBeine strampeln hilft nicht, sieht aber gut aus.   – M."); sgn(-0.8, -30.6, -18, "Flamme werfen. Stehen lassen. Draufspringen.   – M.")
-	line(Vector2(-0.5, -23), Vector2(-1.8, -28), 5); line(Vector2(3, -30), Vector2(12, -34), 6)
+	ent(Checkpoint.new(), "Laterne1", g(-1.8, -20.5)); sgn(2.2, -21.2, 14, "In der Luft nochmal drücken und halten: Schweben.\nBeine strampeln hilft nicht, sieht aber gut aus.   – M."); sgn(-3.4, -28.6, -18, "Flamme werfen. Stehen lassen. Draufspringen.   – M.")
+	line(Vector2(-0.5, -23), Vector2(-1.8, -28), 5); line(Vector2(3, -30), Vector2(13, -37), 7)
 	for q: Array in [[5.5, -27.5], [9, -32.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[-6.5, -28.2], [-7.6, -28.0], [12.5, -36.8]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-15, 15))
-	glb("block2", g(-2.4, -34.2, -0.35), 20, 0.85); glb("block3", g(-5.0, -30.2, -0.2), -12, 0.75); var it := MemoryItem.new(); it.index = 0; ent(it, "Sache1", g(-9.0, -38.2, 1.0)); ent(Grummel.new(), "Grummel", g(-7, -35.5, 0.1)).set("roam", 2.0); coins([g(-10.5, -35, 0.8), g(-11.5, -36.5, 0.8), g(-6.0, -40, 0.8)])
+	glb("block2", g(1.3, -34.6, -0.35), 20, 0.85); glb("block3", g(-5.0, -30.2, -0.2), -12, 0.75); var it := MemoryItem.new(); it.index = 0; ent(it, "Sache1", g(-9.0, -38.2, 1.0)); ent(Grummel.new(), "Grummel", g(-7, -35.5, 0.1)).set("roam", 2.0); coins([g(-10.5, -35, 0.8), g(-11.5, -36.5, 0.8), g(-6.0, -40, 0.8)])
 
 	# 3 MUEHLE
-	var mp := MovingPlatform.new(); mp.travel = Vector3(6.2, 2.7, -6.4); mp.period = 7.0; ent(mp, "Plattform1", Vector3(21.8, 3.1, -37.4)); arc(Vector3(22, 3.6, -37.6), Vector3(28, 6, -44), 0.6, 3)
+	var mp := MovingPlatform.new(); mp.travel = Vector3(9.0, 2.7, -2.9); mp.period = 7.5; ent(mp, "Plattform1", Vector3(18.9, 3.1, -40.6)); arc(Vector3(19, 3.6, -40.6), Vector3(28, 6, -43.5), 0.6, 3)
 	glb("mill", g(42.5, -52.5), -38); ent(Checkpoint.new(), "Laterne2", g(33.2, -45.6)).set("face", 2.4); tree(2, 33.5, -55, 1.0); tree(0, 44.5, -45.5, 0.9); rock(1, 47, -50, 1.1); glb("bush", g(36, -57), 0, 1.3)
 	for x in 3: glb("fence", g(36 + x * 2.0, -42.9 + x * 0.35), -10)
 	line(Vector2(34, -48.5), Vector2(41, -57), 6); ent(Grummel.new(), "Grummel", g(38, -51.5, 0.1))
@@ -92,7 +92,7 @@ func build() -> void:
 	line(Vector2(30, -83), Vector2(23.5, -86.5), 5); line(Vector2(17, -87), Vector2(11, -88.5), 4)
 	for q: Array in [[25, -84.5], [20.5, -90], [13, -86.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[27.5, -91], [28.6, -90.4], [16, -93.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	glb("ruin_slab", g(8.2, -91.4, 0.05), 10); ent(DeskBell.new(), "Klingel", g(8.2, -91.4, 0.05)); sgn(10.6, -90.2, 25, "Bitte klingeln.   – M.")
+	glb("ruin_slab", g(8.2, -91.4, 0.05), 10); ent(DeskBell.new(), "Klingel", g(8.2, -91.4, 0.05)); sgn(11.8, -92.6, 25, "Bitte klingeln.   – M.")
 	var ax := g(6.2, -91.8); var ez := g(-19.4, -94.8)
 	for i in 6: var k := (i + 1.0) / 7.0; var bp := ButtonPlatform.new(); bp.hidden_until = true; var q := ax.lerp(ez, k) + Vector3(0, 0.25, sin(i * 1.4) * 1.0); plat(bp, "Bruecke%d" % i, q); coins([q + Vector3.UP * 0.8])
 
@@ -108,5 +108,5 @@ func build() -> void:
 	glb("boat", g(-15.5, -144.5, 0.1), 70); glb("barrel", g(3.2, -141.8), 0); glb("barrel", g(4.1, -142.4), 50)
 	for q: Array in [[4.0, -124.6], [5.2, -124.0], [-17.5, -128.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
 	for q: Array in [[8.5, -124.5, 1.3], [-16, -147, 1.2], [5.6, -145.4, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
-	it = MemoryItem.new(); it.index = 4; ent(it, "Sache5", g(-7.8, -139.4, 1.0)); line(Vector2(-11, -124.5), Vector2(-6, -127), 4); glb("boat", Vector3(92, -0.12, -188), 60, 1.6).name = "Boot"
+	it = MemoryItem.new(); it.index = 4; ent(it, "Sache5", g(-9.6, -137.2, 1.0)); line(Vector2(-11, -124.5), Vector2(-6, -127), 4); glb("boat", Vector3(92, -0.12, -188), 60, 1.6).name = "Boot"
 	var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/level_01.tscn")); get_tree().quit()
