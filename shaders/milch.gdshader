@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_back;
 // Erdbeermilch-Meer und Schokofluss. Karte: r = Abstand zur Kueste, g = Anteil Schokolade
 uniform sampler2D wn : filter_linear_mipmap_anisotropic; uniform sampler2D shore : filter_linear, repeat_disable; uniform sampler2D noise_t : filter_linear_mipmap;
-uniform vec3 tief : source_color = vec3(0.74, 0.34, 0.42); uniform vec3 flach : source_color = vec3(0.95, 0.74, 0.74); uniform vec3 schaum : source_color = vec3(0.98, 0.95, 0.93); uniform vec3 schoko : source_color = vec3(0.13, 0.055, 0.026); uniform vec4 feld = vec4(0.0, -8.0, 256.0, 0.0);
+uniform vec3 tief : source_color = vec3(0.84, 0.47, 0.54); uniform vec3 flach : source_color = vec3(0.95, 0.74, 0.74); uniform vec3 schaum : source_color = vec3(0.98, 0.95, 0.93); uniform vec3 schoko : source_color = vec3(0.13, 0.055, 0.026); uniform vec4 feld = vec4(0.0, -8.0, 256.0, 0.0);
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
