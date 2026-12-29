@@ -34,10 +34,10 @@ def main(out):
         f_ = kp.font(f, s); w = f_.getlength(t) + 60 + sp * len(t); hh = int(s * 1.8); l = Image.new("RGBA", (int(w), hh), (0, 0, 0, 0)); dd = ImageDraw.Draw(l); cx = 30; r2 = np.random.default_rng(len(t))
         for ch in t: dd.text((cx, hh * .70 + r2.uniform(-1, 1) * s * .014), ch, font=f_, fill=col + (a,), anchor="ls"); cx += f_.getlength(ch) + sp
         l = l.rotate(rot, Image.BICUBIC, True); x, y = P(x, y); lab.alpha_composite(l, (int(x - l.width / 2), int(y - l.height / 2)))
-    write("Alles, was schwimmt", -58, -40, "Londrina", 116, (60, 44, 40), 1.4, 3); write("Seekarte, noch nicht fertig", -58, -33, "PatrickHand", 44, (92, 72, 62), 1.2)
+    write("Meine Seekarte", -58, -40, "Londrina", 116, (60, 44, 40), 1.4, 3); write("gezeichnet von Mira", -58, -33, "PatrickHand", 44, (92, 72, 62), 1.2)
     write("Miras Inseln", -62, 38, "Londrina", 70, INK, -1); write("Süßes Paradies", 60, 22, "Londrina", 76, INK, 1); write("da war ich noch nie", *(NEBEL[0], NEBEL[1] + 14), "PatrickHand", 40, RED, -2)
-    write("Kekse mitbringen!", 24, -36, "PatrickHand", 42, RED, 3); p = kp.smooth([P(34, -34), P(38, -32), P(42, -26)]); red.line(p, 2.2, .6); x, y = p[-1]; a = math.atan2(y - p[-8][1], x - p[-8][0]); [red.line([(x, y), (x - 20 * math.cos(a + s), y - 20 * math.sin(a + s))], 2.2, .3) for s in (.5, -.5)]
-    write("hier wackelt's", 6, 38, "PatrickHand", 40, RED, -3)
+    write("hier gibt es Kuchen", 24, -36, "PatrickHand", 42, RED, 3); p = kp.smooth([P(34, -34), P(38, -32), P(42, -26)]); red.line(p, 2.2, .6); x, y = p[-1]; a = math.atan2(y - p[-8][1], x - p[-8][0]); [red.line([(x, y), (x - 20 * math.cos(a + s), y - 20 * math.sin(a + s))], 2.2, .3) for s in (.5, -.5)]
+    write("hohe Wellen", 6, 38, "PatrickHand", 40, RED, -3)
     cx, cy = P(84, 38)                                              # Windrose: ein Knopf
     for r, w in ((74, 3.0), (64, 1.5), (30, 1.5)): ink.line([(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(0, math.tau, 120)], w, .8)
     for a in range(4):

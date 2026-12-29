@@ -128,7 +128,7 @@ func strand() -> void:
 	# 4 Kanone
 	ent(s(Kanone.new(), {"ziel": Vector3(103, 5.2, 98), "hoch": 20.0}), "Kanone", g(24, 80)); ent(s(Kanone.new(), {"ziel": g(14, 90, 0.2), "hoch": 20.0}), "Kanone2", g(99.6, 95.6)); glb("zucker", g(20.6, 81.6), 15, 0.95); licht("strand4", g(106.4, 100.4, 5.3))
 	var z := [[102.6, y(102.6, 98), 98.0]]; var hh := y(104, 98); glb("zucker", Vector3(105.4, hh, 97.6), 12); z.append([105.4, hh + 1.5, 97.6]); z.append(st("riegel3", 108.2, hh + 2.9, 99.2, 30)); weg("eiland4", z)
-	line(Vector2(1.5, 92), Vector2(1.5, 80), 6); line(Vector2(-8, 88), Vector2(-20, 84), 6); line(Vector2(18, 86), Vector2(22, 82), 3); ent(s(HintSign.new(), {"text": "Kanone nur für Bonbons!\nUnbonbons auf eigene Gefahr."}), "Schild", g(21.6, 78.2), 20)
+	line(Vector2(1.5, 92), Vector2(1.5, 80), 6); line(Vector2(-8, 88), Vector2(-20, 84), 6); line(Vector2(18, 86), Vector2(22, 82), 3); ent(s(HintSign.new(), {"text": "Bonbonkanone\nBenutzung auf eigene Gefahr"}), "Schild", g(21.6, 78.2), 20)
 	for q: Array in [[-14, 91.5], [12, 97], [-6, 100], [-30, 87]]: glb("zucker", g(q[0], q[1], -0.35), q[0] * 31, 0.8)
 	for q: Array in [[-9, 97.0], [16, 90], [-21, 88.4]]: ent(Gull.new(), "Moewe", g(q[0], q[1]), rng.randf() * 360)
 
@@ -138,7 +138,7 @@ func dorf() -> void:
 	laterne("Dorf", "Lebkuchendorf", g(5.6, 28.8), PI); volk("Zimt", 1, "Frau Zimt", "zimt", 12.0, 43.0, -120); glb("tisch", g(10.6, 41.6), 60); ent(s(Schalter.new(), {}), "Kasse", g(9.6, 45.6)); licht("dorf2", g(8.0, 48.6, 1.3), "zimt"); glb("bonbon", g(10.6, 41.6, 1.35), 40, 0.45)
 	var lp := g(-7.2, 53.4); ent(Laden.new(), "Laden", lp, 108); for q: Vector2 in [Vector2(0, 0), Vector2(2.2, 0.7), Vector2(-0.6, 1.9), Vector2(0.6, -1.9)]: belegt.append(Vector3(lp.x + q.x, 2.4, lp.z + q.y))
 	volk("Opa", 2, "Opa Spekulatius", "opa", -9.6, 42.4, 110); licht("dorf3", g(-7.4, 46.6, 1.3), "kinder")
-	for q: Array in [[14.5, 14.2, 0, "Mist. Woran hast du mich erkannt?"], [-26.0, 57.0, 0, "Ich bin gar nicht da!"], [26.5, 60.5, 0, "Endlich! Mir ist der Fuß eingeschlafen."]]: var v := s(Versteck.new(), {"form": 3, "wer": "Lebkuchenkind", "rolle": "kinder", "text": q[3], "laune": "sorge"}); v.scale = Vector3.ONE * 0.58; ent(v, "Kind", g(q[0], q[1]), q[0] * 9)
+	for q: Array in [[14.5, 14.2, 0, "Och Mann, du hast mich gefunden!"], [-26.0, 57.0, 0, "Psst, sonst findet mich Opa!"], [26.5, 60.5, 0, "Endlich! Mir war schon richtig langweilig."]]: var v := s(Versteck.new(), {"form": 3, "wer": "Lebkuchenkind", "rolle": "kinder", "text": q[3], "laune": "sorge"}); v.scale = Vector3.ONE * 0.58; ent(v, "Kind", g(q[0], q[1]), q[0] * 9)
 	glb("cupcake", g(26.5, 63.6), 0, 0.9); glb("marsh1", g(-26, 59.2), 0, 1.3); glb("zaun", g(13.2, 15.6), 20); glb("zaun", g(15.0, 15.4), 0)
 	# Ueber die Daecher
 	var d := g(-22, 29.5); var u := [[-12.6, y(-12.6, 32.4), 32.4]]; glb("zucker", g(-15.6, 34.2), 25); u.append([-15.6, y(-15.6, 34.2) + 1.5, 34.2]); u.append(st("riegel3", -18.8, d.y + 3.1, 36.4, 20)); u.append(st("keks", -23.2, d.y + 4.8, 36.8)); u.append(st("butterkeks", -27.4, d.y + 6.4, 33.8, 60)); u.append([-23.6, d.y + 6.4, 30.6]); weg("dach", u); licht("dorf4", d + Vector3.UP * 8.9)
@@ -148,14 +148,14 @@ func dorf() -> void:
 	for i in 10: coins([b + Vector3(sin(TAU * i / 10) * 6.5, 0.8, cos(TAU * i / 10) * 6.5)])
 	line(Vector2(0, 70), Vector2(0, 54), 7); line(Vector2(3, 20), Vector2(0.5, 6), 6)
 	for q: Array in [[-5.5, 20], [16.4, 40], [-3.0, 55.6]]: ent(s(Crate.new(), {"loot": 4}), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	var k := [["Muffin", 0, "Hier rollt der Teig noch von Hand.\nMeistens den Hang runter.", 8.2, 57.6, 200], ["Tante Vanille", 1, "Der Brunnen ist zum Anschauen.\nSteht nirgends, aber alle wissen es. Fast alle.", -3.4, 31.4, 20]]
+	var k := [["Muffin", 0, "Hallo! Bist du zum ersten Mal hier?\nHerr Süßholz da drüben verkauft tolle Hüte.", 8.2, 57.6, 200], ["Tante Vanille", 1, "Oben auf dem Schokobrunnen leuchtet etwas.\nKommst du da vielleicht dran?", -3.4, 31.4, 20]]
 	for q: Array in k: var v := s(Volk.new(), {"form": q[1], "wer": q[0], "text": q[2]}); ent(v, "Leute", g(q[3], q[4]), q[5])
 
 func fluss() -> void:
 	for i in 3: glb("waffelsteg", Vector3(0, 2.72, -1.4 - i * 4.35), 90)
 	fahrer("keks_gross", Vector3(6.4, 0.5, 6.4), -0.25, Vector3(-17.0, 0.5, -10.0), Vector3(33.0, 0, 1.6), 15.0); licht("fluss1", Vector3(0, 1.62, -9.2)); for x: float in [-9.0, -5.0, 5.0, 9.0]: coins([Vector3(x, 1.3, -9.2)])
 	# Zwanzig Sekunden
-	ent(s(Schalter.new(), {"gruppe": "fluss", "zeit": 20.0}), "Fluss20", g(24.5, 4.0)); ent(s(HintSign.new(), {"text": "Stampf auf den Bonbon ({pound} in der Luft).\nDann aber zügig."}), "Schild", g(21.8, 5.6), 20); var w := [[27.4, y(27.4, 1.6), 1.6]]
+	ent(s(Schalter.new(), {"gruppe": "fluss", "zeit": 20.0}), "Fluss20", g(24.5, 4.0)); ent(s(HintSign.new(), {"text": "Stampf auf den Bonbon ({pound} in der Luft).\nDanach hast du 20 Sekunden Zeit."}), "Schild", g(21.8, 5.6), 20); var w := [[27.4, y(27.4, 1.6), 1.6]]
 	for q: Array in [[30.6, 3.5, -2.6], [34.8, 4.4, -6.0], [39.6, 5.3, -4.4], [44.2, 6.2, -7.2], [49.0, 7.1, -5.4]]: ent(s(Zeitkeks.new(), {"gruppe": "fluss"}), "Zeitkeks", Vector3(q[0], q[1], q[2]), rng.randf_range(-20, 20)); w.append(q)
 	w.append(st("riegel3", 53.6, 7.9, -7.2, 15)); weg("fluss20", w); licht("fluss2", Vector3(53.6, 9.2, -7.2))
 	for q: Array in [[-30, 6], [34, 10], [-20, 12], [44, 14]]: ent(s(Crate.new(), {"loot": 4}), "Kiste", g(q[0], q[1]), rng.randf() * 90)
@@ -231,7 +231,7 @@ func berg() -> void:
 	# Lakritzschacht auf der ersten Stufe
 	var q := BERG + Vector2(-24.6, 9.0); var h := y(q.x, q.y) - 0.3; for k: float in [-1.68, 1.68]: glb("lakritzwand", Vector3(q.x, h, q.y + k), 0)
 	licht("berg2", Vector3(q.x, h + 8.9, q.y)); for i in 3: coins([Vector3(q.x, h + 2.4 + i * 1.8, q.y)])
-	ent(s(HintSign.new(), {"text": "Von Wand zu Wand, immer schön weiter.\nKleben bleibt man eh."}), "Schild", g(q.x + 4.0, q.y + 3.2), 30); lvl.set_meta("schacht", Vector3(q.x, h + 0.3, q.y))
+	ent(s(HintSign.new(), {"text": "Spring zwischen den Wänden hin und her,\num nach oben zu kommen."}), "Schild", g(q.x + 4.0, q.y + 3.2), 30); lvl.set_meta("schacht", Vector3(q.x, h + 0.3, q.y))
 	for z in [[-46, -62], [-104, -60], [-70, -88], [-52, -72]]: beisser(z[0], z[1])
 	for z: Array in [[-58, -78], [-98, -84], [-104, -48]]: ent(s(Crate.new(), {"loot": 5}), "Kiste", g(z[0], z[1]), rng.randf() * 90)
 	for i in 8: var v := 1.5 + i * 0.42; coins([g(BERG.x + sin(v) * 26.6, BERG.y + cos(v) * 26.6, 0.8)])

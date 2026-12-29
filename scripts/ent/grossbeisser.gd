@@ -100,7 +100,7 @@ func _physics_process(dt: float) -> void:
 			var k := _t / 0.42; global_position = rand(global_position + _d * 15.0 * dt) + Vector3.UP * sin(minf(k, 1.0) * PI) * 0.9
 			if k >= 1.0:
 				global_position.y = home.y; Fx.burst("land", global_position, 2.0); Sfx.at("slam", global_position, -8, 0.05, 1.3); Game.cam.shake(0.3); _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6)
-				_zu(B.FEST); _play("fest"); Fx.burst("kruemel", global_position + vorn() * 1.2, 2.0); if stufe() == 2 and not _erklaert.has("fest"): _erklaert["fest"] = true; _sag("Er steckt fest! Hinten dreht sich sein Schlüssel.\nHalt {aim} und schieß ihn zu.")
+				_zu(B.FEST); _play("fest"); Fx.burst("kruemel", global_position + vorn() * 1.2, 2.0); if stufe() == 2 and not _erklaert.has("fest"): _erklaert["fest"] = true; _sag("Er steckt fest!\nHalt {aim} und schieß auf den Schlüssel am Rücken.")
 		B.FEST: if _t > [3.0, 3.6, 3.0][stufe() - 1]: _neu("schnapp"); Sfx.at("plopp", global_position, 1, 0.0, 0.5); Fx.burst("kruemel", global_position + vorn() * 1.2, 1.6); _zu(B.SCHNAPP)
 		B.ROLLER: _salve(dt, to)
 		B.SPUCK: _spucken(dt, to, p)
@@ -133,11 +133,11 @@ func _weiter() -> void:
 		B.SAUG: _neu("alert", 0.8); Sfx.at("hover", global_position, -2, 0.0, 0.5)
 		B.ROLLER: _play("idle", 1.4)
 		B.DREH: _greif()
-	if stufe() != 2 and st in [B.SPUCK, B.SAUG] and not _erklaert.has("augen"): _erklaert["augen"] = true; _sag("Kaugummi in die Augen, dann sieht er nichts mehr!\nHalt {aim} und drück {gadget}.|Kaugummi in die Augen, dann sieht er nichts mehr!\nHalt {aim} und schieß mit der linken.|Kaugummi in die Augen, dann sieht er nichts mehr!\nHalt {aim} und drück {gadget}.", 7.0)
+	if stufe() != 2 and st in [B.SPUCK, B.SAUG] and not _erklaert.has("augen"): _erklaert["augen"] = true; _sag("Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und drück {gadget}.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und schieß mit der linken.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und drück {gadget}.", 7.0)
 ## Ohne Kugelspucker ist er nicht zu schlagen, also faengt er gar nicht erst an
 func _ohne() -> void:
 	if _t < 9.0 and _erklaert.has("ohne"): return
-	_erklaert["ohne"] = true; _t = 0.0; Sfx.at("klapper", global_position, 0, 0.0, 0.6); _sag("Der hält den Mund fest zu.\n" + ("N0L1 braucht den Kugelspucker. Der liegt unten am Weg ins Dorf." if Game.n0l1 else "Am Weg ins Dorf liegt eine Maschine. Vielleicht kann die was."), 6.0)
+	_erklaert["ohne"] = true; _t = 0.0; Sfx.at("klapper", global_position, 0, 0.0, 0.6); _sag("So kannst du ihn nicht besiegen.\n" + ("Hol zuerst den Kugelspucker. Er liegt unten am Weg ins Dorf." if Game.n0l1 else "Unten am Weg ins Dorf liegt eine Maschine, die dir helfen kann."), 6.0)
 func _sag(t: String, sek := 5.0) -> void:
 	Game.hint.emit(t); var kopf := t.left(12); await get_tree().create_timer(sek).timeout; if Game.hud._note_raw.begins_with(kopf): Game.hint.emit("")
 func _still(kopf: String) -> void: if Game.hud._note_raw.begins_with(kopf): Game.hint.emit("")
@@ -173,18 +173,18 @@ func _verklebt() -> void:
 		if stufe() == 1: _kippt()
 		else: _blind()
 func _blind() -> void:
-	_weg_stange(); _wind.emitting = false; _zu(B.BLIND); _play("blind"); _still("Kaugummi in"); _w = 1.0 if randf() < 0.5 else -1.0; _yaw += PI * 0.6 * _w; Sfx.at("roar", global_position, -3, 0.0, 1.5); if not _erklaert.has("blind"): _erklaert["blind"] = true; _sag("Er sieht nichts mehr. Jetzt der Schlüssel am Rücken!")
+	_weg_stange(); _wind.emitting = false; _zu(B.BLIND); _play("blind"); _still("Schieß ihm"); _w = 1.0 if randf() < 0.5 else -1.0; _yaw += PI * 0.6 * _w; Sfx.at("roar", global_position, -3, 0.0, 1.5); if not _erklaert.has("blind"): _erklaert["blind"] = true; _sag("Er sieht nichts mehr!\nSchieß jetzt auf den Schlüssel am Rücken.")
 ## Tappt in Bogen umher und zeigt dabei immer wieder den Ruecken
 func _tappt(dt: float) -> void:
 	_play("blind"); var p := Game.player; var weg := global_position - p.global_position; weg.y = 0; var mitte := home - global_position; mitte.y = 0; var hin := weg.normalized() + mitte * 0.22 + weg.cross(Vector3.UP).normalized() * sin(_t * 1.7) * 0.9
 	_yaw = rotate_toward(_yaw, atan2(hin.x, hin.z), dt * 2.4); _m.rotation.y = _yaw; global_position = rand(global_position + vorn() * 1.9 * dt); global_position.y = home.y; if fmod(_t, 0.45) < dt: Sfx.at("klapper", global_position, -4, 0.1, 0.8)
 	if _t > 9.0: _still("Er sieht"); _leer(); _neu("alert", 0.8); _zu(B.SCHNAPP); _plan.clear()
 func _kippt() -> void:
-	_weg_stange(); _wind.emitting = false; _plan.clear(); _still("Kaugummi in"); _still("Er steckt"); _still("Er sieht"); _m.position.x = 0.0; global_position.y = home.y; _zu(B.LIEGT); _neu("kipp"); Sfx.at("ratchet", global_position, 2, 0.0, 1.6); set_meta("pound_r", 3.4); set_meta("dash_r", 2.5); if not _erklaert.has("liegt"): _erklaert["liegt"] = true; _sag("Umgekippt! Jetzt drauf:\nStampfen, Rutschen oder Funke.", 5.0)
+	_weg_stange(); _wind.emitting = false; _plan.clear(); _still("Schieß ihm"); _still("Er steckt"); _still("Er sieht"); _m.position.x = 0.0; global_position.y = home.y; _zu(B.LIEGT); _neu("kipp"); Sfx.at("ratchet", global_position, 2, 0.0, 1.6); set_meta("pound_r", 3.4); set_meta("dash_r", 2.5); if not _erklaert.has("liegt"): _erklaert["liegt"] = true; _sag("Er ist umgekippt!\nStampf auf ihn drauf oder wirf Funke nach ihm.", 5.0)
 func _strampelt() -> void:
 	if _n == 0 and _t > 0.42: _n = 1; Sfx.at("slam", global_position, -4, 0.05, 1.1); Fx.burst("land", global_position, 2.2); Game.cam.shake(0.45)
 	if _t > 0.68: _play("liegt"); if fmod(_t, 0.4) < 0.017: Sfx.at("klapper", global_position, -5, 0.1, 1.2)
-	if _t > [6.0, 5.4, 5.0][stufe() - 1]: _fest(); _still("Umgekippt"); _leer(); _neu("schnapp"); _zu(B.SCHNAPP)
+	if _t > [6.0, 5.4, 5.0][stufe() - 1]: _fest(); _still("Er ist umgekippt"); _leer(); _neu("schnapp"); _zu(B.SCHNAPP)
 func _fest() -> void: set_meta("pound_r", 0.0); set_meta("dash_r", 0.0)
 
 # ---------------------------------------------------------------- Rollende Murmeln
@@ -229,9 +229,9 @@ func hit(kind: String, by: Node3D) -> void:
 	if st == B.LIEGT and _t > 0.3 and kind in ["pound", "dash", "funke"]: _treffer(); return
 	if st == B.DEAD or not kind in ["funke", "kugel"]: return
 	Sfx.at("tick", global_position, -4, 0.1, 0.7); if by or kind == "kugel": Fx.burst("spark", by.global_position if kind == "funke" else maul(), 0.6)
-	if kind == "kugel" and not st in _TAUB: _daneben += 1; if _daneben == 6: _daneben = 0; _sag("Der Schlüssel am Rücken! Weich ihm aus, wenn er springt,\ndann steckt er fest." if stufe() == 2 else "Am Zahnfleisch bleibt nichts kleben.\nHalt {aim} und ziel auf %s." % ("den Schlüssel" if st == B.BLIND else "die Augen"))
+	if kind == "kugel" and not st in _TAUB: _daneben += 1; if _daneben == 6: _daneben = 0; _sag("Du musst den Schlüssel am Rücken treffen.\nWeich aus, wenn er springt, dann bleibt er stecken." if stufe() == 2 else "Da macht ihm der Kaugummi nichts aus.\nHalt {aim} und ziel auf %s." % ("den Schlüssel" if st == B.BLIND else "die Augen"))
 func _treffer() -> void:
-	hp -= 1; _fest(); _zu(B.HURT); _neu("platt"); Fx.hitstop(0.13); Game.cam.shake(0.7); Game.buzz(120, 1.0); Sfx.play("klapper", 3, 0.0, 0.45); Sfx.play("stomp"); Sfx.play("roar", -3, 0.05, 1.7); Game.hud.boss(true, hp, NAME_, HP); _still("Umgekippt"); Fx.burst("land", global_position, 2.0); Fx.burst("gummi", global_position + Vector3.UP * 1.2, 2.4)
+	hp -= 1; _fest(); _zu(B.HURT); _neu("platt"); Fx.hitstop(0.13); Game.cam.shake(0.7); Game.buzz(120, 1.0); Sfx.play("klapper", 3, 0.0, 0.45); Sfx.play("stomp"); Sfx.play("roar", -3, 0.05, 1.7); Game.hud.boss(true, hp, NAME_, HP); _still("Er ist umgekippt"); Fx.burst("land", global_position, 2.0); Fx.burst("gummi", global_position + Vector3.UP * 1.2, 2.4)
 	var p := Game.player; if p.st != Nilo.S.DASH: p.bounce(2.6, "bounce", "jump2")
 	if hp > 0: Coin.spill(get_parent(), global_position + Vector3.UP * 1.6, 3, home.y)
 func _platt() -> void:

@@ -82,7 +82,7 @@ func build() -> void:
 	glb("boat", g(-6.5, 9.5, -0.15), 118).rotation.z = 0.28
 	for q: Array in [[0, -8, 1, 1.1], [1, 10, -3.5, 1.0], [2, -9, -2.5, 1.3], [0, 9, 9, 0.8]]: rock(q[0], q[1], q[2], q[3])
 	tree(0, -5.5, 0.5, 1.0); tree(2, 6.5, -1.0, 1.1); glb("barrel", g(-4.2, 8.0), 20); glb("barrel", g(-3.4, 8.9), 80); glb("spool", g(7.0, 5.0), 30, 0.9); glb("bush", g(-3.0, -2.0), 10, 1.4)
-	sgn(2.6, 6.2, 12, "Links laufen, rechts umschauen.\nDer große Knopf ist zum Springen.|WASD zum Laufen, Maus zum Umschauen.\nLeertaste zum Springen.|{ls} zum Laufen, {rs} zum Umschauen.\n{jump} zum Springen."); sgn(-2.4, -6.0, -10, "Zu weit zum Springen? Drück in der Luft\nnoch mal {jump} und halt fest. Dann schwebst du.")
+	sgn(2.6, 6.2, 12, "Links laufen, rechts umschauen.\nDer große Knopf ist zum Springen.|WASD zum Laufen, Maus zum Umschauen.\nLeertaste zum Springen.|{ls} zum Laufen, {rs} zum Umschauen.\n{jump} zum Springen."); sgn(-2.4, -6.0, -10, "Drück in der Luft noch mal {jump}\nund halt gedrückt, um zu schweben.")
 	line(Vector2(0.2, 5), Vector2(0.6, -4), 6)
 	for q: Vector2 in [Vector2(5, 7.5), Vector2(-7.5, 4), Vector2(8, 2)]: ent(Gull.new(), "Moewe", g(q.x, q.y), rng.randf() * 360)
 	glb("block0", Vector3(0.2, -0.8, -11.6), 8); arc(Vector3(0.2, 1.4, -12.4), Vector3(-0.8, 3.0, -18.8), 0.7, 4); coins([Vector3(0.2, 2.0, -11.6)])
@@ -93,7 +93,7 @@ func build() -> void:
 	for q: Array in [[9, -26, 1.3], [-11, -28, 1.2], [1.5, -40, 1.4], [16, -35.5, 1.1], [-2, -44, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
 	glb("domino", g(4.5, -22), -30); glb("domino", g(6.2, -22.9), -22); glb("domino", g(8.0, -23.4), -12); glb("spool", g(-12.4, -25.2), 0, 1.0)
 	for x in 2: glb("fence", g(12.5 + x * 1.9, -26.4 + x * 0.5), -14)
-	lat("Laterne1", -1.8, -20.5, "Wiese"); sgn(3.0, -23.6, 14, "Drück {throw}, dann fliegt Funke los.\nDen Grummeln wird davon schwindlig. Dann drauf!"); sgn(6.6, -30.2, -30, "Drei Sprünge direkt nacheinander, mit Anlauf:\nDer letzte geht richtig hoch."); sgn(-3.4, -28.6, -18, "Nimm {map}, dann holst du Miras Karte raus.\nBrennt eine Laterne, kommst du damit wieder hin.")
+	lat("Laterne1", -1.8, -20.5, "Wiese"); sgn(3.0, -23.6, 14, "Drück {throw}, um Funke auf die Grummel zu werfen.\nDann wird ihnen schwindelig und du kannst draufspringen."); sgn(6.6, -30.2, -30, "Spring beim Laufen dreimal direkt hintereinander.\nDer dritte Sprung geht besonders hoch."); sgn(-3.4, -28.6, -18, "Drück {map}, um die Karte zu öffnen.\nDort kannst du zu jeder brennenden Laterne reisen.")
 	line(Vector2(-0.5, -23), Vector2(-1.8, -28), 5); line(Vector2(3, -30), Vector2(13, -37), 7)
 	for q: Array in [[5.5, -27.5], [9, -32.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[-6.5, -28.2], [-7.6, -28.0], [13.8, -28.0]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-15, 15))
@@ -111,7 +111,7 @@ func build() -> void:
 	kasten(bk, Vector3(2.8, 5.2, 1.85), Vector3(0, 3.54, 0)); kasten(bk, Vector3(2.5, 0.28, 2.3), Vector3(0, -0.12, 0))
 	line(Vector2(33.4, -46.4), Vector2(34.1, -47.1), 2); line(Vector2(36.5, -49.5), Vector2(38.6, -51.6), 3); ent(Grummel.new(), "Grummel", g(37.4, -56.0, 0.1))
 	for q: Array in [[34.4, -54.4], [35.5, -54.9], [34.8, -55.8]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	sgn(35.7, -45.3, -35, "Drück beim Rennen {pound}, dann rutschst du.\nDu passt überall drunter durch. Na ja, fast."); sgn(37.2, -53.2, -30, "Spring und drück in der Luft {pound}.\nDann krachst du nach unten. Der rote Knopf braucht das."); var dk := Schalter.new(); dk.model = "druckknopf"; ent(dk, "Knopf_Feder", g(39.6, -54.4)); var sp := SpringPad.new(); sp.height = 9.6; ent(sp, "Feder1", g(44.2, -57.0))
+	sgn(35.7, -45.3, -35, "Drück beim Laufen {pound}, um zu rutschen.\nSo kommst du unter niedrigen Hindernissen durch."); sgn(37.2, -53.2, -30, "Spring und drück in der Luft {pound}, um zu stampfen.\nSo kannst du den roten Knopf drücken."); var dk := Schalter.new(); dk.model = "druckknopf"; ent(dk, "Knopf_Feder", g(39.6, -54.4)); var sp := SpringPad.new(); sp.height = 9.6; ent(sp, "Feder1", g(44.2, -57.0))
 	for i in 4: coins([Vector3(44.6 + i * 0.7, y(44.2, -57) + 3.6 + i * 1.9, -57.6 - i * 0.9)])
 
 	# 4 NADEL -> Bleistift
@@ -124,12 +124,12 @@ func build() -> void:
 	for q: Array in [[30, -85, 1.2], [15, -90.5, 1.3], [21, -97, 1.2]]: glb("bush", g(q[0], q[1]), rng.randf() * 360, q[2])
 	lat("Laterne4", 33.0, -83.6, "Ruinen", -2.0); var w := g(19.4, -81.6, -0.35); glb("ruin_wall", w + Vector3(-1.75, 0, 0), 90); glb("ruin_wall", w + Vector3(1.75, 0, 0), 90); glb("ruin_block", w + Vector3(-3.4, 3.9, 0), 0, 1.0); it = MemoryItem.new(); it.index = 2; ent(it, "Sache3", w + Vector3(-3.4, 7.3, 0))
 	for i in 3: coins([w + Vector3(0, 2.2 + i * 1.8, 0)])
-	glb("ruin_block", w + Vector3(-3.4, 1.9, 0)); glb("ruin_block", w + Vector3(-3.4, 0, 0)); sgn(22.6, -84.6, -20, "Hier kommst du hoch, wenn du immer\nvon einer Wand zur anderen springst.") # Klingel: nur von oben zu treffen
+	glb("ruin_block", w + Vector3(-3.4, 1.9, 0)); glb("ruin_block", w + Vector3(-3.4, 0, 0)); sgn(22.6, -84.6, -20, "Spring zwischen den Wänden hin und her,\num nach oben zu kommen.") # Klingel: nur von oben zu treffen
 	var ks := g(11.9, -84.0, -0.1); glb("ruin_pillar", ks); glb("ruin_pillar", ks + Vector3.UP * 2.70, 40); glb("ruin_slab", ks + Vector3.UP * 5.84, 10); ent(DeskBell.new(), "Klingel", ks + Vector3.UP * 5.84)
 	line(Vector2(29.0, -83.5), Vector2(23.5, -86.5), 5); line(Vector2(17, -88.4), Vector2(11.8, -89.0), 4)
 	for q: Array in [[25, -84.5], [20.5, -90], [13, -86.5]]: ent(Grummel.new(), "Grummel", g(q[0], q[1], 0.1))
 	for q: Array in [[27.5, -91], [28.6, -90.4], [16, -93.5]]: ent(Crate.new(), "Kiste", g(q[0], q[1]), rng.randf_range(-20, 20))
-	sgn(14.6, -87.4, 25, "Nilo, die Brücke kommt, wenn es klingelt.\nKletter hoch und wirf Funke auf die Klingel.   Mira"); sgn(8.6, -94.0, 40, "Da fehlt ein Knopf. Drück in der Luft {throw}\nund lande auf Funke, der wirft dich hoch.\nDanach kannst du noch schweben.")
+	sgn(14.6, -87.4, 25, "Lieber Nilo, wenn du über die Brücke willst,\nkletter hoch und wirf Funke auf die Klingel.   Mira"); sgn(8.6, -94.0, 40, "Drück in der Luft {throw} und lande auf Funke,\ndann springst du noch mal hoch.\nDanach kannst du auch noch schweben.")
 	var ax := g(6.2, -91.8); var ez := g(-19.4, -94.8)
 	var bz: Array[Vector3] = [Vector3(2.5, ax.y + 0.25, -91.9), Vector3(-1.1, ax.y + 0.35, -92.7), Vector3(-10.4, ez.y + 1.35, -93.6), Vector3(-14.6, ez.y + 0.85, -94.6)]
 	for i in 4: var bp := ButtonPlatform.new(); bp.hidden_until = true; plat(bp, "Bruecke%d" % i, bz[i]); coins([bz[i] + Vector3.UP * 0.8])

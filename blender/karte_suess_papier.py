@@ -51,10 +51,10 @@ def main(out):
             cx = 30; rnd2 = np.random.default_rng(len(t))
             for ch in t: p = (cx, hh_ * .70 + rnd2.uniform(-1, 1) * s * .014); dd.text(p, ch, font=f_, fill=(236, 220, 184, 150) if pas else col + (a,), anchor="ls", stroke_width=halo if pas else 0, stroke_fill=(236, 220, 184, 150)); cx += f_.getlength(ch) + sp
         l = l.rotate(rot, Image.BICUBIC, True); lab.alpha_composite(l, (int(x - l.width / 2), int(y - l.height / 2)))
-    write("Süßes Paradies", 610, 190, "Londrina", 172, (60, 44, 40), 1.2, 4); write("Stand: vor dem Sturm. Ohne Gewähr.", 610, 322, "PatrickHand", 50, (92, 72, 62), 1.0); ink.line([(120, 276), (400, 270), (760, 268), (1010, 256)], 2.6, 1.8)
-    for t, x, z, s, r in (("Zuckerstrand", -28, 104, 70, -3), ("Lebkuchendorf", 0, 70, 66, 2), ("Watte-Wald", -92, 66, 70, 4), ("Schokoberg", -92, -22, 74, -3), ("Geleehügel", 88, 74, 70, -3), ("Waffelwerk", 92, -26, 70, 3), ("Die Torte", 0, -128, 76, -1)): write(t, *P(x, z), "Londrina", s, INK, r, 2, 7)
+    write("Süßes Paradies", 610, 190, "Londrina", 172, (60, 44, 40), 1.2, 4); write("gezeichnet von Mira", 610, 322, "PatrickHand", 50, (92, 72, 62), 1.0); ink.line([(120, 276), (400, 270), (760, 268), (1010, 256)], 2.6, 1.8)
+    for t, x, z, s, r in (("Zuckerstrand", -28, 104, 70, -3), ("Lebkuchendorf", 0, 70, 66, 2), ("Zuckerwattewald", -92, 66, 70, 4), ("Schokoberg", -92, -22, 74, -3), ("Geleehügel", 88, 74, 70, -3), ("Waffelwerk", 92, -26, 70, 3), ("Die Torte", 0, -128, 76, -1)): write(t, *P(x, z), "Londrina", s, INK, r, 2, 7)
     note = lambda t, x, z, r=0, s=46: write(t, *P(x, z), "PatrickHand", s, RED, r, 0, 5)
-    note("Vorsicht, heiß!", -138, -88, 4); note("nicht reinfallen, klebt", 140, 23, -4, 42); note("Boot", 20, 113, 2); note("knirscht nachts", 138, -72, 3, 42); note("Wer hier wohnt,", 38, -138, -2, 42); note("teilt nicht gern.", 39, -132.5, -2, 42)
+    note("Vorsicht, heiß!", -138, -88, 4); note("Schokofluss", 140, 23, -4, 42); note("Boot", 20, 113, 2); note("leckere Waffeln", 138, -72, 3, 42); note("Hier wohnt", 38, -138, -2, 42); note("der Beißer", 39, -132.5, -2, 42)
     def arrow(p, w=2.4):
         cc = kp.smooth([P(*u) for u in p]); red.line(cc, w, .6); x, y = cc[-1]; a = math.atan2(y - cc[-8][1], x - cc[-8][0]); [red.line([(x, y), (x - 22 * math.cos(a + s), y - 22 * math.sin(a + s))], w, .3) for s in (.5, -.5)]
     arrow([(-126, -83), (-118, -76), (-112, -70)]); arrow([(116, 20), (106, 14), (84, 6), (70, -2)]); arrow([(130, -68), (124, -64), (116, -62)]); arrow([(28, -128), (24, -122), (17, -112)])

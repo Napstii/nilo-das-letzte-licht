@@ -8,7 +8,7 @@ var tag := ""
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
-	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
+	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
 	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
@@ -114,6 +114,12 @@ func beisskampf() -> void:
 		var k := [b.st, p.zielt, int(b._t / 0.55)]; zahl[b.st] = zahl.get(b.st, 0); if not war.has(k) and zahl[b.st] < (4 if b.st in [b.B.SAUG, b.B.FEST, b.B.BLIND, b.B.LIEGT, b.B.HURT] else 1) and (not OS.has_environment("NUR") or b.B.keys()[b.st] in OS.get_environment("NUR").split(",")): war[k] = true; zahl[b.st] += 1; await snap()
 		await sec(1.0 / 60.0)
 		if b.st in [b.B.WUT, b.B.DEAD] and b._t > 0.6 or n >= 15: break
+## Was die Dorfbewohner sagen, zum Nachlesen und fuer die Breite der Blasen
+func texte() -> void:
+	Game.intro_done = true; _mit(true); await put(3.0, 3.4, 66.0, PI); Game.set_device("touch"); Game.buttons = 5; await sec(0.3)
+	for r: String in ["kruemel", "laden", "zimt", "opa", "anis", "nelke", "muskat", "ingwer", "kardamom"]:
+		var v := Volk.new(); v.rolle = r; Game.hint.emit("@%s@%s" % [r.capitalize(), l.rede(v)]); v.free(); await sec(0.5); await snap()
+	Game.hint.emit(Aufsaetze.LISTE.kugeln.hinweis); await sec(0.5); await snap()
 ## Seitwaerts, rueckwaerts und schraeg, von aussen gesehen
 func seitlauf() -> void:
 	_mit(true); await put(3.0, 3.4, 66.0, PI); Game.cam.snap(0.0); await sec(0.4); press("aim"); await sec(0.5); var c := Camera3D.new(); l.add_child(c); c.fov = 34

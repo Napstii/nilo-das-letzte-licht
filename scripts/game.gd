@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.7.1"
+const VERSION := "0.7.2"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -13,11 +13,11 @@ const WELTEN := {
 }
 const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Unser Sternenheft", "Ein Zettel aus der Küche", "Miras Thermoskanne"]
 const ITEM_TEXTS: Array = [
-	["Mit dem hat sie mich zusammengebaut. Zwei Sonntage hat das gedauert.", "Eine Schraube war am Ende übrig. Wir wissen bis heute nicht, wo die fehlt."],
-	["Springen konnte ich gleich am ersten Tag. Landen nicht.", "Da hat sie sich eben unten hingestellt und mich gefangen."],
-	["Hier schreiben wir auf, wie viele Sterne wir geschafft haben. 212 ist unser Rekord.", "Dann ist Mira eingeschlafen. Ich hab ihr die Decke geholt."],
-	["Mira vergisst in letzter Zeit viel. Darum hängen bei uns überall Zettel.", "Auf dem hier steht, wie ich heiße."],
-	["Die stand noch auf dem Steg. „Ich fahr dann mal nach Hause“, hat Mira gesagt.", "Dabei waren wir doch zu Hause."],
+	["Damit hat Mira mich gebaut. Sie hat zwei ganze Wochenenden dafür gebraucht.", "Den nehme ich mit, den braucht sie bestimmt noch."],
+	["Als ich springen gelernt habe, bin ich ständig hingefallen.", "Mira hat mich dann immer aufgefangen."],
+	["Da schreiben wir immer auf, wie viele Sterne wir gezählt haben. Einmal waren es 212!", "Danach ist Mira eingeschlafen, und ich habe sie zugedeckt."],
+	["Mira vergisst in letzter Zeit oft Sachen. Deshalb schreibt sie sich alles auf.", "Auf dem Zettel hier steht mein Name."],
+	["Die hat sie am Steg vergessen. Sie hat gesagt, sie will nach Hause fahren.", "Aber sie war doch schon zu Hause. Das habe ich nicht verstanden."],
 ]
 
 var state: State = State.TITLE

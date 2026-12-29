@@ -3,8 +3,8 @@ class_name Aufsaetze
 ## In jeder Welt liegt einer, ausgeruestet ist immer genau einer.
 ## Neuer Aufsatz: Modell assets/models/aufsatz_<id>.glb, Bild assets/ui/aufsatz_<id>.png, Eintrag hier, Wirkung in Nilo._aufsatz()
 static var LISTE := {
-	"kugeln": {"welt": "suess", "name": "Kugelspucker", "kurz": "Verschießt Kaugummi, acht Kugeln, dann ist Pause", "vorrat": 8, "nach": 1.8, "takt": 0.17, "mitte": Vector3(0.25, -0.22, -0.02),
-		"fund": "Mein Kugelspucker! Acht Kaugummis passen rein. Den Rest kau ich nach, das dauert.", "hinweis": "Halt {aim}, dann zielst du.\nDrück {gadget}, und N0L1 spuckt Kaugummi auf die Scheiben da vorn.|Halt {aim}, dann zielst du.\nMit der linken spuckt N0L1 Kaugummi auf die Scheiben da vorn.|Halt {aim}, dann zielst du.\nDrück {gadget}, und N0L1 spuckt Kaugummi auf die Scheiben da vorn."},
+	"kugeln": {"welt": "suess", "name": "Kugelspucker", "kurz": "Schießt acht Kaugummis und lädt langsam nach", "vorrat": 8, "nach": 1.8, "takt": 0.17, "mitte": Vector3(0.25, -0.22, -0.02),
+		"fund": "Super, mein Kugelspucker! Damit kannst du acht Kaugummis schießen, dann muss ich nachladen.", "hinweis": "Halt {aim} gedrückt, um zu zielen.\nDrück {gadget}, um auf die Scheiben zu schießen.|Halt {aim} gedrückt, um zu zielen.\nMit der linken Maustaste schießt du auf die Scheiben.|Halt {aim} gedrückt, um zu zielen.\nDrück {gadget}, um auf die Scheiben zu schießen."},
 }
 static func bild(id: String) -> Texture2D: return load("res://assets/ui/aufsatz_%s.png" % id)
 static func modell(id: String) -> Node3D: return Ent.glb("aufsatz_" + str(LISTE[id].get("modell", id)))

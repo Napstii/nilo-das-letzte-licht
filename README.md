@@ -6,18 +6,18 @@ Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entste
 
 Nilo ist ein Blechspielzeug aus einer Schiffslaterne und zwei Keksdosen. Gebaut hat ihn Mira, die auf der Insel Spielzeug repariert und abends das Leuchtfeuer anmacht. Vorgestern ist sie mit dem Boot los und nicht zurückgekommen, und heute Nacht ist die Lampe ausgegangen.
 
-Was danach kommt, verrät das Vorspiel. Nur so viel: Für die große Lichterkette fehlen Birnchen, und die liegen verstreut in anderen Welten.
+Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. Nilo sucht sie in den anderen Welten.
 
-- **Die Insel**: Vorspiel und Übungsgelände. Hinter jedem Abschnitt braucht man einen Handgriff mehr.
-- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, der Rest ist Zugabe. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
-- **N0L1**: liegt am Weg ins Lebkuchendorf und sieht kaputt aus. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut.
+- **Die Insel**: Vorspiel und Übungsgelände. In jedem Abschnitt lernt man etwas Neues.
+- **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, die anderen kann man zusätzlich suchen. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
+- **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut.
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.7.1
+Aktueller Stand: Prototyp 0.7.2
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.1/Nilo-Windows.zip)** (86 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.1/Nilo-Android.apk)** (105 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.2/Nilo-Windows.zip)** (86 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.2/Nilo-Android.apk)** (105 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 

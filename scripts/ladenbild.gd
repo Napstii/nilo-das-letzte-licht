@@ -18,7 +18,7 @@ func bauen(h: Hud) -> void:
 	_sagt = hud._label("", hud.f_hand, 32, Karte.ROT); _sagt.custom_minimum_size = Vector2(510, 92); _sagt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_sagt)
 	_liste = VBoxContainer.new(); _liste.add_theme_constant_override("separation", 10); v.add_child(_liste); _knoepfe = hud._label("", hud.f_hand, 32, Hud.INK); v.add_child(_knoepfe)
 func oeffne(l: Laden) -> void:
-	_laden = l; _wahl = ""; visible = true; _zettel.modulate.a = 0.0; _fuelle(); sag("Fass ruhig alles an.\nWas du anziehst, siehst du ja."); var t := create_tween(); t.tween_interval(0.35); t.tween_property(_zettel, "modulate:a", 1.0, 0.25); Sfx.play("karte", -6)
+	_laden = l; _wahl = ""; visible = true; _zettel.modulate.a = 0.0; _fuelle(); sag("Schau dich ruhig um.\nDu kannst alles anprobieren."); var t := create_tween(); t.tween_interval(0.35); t.tween_property(_zettel, "modulate:a", 1.0, 0.25); Sfx.play("karte", -6)
 	await get_tree().process_frame; if Game.device != "touch" and visible: (_liste.get_child(0) as Button).grab_focus()
 func schliesse() -> void: if visible: visible = false; Sfx.play("karte", -8, 0.0, 1.25); Game.save_game(); zu.emit()
 func sag(t: String) -> void:
@@ -32,7 +32,7 @@ func _fuelle() -> void:
 	for id: String in Kleider.von(Game.world):
 		var b := hud._btn(_zeilentext(id), func(_b: Button) -> void: _nimm(id)); b.set_meta("id", id); _stil(b, 92); var hin := func() -> void: if Game.device != "touch": _probier(id)
 		b.focus_entered.connect(hin); b.mouse_entered.connect(hin); _liste.add_child(b)
-	var f := hud._btn("Das war's", func(_b: Button) -> void: schliesse()); _stil(f, 58); f.focus_entered.connect(func() -> void: _probier("")); _liste.add_child(f); _stand()
+	var f := hud._btn("Fertig", func(_b: Button) -> void: schliesse()); _stil(f, 58); f.focus_entered.connect(func() -> void: _probier("")); _liste.add_child(f); _stand()
 func _stil(b: Button, h: float) -> void:
 	b.remove_meta("menu"); b.focus_mode = FOCUS_ALL if Game.device != "touch" else FOCUS_NONE; b.custom_minimum_size = Vector2(510, h); b.add_theme_font_size_override("font_size", 32); b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67); s.shadow_size = 0; s.content_margin_left = 16; b.add_theme_stylebox_override("normal", s)
@@ -46,7 +46,7 @@ func _probier(id: String) -> void:
 	_wahl = id; var p := Game.player; var h := Game.hut; var f := Game.farbe
 	if id != "" and Kleider.WAREN[id].art == "hut": h = id
 	elif id != "": f = id
-	p.anziehen(h, f); _stand(); if id == "": sag("Tür ist da, wo keine ist."); return
+	p.anziehen(h, f); _stand(); if id == "": sag("Möchtest du schon gehen?"); return
 	sag(Kleider.WAREN[id].dazu); p._squash_v = 3.5; Sfx.play("whoosh", -9, 0.05, 1.5); Fx.burst("spark", p.global_position + Vector3.UP * (1.3 if Kleider.WAREN[id].art == "hut" else 0.6), 0.6); _dreh()
 var _tw: Tween
 func _dreh() -> void:
@@ -55,9 +55,9 @@ func _dreh() -> void:
 func _nimm(id: String) -> void:
 	if Game.device == "touch" and _wahl != id: _probier(id); return
 	var p := Game.player
-	if id in Game.kleider: Game.trage(id); _wahl = id; p._squash_v = 3.0; sag("Runter damit? Bitte." if not Game.traegt(id) else "Na also."); _stand(); return
+	if id in Game.kleider: Game.trage(id); _wahl = id; p._squash_v = 3.0; sag("Gut, dann ohne." if not Game.traegt(id) else "Sieht gut aus!"); _stand(); return
 	var w: Dictionary = Kleider.WAREN[id]
-	if not Game.pay(w.preis): Sfx.play("tick", -2, 0.0, 0.7); var f: int = w.preis - Game.buttons; sag(("Da fehlt dir ein Knopf." if f == 1 else "Da fehlen dir %d Knöpfe." % f) + " Ich schreib nicht an.\nEinmal gemacht. Nie wieder."); return
+	if not Game.pay(w.preis): Sfx.play("tick", -2, 0.0, 0.7); var f: int = w.preis - Game.buttons; sag(("Da fehlt dir leider noch ein Knopf." if f == 1 else "Da fehlen dir leider noch %d Knöpfe." % f) + "\nKomm einfach später wieder."); return
 	Game.kleider.append(id); if not Game.traegt(id): Game.trage(id)
 	_wahl = id; _stand(); sag(w.gekauft); Sfx.play("complete" if ResourceLoader.exists("res://assets/audio/complete.ogg") else "checkpoint", -4); Sfx.play("coin", -2, 0.0, 0.7); Fx.burst("konfetti", p.global_position + Vector3.UP * 1.6, 0.6); p.act("win", 0.12); _laden.volk.jubel(2.0); Game.save_game()
 	get_tree().create_timer(1.5).timeout.connect(func() -> void: if visible: p.act("idle", 0.3))

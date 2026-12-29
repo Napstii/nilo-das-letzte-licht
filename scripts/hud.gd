@@ -102,7 +102,7 @@ func _grab() -> void:
 	if _pause.visible: _first.grab_focus()
 	elif _end.visible: for b: Button in _end.find_children("*", "Button", true, false): b.grab_focus(); return
 	elif _title.visible and _wahl.visible: (_wahl.get_child(0) as Button).grab_focus()
-func pad_lost() -> void: _lost.text = "Der Controller ist weg. " + ("Mit Tastatur und Maus geht es auch weiter." if Game.desktop() else "Tippen geht aber auch."); _lost.visible = true
+func pad_lost() -> void: _lost.text = "Der Controller wurde getrennt. " + ("Du kannst mit Tastatur und Maus weiterspielen." if Game.desktop() else "Du kannst auch per Touch weiterspielen."); _lost.visible = true
 func _full() -> Control: var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 func _label(t: String, f: Font, s: int, c: Color) -> Label: var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 func _outline(l: Control, n: int) -> void: l.add_theme_constant_override("outline_size", n); l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
@@ -208,7 +208,7 @@ func _make_title() -> void:
 	var b := _label("Das letzte Licht", f_hand, 62, Color(1.0, 0.78, 0.42)); b.position = Vector2(112, 388); _outline(b, 14); _title.add_child(b)
 	var c := PadText.new().setup(f_hand, 38, PAPER); c.put(Game.tx(TAP)); c.name = "tap"; c.position = Vector2(114, 520); _outline(c, 12); _title.add_child(c)
 	_wahl = VBoxContainer.new(); _wahl.position = Vector2(114, 490); _wahl.add_theme_constant_override("separation", 10); _wahl.visible = false; _title.add_child(_wahl); _wahl.add_child(_btn("Weiterspielen", func(_b: Button) -> void: gewaehlt.emit("weiter")))
-	_wahl.add_child(_btn("Neues Spiel", func(b: Button) -> void: _nochmal(b, "Sicher? Der alte Stand ist dann weg.", gewaehlt.emit.bind("neu"))))
+	_wahl.add_child(_btn("Neues Spiel", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", gewaehlt.emit.bind("neu"))))
 	for wb: Button in _wahl.get_children(): wb.custom_minimum_size.x = 440
 	var v := _label("Prototyp " + Game.VERSION, f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
 func _nochmal(b: Button, frage: String, cb: Callable) -> void:
@@ -237,7 +237,7 @@ func _make_pause() -> void:
 	if Game.desktop(): v.add_child(_btn("Vollbild: " + ("an" if Game.fullscreen else "aus"), func(b: Button) -> void: Game.set_fullscreen(not Game.fullscreen); b.text = "Vollbild: " + ("an" if Game.fullscreen else "aus"); Game.save_settings()))
 	v.add_child(_btn("Vibration: " + ("an" if Game.haptics else "aus"), func(b: Button) -> void: Game.haptics = not Game.haptics; b.text = "Vibration: " + ("an" if Game.haptics else "aus"); Game.save_settings()))
 	_sym = _btn("", func(_b: Button) -> void: Game.pad_pick = {"": "xbox", "xbox": "ps", "ps": "nintendo", "nintendo": ""}[Game.pad_pick]; Game.pick_pad(); _sym.text = _sym_text(); Game.save_settings()); v.add_child(_sym)
-	v.add_child(_btn("Neu anfangen", func(b: Button) -> void: _nochmal(b, "Sicher? Der Spielstand ist dann weg.", _restart)))
+	v.add_child(_btn("Neu anfangen", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", _restart)))
 	if Game.desktop(): v.add_child(_btn("Spiel beenden", func(_b: Button) -> void: get_tree().quit()))
 	# Steuerung neben dem Menue
 	_legend = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(24); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 9; sb.shadow_offset = Vector2(3, 5); _legend.add_theme_stylebox_override("panel", sb); _legend.set_anchors_preset(Control.PRESET_CENTER); _legend.offset_left = 282; _legend.grow_vertical = Control.GROW_DIRECTION_BOTH; _legend.rotation = 0.012; _pause.add_child(_legend)
@@ -257,7 +257,7 @@ func ending_card() -> void:
 	if _end.visible: return
 	var v := _end.get_node("v"); for x in v.get_children(): x.queue_free()
 	var a := _label("Fortsetzung folgt", f_big, 88, PAPER); _outline(a, 18); var m := int(Game.play_time) / 60; var s := int(Game.play_time) % 60
-	var b := _label("%d von %d Lichtern   ·   %d von 5 Fundstücken   ·   %d:%02d Minuten" % [Game.light_count("suess"), Lichter.zahl("suess"), Game.item_count(), m, s], f_hand, 36, PAPER); _outline(b, 12); var c := _label("Im Süßen Paradies hängen noch welche." if Game.light_count("suess") < Lichter.zahl("suess") else "Alle Birnchen aus dem Süßen Paradies. Alle!", f_hand, 32, Color(1.0, 0.78, 0.42)); _outline(c, 10)
+	var b := _label("%d von %d Lichtern   ·   %d von 5 Fundstücken   ·   %d:%02d Minuten" % [Game.light_count("suess"), Lichter.zahl("suess"), Game.item_count(), m, s], f_hand, 36, PAPER); _outline(b, 12); var c := _label("Im Süßen Paradies gibt es noch mehr Lichter zu finden." if Game.light_count("suess") < Lichter.zahl("suess") else "Du hast alle Lichter im Süßen Paradies gefunden!", f_hand, 32, Color(1.0, 0.78, 0.42)); _outline(c, 10)
 	for l: Label in [a, b, c]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
 	var bt := _btn("Weiterspielen", func(_b: Button) -> void: _end.visible = false; gewaehlt.emit("ende")); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); _end.visible = true; _end.modulate.a = 0; create_tween().tween_property(_end, "modulate:a", 1.0, 1.0); if Game.device == "pad": bt.grab_focus()
 

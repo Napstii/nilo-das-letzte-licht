@@ -69,13 +69,13 @@ const TIPP := 10
 func _fuelle(neu := false) -> void:
 	for c in _liste.get_children(): _liste.remove_child(c); c.queue_free()
 	var w := Game.world; var reise := modus == "reise"; var n := Lichter.zahl(w); var f := Game.light_count(w)
-	_reiter.visible = not reise and n > 0; _birnen.visible = not reise and n > 0; _kopf.text = "Wohin?" if reise else Game.WELTEN[w].name
+	_reiter.visible = not reise and n > 0; _birnen.visible = not reise and n > 0; _kopf.text = "Reisekarte" if reise else Game.WELTEN[w].name
 	for b in _tabs: (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color(1.0, 0.82, 0.5) if b.get_meta("tab") == _tab else Color(0.84, 0.78, 0.65)
 	if reise:
-		_rest.text = "Mira hat alles eingezeichnet, was sie noch weiß."
+		_rest.text = "Wohin möchtest du fahren?"
 		if w != "insel": _zeile("Miras Inseln\nNach Hause zum Leuchtturm", func(_b: Button) -> void: _reise("insel"))
 		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
-		_zeile("Ein Fleck im Nebel\nDa kommt noch niemand hin. Mira zeichnet dran.", func(b: Button) -> void: Sfx.play("tick", -4); b.text = "Ein Fleck im Nebel\nIst noch nicht fertig. Ehrlich.", false)
+		_zeile("Unbekannte Insel\nKommt in einer späteren Version.", func(b: Button) -> void: Sfx.play("tick", -4); b.text = "Unbekannte Insel\nDa kannst du noch nicht hinfahren.", false)
 	elif _tab == "lichter":
 		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):
@@ -83,20 +83,20 @@ func _fuelle(neu := false) -> void:
 			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); var hin := func() -> void: _licht = i.id; _ziel = null
 			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 	else:
-		if n == 0: _rest.text = ("%d von 5 Fundstücken" % Game.item_count()) if not Game.intro_done else "Zu Hause. %d von 5 Fundstücken" % Game.item_count()
-		else: _rest.text = "Antippen zeigt sie auf der Karte.\nNoch mal antippen bringt dich hin." if Game.device == "touch" else "An jeder brennenden Laterne kannst du weitermachen."
+		if n == 0: _rest.text = ("%d von 5 Fundstücken" % Game.item_count()) if not Game.intro_done else "%d von 5 Fundstücken" % Game.item_count()
+		else: _rest.text = "Tipp eine Laterne an, um sie auf der Karte zu sehen.\nTipp noch mal, um hinzureisen." if Game.device == "touch" else "Wähl eine Laterne aus, um dorthin zu reisen."
 		var hier := 0
 		for q: Checkpoint in Game.level.laternen():
 			if not q.lit: continue
 			var b := _zeile(q.ort if q.ort != "" else str(q.name), func(_b: Button) -> void: _waehle(q)); b.set_meta("lampe", q); hier += 1
 			var hin := func() -> void: if Game.device != "touch": _visier(q)
 			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
-		if hier == 0: _liste.add_child(hud._label("Noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
+		if hier == 0: _liste.add_child(hud._label("Du hast noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
 	_texte(); _marken.queue_redraw(); _birnen.queue_redraw(); if neu: _scroll.scroll_vertical = 0; _fokus.call_deferred()
 func _wie_viele(f: int, n: int) -> String:
 	var fehlt := Lichter.HEIMWEG - f
 	if fehlt > 0: return "Noch %s, dann reicht es für den Leuchtturm.\n%d von %d gefunden" % ["ein Licht" if fehlt == 1 else "%d Lichter" % fehlt, f, n]
-	return "Alle %d gefunden!" % n if f >= n else "Genug für den Leuchtturm! Der Rest ist Zugabe.\n%d von %d gefunden" % [f, n]
+	return "Alle %d gefunden!" % n if f >= n else "Das reicht für den Leuchtturm!\n%d von %d gefunden" % [f, n]
 ## Laterne anvisieren: Finger und Maus zeigen erst, wohin es geht
 func _visier(q: Checkpoint) -> void:
 	_licht = ""; if q == _ziel: return
@@ -119,7 +119,7 @@ func _fokus() -> void:
 func _tipp(b: Button, i: Dictionary) -> void:
 	if Game.has_light(Game.world, i.id): _frisch = i.id; return
 	if not i.id in Game.tips:
-		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dafür fehlen dir %d Knöpfe" % (TIPP - Game.buttons); return
+		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dir fehlen noch %d Knöpfe" % (TIPP - Game.buttons); return
 		Game.tips.append(i.id); Game.save_game(); b.text = i.tipp; Sfx.play("coin", -2, 0.0, 0.75); _texte()
 	_frisch = i.id; _marken.queue_redraw()
 func _zur(q: Checkpoint) -> void:

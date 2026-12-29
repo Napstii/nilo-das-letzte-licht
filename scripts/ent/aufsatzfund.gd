@@ -15,7 +15,7 @@ func _process(dt: float) -> void:
 	_t += dt; _m.rotation.y = _t * 1.5; _m.position.y = 0.42 + 0.09 * sin(_t * 2.1); if fmod(_t, 1.1) < dt and Game.player and Game.player.global_position.distance_to(global_position) < 26.0: Fx.burst("blasen", global_position + Vector3.UP * 0.7, 0.7)
 func _nimm() -> void:
 	if _weg or Game.state != Game.State.PLAY: return
-	if not Game.n0l1: Game.hint.emit("Ein Teil. Aber wovon?\nIrgendwo muss die Maschine dazu liegen."); await get_tree().create_timer(4.0).timeout; if Game.hud._note_raw.begins_with("Ein Teil."): Game.hint.emit("")
+	if not Game.n0l1: Game.hint.emit("Das ist ein Teil von einer Maschine.\nVielleicht liegt die ja hier in der Nähe."); await get_tree().create_timer(4.0).timeout; if Game.hud._note_raw.begins_with("Das ist ein Teil"): Game.hint.emit("")
 	if _weg or not Game.n0l1 or Game.state != Game.State.PLAY: return
 	_weg = true; Game.neuer_aufsatz(id); if Game.level.fast: Game.player.n0l1.setze(id); queue_free(); return
 	(Game.level.story as Regie).aufsatz_szene(self)

@@ -3,9 +3,9 @@ class_name Kleider
 ## teile: [Modell, Knochen], gebaut in Nilos Koerpermassen. anstrich: sein Material -> neues Material
 const WAREN := {
 	"lakritzhut": {"welt": "suess", "wo": "bei Herrn Süßholz im Lebkuchendorf", "art": "hut", "name": "Lakritz-Hütchen", "preis": 60, "teile": [["huetchen", "head"]],
-		"dazu": "Echte Lakritze, von Hand gerollt.\nNicht dran knabbern. Tun alle.", "gekauft": "Steht dir. Sag ich nicht jedem.\nDoch, eigentlich schon."},
+		"dazu": "Der Hut ist aus echter Lakritze,\ndie rolle ich selbst.", "gekauft": "Der steht dir wirklich gut!\nViel Spaß damit."},
 	"schoko": {"welt": "suess", "wo": "bei Herrn Süßholz im Lebkuchendorf", "art": "farbe", "name": "Schoko-Bemalung", "preis": 100, "schau": "farbtopf", "teile": [["schokoguss", "spine"]], "anstrich": {"n_coat": "z_milch", "n_tin2": "z_schoko", "n_cream": "z_sahne", "n_boot": "z_schoko"},
-		"dazu": "Vollmilch, zweimal getaucht. Guss ist gratis.\nNur nicht in die Sonne stellen.", "gekauft": "Fünf Minuten nichts anfassen.\nDu hast schon was angefasst, oder?"},
+		"dazu": "Damit bekommst du einen Überzug\naus Vollmilchschokolade.", "gekauft": "Schick siehst du aus!\nLass es noch kurz trocknen."},
 }
 ## Teile an ein Nilo-Modell haengen und umlackieren; gibt die neuen Teile zurueck, alt wird abgenommen
 static func anlegen(model: Node3D, h: String, f: String, alt: Array[Node3D]) -> Array[Node3D]:

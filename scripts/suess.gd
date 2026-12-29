@@ -31,9 +31,9 @@ func zeitlauf(gruppe: String, zeit: float) -> void:
 	Game.hud.uhr(zeit); var n := get_tree().get_nodes_in_group("z_" + gruppe); for i in n.size(): (n[i] as Zeitkeks).an(zeit, 0.15 + i * 0.12)
 func _kauf() -> void:
 	var s := $Kasse as Schalter
-	if Game.has_light(welt, "dorf2") or _zimt_an: ($Zimt as Volk).sag("Mehr als eine hab ich nicht. Wer hat schon zwei?"); return
-	if Game.pay(PREIS): _zimt_an = true; Sfx.play("coin", 0, 0.0, 0.6); ($Zimt as Volk).sag("Stimmt genau. Tüte kostet extra. War ein Witz."); ($Zimt as Volk).jubel(); await get_tree().create_timer(1.4).timeout; fertig("zimt")
-	else: ($Zimt as Volk).sag("Das sind %d Knöpfe zu wenig. Ich kann zählen, weißt du." % (PREIS - Game.buttons)); await get_tree().create_timer(0.8).timeout; s.an = false; create_tween().tween_property(s._s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BACK)
+	if Game.has_light(welt, "dorf2") or _zimt_an: ($Zimt as Volk).sag("Das war leider meine einzige Birne.\nMehr habe ich nicht."); return
+	if Game.pay(PREIS): _zimt_an = true; Sfx.play("coin", 0, 0.0, 0.6); ($Zimt as Volk).sag("Vielen Dank! Hier ist deine Birne."); ($Zimt as Volk).jubel(); await get_tree().create_timer(1.4).timeout; fertig("zimt")
+	else: ($Zimt as Volk).sag("Dir fehlt noch ein Knopf.\nKomm wieder, wenn du genug hast." if PREIS - Game.buttons == 1 else "Dir fehlen noch %d Knöpfe.\nKomm wieder, wenn du genug hast." % (PREIS - Game.buttons)); await get_tree().create_timer(0.8).timeout; s.an = false; create_tween().tween_property(s._s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BACK)
 func _geschafft() -> void:
 	if fast: fertig("beisser_gross"); ($Beisser as Grossbeisser).zahm(); Sfx.music(lied)
 	else: story.boss_down($Beisser)
@@ -44,20 +44,20 @@ func rede(v: Volk) -> String:
 	match v.rolle:
 		"kruemel":
 			var n := Game.light_count(welt)
-			if not Game.n0l1: return "Da vorn am Weg liegt eine Maschine. Hat heute Morgen noch gequalmt.\nIch war das nicht."
-			if n == 0: return "Suchst du die Glühdinger? Eins liegt da rechts, auf den Keksen.\nIch darf da nicht hoch. Wegen Brösel."
-			if n < Lichter.HEIMWEG: return "%s hast du schon! Oma sagt, mit zehn kommt man über den Winter.\nOma sagt das aber über alles." % ("Eins" if n == 1 else str(n))
-			return "%d Stück! Euer Leuchtturm muss ja brennen wie Weihnachten." % n
+			if not Game.n0l1: return "Hast du die Maschine da vorne am Weg gesehen?\nIch glaube, die ist kaputt."
+			if n == 0: return "Da rechts auf den großen Keksen liegt eine Glühbirne!\nIch komme da leider nicht hoch."
+			if n < Lichter.HEIMWEG: return "Du hast schon %s gefunden? Das ist ja super!\nAuf der Insel liegen bestimmt noch mehr." % ("eine" if n == 1 else str(n))
+			return "Wow, du hast schon %d Stück!\nDa wird euer Leuchtturm ja richtig hell." % n
 		"laden":
-			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Mehr hab ich nicht. Der nächste Hut dauert noch,\nder muss erst ziehen."
-			return "Süßholz mein Name. Hüte und Güsse.\nStell dich auf die Matte, Kleiner. Gucken kostet nichts."
-		"zimt": return "Die Birne? Hat mir das Dach eingeschlagen. Neues Dach kostet %d Knöpfe.\nStampf auf den roten Bonbon, wenn du sie haben willst." % PREIS if not _hat("dorf2") else "Das Dach ist wieder dicht. Jetzt tropft es bei Muskat."
-		"opa": return "Verstecken spielen, haben sie gesagt. Das war Dienstag.\nDrei Enkel sind es. Glaub ich. Findest du sie?" if not _hat("dorf3") else "Alle drei wieder da. Jetzt ist es laut. War auch schön, vorher."
+			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Im Moment habe ich leider nichts Neues.\nSchau doch später noch mal vorbei."
+			return "Guten Tag! Ich bin Herr Süßholz und verkaufe Hüte und Farben.\nStell dich auf die Matte, wenn du etwas anprobieren möchtest."
+		"zimt": return "Die Birne ist mir durchs Dach gefallen!\nFür %d Knöpfe gebe ich sie dir, dann kann ich es reparieren.\nStampf einfach auf den roten Bonbon." % PREIS if not _hat("dorf2") else "Danke noch mal für die Knöpfe!\nMein Dach ist schon repariert."
+		"opa": return "Ich spiele mit meinen drei Enkeln Verstecken,\naber ich finde sie einfach nicht.\nKannst du mir beim Suchen helfen?" if not _hat("dorf3") else "Danke, dass du die Kinder gefunden hast!\nIch habe mir schon Sorgen gemacht."
 		"anis":
-			if _hat("wald2"): return "Der Kuchen ist im Ofen. Frag nicht, aus wem."
-			var m := 5 - int(_zahl.get("kirschen", 0)); return "Fünf Kirschen fehlen mir noch, und keine traut sich in den Wald.\nHat hier einer rotes Obst gesehen?" if m == 5 else "Noch %d, dann reicht es für einen Boden." % m
-		"nelke": return "Die Flasche geht nicht mehr zu. Seit Sonntag.\nWenn du drüberspringst, bist du schneller oben als mir lieb ist." if not _hat("gelee3") else "Oben war eine Birne? Und ich hab gedacht, da oben ist nur Himmel."
-		"muskat": return "Die Waffeln drehen sich von allein. Ich steh hier nur noch,\nweil mir keiner gesagt hat, dass ich gehen kann." if not _hat("werk1") else "Du warst oben? Dreht es sich da auch?"
-		"ingwer": return "Der Berg ist noch warm. Wer in den Kakao fällt, kommt schneller\nwieder raus, als er reingefallen ist." if not _hat("berg1") else "Jetzt riechst du nach Kakao. Das geht nicht mehr weg."
-		"kardamom": return "Da oben sitzt er. Schnappt nach allem, seit Wochen.\nFrüher hat er allen den Kandis klein gebissen. Irgendwas hat er." if not _hat("torte2") and "kugeln" in Game.aufsaetze else "Da oben sitzt er und schnappt nach allem.\nNur Kaugummi hasst er. Den kriegt er nicht mehr aus den Augen." if not _hat("torte2") else "Er beißt wieder Kandis! Ich hab ihm gleich drei Säcke gebracht."
+			if _hat("wald2"): return "Danke für die Kirschen!\nDer Kuchen ist schon im Ofen."
+			var m := 5 - int(_zahl.get("kirschen", 0)); return "Ich möchte einen Kirschkuchen backen,\naber mir fehlen fünf Kirschen.\nIm Wald liegen welche. Bringst du sie mir?" if m == 5 else "Danke! Jetzt brauche ich nur noch %s." % ("eine Kirsche" if m == 1 else "%d Kirschen" % m)
+		"nelke": return "Ich kriege die Brauseflasche nicht mehr zu!\nAber wenn du in den Strahl springst,\nträgt er dich ganz weit nach oben." if not _hat("gelee3") else "Da oben war eine Glühbirne?\nDie habe ich von hier unten gar nicht gesehen!"
+		"muskat": return "Willkommen im Waffelwerk!\nOben über den Waffeln hängt eine Glühbirne.\nAber pass auf, die Waffeln drehen sich ziemlich schnell." if not _hat("werk1") else "Du hast es bis nach oben geschafft? Respekt!\nMir wird da immer schwindelig."
+		"ingwer": return "Vorsicht, der Kakao oben im Krater ist richtig heiß!\nUnd bleib nicht zu lange auf den Keksen stehen,\ndie gehen unter." if not _hat("berg1") else "Du warst wirklich oben im Krater?\nDas würde ich mich nie trauen!"
+		"kardamom": return "Der Beißer ist mein Freund, aber seit ein paar Wochen\nschnappt er nach jedem.\nIch glaube, ihm tut etwas weh. Kannst du mal nach ihm sehen?" if not _hat("torte2") and "kugeln" in Game.aufsaetze else "Da oben sitzt der Beißer, und der schnappt gerade nach jedem!\nGeh lieber nicht ohne Kaugummi hoch. Damit kannst du dich wehren." if not _hat("torte2") else "Dem Beißer geht es endlich wieder gut!\nVielen, vielen Dank!"
 	return v.text

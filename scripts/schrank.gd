@@ -87,7 +87,7 @@ func _farben() -> void:
 		for k in ["normal", "hover", "focus", "pressed"]: var s := b.get_theme_stylebox(k) as StyleBoxFlat; s.shadow_size = 0; s.bg_color = GOLD if Game.traegt(b.get_meta("id")) else (Color(0.86, 0.80, 0.67) if k == "normal" else Color(0.91, 0.84, 0.68))
 		(b.get_child(1) as Control).queue_redraw()
 func _sag(id: String) -> void:
-	if id == "": _name.text = ""; _text.text = "Antippen zum An- und Ausziehen." if Game.device == "touch" else ("Noch hängt hier nichts von dir." if Game.kleider.is_empty() else ""); return
+	if id == "": _name.text = ""; _text.text = "Antippen zum An- und Ausziehen." if Game.device == "touch" else ("Du hast noch nichts gekauft." if Game.kleider.is_empty() else ""); return
 	var w: Dictionary = Kleider.WAREN[id]; if id not in Game.kleider: _name.text = "???"; _text.text = "%s: %s für %d Knöpfe." % [Game.WELTEN[w.welt].name, w.wo, w.preis]; return
 	_name.text = w.name + ("  (an)" if Game.traegt(id) else ""); _text.text = w.dazu
 func _nimm(id: String) -> void:

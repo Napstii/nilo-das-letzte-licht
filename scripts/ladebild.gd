@@ -6,12 +6,12 @@ const HEIM := "insel"
 ## Wege auf dem Papier (Einheiten der Karte, y nach unten), dieselben wie in blender/karte_see_papier.py
 const WEGE := {"suess": [Vector2(-45, 22), Vector2(-24, 32), Vector2(2, 25), Vector2(16, 6), Vector2(30, 6), Vector2(38, 9)]}
 const ZETTEL := [
-	"Schwimmen kannst du nicht.\nDas wollte ich immer noch mal einbauen.",
-	"Mach die Laternen an.\nDann weiß ich, wo ich suchen muss.",
-	"Wenn was wackelt: nicht drauf stehen bleiben.\nFrag nicht, woher ich das weiß.",
-	"Funke mag Klingeln. Und Kerzen.\nWirf ihn ruhig, der kommt wieder.",
-	"Zehn Birnen reichen für den Leuchtturm.\nWer mehr bringt, kriegt Kakao.",
-	"Halt den Sprung einfach fest.\nDann schwebst du noch ein ganzes Stück."]
+	"Du kannst nicht schwimmen.\nPass am Wasser also gut auf.",
+	"Zünde unterwegs die Laternen an.\nDann kannst du von dort weitermachen.",
+	"Wenn der Boden unter dir wackelt,\nspring schnell weiter.",
+	"Wirf Funke auf Klingeln und Kerzen.\nEr kommt immer zu dir zurück.",
+	"Zehn Birnen reichen für den Leuchtturm.\nDu darfst aber gern mehr mitbringen.",
+	"Halt den Sprungknopf gedrückt,\ndann schwebst du noch ein Stück."]
 var _karte: TextureRect
 var _boot: Texture2D
 var _m: Array = []

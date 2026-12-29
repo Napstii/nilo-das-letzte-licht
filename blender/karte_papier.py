@@ -99,13 +99,13 @@ def main(out):
         l = l.rotate(rot, Image.BICUBIC, True); lab.alpha_composite(l, (int(x - l.width / 2), int(y - l.height / 2)))
     # Titel und Schriften
     write("Miras Inseln", 655, 205, "Londrina", 196, (60, 44, 40), 1.2, 5)
-    write("abgelaufen und aufgemalt, Maßstab ungefähr", 650, 345, "PatrickHand", 52, (92, 72, 62), 1.0)
+    write("gezeichnet von Mira", 650, 345, "PatrickHand", 52, (92, 72, 62), 1.0)
     ink.line([(130, 298), (400, 292), (800, 288), (1180, 278)], 2.6, 1.8)
     for t, x, y, s, r in (("Strand", 352, 1168, 84, 2), ("Wiese", 850, 1248, 84, -2), ("Mühle", 905, 1500, 84, 3), ("Nadel", 1690, 1752, 76, -3), ("Alte Mauern", 1945, 1632, 84, 2), ("Knopfinsel", 1625, 395, 80, 3), ("Leuchtturm", 2610, 1262, 92, -1)): write(t, x, y, "Londrina", s, INK, r, 2)
     note = lambda t, x, y, r=0, s=50: write(t, x, y, "PatrickHand", s, RED, r)
-    note("Bommel. Schläft meistens.", 2720, 305, 2)
-    note("Klingel nicht ölen,", 1500, 700, -3); note("sonst hört man sie nicht", 1505, 750, -3)
-    note("Stift bitte liegen lassen!", 1060, 1790, -2); note("Boot", 200, 520, -5, 54)
+    note("Hier wohnt Bommel", 2720, 305, 2)
+    note("Klingel für die Brücke", 1500, 745, -3)
+    note("Hier über den Stift laufen", 1060, 1790, -2); note("Boot", 200, 520, -5, 54)
     red = Ink()
     def arrow(p, w=2.4):
         c = smooth(p); red.line(c, w, .6); x, y = c[-1]; a = math.atan2(y - c[-8][1], x - c[-8][0]); [red.line([(x, y), (x - 22 * math.cos(a + s), y - 22 * math.sin(a + s))], w, .3) for s in (.5, -.5)]
