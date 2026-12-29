@@ -3,6 +3,7 @@ extends Node
 
 signal changed
 signal hint(text: String)
+signal gespeichert
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
 const VERSION := "0.8.0"
@@ -176,6 +177,16 @@ func _mouse() -> void:
 	var want := Input.MOUSE_MODE_VISIBLE; if desktop() and DisplayServer.get_name() != "headless" and _win(): want = Input.MOUSE_MODE_CAPTURED if state == State.PLAY and not get_tree().paused else (Input.MOUSE_MODE_HIDDEN if state == State.CUTSCENE else Input.MOUSE_MODE_VISIBLE)
 	if device == "pad" and want == Input.MOUSE_MODE_VISIBLE and desktop() and _win(): want = Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != want: Input.mouse_mode = want
+## Der Knopf, der ein Menue schliesst, soll im Spiel nichts ausloesen: Erst nach dem Loslassen gilt er wieder
+var _alt := {}
+func entprelle() -> void:
+	for a: String in ["jump", "throw", "pound", "gadget", "aim"]: if Input.is_action_pressed(a) or Input.is_action_just_pressed(a): _alt[a] = Engine.get_physics_frames()
+func _gilt(a: String) -> bool:
+	if not _alt.has(a): return true
+	if Input.is_action_pressed(a) or Engine.get_physics_frames() - int(_alt[a]) < 3: return false
+	_alt.erase(a); return true
+func gedrueckt(a: String) -> bool: return _gilt(a) and Input.is_action_pressed(a)
+func frisch(a: String) -> bool: return _gilt(a) and Input.is_action_just_pressed(a)
 func move_input() -> Vector2:
 	if state != State.PLAY: return Vector2.ZERO
 	var v := Input.get_vector("left", "right", "up", "down")
@@ -264,7 +275,9 @@ func pay(n: int) -> bool:
 func save_game() -> void:
 	if no_save: return
 	var c := ConfigFile.new(); for k: String in SAVED: c.set_value("s", k, get(k))
-	if c.save(save_path) == OK: has_save = true
+	if c.save(save_path) == OK: has_save = true; gespeichert.emit()
+## Beim Schliessen und wenn das Handy die App weglegt, sind auch die Muenzen seit der letzten Laterne sicher
+func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and state in [State.PLAY, State.PAUSE] and intro_done: save_game()
 const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
 func load_game() -> void:
 	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return

@@ -404,6 +404,10 @@ func gamepad() -> void:
 		await click(JOY_BUTTON_START); check(k + ": Start pausiert, Knopf gewaehlt", get_tree().paused and h._first.has_focus()); check(k + ": Mauszeiger weg", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
 		await click(JOY_BUTTON_DPAD_DOWN); check(k + ": Steuerkreuz waehlt", not h._first.has_focus()); await click(JOY_BUTTON_DPAD_UP); await click(ok_b); check(k + ": Bestaetigen", not get_tree().paused)
 		await _f(8); check(k + ": kein Sprung aus dem Menue", p.is_on_floor()); await click(JOY_BUTTON_START); await click(back_b); check(k + ": Zurueck", not get_tree().paused); await _f(8); check(k + ": kein Rutschen aus dem Menue", p.velocity.length() < 0.5)
+	Game.pad_pick = ""; Game.pick_pad(); await click(JOY_BUTTON_BACK); check("Karte offen", Game.hud.karte.visible); joy(JOY_BUTTON_B, true); var rutscht := false
+	for i in 12: await _f(1); rutscht = rutscht or p.st == Nilo.S.DASH
+	joy(JOY_BUTTON_B, false); for i in 12: await _f(1); rutscht = rutscht or p.st == Nilo.S.DASH
+	check("B schliesst die Karte ohne Rutscher", not Game.hud.karte.visible and not rutscht); joy(JOY_BUTTON_B, true); await _f(3); check("... und rutscht danach wieder", p.st == Nilo.S.DASH); joy(JOY_BUTTON_B, false); await _f(60)
 	Game.pad_pick = ""; Game.pick_pad(); Game._joy_changed(2, false); await frames(3); check("Trennen pausiert mit Hinweis", get_tree().paused and Game.hud._lost.visible and Game.device == "key"); Game.hud.toggle_pause()
 	key(KEY_W, true); key(KEY_W, false); await frames(3); check("Tastatur schaltet zurueck", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste.")
 
@@ -439,6 +443,27 @@ func suess_liste() -> void:
 	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", get_tree().get_nodes_in_group("hittable").size() > 10 and Game.buttons_total > 150, "%d" % Game.buttons_total)
 	for q: Checkpoint in l.laternen(): await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(12); if not p.is_on_floor() or p._dead or absf(p.global_position.y - q.global_position.y) > 0.8: check("Laterne " + q.ort, false, str(p.global_position))
 	for v: Node in l.get_children(): if v is Volk: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+## Fundszenen: Die Kamera steckt nirgends drin, sieht Nilo, und die Welt wartet so lange
+func _sicht(sek: float) -> Array:
+	var blind := 0; var steckt := 0; var bilder := 0; var sp := p.get_world_3d().direct_space_state; var fest: Array = get_tree().get_nodes_in_group("fahrend").map(func(n: Node3D) -> Vector3: return n.global_position); var ruhig := true; var t := 0
+	while Game.state == Game.State.CUTSCENE and t < int(sek * 60):
+		await get_tree().process_frame; t += 1; if Game.state != Game.State.CUTSCENE or get_viewport().get_camera_3d() == null: break
+		var c := get_viewport().get_camera_3d().global_position; bilder += 1; var q := PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = 0.12; q.shape = s; q.transform.origin = c; q.collision_mask = 1
+		if not sp.intersect_shape(q, 1).is_empty(): steckt += 1
+		if sp.intersect_ray(PhysicsRayQueryParameters3D.create(c, p.global_position + Vector3.UP * 0.95, 1)): blind += 1
+		var da := get_tree().get_nodes_in_group("fahrend")
+		if get_tree().paused: for i in da.size(): if (da[i] as Node3D).global_position.distance_to(fest[i]) > 0.02: ruhig = false
+	return [bilder, steckt, blind, ruhig]
+func suess_szenen() -> void:
+	l.fast = false; Game.n0l1 = true; p.mit_n0l1(); var f: Node3D = l.get_node("Aufsatz_kugeln"); var o := f.global_position; var par := f.get_parent(); f.free(); await _f(2)
+	for i in 9:
+		Game.aufsaetze = []; Game.aufsatz = ""; var a := TAU * i / 8.0; var auf := i == 8; var n := AufsatzFund.new(); n.id = "kugeln"; par.add_child(n); n.global_position = o; var w := o + Vector3(sin(a), 0, cos(a)) * (0.3 if auf else 1.9); var h := l.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3.UP, w + Vector3.DOWN * 5, 1)); p.teleport(h.position + Vector3.UP * 0.05, a); await _f(8); Game.cam.snap(a); await _f(4); n._nimm(); var r := await _sicht(20.0)
+		check("Kugelspucker von Seite %d: freie Sicht" % i, r[0] > 100 and r[1] == 0 and r[2] < 4, "%s bei %s" % [r, p.global_position.snapped(Vector3.ONE * 0.1)]); check("... Welt laeuft danach weiter", not get_tree().paused and Game.state == Game.State.PLAY); await _f(5)
+	for b: Licht in l.lichter():
+		if b.quelle != "" or not b.da: continue
+		var id := b.id; p.st = Nilo.S.NORMAL; p.velocity = Vector3.ZERO; var h := l.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(b.global_position, b.global_position + Vector3.DOWN * 4, 1)); p.teleport((h.position if h else b.global_position) + Vector3.UP * 0.05, 1.0); await _f(3); if Game.state == Game.State.PLAY and is_instance_valid(b): b._got(p)
+		await get_tree().process_frame; var war := get_tree().paused; var r := await _sicht(20.0); check("Licht %s: freie Sicht, Welt steht" % id, war and r[0] > 100 and r[3] and r[1] == 0 and r[2] < 4, "%s tot %s bei %s" % [r, p._dead, p.global_position]); await _f(80)
+		while Game.state != Game.State.PLAY or p._dead: await get_tree().process_frame
 func suess_auf1() -> void:
 	await _stampf(-25, _leuchte("strand2").global_position.y - 1.3, 83); await _hol("strand2", "Ausgraben")
 	var k: Schalter = l.get_node("Kasse"); Game.buttons = 20; await _stampf(k.global_position.x, k.global_position.y, k.global_position.z); await _f(80); check("Zu wenig Geld: kein Licht", not _leuchte("dorf2").da and Game.buttons >= 20, str(Game.buttons)); Game.buttons = 70; await _stampf(k.global_position.x, k.global_position.y, k.global_position.z); await _f(120); check("Bezahlt", Game.buttons >= 20 and Game.buttons < 50, str(Game.buttons)); await _hol("dorf2", "Gekauft")

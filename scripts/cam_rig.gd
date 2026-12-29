@@ -28,7 +28,7 @@ var _zw := Vector2.ZERO
 
 func drag(d: Vector2) -> void:
 	var s := Game.sens * (1.0 - 0.42 * ziel_k) * (0.62 if ziel_k > 0.5 and Game.device != "key" and target and target.visier_ziel else 1.0)      # mit Stick und Daumen bremst das Ziel ein wenig
-	yaw -= d.x * 0.0052 * s; pitch = clampf(pitch - d.y * 0.0038 * s * (-1.0 if Game.invert_y else 1.0), -1.15, maxf(pitch, 0.25) if ziel_k < 0.5 else 0.85); _manual = 1.6; if d.length() > 1.5: _zs = 0.0
+	yaw -= d.x * 0.0052 * s; pitch = clampf(pitch - d.y * 0.0038 * s * (-1.0 if Game.invert_y else 1.0), -1.15, 0.62 if ziel_k < 0.5 else 0.95); _manual = 1.6; if d.length() > 1.5: _zs = 0.0
 ## Richtung von der Kamera zu einem Punkt als (yaw, pitch)
 func _winkel(q: Vector3) -> Vector2: var d := (q - global_position).normalized(); return Vector2(atan2(-d.x, -d.z), asin(clampf(d.y, -1.0, 1.0)))
 ## Anlegen: Die Kamera schwenkt auf das naechste Ziel in Blickrichtung, sonst nur in die Waagerechte
@@ -42,10 +42,10 @@ func _zielen(dt: float) -> void:
 	if not an:
 		_zs = 0.0; _zm = null; if ziel_k > 0.0: pitch = lerpf(pitch, -0.33, 1.0 - exp(-dt * 7.0))
 		return
-	if _zs > 0.0: var n := maxf(0.0, _zs - dt * 4.5); var h := smoothstep(0.0, 1.0, _zs) - smoothstep(0.0, 1.0, n); yaw += _zv.x * h; pitch = clampf(pitch + _zv.y * h, -1.15, 0.85); _zs = n
+	if _zs > 0.0: var n := maxf(0.0, _zs - dt * 4.5); var h := smoothstep(0.0, 1.0, _zs) - smoothstep(0.0, 1.0, n); yaw += _zv.x * h; pitch = clampf(pitch + _zv.y * h, -1.15, 0.95); _zs = n
 	# Mit Stick und Daumen geht die Kamera ein Stueck mit, wenn das Ziel wandert
 	var z := target.visier_ziel; if z == null or Game.device == "key": _zm = null; return
-	var w := _winkel(Kugel.punkt(z)); if z == _zm and _zs <= 0.0: yaw += clampf(wrapf(w.x - _zw.x, -PI, PI), -0.05, 0.05) * 0.65; pitch = clampf(pitch + clampf(w.y - _zw.y, -0.05, 0.05) * 0.65, -1.15, 0.85)
+	var w := _winkel(Kugel.punkt(z)); if z == _zm and _zs <= 0.0: yaw += clampf(wrapf(w.x - _zw.x, -PI, PI), -0.05, 0.05) * 0.65; pitch = clampf(pitch + clampf(w.y - _zw.y, -0.05, 0.05) * 0.65, -1.15, 0.95)
 	_zm = z; _zw = w
 func shake(v: float) -> void: _trauma = minf(1.0, _trauma + v)
 var _turn := 0.0
@@ -75,10 +75,11 @@ func _process(dt: float) -> void:
 	_look = _look.lerp(hv * 0.13, 1.0 - exp(-dt * 2.2))
 	var goal := Vector3(p.x, _ground + 1.15 + 0.16 * zk, p.z) + _look * (1.0 - zk) + Basis(Vector3.UP, yaw).x * 0.66 * zk
 	if boss_focus and is_instance_valid(boss_focus):
-		_boss = move_toward(_boss, 1.0, dt * 0.8); var to := boss_focus.global_position - p; goal += to.limit_length(9.0) * 0.30 * _boss * (1.0 - zk)
-		if ziel_k <= 0.0 and _manual <= 0.0 and to.length() > 2.0: yaw = lerp_angle(yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 1.8))
+		_boss = move_toward(_boss, 1.0, dt * 0.8); var mitte: Vector3 = boss_focus.get_meta("mitte", boss_focus.global_position); var to := mitte - p; goal += to.limit_length(9.0) * 0.30 * _boss * (1.0 - zk)
+		var ruhe: bool = boss_focus.get_meta("ruhe", false)      # hier soll der Spieler selbst suchen, die Kamera dreht nicht mit
+		if ziel_k <= 0.0 and _manual <= 0.0 and not ruhe and to.length() > 2.0: yaw = lerp_angle(yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 1.8))
 		var kh: float = boss_focus.get_meta("kopf", 0.0)                              # grosser Gegner: so weit hochschauen, dass der Kopf unter der Lebensanzeige bleibt
-		if kh > 0.0 and ziel_k <= 0.0 and _manual <= 0.0: var kv := boss_focus.global_position + Vector3.UP * kh - global_position; pitch = lerpf(pitch, clampf(atan2(kv.y, Vector2(kv.x, kv.z).length()) - deg_to_rad(fov) * 0.27, -0.33, -0.10), 1.0 - exp(-dt * 1.6))
+		if kh > 0.0 and ziel_k <= 0.0 and _manual <= 0.0 and not ruhe: var kv := mitte + Vector3.UP * kh - global_position; pitch = lerpf(pitch, clampf(atan2(kv.y, Vector2(kv.x, kv.z).length()) - deg_to_rad(fov) * 0.27, -0.33, -0.10), 1.0 - exp(-dt * 1.6))
 	else: _boss = move_toward(_boss, 0.0, dt)
 	var zug := lerpf(14.0, 26.0, zk); _focus = Vector3(lerpf(_focus.x, goal.x, 1.0 - exp(-dt * zug)), lerpf(_focus.y, goal.y, 1.0 - exp(-dt * lerpf(9.0, 18.0, zk))), lerpf(_focus.z, goal.z, 1.0 - exp(-dt * zug)))
 	# dreht beim Laufen langsam hinter Nilo

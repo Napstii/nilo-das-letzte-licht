@@ -79,12 +79,22 @@ func _ready() -> void:
 	for i in 2: var b := ColorRect.new(); b.color = Color(0.02, 0.022, 0.03); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); _bars.append(b)
 	_sub = _label("", f_hand, 40, PAPER); _sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); _sub.offset_top = -80; _sub.offset_bottom = -6; _sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _outline(_sub, 12); root.add_child(_sub)
 	_skip = PadText.new().setup(f_hand, 26, Color(PAPER, 0.75), HORIZONTAL_ALIGNMENT_RIGHT); _skip.set_anchors_preset(Control.PRESET_TOP_RIGHT); _skip.offset_left = -520; _skip.offset_top = 18; _skip.offset_right = -36; _skip.visible = false; root.add_child(_skip)
+	_sicher = _label("Gespeichert", f_hand, 28, PAPER); _sicher.position = Vector2(82, 96); _outline(_sicher, 9); _sicher.modulate.a = 0.0; _sicher.draw.connect(_draw_sicher); root.add_child(_sicher); Game.gespeichert.connect(_zeig_sicher)
 	_fund = _full(); _fund.visible = false; root.add_child(_fund); karte = Karte.new(); root.add_child(karte); karte.bauen(self)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
 	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); _make_title(); _make_pause()
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
+## Kleine Laterne mit "Gespeichert", links unter der Energie
+var _sicher: Label
+var _sicher_tw: Tween
+func _zeig_sicher() -> void:
+	if not Game.state in [Game.State.PLAY, Game.State.CUTSCENE] or _title.visible: return
+	if _sicher_tw: _sicher_tw.kill()
+	_sicher_tw = create_tween(); _sicher_tw.tween_property(_sicher, "modulate:a", 1.0, 0.25); _sicher_tw.tween_interval(1.5); _sicher_tw.tween_property(_sicher, "modulate:a", 0.0, 0.5)
+func _draw_sicher() -> void:
+	var o := Vector2(-20, 19); _sicher.draw_arc(o + Vector2(0, -11), 5.0, PI, TAU, 8, INK, 5.0, true); _sicher.draw_rect(Rect2(o + Vector2(-10, -10), Vector2(20, 23)), INK); _sicher.draw_rect(Rect2(o + Vector2(-7, -6), Vector2(14, 15)), Color(1.0, 0.76, 0.32)); _sicher.draw_circle(o + Vector2(0, 2), 3.6, Color(1.0, 0.97, 0.85), true, -1, true)
 func refresh_texts() -> void:
 	if _legend == null: return
 	(_title.get_node("tap") as PadText).put(Game.tx(TAP)); if _skip.visible: _skip.put(Game.tx(SKIP))
@@ -120,8 +130,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and Game.state in [Game.State.PLAY, Game.State.PAUSE]: toggle_pause()
 	elif (get_tree().paused or _title.visible) and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")): _grab()
 	if e is InputEventJoypadButton and e.is_action("ui_cancel"):      # erst beim Loslassen, sonst rutscht Nilo sofort los
-		if not e.pressed and _back and get_tree().paused: toggle_pause()
-		_back = e.pressed and get_tree().paused
+		if not e.pressed and _back and Game.state == Game.State.PAUSE: toggle_pause()
+		_back = e.pressed and Game.state == Game.State.PAUSE
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST or w == NOTIFICATION_APPLICATION_PAUSED:
 		if Game.state == Game.State.PLAY: toggle_pause()
@@ -251,7 +261,7 @@ func _make_pause() -> void:
 	_foot = PadText.new().setup(f_hand, 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER); _foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _foot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _foot.grow_vertical = Control.GROW_DIRECTION_BEGIN; _foot.offset_right = -40; _foot.offset_bottom = -26; _foot.offset_left = -40; _foot.offset_top = -26; _outline(_foot, 10); _pause.add_child(_foot)
 func toggle_pause() -> void:
 	var on := not get_tree().paused; if on: pad.release_all(); _ziel_l.text = Ziele.lang(); _ziel_l.visible = _ziel_l.text != ""
-	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); if on: refresh_texts()
+	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); Game.entprelle(); if on: refresh_texts()
 	_back = false; if Game.device == "pad": _first.grab_focus()
 var _first: Button
 func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.neu(); Game.state = Game.State.TITLE; Game.player = null; get_tree().change_scene_to_file(Game.WELTEN.insel.scene)

@@ -21,7 +21,7 @@ func bauen(h: Hud) -> void:
 func oeffne(l: Laden) -> void:
 	_laden = l; _wer.text = l.wer; _wahl = ""; visible = true; _zettel.modulate.a = 0.0; _fuelle(); sag("Schau dich ruhig um.\nDu kannst alles anprobieren."); var t := create_tween(); t.tween_interval(0.35); t.tween_property(_zettel, "modulate:a", 1.0, 0.25); Sfx.play("karte", -6)
 	await get_tree().process_frame; if Game.device != "touch" and visible: (_liste.get_child(0) as Button).grab_focus()
-func schliesse() -> void: if visible: visible = false; Sfx.play("karte", -8, 0.0, 1.25); Game.save_game(); zu.emit()
+func schliesse() -> void: if visible: visible = false; Game.entprelle(); Sfx.play("karte", -8, 0.0, 1.25); Game.save_game(); zu.emit()
 func sag(t: String) -> void:
 	_sagt.text = t; if _laden: _laden.volk._rede = clampf(t.length() * 0.05, 1.0, 3.0)
 	for i in 4: get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: Sfx.play("blip", -13, 0.12, 0.62))

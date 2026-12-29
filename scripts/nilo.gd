@@ -106,7 +106,7 @@ var visier_punkt := Vector3.ZERO
 var _dreh: Zieldreh
 func kann_zielen() -> bool: return Game.aufsatz != "" and n0l1 != null and Aufsaetze.LISTE[Game.aufsatz].has("vorrat")
 func _zielen(ctl: bool) -> void:
-	var war := zielt; zielt = ctl and st == S.NORMAL and kann_zielen() and Input.is_action_pressed("aim"); visier_ziel = null
+	var war := zielt; zielt = ctl and st == S.NORMAL and kann_zielen() and Game.gedrueckt("aim"); visier_ziel = null
 	if zielt and not war: Game.cam.anlegen(); Sfx.play("servo", -12, 0.05, 1.5); _hovering = false
 	elif war and not zielt: Sfx.play("servo", -17, 0.05, 1.1); _anim_hold = 0.0
 	if not zielt: return
@@ -156,7 +156,7 @@ func _physics_process(dt: float) -> void:
 	var dir := Vector3.ZERO
 	if Game.cam and inp.length() > 0.08:
 		var b := Basis(Vector3.UP, Game.cam.yaw); dir = b * Vector3(inp.x, 0, inp.y); dir = dir.limit_length(1.0)
-	_zielen(ctl); _buf = BUFFER if ctl and Input.is_action_just_pressed("jump") else maxf(0.0, _buf - dt)
+	_zielen(ctl); _buf = BUFFER if ctl and Game.frisch("jump") else maxf(0.0, _buf - dt)
 	var floor_now := is_on_floor()
 	if floor_now: _coy = COYOTE; _chain_t += dt
 	else: _coy = maxf(0.0, _coy - dt)
@@ -188,10 +188,10 @@ func _physics_process(dt: float) -> void:
 	_was_floor = is_on_floor(); if _was_floor and st == S.NORMAL and Engine.get_physics_frames() % 5 == 0: _merken()
 	for q: String in Game.kalt.keys(): Game.kalt[q] = maxf(0.0, Game.kalt[q] - dt)
 	for q: String in Game.vorrat.keys(): Game.vorrat[q] = minf(Aufsaetze.LISTE[q].vorrat, Game.vorrat[q] + dt / float(Aufsaetze.LISTE[q].nach))
-	_takt -= dt; _auf_buf -= dt; var maus := zielt and Game.desktop() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); var druck := maus or Input.is_action_pressed("gadget"); var neu := druck or Input.is_action_just_pressed("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
+	_takt -= dt; _auf_buf -= dt; var maus := zielt and Game.desktop() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); var druck := maus or Game.gedrueckt("gadget"); var neu := druck or Game.frisch("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
 	_auf_neu = neu      # beides zusammen: ein Druck aus dem Touchknopf gilt erst einen Schritt spaeter als frisch und schoesse sonst doppelt
 	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or druck): _aufsatz(_auf_buf > 0.0)
-	if ctl and not maus and Input.is_action_just_pressed("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
+	if ctl and not maus and Game.frisch("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
 	if global_position.y < -0.55 and not _dead: _drown()
 	_visuals(dt, dir)
 
@@ -214,7 +214,7 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 		else: _chain = 0
 		_jump([H1, H2, H3][_chain], ["jump", "jump2", "jump3"][_chain], ["jump", "jump2", "jump3"][_chain])
 	elif not on:
-		var haelt := ctl and _hover > 0.0 and Input.is_action_pressed("jump") and (_hovering or not _boden_nah()); _hovering = haelt and velocity.y < 1.5 and (_hovering or _buf > 0.0)
+		var haelt := ctl and _hover > 0.0 and Game.gedrueckt("jump") and (_hovering or not _boden_nah()); _hovering = haelt and velocity.y < 1.5 and (_hovering or _buf > 0.0)
 		if haelt and not _hovering and velocity.y < 0.0:                  # Knopf seit dem Absprung gehalten: am Scheitel geht es ins Schweben ueber, eine Wand hat Vorrang
 			if is_on_wall() and dir != Vector3.ZERO: _try_wall(dir)
 			_hovering = st == S.NORMAL
@@ -223,12 +223,12 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 			if Engine.get_physics_frames() % 5 == 0: Fx.burst("dust", global_position, 0.6)
 		else:
 			var g := G_UP if velocity.y > 0.0 else G_DOWN
-			if velocity.y > 0.0 and not _long and not Input.is_action_pressed("jump") and _lock_air <= 0.0 and _cuttable: g = G_CUT
+			if velocity.y > 0.0 and not _long and not Game.gedrueckt("jump") and _lock_air <= 0.0 and _cuttable: g = G_CUT
 			velocity.y = maxf(velocity.y - g * dt, -FALL_MAX)
 		if velocity.y < 1.0 and is_on_wall() and not _hovering and dir != Vector3.ZERO: _try_wall(dir)
 	elif velocity.y <= 0.0: velocity.y = -1.0
 	Sfx.hover(_hovering)
-	if ctl and Input.is_action_just_pressed("pound"):
+	if ctl and Game.frisch("pound"):
 		if on: _start_dash(dir)
 		elif st == S.NORMAL: st = S.POUND_UP; _t = 0; _hovering = false; Sfx.hover(false); play("pound_start", 0.03); Sfx.play("pound_start")
 

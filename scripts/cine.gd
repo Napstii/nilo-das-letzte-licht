@@ -19,6 +19,7 @@ var _back := 0.0
 var _back_sec := 0.0
 var _from := Transform3D.IDENTITY
 var _from_fov := 42.0
+var _um := Vector3.ZERO
 var _kick := 0.0
 var _fill: OmniLight3D
 var _fill_e := 0.0
@@ -35,13 +36,18 @@ func shot(p0: Vector3, l0: Vector3, p1: Vector3, l1: Vector3, sec: float, fv := 
 func kick(v: float) -> void: _kick = minf(1.0, _kick + v)
 func _process(dt: float) -> void:
 	if not current: return
+	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 1.0 if Game.player and global_position.distance_to(Game.player.global_position) < 6.5 else 0.0))      # Laub vor der Linse blendet auch hier aus
 	_time += dt; _kick = maxf(0.0, _kick - dt * 1.6)
 	if _back_sec > 0.0:
-		_back += dt / _back_sec; var k := smoothstep(0.0, 1.0, _back); global_transform = _from.interpolate_with(Game.cam.global_transform, k); fov = lerpf(_from_fov, Game.cam.fov, k); (attributes as CameraAttributesPractical).dof_blur_amount = _blur * (1.0 - k)
+		_back += dt / _back_sec; var k := smoothstep(0.0, 1.0, _back); global_transform = _zurueck(k); fov = lerpf(_from_fov, Game.cam.fov, k); (attributes as CameraAttributesPractical).dof_blur_amount = _blur * (1.0 - k)
 		_fill.light_energy *= 1.0 - k
 		if _back >= 1.0: _back_sec = 0.0; Game.cam.live = false; Game.cam.make_current()
 		return
 	_t += dt; _place(dt)
+## Nah bei Nilo schwenkt sie im Bogen um ihn herum, statt durch ihn hindurch zu fliegen
+func _zurueck(k: float) -> Transform3D:
+	var zu := Game.cam.global_transform; var m := Game.player.global_position + Vector3.UP; var a := _from.origin - _um; var b := zu.origin - m; if a.length() > 7.5: return _from.interpolate_with(zu, k)
+	var wa := atan2(a.x, a.z); var w := wa + wrapf(atan2(b.x, b.z) - wa, -PI, PI) * k; var r := lerpf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length(), k); return Transform3D(Basis(_from.basis.get_rotation_quaternion().slerp(zu.basis.get_rotation_quaternion(), k)), m + Vector3(sin(w) * r, lerpf(a.y, b.y, k), cos(w) * r))
 func _k() -> float:
 	var x := clampf(_t / _sec, 0.0, 1.0)
 	match _ease:
@@ -56,4 +62,4 @@ func _place(dt: float) -> void:
 	var a := attributes as CameraAttributesPractical; var on := _blur > 0.0 and Game.quality > 0
 	a.dof_blur_far_enabled = on; a.dof_blur_near_enabled = on and Look.plus(); a.dof_blur_amount = _blur; a.dof_blur_far_distance = d * 1.18 + 0.25; a.dof_blur_far_transition = d * 1.4 + 0.5; a.dof_blur_near_distance = d * 0.62; a.dof_blur_near_transition = d * 0.4
 func give_back(sec := 1.0) -> void:
-	Game.cam.live = true; _from = global_transform; _from_fov = fov; _back = 0.0; _back_sec = sec
+	Game.cam.live = true; _from = global_transform; _from_fov = fov; _um = Game.player.global_position + Vector3.UP; _back = 0.0; _back_sec = sec

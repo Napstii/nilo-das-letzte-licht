@@ -23,12 +23,13 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if not visible or Game.player == null: return
 	var d := global_position.distance_to(Game.player.global_position); if d > 90.0: return
+	if da and monitoring and d < 1.9 and Game.state == Game.State.PLAY and get_overlapping_bodies().has(Game.player): _got(Game.player); return      # stand er schon da, als es erschien, meldet sich die Flaeche nicht von selbst
 	_t += dt; _m.rotation.y = _t * 1.5; _m.rotation.z = 0.14 * sin(_t * 1.3); _m.position.y = 0.12 * sin(_t * 1.9)
 	if _glow: _glow.scale = Vector3.ONE * (1.0 + 0.10 * sin(_t * 3.1)); if d < 45.0 and fmod(_t, 0.9) < dt: Fx.burst("glow", global_position, 0.7)
 ## Aufgabe geschafft: Birnchen ploppt auf
 func erscheine() -> void:
 	if da or _alt: return
-	da = true; visible = true; _m.scale = Vector3.ONE * 0.01; create_tween().tween_property(_m, "scale", Vector3.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); Sfx.play("appear", -2); Fx.burst("spark", global_position, 1.5); Fx.burst("glow", global_position, 1.5); set_deferred("monitoring", true); Game.level.story.zeig(global_position, 2.0, "funke")
+	da = true; visible = true; _m.scale = Vector3.ONE * 0.01; create_tween().tween_property(_m, "scale", Vector3.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); Sfx.play("appear", -2); Fx.burst("spark", global_position, 1.5); Fx.burst("glow", global_position, 1.5); set_deferred("monitoring", true); Game.level.story.zeig(global_position, 2.0, "funke", self)
 func _got(b: Node3D) -> void:
 	if not b is Nilo or not da or Game.state != Game.State.PLAY or b._dead: return
 	if _alt: Sfx.play("coin", -10, 0.0, 0.6); return

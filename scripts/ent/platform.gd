@@ -12,6 +12,7 @@ var _o := Vector3.ZERO
 var _t := 0.0
 
 func _ready() -> void:
+	add_to_group("fahrend")
 	sync_to_physics = true; collision_layer = 1; var m := Ent.glb(model)
 	for b: Node in m.find_children("*", "StaticBody3D", true, false): b.free()
 	add_child(m); Ent.box(self, masse, Vector3(0, runter, 0)); _o = position; _t = phase * period; position = _o + travel * _k()

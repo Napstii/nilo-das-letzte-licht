@@ -15,8 +15,10 @@ func _an(sek: float) -> void:
 	lit = true; var t := create_tween().set_parallel(); t.tween_property(_mt, "emission_energy_multiplier", 2.4, sek).set_trans(Tween.TRANS_BACK); t.tween_property(_l, "light_energy", 1.6, sek)
 func _on(b: Node3D) -> void:
 	if not b is Nilo: return
-	b.checkpoint = platz(); Game.last_lamp[Game.world] = str(name); b.checkpoint_yaw = face
-	if lit: return
+	var neu: bool = Game.last_lamp.get(Game.world, "") != str(name); b.checkpoint = platz(); Game.last_lamp[Game.world] = str(name); b.checkpoint_yaw = face
+	if lit:
+		if neu: Game.save_game()      # auch an einer Laterne, die schon brennt: Ab hier geht es weiter
+		return
 	_an(0.5); b.heal(3); Sfx.play("checkpoint", -3); Fx.burst("glow", global_position + Vector3.UP * 2.2); Game.buzz(15, 0.3)
 	if not Game.lamps.has(Game.world): Game.lamps[Game.world] = []
 	Game.lamps[Game.world].append(str(name)); Game.save_game()

@@ -62,7 +62,7 @@ func oeffne(m := "welt") -> void:
 	_fuelle(true)
 func schliesse() -> void:
 	if not visible or _geht: return
-	visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.PLAY; Sfx.play("karte", -8, 0.0, 1.25); zu.emit()
+	visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.PLAY; Game.entprelle(); Sfx.play("karte", -8, 0.0, 1.25); zu.emit()
 func _zeile(t: String, cb: Callable, an := true) -> Button:
 	var b := hud._btn(t, cb); b.custom_minimum_size = Vector2(0, 50); b.add_theme_font_size_override("font_size", 26); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67) if an else Color(0.93, 0.89, 0.79); s.shadow_size = 0; s.content_margin_left = 14; s.content_margin_right = 10; s.content_margin_top = 5; s.content_margin_bottom = 6; b.add_theme_stylebox_override("normal", s)
 	for k in ["focus", "hover", "pressed"]: var h := s.duplicate() as StyleBoxFlat; h.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, h)

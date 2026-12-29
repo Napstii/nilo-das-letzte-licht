@@ -64,7 +64,9 @@ func _scheinwerfer(dt: float, to: Vector3) -> void:
 	var an := Game.cam.boss_focus == self and st != K.DEAD and Game.state != Game.State.CUTSCENE
 	if not an: if _sw: _sw.queue_free(); _sw = null
 	if not an: return
-	var tausch := st in [K.TRICK, K.WAHL]; var tief := tausch or st in [K.ZU, K.HUEPF]; set_meta("kopf", 2.6 if tief else 6.9)
+	var tausch := st in [K.TRICK, K.WAHL]; var tief := tausch or st in [K.ZU, K.HUEPF]; set_meta("kopf", 2.6 if tief else 6.9); set_meta("ruhe", st == K.WAHL)
+	if tausch: set_meta("mitte", home + Vector3(0, 0, -2.0))
+	elif has_meta("mitte"): remove_meta("mitte")
 	var auf := home + Vector3.UP * 1.2 if tausch else (global_position + Vector3.UP * 1.8 if tief else nase.global_position); var vor := Vector3(to.x, 0, to.z).normalized() * 13.0
 	if _sw == null: _sw = SpotLight3D.new(); _sw.top_level = true; _sw.spot_range = 26.0; _sw.spot_attenuation = 0.6; _sw.light_color = Color(1.0, 0.93, 0.80); _sw.light_specular = 0.4; _sw.set_meta("auf", auf); _sw.set_meta("vor", vor); _sw.spot_angle = 20.0; add_child(_sw)
 	var k := 1.0 - exp(-dt * 5.0); auf = (_sw.get_meta("auf") as Vector3).lerp(auf, k); vor = (_sw.get_meta("vor") as Vector3).lerp(vor, k * 0.4); _sw.set_meta("auf", auf); _sw.set_meta("vor", vor)
