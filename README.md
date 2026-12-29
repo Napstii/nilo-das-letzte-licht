@@ -17,8 +17,8 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 
 Aktueller Stand: Prototyp 0.9.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Windows.zip)** (114 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Android.apk)** (138 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Windows.zip)** (118 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Android.apk)** (141 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
