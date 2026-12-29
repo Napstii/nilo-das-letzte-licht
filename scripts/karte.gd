@@ -94,7 +94,7 @@ func _fuelle(neu := false) -> void:
 		if hier == 0: _liste.add_child(hud._label("Du hast noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
 	_texte(); _marken.queue_redraw(); _birnen.queue_redraw(); if neu: _scroll.scroll_vertical = 0; _fokus.call_deferred()
 func _wie_viele(f: int, n: int) -> String:
-	var fehlt := Lichter.HEIMWEG - f
+	var fehlt := Lichter.noetig("suess") - f
 	if fehlt > 0: return "Noch %s, dann reicht es für den Leuchtturm.\n%d von %d gefunden" % ["ein Licht" if fehlt == 1 else "%d Lichter" % fehlt, f, n]
 	return "Alle %d gefunden!" % n if f >= n else "Das reicht für den Leuchtturm!\n%d von %d gefunden" % [f, n]
 ## Laterne anvisieren: Finger und Maus zeigen erst, wohin es geht
@@ -153,7 +153,7 @@ func _male_birnen() -> void:
 	var n := Lichter.zahl(Game.world); var f := Game.light_count(Game.world); var q := 12
 	for r in ceili(n / float(q)): _birnen.draw_line(Vector2(4, 9 + r * 31), Vector2(392, 9 + r * 31), Hud.INK, 1.6, true)
 	for i in n: birne(_birnen, Vector2(16 + (i % q) * 33, 22 + (i / q) * 31), 0.82, i < f)
-	var z := 16.0 + (Lichter.HEIMWEG - 0.5) * 33; _birnen.draw_line(Vector2(z, -1), Vector2(z, 38), ROT, 3.0, true); _birnen.draw_colored_polygon(PackedVector2Array([Vector2(z, -2), Vector2(z + 13, 4), Vector2(z, 10)]), ROT)      # bis zum Faehnchen reicht es
+	var z := 16.0 + (Lichter.noetig("suess") - 0.5) * 33; _birnen.draw_line(Vector2(z, -1), Vector2(z, 38), ROT, 3.0, true); _birnen.draw_colored_polygon(PackedVector2Array([Vector2(z, -2), Vector2(z + 13, 4), Vector2(z, 10)]), ROT)      # bis zum Faehnchen reicht es
 func _schrift(p: Vector2, t: String, s: int, c: Color) -> void: var b := hud.f_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; _marken.draw_string_outline(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Hud.PAPER); _marken.draw_string(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
 const ROT := Color(0.72, 0.12, 0.06)
 func _kringel(p: Vector2, r: float, k: float) -> void:

@@ -5,6 +5,8 @@ extends AnimatableBody3D
 @export var beat := -1            ## -1 = dauerhaft, 0/1 = Wechseltakt
 @export var hidden_until := false ## erscheint erst durch die Tischklingel
 @export var gross := 1.0
+@export var model := ""            ## statt des Knopfs, z. B. eine Spielkarte
+@export var masse := Vector3.ZERO  ## ... dann mit eckiger Trittflaeche
 const HALF := 2.4
 var _m: Node3D
 var _c: CollisionShape3D
@@ -13,7 +15,10 @@ var _on := true
 var _sink := 0.0
 
 func _ready() -> void:
-	sync_to_physics = false; collision_layer = 1; _m = Ent.glb("button_red" if beat != 1 else "button_blue"); add_child(_m); _c = Ent.cyl(self, 1.42 * gross, 0.3, -0.13); _m.rotation.y = position.x
+	sync_to_physics = false; collision_layer = 1; _m = Ent.glb(model if model != "" else ("button_red" if beat != 1 else "button_blue"))
+	for b: Node in _m.find_children("*", "StaticBody3D", true, false): b.free()
+	add_child(_m); if masse == Vector3.ZERO: _c = Ent.cyl(self, 1.42 * gross, 0.3, -0.13); _m.rotation.y = position.x
+	else: _c = Ent.box(self, masse * gross, Vector3(0, -masse.y * 0.5, 0))
 	if hidden_until: _on = false; _k = 0.0; _apply()
 
 func weg() -> void: hidden_until = true; _on = false

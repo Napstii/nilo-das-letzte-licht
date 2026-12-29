@@ -30,7 +30,9 @@ def stern(R, r, z, h, m, n=5, a0=PI / 2):
 def schrift(t, size, m, ex=.04, bev=.012):
     fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "Londrina.ttf"), check_existing=True)
     tc = bpy.data.curves.new("t", "FONT"); tc.body = t; tc.font = fnt; tc.size = size; tc.extrude = ex; tc.bevel_depth = 0.; tc.align_x = "CENTER"; tc.align_y = "CENTER"; tc.resolution_u = 2; tc.bevel_resolution = 0; q = bpy.data.objects.new("t", tc); bpy.context.collection.objects.link(q)
-    me = bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); q = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(q); me.materials.clear(); me.materials.append(m); return at(q, (0, 0, 0), Euler((PI / 2, 0, 0)))
+    me = bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); q = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(q)
+    import bmesh; b = bmesh.new(); b.from_mesh(me); weg = [v for v in b.verts if abs(v.co.x) > .5 * len(t) * size + .1 or abs(v.co.y) > .75 * size or not math.isfinite(v.co.length)]; print("SCHRIFT", t, len(weg)); bmesh.ops.delete(b, geom=weg, context="VERTS"); b.to_mesh(me); b.free()      # der Fuellalgorithmus wirft bei manchen Buchstaben einzelne Punkte weit hinaus
+    me.materials.clear(); me.materials.append(m); return at(q, (0, 0, 0), Euler((PI / 2, 0, 0)))
 def streif(prof, n, mats, segs=6, warp=None, a0=0., a1=math.tau, dick=.0):
     """Drehkoerper aus n Stoffbahnen in wechselnden Farben; warp(a, r, z, u) verschiebt (u = 0..1 quer zur Bahn)"""
     N = n * segs; full = abs(a1 - a0 - math.tau) < 1e-6; v, f, mi = [], [], []; m = len(prof)

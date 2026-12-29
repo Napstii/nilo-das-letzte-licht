@@ -66,7 +66,8 @@ func abfahrt(w_: String) -> void:
 
 ## Weiterspielen oder zum zweiten Mal hier: kurz, ohne grosse Szene
 func landen(stimmung: String, musik: String) -> void:
-	Game.state = Game.State.CUTSCENE; Game.hud.black(1.0, 0.0); l.look.mood(stimmung); var h := l.start; var y := l.start_yaw
+	Game.state = Game.State.CUTSCENE; Game.hud.black(1.0, 0.0); if stimmung != "": l.look.mood(stimmung)
+	var h := l.start; var y := l.start_yaw
 	if Game.entry in ["weiter", ""]:
 		for q: Checkpoint in l.laternen(): if str(q.name) == Game.last_lamp.get(l.welt, ""): h = q.platz(); y = q.face
 	Game.entry = ""; p.release(); p.glow_k = 1.0; p.funke.visible = true; p.funke.release(); p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music(musik, 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
@@ -99,4 +100,4 @@ func licht(b: Node3D, name_: String, zahl: String) -> void:
 	c.shot(g + r * Vector3(1.3, 1.0, 3.6), g + r * Vector3(-1.05, 1.32, 0), g + r * Vector3(0.7, 0.9, 2.9), g + r * Vector3(-0.92, 1.36, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
 	if t: t.kill()
 	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(Game.cam.yaw); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER
-	if Game.light_count(Game.world) == Lichter.HEIMWEG and not Game.flags.has("zehn"): await get_tree().create_timer(0.9).timeout; Sfx.play("checkpoint", -3); Game.hint.emit("Zehn Lichter! Das reicht für den Leuchtturm.\nDu kannst jetzt mit dem Boot nach Hause fahren\noder noch weitersuchen."); await get_tree().create_timer(7.0).timeout; if Game.hud._note_raw.begins_with("Zehn Lichter"): Game.hud.note("")
+	l.nach_licht(Game.light_count(l.welt))

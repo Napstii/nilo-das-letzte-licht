@@ -2,13 +2,15 @@ class_name Grummel
 extends CharacterBody3D
 ## Liegengebliebenes Stofftier. Latscht herum, regt sich auf, laesst sich platthuepfen.
 
-enum G { WALK, ALERT, CHASE, DIZZY, DEAD }
+enum G { WALK, ALERT, CHASE, DIZZY, DEAD, ANGRIFF }
 @export var roam := 4.5
 @export var model := "grummel"
 @export var gruppe := ""
 var tempo := 4.3
 var sieht := 7.0
 var rest_fx := "stuff"
+var zaeh := 8.0          ## wie schnell er sein Tempo annimmt
+var benommen := 2.8
 var home := Vector3.ZERO
 var st := G.WALK
 var rest := 0.0          ## kurz desinteressiert, z. B. nach einer Zwischensequenz
@@ -44,26 +46,35 @@ func _physics_process(dt: float) -> void:
 		G.ALERT: _face(to, dt * 3.0); if _t > 0.5: st = G.CHASE; _t = 0
 		G.CHASE:
 			_play("chase"); to.y = 0; v = to.normalized() * _lauf(dt)
-			if not active or d > 11.0 or global_position.distance_to(home) > roam + 7.0: st = G.WALK; _t = 0; _goal = home
-		G.DIZZY: _play("dizzy"); if _t > 2.8: st = G.CHASE; _t = 0
+			if active and _will(d, to): st = G.ANGRIFF; _t = 0; _los(to)
+			elif not active or d > 11.0 or global_position.distance_to(home) > roam + 7.0: st = G.WALK; _t = 0; _goal = home
+		G.ANGRIFF: v = _angriff(dt, to, d); if not active: st = G.WALK; _t = 0
+		G.DIZZY: _play("dizzy"); if _t > benommen: st = G.CHASE; _t = 0
 	if v != Vector3.ZERO:
 		var f := global_position + v.normalized() * 0.7        # nicht ueber Kanten laufen
 		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(f + Vector3.UP * 0.6, f + Vector3.DOWN * 1.2, 1)).is_empty(): v = Vector3.ZERO; if st == G.WALK: _goal = home
 		_face(v, dt)
-	velocity.x = lerpf(velocity.x, v.x, dt * 8.0); velocity.z = lerpf(velocity.z, v.z, dt * 8.0); velocity.y = velocity.y - 40.0 * dt if not is_on_floor() else -1.0
+	velocity.x = lerpf(velocity.x, v.x, minf(1.0, dt * zaeh)); velocity.z = lerpf(velocity.z, v.z, minf(1.0, dt * zaeh)); velocity.y = velocity.y - 40.0 * dt if not is_on_floor() else -1.0
 	move_and_slide(); if global_position.y < -2: queue_free()
 	if not active or p._dead: return
 	var flat := Vector2(to.x, to.z).length(); var dy := p.global_position.y - global_position.y
 	if flat < 0.95 and dy > 0.45 and dy < 1.25 and p.velocity.y < 0.5 and not p.is_on_floor():
-		if p.st != Nilo.S.POUND: p.bounce(2.6 if not Input.is_action_pressed("jump") else 3.6, "stomp", "jump2")
-		_die()
-	elif flat < 0.74 and dy > -0.9 and dy < 0.7 and st != G.DIZZY: p.hurt(global_position)
+		_tritt(p)
+	elif flat < 0.74 and dy > -0.9 and dy < 0.7 and st != G.DIZZY: _beruehrt(p)
 
 func _lauf(_dt: float) -> float: return tempo
+## Fuer die Unterarten: eigener Angriff, eigene Reaktion auf einen Tritt oder eine Beruehrung
+func _will(_d: float, _to: Vector3) -> bool: return false
+func _los(_to: Vector3) -> void: pass
+func _angriff(_dt: float, _to: Vector3, _d: float) -> Vector3: st = G.CHASE; return Vector3.ZERO
+func _tritt(p: Nilo) -> void:
+	if p.st != Nilo.S.POUND: p.bounce(2.6 if not Input.is_action_pressed("jump") else 3.6, "stomp", "jump2")
+	_die()
+func _beruehrt(p: Nilo) -> void: p.hurt(global_position)
 func _face(d: Vector3, dt: float) -> void: _yaw = lerp_angle(_yaw, atan2(d.x, d.z), 1.0 - exp(-dt * 8.0)); _m.rotation.y = _yaw
 func hit(kind: String, by: Node3D) -> void:
 	if st == G.DEAD: return
-	if kind in ["funke", "kugel"] and st != G.DIZZY: st = G.DIZZY; _t = 0; Sfx.at("stomp", global_position, -6, 0.1, 1.4); var d := (global_position - by.global_position); d.y = 0; velocity = d.normalized() * 6.0 + Vector3.UP * 4.0
+	if kind in ["funke", "kugel", "hand"] and st != G.DIZZY: st = G.DIZZY; _t = 0; Sfx.at("stomp", global_position, -6, 0.1, 1.4); var d := (global_position - by.global_position); d.y = 0; velocity = d.normalized() * 6.0 + Vector3.UP * 4.0
 	else: _die()
 
 ## Stampfer daneben: er purzelt weg und ist kurz benommen, besiegt ist er damit nicht

@@ -26,10 +26,42 @@ const L := {"insel": [], "suess": [
 	{"id": "torte1", "g": "Torte", "name": "Drei Kerzen", "tipp": "Zünde mit Funke die drei Kerzen auf der Torte an."},
 	{"id": "torte2", "g": "Torte", "name": "Der Beißer", "tipp": "Besiege den Beißer ganz oben auf der Torte."},
 	{"id": "torte3", "g": "Torte", "name": "Die Insel hinter der Torte", "tipp": "Auf der kleinen Insel im Norden. Die Knöpfe auf dem Weg dorthin verschwinden immer wieder."},
+], "zirkus": [
+	{"id": "tor1", "g": "Zirkustor", "name": "Auf dem Podestturm", "tipp": "Gleich hinter dem Zirkustor. Die Klatschhand zieht dich am Ring nach oben."},
+	{"id": "tor2", "g": "Zirkustor", "name": "Der Clown auf dem Tor", "tipp": "Ganz oben auf dem Zirkustor, über dem Clownsgesicht. Zieh dich von Ring zu Ring."},
+	{"id": "platz1", "g": "Festplatz", "name": "Hau den Lukas", "tipp": "Lass bei Bruno die Glocke läuten. Aus größerer Höhe stampft es sich besser."},
+	{"id": "platz2", "g": "Festplatz", "name": "Dosenwerfen", "tipp": "Schieß an der Dosenbude alle zwölf Dosen ab, bevor die Zeit um ist."},
+	{"id": "platz3", "g": "Festplatz", "name": "Entenangeln", "tipp": "Hol mit der Klatschhand alle fünf Enten aus dem Becken."},
+	{"id": "platz4", "g": "Festplatz", "name": "Auf dem Karusselldach", "tipp": "Ganz oben auf dem Karussell. Der Ballonring daneben hilft dir hoch."},
+	{"id": "platz5", "g": "Festplatz", "name": "Die Drehorgel", "tipp": "Zieh an der Kurbel der Orgel und spring die Töne auf den Trommeln nach."},
+	{"id": "platz6", "g": "Festplatz", "name": "Vier weggelaufene Pferde", "tipp": "Vier Karussellpferde sind weggelaufen. Sie stehen überall auf der Insel verteilt."},
+	{"id": "rad1", "g": "Riesenrad", "name": "Ganz oben auf dem Riesenrad", "tipp": "Fahr mit einer Gondel bis nach oben. Das Rad dreht sich, sobald sechs Lichter an sind."},
+	{"id": "rad2", "g": "Riesenrad", "name": "Absprung von der Schiffschaukel", "tipp": "Warte vorn auf der Schiffschaukel, bis sie ganz oben ist, und spring dann ab."},
+	{"id": "rad3", "g": "Riesenrad", "name": "Über die Rollen", "tipp": "Auf der kleinen Insel im Südwesten. Lauf auf den rollenden Trommeln gegen die Drehrichtung."},
+	{"id": "rad4", "g": "Riesenrad", "name": "Ärger am Riesenrad", "tipp": "Räum hinter dem Riesenrad mit den Keglern und Boxkisten auf."},
+	{"id": "haus1", "g": "Spiegelgarten", "name": "Der Lichtstrahl", "tipp": "Dreh im Spiegelgarten die Spiegel, bis der Strahl die Discokugel trifft."},
+	{"id": "haus2", "g": "Spiegelgarten", "name": "Drei Türen", "tipp": "Nur auf einem der drei Schilder steht die Wahrheit. Lies sie alle, bevor du eine Tür öffnest."},
+	{"id": "haus3", "g": "Spiegelgarten", "name": "Zwei schwere Kisten", "tipp": "Zieh die beiden Kisten mit der Klatschhand auf die Bodenplatten."},
+	{"id": "haus4", "g": "Spiegelgarten", "name": "Die Insel im Südosten", "tipp": "Auf der kleinen Insel im Südosten. Drei Ballonringe führen über das Wasser."},
+	{"id": "karten1", "g": "Kartenberg", "name": "Karten im Takt", "tipp": "Am Kartenberg tauchen rote und schwarze Karten abwechselnd auf. Kletter mit ihnen hoch."},
+	{"id": "karten2", "g": "Kartenberg", "name": "Kartenpaare", "tipp": "Ganz oben auf dem Kartenberg liegen acht Karten. Stampf darauf und finde die Paare."},
+	{"id": "karten3", "g": "Kartenberg", "name": "Fünfundzwanzig Sekunden", "tipp": "Stampf am Fuß des Kartenbergs auf den Knopf. Dann bleiben die Karten kurz liegen."},
+	{"id": "karten4", "g": "Kartenberg", "name": "Das Kartenhaus", "tipp": "Auf der Spitze vom Kartenhaus."},
+	{"id": "wagen1", "g": "Wagenlager", "name": "Alle zehn", "tipp": "Wirf auf der Kegelbahn alle zehn Kegel um. Rutsch dafür von hinten in die Kugel."},
+	{"id": "wagen2", "g": "Wagenlager", "name": "Über die Wagendächer", "tipp": "Kletter auf die Wagen hinter dem Zelt und lass dich von der Trommel nach oben werfen."},
+	{"id": "wagen3", "g": "Wagenlager", "name": "Freche Kegler", "tipp": "Fünf Kegler machen im Wagenlager Unsinn. Halt sie auf."},
+	{"id": "trapez1", "g": "Trapezschlucht", "name": "Über die Schlucht", "tipp": "Schwing dich an drei Ringen über den Kanal."},
+	{"id": "trapez2", "g": "Trapezschlucht", "name": "Der schwankende Weg", "tipp": "Vom hinteren Felsen aus geht es an wandernden Ringen immer höher. Gar nicht so einfach!"},
+	{"id": "trapez3", "g": "Trapezschlucht", "name": "Der Seiltanz", "tipp": "Lauf bei Mimi über das Seil und weich den Sandsäcken aus."},
+	{"id": "trapez4", "g": "Trapezschlucht", "name": "Fünf Feuerreifen", "tipp": "Spring durch alle fünf Feuerreifen rund um die Trapezschlucht."},
+	{"id": "zelt1", "g": "Großes Zelt", "name": "Kasimir Springteufel", "tipp": "In der Manege. Der Vorhang geht auf, sobald acht Lichter an sind."},
+	{"id": "zelt2", "g": "Großes Zelt", "name": "Die Zeltspitze", "tipp": "Auf der Spitze vom großen Zelt. Die Ringe auf der Westseite bringen dich aufs Dach."},
+	{"id": "zelt3", "g": "Großes Zelt", "name": "Unter der Kuppel", "tipp": "Hoch oben unter der Zeltkuppel. Kletter über die Sitzreihen und nimm die Ringe."},
 ]}
-const HEIMWEG := 10        ## ab so vielen Lichtern reicht es fuer den Leuchtturm, der Rest ist Zugabe
+const NOETIG := {"suess": 10, "zirkus": 12}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
+static func noetig(w: String) -> int: return NOETIG.get(w, 0)
 ## Erst zaehlt nur, was man zum Weiterkommen braucht, danach alles
-static func stand(w: String) -> String: var n := Game.light_count(w); return "%d / %d" % [n, HEIMWEG if n < HEIMWEG else zahl(w)]
+static func stand(w: String) -> String: var n := Game.light_count(w); return "%d / %d" % [n, noetig(w) if n < noetig(w) else zahl(w)]
 static func alle(w: String) -> Array: return L.get(w, [])
 static func zahl(w: String) -> int: return alle(w).size()
 static func info(w: String, id: String) -> Dictionary:

@@ -141,6 +141,10 @@ def suess():
     S_ = 1024; z, x = np.mgrid[0:S_, 0:S_]; X = sc.X0 + (x + .5) * 256 / S_; Zz = sc.Z0 + (z + .5) * 256 / S_; H = sc.height(X, Zz); land = H > 0
     d = ni.distance_transform_edt(~land) * 256 / S_; ch = ni.gaussian_filter(np.clip(1 - (sc.river(X, Zz) - 1.5) / 3, 0, 1) * (1 - sc.st(94, 122, X)), 3)
     save("kueste_suess", np.dstack([np.clip(d / 24, 0, 1), ch, np.zeros_like(d)])); a, p, c = sc.masks(X, Zz); b = np.dstack([a, p, c])[::2, ::2]; save("boden_suess", b)
+def zirkus():
+    """Kueste von Zirkus Absurdio"""
+    import zirkus_common as zc
+    S_ = 1024; z, x = np.mgrid[0:S_, 0:S_]; X = zc.X0 + (x + .5) * 256 / S_; Zz = zc.Z0 + (z + .5) * 256 / S_; land = zc.height(X, Zz) > 0; d = ni.distance_transform_edt(~land) * 256 / S_; save("kueste_zirkus", np.dstack([np.clip(d / 24, 0, 1), np.zeros_like(d), np.zeros_like(d)]))
 def tex(f): f(); return f.__name__
 
 # ---------- Himmel ----------
@@ -222,10 +226,11 @@ def sdf():
     dist = ni.distance_transform_edt(~m) * 2 * ext / S
     save("shore", np.clip(dist / 24., 0, 1))
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "suess", "sky"]
+    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "suess", "zirkus", "sky"]
     if "sky" in what: vol()
     with Pool(4) as p:
         if "tex" in what: print(p.map(tex, [t_grass, t_rock, t_sand, t_wood, t_brick, t_misc, t_leaf, t_krume, t_watte]))
         if "sdf" in what: sdf()
         if "suess" in what: print(p.map(tex, [t_krume, t_watte, suess]))
+        if "zirkus" in what: print(p.map(tex, [zirkus]))
         if "sky" in what: sky(p)

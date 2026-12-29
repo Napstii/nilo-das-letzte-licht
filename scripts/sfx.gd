@@ -9,6 +9,8 @@ var _sync := {}                 ## Lieder mit zweiter Ebene
 var _cur := ""
 var _layer := -60.0
 var _layer_goal := -60.0
+var _wach := 0.0
+var _wach_goal := 0.0
 var _coin_t := 0.0
 var _coin_n := 0
 var _loops: Dictionary = {}
@@ -19,9 +21,11 @@ func _ready() -> void:
 		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
 	for i in 18:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "hover", "amb_sea", "amb_birds"]:
-		(_s[n] as AudioStreamOggVorbis).loop = true
-	for n: String in ["world", "suess"]: var y := AudioStreamSynchronized.new(); y.stream_count = 2; y.set_sync_stream(0, _s["mus_%s_a" % n]); y.set_sync_stream(1, _s["mus_%s_b" % n]); _sync[n] = y
+	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "hover", "amb_sea", "amb_birds"]:
+		if _s.has(n): (_s[n] as AudioStreamOggVorbis).loop = true
+	for n: String in ["world", "suess", "zirkus"]:
+		var y := AudioStreamSynchronized.new(); var e: Array = ["a", "b", "c"].filter(func(k: String) -> bool: return _s.has("mus_%s_%s" % [n, k])); y.stream_count = e.size(); for i in e.size(): y.set_sync_stream(i, _s["mus_%s_%s" % [n, e[i]]])
+		_sync[n] = y
 	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:
 		var p := AudioStreamPlayer.new(); p.stream = _s[a[0]]; p.volume_db = a[1]; add_child(p); _loops[a[0]] = p
 		if a[0] != "hover": p.play()
@@ -65,6 +69,9 @@ func intensity(on: bool) -> void: _layer_goal = 0.0 if on else -34.0
 func _process(dt: float) -> void:
 	_layer = move_toward(_layer, _layer_goal, dt * (26.0 if _layer_goal > _layer else 9.0))
 	for y: AudioStreamSynchronized in _sync.values(): y.set_sync_stream_volume(1, _layer)
+	_wach = move_toward(_wach, _wach_goal, dt * 0.25); if _sync.zirkus.stream_count > 2: _sync.zirkus.set_sync_stream_volume(2, linear_to_db(maxf(0.001, _wach))); _sync.zirkus.set_sync_stream_volume(1, _layer - 26.0 * (1.0 - _wach))
+## Im Zirkus kommt die Kapelle erst nach und nach zurueck: 0 = nur die Spieluhr, 1 = alle spielen
+func wach(_lied: String, k: float) -> void: _wach_goal = k
 
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
 func duck(on: bool) -> void:

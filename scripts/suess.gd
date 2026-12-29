@@ -26,6 +26,10 @@ func _process(dt: float) -> void:
 ## Im Fluss spritzt Schokolade, draussen Erdbeermilch
 func nass(p: Vector3) -> String: return "schoko" if Vector2(p.x, p.z).distance_to(Vector2(p.x, -10.0 + p.x * 0.05)) < 16.0 and absf(p.x) < 72.0 else "milch"
 
+func nach_licht(n: int) -> void:
+	if n != Lichter.noetig(welt) or Game.flags.has("zehn"): return
+	await get_tree().create_timer(0.9).timeout; Sfx.play("checkpoint", -3); Game.hint.emit("Zehn Lichter! Das reicht für den Leuchtturm.\nDu kannst jetzt mit dem Boot nach Hause fahren\noder noch weitersuchen."); await get_tree().create_timer(7.0).timeout; if Game.hud._note_raw.begins_with("Zehn Lichter"): Game.hud.note("")
+
 # ---------------------------------------------------------------- Aufgaben
 func zeitlauf(gruppe: String, zeit: float) -> void:
 	Game.hud.uhr(zeit); var n := get_tree().get_nodes_in_group("z_" + gruppe); for i in n.size(): (n[i] as Zeitkeks).an(zeit, 0.15 + i * 0.12)
@@ -46,7 +50,7 @@ func rede(v: Volk) -> String:
 			var n := Game.light_count(welt)
 			if not Game.n0l1: return "Hast du die Maschine da vorne am Weg gesehen?\nIch glaube, die ist kaputt."
 			if n == 0: return "Da rechts auf den großen Keksen liegt eine Glühbirne!\nIch komme da leider nicht hoch."
-			if n < Lichter.HEIMWEG: return "Du hast schon %s gefunden? Das ist ja super!\nAuf der Insel liegen bestimmt noch mehr." % ("eine" if n == 1 else str(n))
+			if n < Lichter.noetig(welt): return "Du hast schon %s gefunden? Das ist ja super!\nAuf der Insel liegen bestimmt noch mehr." % ("eine" if n == 1 else str(n))
 			return "Wow, du hast schon %d Stück!\nDa wird euer Leuchtturm ja richtig hell." % n
 		"laden":
 			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Im Moment habe ich leider nichts Neues.\nSchau doch später noch mal vorbei."

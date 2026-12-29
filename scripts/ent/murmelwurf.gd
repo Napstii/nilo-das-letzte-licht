@@ -2,7 +2,8 @@ class_name Murmelwurf
 extends Node3D
 ## Murmelbonbon, das der Beisser im Bogen spuckt. Ein Ring am Boden zeigt, wo es runterkommt; dort zerspringt es.
 const R := 0.62
-var boss: Grossbeisser
+var boss: Node3D                ## kennt boden(Punkt) und home
+var modell := "murmelbonbon"
 var _von := Vector3.ZERO
 var _nach := Vector3.ZERO
 var _t := 0.0
@@ -14,7 +15,7 @@ var _farbe: StandardMaterial3D
 var _achse := Vector3.RIGHT
 
 func _ready() -> void:
-	_m = Ent.glb("murmelbonbon"); _m.scale = Vector3.ONE * R; add_child(_m)
+	_m = Ent.glb(modell); _m.scale = Vector3.ONE * R; add_child(_m)
 	_fleck = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(2.7, 2.7); _fleck.mesh = q; _fleck.top_level = true; _fleck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = _scheibe(); m.albedo_color = Color(0.16, 0.02, 0.05, 0.0); m.render_priority = 2; _farbe = m; _fleck.material_override = m; add_child(_fleck)
 ## Dunkle Scheibe mit deutlichem Rand: hier kommt gleich was runter
@@ -34,6 +35,7 @@ func _physics_process(dt: float) -> void:
 	platz()
 func platz() -> void:
 	Fx.burst("kruemel", global_position, 1.0); Sfx.at("keks", global_position, -3, 0.1, 1.5)
+	if modell != "murmelbonbon": Fx.burst("konfetti", global_position, 0.8); queue_free(); return
 	for i in 4:
 		var h := Ent.glb("murmelscherbe"); get_parent().add_child(h); h.global_position = global_position; h.scale = Vector3.ONE * R * randf_range(0.42, 0.68); h.rotation = Vector3(randf() * TAU, randf() * TAU, 0); var a := randf() + TAU * i / 4.0; var w := global_position + Vector3(cos(a), 0, sin(a)) * randf_range(1.3, 2.5); w.y = boss.home.y + 0.12
 		var t := h.create_tween().set_parallel(); t.tween_property(h, "global_position:x", w.x, 0.55); t.tween_property(h, "global_position:z", w.z, 0.55); t.tween_property(h, "rotation", h.rotation + Vector3(9, 5, 7) * randf_range(0.6, 1.2), 0.55)

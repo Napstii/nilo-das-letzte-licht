@@ -8,7 +8,7 @@ varying vec3 wp; varying vec3 wn; varying flat vec3 rund;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); rund = vec3(UV.x, 1.0 - UV.y, UV2.x); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 flicken(float h) {                                   // Stoffreste: Petrol, Pflaume, Nachtblau, Himbeer, Ocker
-	if (h < 0.34) return vec3(0.030, 0.205, 0.215); if (h < 0.62) return vec3(0.125, 0.050, 0.190); if (h < 0.84) return vec3(0.030, 0.075, 0.215); if (h < 0.95) return vec3(0.270, 0.040, 0.105); return vec3(0.520, 0.270, 0.045);
+	if (h < 0.46) return vec3(0.018, 0.120, 0.125); if (h < 0.72) return vec3(0.016, 0.058, 0.125); if (h < 0.89) return vec3(0.066, 0.032, 0.110); if (h < 0.97) return vec3(0.150, 0.024, 0.060); return vec3(0.300, 0.150, 0.025);
 }
 // Konfetti: runde Schnipsel in zufaelligen Farben, eine Lage je Raster
 vec4 schnipsel(vec2 p, float dichte) {
@@ -17,18 +17,18 @@ vec4 schnipsel(vec2 p, float dichte) {
 }
 void fragment() {
 	vec3 n = safe_n(wn, vec3(0.0, 1.0, 0.0)); vec3 md = texture(noise_t, wp.xz * 0.23).rgb; vec3 fi = texture(noise_t, wp.xz * 1.9).rgb; vec3 big = texture(noise_t, wp.xz * 0.021).rgb; float tep = 1.0 - COLOR.a;
-	float top = smoothstep(0.52, 0.72, n.y + (md.g - 0.5) * 0.16);
+	vec3 fl = abs(normalize(cross(dFdx(wp), dFdy(wp)) + 1e-9)); float top = smoothstep(0.50, 0.62, min(n.y + 0.22, fl.y));
 	// Klippe: gespannter Zeltstoff, rot und creme gestreift, oben eine goldene Borte
 	vec2 d = wp.xz - rund.xy; float an = max(2.0, floor(rund.z * 6.28318 / 3.4 + 0.5)); float u = (atan(d.y, d.x) / 6.28318 + 0.5) * an; float s = fract(u); float w = max(fwidth(u) * 1.2, 0.012); w = min(w, 0.25);
 	float str = smoothstep(0.5 - w, 0.5 + w, s) * (1.0 - smoothstep(1.0 - w, 1.0, s)); float falte = sin(u * 6.28318 * 3.0 + md.r * 1.6); float web = texture(noise_t, vec2(u * 2.6, wp.y * 1.7)).g;
 	vec3 cs = mix(vec3(0.420, 0.030, 0.035), vec3(0.760, 0.640, 0.450), str) * (0.80 + 0.22 * web) * (0.82 + 0.20 * falte); cs *= mix(0.45, 1.0, smoothstep(-0.2, 1.6, wp.y));
-	float kante = smoothstep(0.30, 0.52, n.y) * (1.0 - smoothstep(0.62, 0.72, n.y)); cs = mix(cs, vec3(0.72, 0.42, 0.09) * (0.7 + 0.5 * step(0.5, fract(u * 6.0))), kante * 0.85);
+	float kante = smoothstep(0.52, 0.66, n.y) * (1.0 - top); cs = mix(cs, vec3(0.72, 0.42, 0.09) * (0.7 + 0.5 * step(0.5, fract(u * 6.0))), kante * 0.85);
 	vec3 seit = normalize(vec3(-d.y, 0.0, d.x) + 1e-4); vec3 rn = normalize(n + seit * cos(u * 6.28318 * 3.0 + md.r * 1.6) * 0.34);
 	// Wiese: Flickendecke aus Filz, Rauten mit heller Steppnaht
-	vec2 p = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * (wp.xz + (texture(noise_t, wp.xz * 0.045).rg - 0.5) * 1.5) / 3.3; vec2 c = floor(p), q = fract(p); float h = hash(c); vec3 g = flicken(h);
-	vec2 e = min(q, 1.0 - q); float r = min(e.x, e.y); float along = e.x < e.y ? q.y : q.x; float px = fwidth(p.x) + fwidth(p.y); float nah = 1.0 - smoothstep(0.03, 0.12, px); float naht = (1.0 - smoothstep(0.045, 0.062, abs(r - 0.075) + 0.030)) * step(0.42, fract(along * 11.0)) * nah;
+	vec2 p = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * (wp.xz + (texture(noise_t, wp.xz * 0.045).rg - 0.5) * 1.5) / 4.4; vec2 c = floor(p), q = fract(p); float h = hash(c); vec3 g = flicken(h);
+	vec2 e = min(q, 1.0 - q); float r = min(e.x, e.y); float along = e.x < e.y ? q.y : q.x; float px = fwidth(p.x) + fwidth(p.y); float nah = 1.0 - smoothstep(0.03, 0.12, px); float naht = (1.0 - smoothstep(0.007, 0.007 + max(0.006, px), abs(r - 0.070))) * smoothstep(0.30, 0.36, fract(along * 9.0)) * (1.0 - smoothstep(0.94, 1.0, fract(along * 9.0))) * (1.0 - smoothstep(0.012, 0.045, px));
 	float muster = h > 0.62 ? step(0.5, fract((q.x + q.y) * 5.0)) * 0.22 : (h < 0.17 ? (1.0 - smoothstep(0.10, 0.13, length(fract(q * 5.0) - 0.5) * 0.5)) * 0.55 : 0.0);        // Streifen und Tupfen auf manchen Flicken
-	g *= (0.70 + 0.42 * fi.g + 0.25 * md.b) * (0.80 + 0.45 * big.r); g = mix(g, g * 2.2 + 0.03, muster * nah); g *= mix(0.42, 1.0, smoothstep(0.0, 0.05, r)); g = mix(g, vec3(0.78, 0.66, 0.44), naht * 0.85);
+	g *= (0.70 + 0.42 * fi.g + 0.25 * md.b) * (0.80 + 0.45 * big.r); g = mix(g, g * 2.2 + 0.03, muster * nah); g *= mix(0.42, 1.0, smoothstep(0.0, 0.05, r)); g = mix(g, vec3(0.60, 0.48, 0.29), naht * 0.80);
 	vec3 gn = normalize(vec3((step(e.x, e.y) * sign(q.x - 0.5)) * (1.0 - smoothstep(0.0, 0.10, r)) * 0.55, 1.0, (step(e.y, e.x) * sign(q.y - 0.5)) * (1.0 - smoothstep(0.0, 0.10, r)) * 0.55)); gn.xz = mat2(vec2(0.7071, -0.7071), vec2(0.7071, 0.7071)) * gn.xz;
 	// Sand und Saegemehl mit Konfetti
 	vec3 sa = texture(sand_a, wp.xz * 0.17).rgb; vec3 sn = sa * vec3(0.98, 0.84, 0.66); sn *= mix(vec3(0.55, 0.50, 0.52), vec3(1.0), smoothstep(0.02, 0.50, wp.y)); vec3 sm = sa * vec3(0.86, 0.56, 0.30) * (0.72 + 0.5 * fi.r);

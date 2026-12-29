@@ -93,7 +93,7 @@ func boden_an(p: Vector3) -> Vector3: var h := boden.hoehe(p.x, p.z) if boden el
 func mira_sagt() -> String:
 	var n := Game.light_count("suess"); var alle := Lichter.zahl("suess")
 	if n == 0: return "Steig ruhig in den Eimer, der hält dich aus.\nIch lasse dich damit zum Boot runter."
-	if n < Lichter.HEIMWEG: return "Toll, du hast schon %s gefunden!\nJetzt %s, dann ist es hell genug." % ["eine Birne" if n == 1 else "%d Birnen" % n, "fehlt nur noch eine" if Lichter.HEIMWEG - n == 1 else "fehlen noch %d" % (Lichter.HEIMWEG - n)]
+	if n < Lichter.noetig("suess"): return "Toll, du hast schon %s gefunden!\nJetzt %s, dann ist es hell genug." % ["eine Birne" if n == 1 else "%d Birnen" % n, "fehlt nur noch eine" if Lichter.noetig("suess") - n == 1 else "fehlen noch %d" % (Lichter.noetig("suess") - n)]
 	if n < alle: return "Danke, Nilo, das sieht wunderschön aus!\nWenn du magst, kannst du noch die restlichen Birnen suchen."
 	return "Du hast wirklich alle vierundzwanzig Birnen gefunden!\nIch bin so stolz auf dich, Nilo."
 func _boss_down() -> void:

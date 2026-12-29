@@ -24,7 +24,7 @@ static func punkt(n: Node3D) -> Vector3: return n.mitte() if n.has_method("mitte
 ## Lohnt es sich, darauf zu schiessen? Was nur auf Stampfer oder die Flamme hoert, zaehlt nicht mit
 static func taugt(n: Node3D) -> bool:
 	if n is Schwachstelle: return n.offen()
-	return n.is_in_group("hittable") and not (n is Buddel or n is Schalter or n is Sammel or n is Bommel or n is Grossbeisser)
+	return n.is_in_group("hittable") and not n.has_meta("kein_ziel") and not (n is Buddel or n is Schalter or n is Sammel or n is Bommel or n is Grossbeisser)
 ## Alles, was beim Zielen zaehlt. Schwachstellen trifft man nur so, die Hilfe aus der Huefte sucht sie nicht
 static func alle(t: SceneTree) -> Array: return (t.get_nodes_in_group("hittable") + t.get_nodes_in_group("schwach")).filter(taugt)
 static func dicke(n: Node3D) -> float: return n.radius() if n.has_method("radius") else 0.45

@@ -165,8 +165,56 @@ def n0l1():
     save("nachschub", mix(tk(980, .05), dly(tk(1240, .05) * .6, .035)), .3); save("scheibe", reverb(mix(tk(520, .08) * 1.2, *[a * np.sin(2*np.pi*f*T(.6)) * env(T(.6), .0008, d) for f, a, d in ((1318, .5, .16), (2637, .22, .09), (3521, .16, .06))]), .7, .14), .55)
     save("bereit", mix(bell(86, .4, .4) * .7, dly(bell(91, .6, .5), .07)), .34); save("wechsel", mix(tk(560, .07), dly(tk(900, .07), .06), .4 * filt(noise(.16), [900, 4000], "band") * env(T(.16), .05, .03)), .42)
     save("aufsatz", reverb(mix(tk(420, .09) * 1.2, .7 * np.sin(2*np.pi*190*T(.2)) * env(T(.2), .001, .04), dly(tk(1100, .08), .07), dly(bell(83, .5, 1.) * .25, .08)), .5, .12), .6); save("leer", mix(tk(300, .05), dly(tk(240, .05) * .6, .07), .25 * filt(noise(.18), [2500, 8000], "band") * env(T(.18), .01, .04)), .34)
+def ton(m, d, wah=None, seed=0):
+    """gestopfte Posaune: Saegezahn durch ein wanderndes Filter"""
+    t = T(d); f = m2f(m) * (1 + .006 * np.sin(2*np.pi*5.5*t) * np.clip(t * 4, 0, 1)); f = f * (1 - .05 * np.clip((t - d * .7) / d, 0, 1)); x = sum(np.sin(2*np.pi*k*np.cumsum(f)/SR) / k for k in range(1, 14)); e = np.clip(t / .035, 0, 1) * np.clip((d - t) / .10, 0, 1)
+    w = .5 + .5 * np.sin(2*np.pi*(wah or 2.5)*t - 1.2); return (filt(x, 700) * (1 - w) + filt(x, [500, 2300], "band") * w) * e
+def holz(f, d=.12): t = T(d); return (np.sin(2*np.pi*f*t) + .5 * np.sin(2*np.pi*f*2.71*t) * np.exp(-t*50) + .25 * np.sin(2*np.pi*f*5.1*t) * np.exp(-t*90)) * env(t, .0008, .024) + .35 * filt(rng.standard_normal(len(t)), [900, 5200], "band") * env(t, .0005, .006)
+def blech(f, d=.5, k=.10): t = T(d); return sum(a * np.sin(2*np.pi*f*q*t + q) * np.exp(-t * (1 + q * .8) / k) for q, a in ((1, .7), (1.53, .5), (2.31, .45), (3.17, .35), (4.63, .25), (6.2, .15))) * np.minimum(t / .001, 1)
+def feder(f0, f1, d, tief=26, k=.18): t = T(d); f = f0 + (f1 - f0) * (t / d); return np.sin(2*np.pi*np.cumsum(f * (1 + .22 * np.sin(2*np.pi*tief*t) * np.exp(-t / k)))/SR) * env(t, .002, k) + .35 * np.sin(2*np.pi*np.cumsum(f * 2.76 * (1 + .1 * np.sin(2*np.pi*tief*t)))/SR) * env(t, .001, k * .5)
+def tk_(f, d=.05): return filt(rng.standard_normal(int(d * SR)), [1200, 6000], "band") * env(T(d), .0005, .005) + .8 * np.sin(2*np.pi*f*T(d)) * env(T(d), .0005, .012)
+def zirkus():
+    """Zirkus Absurdio: Klatschhand, Buden, Kasimir, Vorhang, Publikum"""
+    r = np.random.default_rng(88)
+    save("hand_raus", mix(.8 * feder(300, 760, .34, 34, .12), .5 * holz(420), .45 * filt(noise(.22), [700, 5000], "band") * env(T(.22), .06, .05)), .42)
+    save("hand_klatsch", reverb(mix(filt(noise(.10), [700, 5200], "band") * env(T(.10), .0006, .012), .9 * filt(noise(.09), [350, 1400], "band") * env(T(.09), .0006, .018), dly(filt(noise(.05), [1200, 6000], "band") * env(T(.05), .0005, .008) * .5, .011)), .35, .12), .62)
+    t = T(.42); save("hand_zug", mix(.8 * filt(noise(.42), [300, 3200], "band") * np.sin(np.pi * t / .42) ** 1.6, .5 * feder(620, 260, .40, 40, .22)), .42)
+    save("dose", reverb(mix(blech(930, .4, .07), .6 * blech(1390, .3, .05), .8 * holz(300, .06), dly(blech(1080, .25, .04) * .5, .085)), .4, .10), .5)
+    save("becken", reverb(mix(filt(noise(1.3), 3200, "high") * env(T(1.3), .001, .30), .5 * filt(noise(1.3), [2200, 7000], "band") * env(T(1.3), .001, .16), .35 * blech(610, 1.2, .5)), .6, .12), .42)
+    save("glocke", reverb(mix(*[a * np.sin(2*np.pi*f*T(2.6)) * env(T(2.6), .001, d) for f, a, d in ((784, .7, .9), (1568, .55, .7), (2093, .35, .5), (2489, .30, .4), (3322, .22, .25), (4190, .12, .15))], .5 * holz(900, .05)), 1.2, .16), .62)
+    q = lambda d, a, b: (lambda t: np.tanh(3 * np.sin(2*np.pi*np.cumsum(a + (b - a) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .6)/SR)) * np.clip(t / .012, 0, 1) * np.clip((d - t) / .03, 0, 1))(T(d))
+    save("ente", filt(mix(q(.13, 620, 1180), dly(q(.19, 560, 1010) * .85, .16)), [600, 5200], "band"), .36)
+    save("kegel", reverb(mix(holz(690, .2), dly(holz(570, .2) * .7, .03), dly(holz(810, .15) * .5, .075), dly(holz(500, .15) * .35, .14)), .45, .12), .6)
+    t = T(.5); z = np.repeat(r.uniform(.3, 1, 60), len(t) // 60 + 1)[:len(t)]; save("kiste", mix(filt(noise(.5) * z, [120, 900], "band") * np.sin(np.pi * t / .5) ** .7, .20 * filt(noise(.5) * z, [1500, 4200], "band") * np.sin(np.pi * t / .5), dly(.5 * holz(150, .2), .38)), .55)
+    save("rutsch", filt(noise(.6), [500, 3000], "band") * np.sin(np.pi * np.clip(T(.6) / .6, 0, 1)) ** .8, .3)
+    t = T(1.7); rum = filt(noise(1.7), [45, 260], "band") * (.7 + .3 * np.sin(2*np.pi*np.cumsum(11 - 3 * t)/SR)) + .25 * filt(noise(1.7), [400, 1300], "band") * (.6 + .4 * np.sin(2*np.pi*np.cumsum(22 - 6 * t)/SR)); save("kugel_rollt", rum * np.clip(t / .05, 0, 1) * np.clip((1.7 - t) / .7, 0, 1), .55)
+    t = T(.75); save("lukas", mix(sweep(420 + 1500 * (t / .75) ** 1.4 + 14 * np.sin(2*np.pi*13*t)) * np.clip(t / .03, 0, 1) * np.clip((.75 - t) / .10, 0, 1), .10 * filt(noise(.75), [1500, 6000], "band") * np.sin(np.pi * t / .75), *[dly(.28 * holz(700 + 60 * i, .05), .06 * i ** .9) for i in range(10)]), .34)
+    save("pfeif", sweep(1900 - 1350 * (T(.7) / .7) + 20 * np.sin(2*np.pi*9*T(.7))) * np.clip(T(.7) / .03, 0, 1) * np.clip((.7 - T(.7)) / .12, 0, 1), .22)
+    pf = lambda m, d: (lambda t: (np.sin(2*np.pi*m2f(m)*t) + .42 * np.sin(4*np.pi*m2f(m)*t + .4) + .20 * np.sin(6*np.pi*m2f(m)*t) + .35 * np.sin(2*np.pi*m2f(m + 12.06)*t) + .07 * filt(noise(d), [1200, 6000], "band")) * np.clip(t / .012, 0, 1) * np.clip((d - t) / .10, 0, 1) * (1 + .10 * np.sin(2*np.pi*6.4*t)))(T(d))
+    save("orgelton", reverb(pf(67, .52), .7, .15), .5)
+    save("daneben", reverb(mix(ton(58, .30, 3.2), dly(ton(57, .30, 3.2), .30), dly(ton(55, .75, 2.6), .60)), .7, .13), .4)
+    t = T(1.5); save("dizzy", reverb(mix(.6 * sweep(900 + 260 * np.sin(2*np.pi*3.1*t) - 160 * t) * env(t, .08, .7), .35 * sweep(1350 + 300 * np.sin(2*np.pi*3.1*t + 2) - 200 * t) * env(t, .08, .6), *[dly(.16 * bell(96 + [0, 4, 7, 4][i % 4], .3, .4), .12 + i * .19) for i in range(6)]), .9, .18), .32)
+    def ha(f, d):
+        """eine Silbe Lachen: Zungenton durch zwei Vokalfilter, davor ein Hauch"""
+        t = T(d); g = f * (1 + .10 * np.exp(-t * 22) - .16 * t / d); x = np.sign(np.sin(2*np.pi*np.cumsum(g)/SR)) * .5 + sum(np.sin(2*np.pi*k*np.cumsum(g)/SR) / k for k in range(1, 18)); y = filt(x, [560, 980], "band") * 1.0 + filt(x, [1150, 1650], "band") * .8 + filt(x, [2400, 3300], "band") * .35; y *= np.clip((t - .035) / .02, 0, 1) * np.clip((d - t) / .06, 0, 1)
+        return y + .5 * filt(rng.standard_normal(len(t)), [900, 3800], "band") * env(t, .012, .022)
+    save("lach", reverb(mix(*[dly(ha(f, d) * a, o) for f, d, o, a in ((205, .17, 0, 1), (232, .15, .19, .9), (262, .15, .36, 1), (247, .15, .53, .9), (220, .15, .70, .85), (196, .28, .87, .9))]), .7, .13), .5)
+    t = T(.55); save("seil", mix(.8 * filt(noise(.55) * (np.sin(2*np.pi*np.cumsum(46 - 26 * t)/SR) > .2), [380, 2200], "band") * env(t, .03, .16), .7 * holz(210, .16), dly(.6 * holz(330, .12), .09)), .45)
+    t = T(.55); save("tuer", reverb(mix(.45 * filt(np.tanh(3 * sweep(230 + 170 * (t / .55) + 22 * np.sin(2*np.pi*17*t))), [350, 2400], "band") * np.sin(np.pi * t / .55), dly(1.0 * holz(118, .25), .40), dly(.6 * filt(noise(.12), 700) * env(T(.12), .001, .03), .40)), .5, .12), .5)
+    t = T(2.2); save("vorhang", reverb(mix(.9 * filt(noise(2.2), [250, 2600], "band") * np.sin(np.pi * np.clip(t / 2.2, 0, 1)) ** .8 * (.75 + .25 * np.sin(2*np.pi*3.5*t)), *[dly(.16 * blech(2100 + r.uniform(-300, 500), .12, .02), .12 + i * .085 + r.uniform(-.02, .02)) for i in range(20)]), .8, .14), .42)
+    t = T(.5); save("trommel", reverb(mix(sweep(150 * (1 + .55 * np.exp(-t * 24))) * env(t, .001, .12), .5 * sweep(262 * (1 + .4 * np.exp(-t * 30))) * env(t, .001, .06), .5 * filt(noise(.06), [250, 3000], "band") * env(T(.06), .0005, .008), .35 * feder(240, 520, .4, 18, .10)), .4, .12), .6)
+    save("kauf", reverb(mix(tk_(520), dly(tk_(760) * .7, .05), dly(bell(91, .9, .8) * .6, .11), dly(bell(96, 1.1, .8) * .7, .19), *[dly(.18 * blech(2300 + 170 * i, .15, .03), .24 + .035 * i) for i in range(5)]), .7, .13), .45)
+    n = int(4.2 * SR); app = np.zeros((n, 2))                                    # viele kleine Haende, dazu Pfiffe
+    for i in range(900):
+        o = int(r.uniform(0, 1) ** 1.05 * (n - 3000)); d = T(.05); k = filt(r.standard_normal(len(d)), [r.uniform(700, 1500), r.uniform(2500, 5200)], "band") * env(d, .0005, r.uniform(.006, .014)) * r.uniform(.25, 1); w = r.uniform(.1, .9); app[o:o+len(k), 0] += k * (1 - w); app[o:o+len(k), 1] += k * w
+    e = np.clip(T(4.2) / .35, 0, 1) * np.clip((4.2 - T(4.2)) / 1.6, 0, 1); app *= e[:, None]
+    for o, f in ((.6, 1500), (1.7, 1750), (2.4, 1350)): d = T(.5); w = sweep(f + 700 * np.sin(np.pi * d / .5)) * np.clip(d / .04, 0, 1) * np.clip((.5 - d) / .1, 0, 1) * .10; app[int(o*SR):int(o*SR)+len(w)] += w[:, None] * np.array([.6, .4])
+    save("applaus", reverb(app, .9, .16), .55, 5)
+    n = int(2.6 * SR); wi = np.zeros(n); o = 0.
+    while o < 2.45: k = T(.12); a = .35 + .65 * (o / 2.45) ** 1.5; x = (filt(noise(.12), [180, 5200], "band") * env(k, .0008, .028) + .5 * np.sin(2*np.pi*196*k) * env(k, .001, .022)) * a * r.uniform(.8, 1); i = int(o * SR); wi[i:i+len(x)] += x[:n - i]; o += r.uniform(.030, .036)
+    save("wirbel", reverb(wi, .5, .12), .5)
 def run(f): f(); return f.__name__
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     import sys; nur = [globals()[n] for n in sys.argv[1:]]
-    with Pool(4) as p: print(p.map(run, nur or [sfx, sfx2, amb, sfx3, n0l1], chunksize=1))
+    with Pool(4) as p: print(p.map(run, nur or [sfx, sfx2, amb, sfx3, n0l1, zirkus], chunksize=1))

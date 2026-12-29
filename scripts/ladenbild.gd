@@ -59,6 +59,6 @@ func _nimm(id: String) -> void:
 	var w: Dictionary = Kleider.WAREN[id]
 	if not Game.pay(w.preis): Sfx.play("tick", -2, 0.0, 0.7); var f: int = w.preis - Game.buttons; sag(("Da fehlt dir leider noch ein Knopf." if f == 1 else "Da fehlen dir leider noch %d Knöpfe." % f) + "\nKomm einfach später wieder."); return
 	Game.kleider.append(id); if not Game.traegt(id): Game.trage(id)
-	_wahl = id; _stand(); sag(w.gekauft); Sfx.play("complete" if ResourceLoader.exists("res://assets/audio/complete.ogg") else "checkpoint", -4); Sfx.play("coin", -2, 0.0, 0.7); Fx.burst("konfetti", p.global_position + Vector3.UP * 1.6, 0.6); p.act("win", 0.12); _laden.volk.jubel(2.0); Game.save_game()
+	_wahl = id; _stand(); sag(w.gekauft); Sfx.play("kauf", -4); Sfx.play("coin", -2, 0.0, 0.7); Fx.burst("konfetti", p.global_position + Vector3.UP * 1.6, 0.6); p.act("win", 0.12); _laden.volk.jubel(2.0); Game.save_game()
 	get_tree().create_timer(1.5).timeout.connect(func() -> void: if visible: p.act("idle", 0.3))
 func _input(e: InputEvent) -> void: if visible and (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel") or e.is_action_pressed("map")): get_viewport().set_input_as_handled(); schliesse()

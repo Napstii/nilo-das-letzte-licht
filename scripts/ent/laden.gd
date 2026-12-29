@@ -2,17 +2,26 @@ class_name Laden
 extends Node3D
 ## Kaufbude mit Verkaeufer. Wer sich auf die Matte stellt, darf anprobieren.
 const MATTE := Vector3(0, 0, 3.1)
+@export var bude := "kaufladen"
+@export var form := 2
+@export var wer := "Herr Süßholz"
+@export var hut := "huetchen"
+@export var hut_y := 1.13            ## so hoch sitzt der Hut im Modell
+@export var topf := "farbtopf"
+@export var theke := Vector3(0.75, 1.12, 0.55)
+@export var platz := Vector3(-0.55, 0.34, -0.25)
+@export var stoff := "z_rosa"
 var frei := true
 var volk: Volk
 var _an := 0.0
 var _hut: Node3D
 
 func _ready() -> void:
-	add_child(Ent.glb("kaufladen")); var m := Ent.glb("matte"); m.position = MATTE + Vector3.UP * 0.02; add_child(m)
-	volk = Volk.new(); volk.form = 2; volk.wer = "Herr Süßholz"; volk.rolle = "laden"; volk.position = Vector3(-0.55, 0.34, -0.25); volk.scale = Vector3.ONE * 1.12; add_child(volk)
-	_hut = Node3D.new(); _hut.position = Vector3(0.75, 1.12, 0.55); add_child(_hut); var h := Ent.glb("huetchen"); h.scale = Vector3.ONE * 1.5; h.position.y = -1.13 * 1.5 + 0.24; _hut.add_child(h)
-	var st := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.24; c.bottom_radius = 0.30; c.height = 0.22; st.mesh = c; st.position = Vector3(0.75, 1.23, 0.55); st.material_override = load("res://assets/materials/z_rosa.tres"); add_child(st)
-	var t := Ent.glb("farbtopf"); t.position = Vector3(1.55, 1.12, 0.60); t.rotation.y = 0.5; add_child(t)
+	add_child(Ent.glb(bude)); var m := Ent.glb("matte"); m.position = MATTE + Vector3.UP * 0.02; add_child(m)
+	volk = Volk.new(); volk.form = form; volk.wer = wer; volk.rolle = "laden"; volk.position = platz; volk.scale = Vector3.ONE * 1.12; add_child(volk)
+	_hut = Node3D.new(); _hut.position = theke; add_child(_hut); var h := Ent.glb(hut); h.scale = Vector3.ONE * 1.5; h.position.y = -hut_y * 1.5 + 0.24; _hut.add_child(h)
+	var st := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.24; c.bottom_radius = 0.30; c.height = 0.22; st.mesh = c; st.position = theke + Vector3.UP * 0.11; st.material_override = load("res://assets/materials/%s.tres" % stoff); add_child(st)
+	var t := Ent.glb(topf); t.position = theke + Vector3(0.8, 0, 0.05); t.rotation.y = 0.5; add_child(t)
 func matte() -> Vector3: return global_transform * MATTE
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null: return

@@ -57,3 +57,11 @@ for k, c in {"warm": (1., .66, .28), "rot": (1., .16, .09), "gelb": (1., .78, .1
 tres("m_zirkus", "zirkus", dict(sand_a="sand_a", sand_n="sand_n", detail_n="detail_n", noise_t="noise"), {}); tres("c_spiegel", "toy", dict(noise_t="noise", detail_n="detail_n"), dict(paint=(.86, .88, .90), metal=1., rough=.06, chips=.05, scale=.6))
 felt("w_braun", (.19, .085, .04), (.46, .30, .20), scale=5.)
 toy("c_haut", (.66, .37, .19), rough=.42, chips=.35, scale=1.6, under=(.55, .37, .21), under_metal=0.)
+tres("c_stab", "stab", dict(noise_t="noise"), dict(a=(.84, .73, .54), b=(.56, .040, .035)))
+open(os.path.join(O, "c_wimpel.tres"), "w").write("""[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+roughness = 0.85
+""")

@@ -9,8 +9,9 @@ func _ready() -> void:
 	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
 	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part == "aufsatz": Game.world = "suess"; Game.entry = "test"
+	if part.begins_with("zirkus"): Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
-	if part.begins_with("weg") or part.begins_with("suess_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
+	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame
 func check(n: String, c: bool, info := "") -> void:
@@ -375,9 +376,10 @@ func _leuchte(id: String) -> Licht:
 	return null
 ## Holt ein sichtbares Licht ab
 func _hol(id: String, n := "") -> void:
+	var welt: String = Game.world
 	var b := _leuchte(id); var da := b != null and b.da; if da: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); await _f(6)
-	if b == null and Game.has_light("suess", id): da = true      # unterwegs schon eingesammelt
-	check(n if n != "" else id, da and Game.has_light("suess", id), "da=%s" % da)
+	if b == null and Game.has_light(welt, id): da = true      # unterwegs schon eingesammelt
+	check(n if n != "" else id, da and Game.has_light(welt, id), "da=%s" % da)
 func suess_liste() -> void:
 	var ids: Array = l.lichter().map(func(b: Licht) -> String: return b.id); var soll: Array = Lichter.alle("suess").map(func(i: Dictionary) -> String: return i.id); ids.sort(); soll.sort(); check("24 Lichter in Liste und Welt gleich", ids == soll and ids.size() == 24, str(ids.size()))
 	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", get_tree().get_nodes_in_group("hittable").size() > 10 and Game.buttons_total > 150, "%d" % Game.buttons_total)
@@ -562,3 +564,205 @@ func aufsatz() -> void:
 	await _neue_welt("insel"); check("Kommt mit auf die Inseln", p.n0l1 != null and p.n0l1._id == "kugeln"); Game.reset_run()
 
 func _kugeln() -> int: return l.get_children().filter(func(x: Node) -> bool: return x is Kugel).size() + (p.get_parent().get_children().filter(func(x: Node) -> bool: return x is Kugel).size() if p.get_parent() != l else 0)
+
+# ---------------------------------------------------------------- Zirkus Absurdio
+func zirkus_liste() -> void:
+	var ids: Array = l.lichter().map(func(b: Licht) -> String: return b.id); var soll: Array = Lichter.alle("zirkus").map(func(i: Dictionary) -> String: return i.id); ids.sort(); soll.sort(); check("30 Lichter in Liste und Welt gleich", ids == soll and ids.size() == 30, "%d %s" % [ids.size(), ids.filter(func(i: String) -> bool: return ids.count(i) > 1)])
+	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); print("    knoepfe %d gegner %d greifbar %d" % [Game.buttons_total, get_tree().get_nodes_in_group("hittable").size(), get_tree().get_nodes_in_group("greifbar").size()])
+	for q: Checkpoint in l.laternen(): p.inv = 9999; await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(12); if not p.is_on_floor() or p._dead or absf(p.global_position.y - q.global_position.y) > 0.8: check("Laterne " + q.ort, false, "%s Laterne %s" % [p.global_position, q.global_position])
+	for v: Node in l.get_children(): if v is Volk: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+	for g: Node in get_tree().get_nodes_in_group("hittable"): if g is Grummel and (g.global_position.y < l.boden.hoehe(g.global_position.x, g.global_position.z, g.global_position.y + 2.0) - 0.6): check("Gegner steht", false, "%s %s" % [g.name, g.global_position])
+func zirkus_weg1() -> void: await _zstrecken(0)
+func zirkus_weg2() -> void: await _zstrecken(1)
+func _zstrecken(teil: int) -> void:
+	p.inv = 9999; l.rad.laeuft = false; for i: Node in get_tree().get_nodes_in_group("z_karten"): (i as Zeitkeks).an(9999.0, 0.0)
+	await _f(30); var w: Dictionary = l.get_meta("wege"); var i := 0
+	for n: String in w: i += 1; if i % 2 == teil and not n in ["takt1", "takt2", "trommel", "felshoch", "seil", "rollen"]: await _strecke(n, w[n])
+## Schaut zum Ziel und greift zu, so wie es ein Spieler taete
+func _greif(q: Node3D, sek := 1.6) -> bool:
+	var d := Klatschhand.punkt(q) - p.global_position; Game.kalt.erase("hand"); p.yaw = atan2(d.x, d.z); await _f(1); p.yaw = atan2(d.x, d.z); var s := p.hand.suche()
+	if s != q: print("      greift %s statt %s, weit %.1f" % [s.name if s else "nichts", q.name, d.length()]); return false
+	press("gadget"); await _f(2); rel("gadget"); for i in int(sek * 60): await _f(1); if p.hand.st == Klatschhand.H.DA: break
+	return true
+func _ringe(n: String, w: Array) -> void:
+	var letzt := ""
+	for versuch in 3:
+		var a: Vector3 = w[0]; var z: Vector3 = w[-1]; var e: Vector3 = w[1]; await put(a.x, a.y, a.z, atan2(e.x - a.x, e.z - a.z)); var gut := p.is_on_floor(); if not gut: letzt = "Start in der Luft"; continue
+		for i in range(1, w.size() - 1):
+			var r: Node3D = null; for q: Node in get_tree().get_nodes_in_group("greifbar"): if q is Griffring and q.global_position.distance_to(w[i]) < 0.1: r = q
+			if r == null: gut = false; letzt = "Ring %d fehlt" % i; break
+			if i == 1: press("jump"); await _f(12)
+			var ok_ := false
+			for t in 70:
+				var d: Vector3 = r.griff() - p.global_position; steer(r.griff().x, r.griff().z); if d.length() < 13.4 and Game.kalt.get("hand", 0.0) <= 0.0 and p.hand.st == Klatschhand.H.DA and p.hand.suche() == r: rel("jump"); press("gadget"); await _f(2); rel("gadget"); ok_ = true; break
+				if not p.is_on_floor() and p.velocity.y < 0.0: press("jump")
+				await _f(1)
+			if not ok_: gut = false; letzt = "Ring %d nicht gefasst von %s, weit %.1f, sucht %s" % [i, p.global_position.snapped(Vector3.ONE * 0.1), p.global_position.distance_to(r.griff()), p.hand.vor]; break
+			for t in 90: await _f(1); if p.st == Nilo.S.ZUG: break
+			for t in 90: var nx: Vector3 = w[i + 1]; steer(nx.x, nx.z); await _f(1); if p.st != Nilo.S.ZUG: break
+		if gut:
+			press("jump")
+			for t in 260:
+				var d := steer(z.x, z.z); if d < 0.9: steer(z.x, z.z, d * 0.4)
+				if d < 0.5: rel("jump")
+				await _f(1); if p.is_on_floor(): break
+			rel("jump"); stop(); await _f(10); var q := p.global_position; gut = Vector2(q.x - z.x, q.z - z.z).length() < 2.4 and p.is_on_floor() and not p._dead; letzt = "landet bei %s statt %s" % [q.snapped(Vector3.ONE * 0.1), z.snapped(Vector3.ONE * 0.1)]
+		rel("jump"); stop(); if gut: check("Ringe " + n, true, "Versuch %d" % (versuch + 1)); return
+		while p._dead: await _f(5)
+	check("Ringe " + n, false, letzt)
+func zirkus_ringe1() -> void: await _zringe(0)
+func zirkus_ringe2() -> void: await _zringe(1)
+func _zringe(teil: int) -> void: var w: Dictionary = l.get_meta("ringe"); var i := 0; p.inv = 9999; l.vorhang.auf(0.0); for n: String in w: i += 1; if i % 2 == teil: await _ringe(n, w[n])
+func _nah(q: Node3D, d: Vector3) -> void: var z := q.global_position + d; await put(z.x, z.y, z.z, atan2(-d.x, -d.z))
+func zirkus_auf1() -> void:
+	p.inv = 9999; Game.lights["zirkus"] = ["tor1", "tor2", "zelt2", "zelt3", "karten4", "haus4"]; l.stand(6, 0.0); await _f(30)
+	var st: Spiegelstrahl = l.get_node("Strahl"); var m: Array = st._s; var soll := []
+	for a in 8: for b in 8: for c in 8: if st.bahn([a, b, c, m[3].achtel, m[4].achtel])[1]: soll.append([a, b, c])
+	check("Strahl ist loesbar, aber nicht schon geloest", not soll.is_empty() and not st.fertig, str(soll.size())); 
+	if not soll.is_empty():
+		for i in 3:
+			for k in 8: if m[i].achtel != soll[0][i] and not st.fertig: await _nah(m[i], Vector3(-2.0, 0.3, -3.0)); await _greif(m[i]); await _f(30)
+	await _f(40); await _hol("haus1", "Lichtstrahl")
+	var t: Quiztuer = l.get_node("Tuer0"); await _nah(t, t.global_basis.z * 3.0 + Vector3.UP * 0.2); await _f(5); check("Schild an der Tuer", "Tür" in Game.hud._note_raw or "Glühbirne" in Game.hud._note_raw, Game.hud._note_raw); await _greif(t); await _f(200); check("Falsche Tuer: kein Licht", not _leuchte("haus2").da); t = l.get_node("Tuer2"); await _nah(t, t.global_basis.z * 4.0 + Vector3.UP * 0.2); await _greif(t); await _f(60); await _hol("haus2", "Richtige Tuer")
+	await _kisten()
+	var e: Ententeich = l.get_node("Ententeich"); 
+	for i in 5:
+		var z: Variant = e._e[i]
+		for k in 12:
+			if not is_instance_valid(z) or z._weg: break
+			await _nah(e, Vector3(z.position.x, 0, z.position.z).normalized() * 7.4 + Vector3.UP * 0.2)
+			for q in 300: if not z.greif_bereit(): await _f(1)
+			await _greif(z)
+	await _f(30); await _hol("platz3", "Fuenf Enten")
+	for v: Node in get_tree().get_nodes_in_group("g_pferde"): await put(v.global_position.x, v.global_position.y + 0.3, v.global_position.z); await _f(10)
+	await _f(20); await _hol("platz6", "Vier Pferde")
+## Sucht den Weg fuer beide Kisten per Breitensuche und zieht sie dann wirklich
+func _kisten() -> void:
+	var k: Array = get_tree().get_nodes_in_group("ziehkisten"); var pl: Array = get_tree().get_nodes_in_group("pl_kisten"); var o: Vector3 = k[0].feld.get_center().x * Vector3.RIGHT + k[0].feld.get_center().y * Vector3.BACK; var f := func(n: Node3D) -> Vector2i: return Vector2i(roundi((n.global_position.x - o.x) / 2.0), roundi((n.global_position.z - o.z) / 2.0))
+	var zu := {}
+	for n: Node in l.get_children():
+		if not n is Node3D or not (n as Node3D).scene_file_path.contains("podest0") and not n.name.to_lower().begins_with("podest"): continue
+		var q: Vector2i = f.call(n); if absi(q.x) < 4 and absi(q.y) < 3: zu[q] = true
+	var ziele := pl.map(f); var start := [f.call(k[0]), f.call(k[1])]; var von := {start: null}; var offen := [start]; var ende: Variant = null; var ri := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]
+	while not offen.is_empty() and ende == null:
+		var z: Array = offen.pop_front(); if ziele.has(z[0]) and ziele.has(z[1]) and z[0] != z[1]: ende = z; break
+		for i in 2:
+			for r: Vector2i in ri:
+				var q: Vector2i = z[i] + r; var steh := q + r; if absi(q.x) > 2 or absi(q.y) > 2 or zu.has(q) or q == z[1 - i] or zu.has(steh) or steh == z[1 - i]: continue
+				var nz := z.duplicate(); nz[i] = q; if not von.has(nz): von[nz] = [z, i, r]; offen.append(nz)
+	check("Kistenraetsel loesbar", ende != null, "%d Stellungen, Hindernisse %s, Start %s, Ziele %s" % [von.size(), zu.keys(), start, ziele]); if ende == null: return
+	var zuege := []; while von[ende] != null: zuege.push_front(von[ende]); ende = von[ende][0]
+	for z: Array in zuege:
+		var b: Node3D = k[z[1]]; var r: Vector2i = z[2]; var vor := b.global_position; await put(vor.x + r.x * 4.0, vor.y + 0.3, vor.z + r.y * 4.0, atan2(-r.x, -r.y)); await _greif(b); await _f(40); if b.global_position.distance_to(vor) < 1.0: print("      Kiste bleibt stehen bei ", f.call(b), " Zug ", r)
+	await _f(30); await _hol("haus3", "Zwei Kisten in %d Zuegen" % zuege.size())
+func zirkus_auf2() -> void:
+	p.inv = 9999; var lk: Lukas = l.get_node("Lukas"); var pl: Vector3 = lk._platte.global_position; await put(pl.x, pl.y + 0.4, pl.z); press("jump"); await _f(16); rel("jump"); press("pound"); await _f(2); rel("pound"); await _f(140); check("Vom Boden aus reicht es nicht", not _leuchte("platz1").da); await _f(100)
+	var tu: Array = l.get_meta("wege").lukas[-1]; await put(tu[0], tu[1] + 0.1, tu[2], atan2(pl.x - tu[0], pl.z - tu[2])); press("jump")
+	for i in 160:
+		var d := steer(pl.x, pl.z); if d < 0.5: steer(pl.x, pl.z, d * 0.4)
+		await _f(1); if d < 0.5: break
+	rel("jump"); stop(); press("pound"); await _f(2); rel("pound"); await _f(150); await _hol("platz1", "Vom Podest aus klingelt es")
+	var o: Orgel = l.get_node("Orgel"); await _nah(o, o.global_basis.z * 4.0 + Vector3.UP * 0.2); await _greif(o)
+	for runde in 3:
+		for q in 900: if o._i < 0 and not o.fertig: await _f(1)
+		var fo: Array = o._folge.duplicate()
+		for n: int in fo:
+			var tr: Node3D = o._tr[n]; p.teleport(tr.global_position + Vector3.UP * 4.0, 0.0); p.st = Nilo.S.NORMAL; p.velocity = Vector3.UP * 2.0; await _f(4); for q in 90: await _f(1); if p.velocity.y > 3.0: break
+			if OS.has_environment("LOG"): print("    ton ", n, " runde ", o._runde, " i ", o._i, " ", o._folge)
+	await _f(60); await _hol("platz5", "Drehorgel")
+	var me: Memory = l.get_node("Memory")
+	for b in 4:
+		for q: Memory.Blatt in me._k: if q.bild == b: await _stampf(q.global_position.x, q.global_position.y, q.global_position.z)
+	await _f(60); await _hol("karten2", "Vier Kartenpaare")
+	var bw: Bowling = l.get_node("Bowling"); var wurf := 0
+	while not bw.geschafft and wurf < 6: wurf += 1; var kp: Vector3 = bw._k.global_position; await put(kp.x - 4.2, kp.y - 0.4, kp.z + [0.0, 0.25, -0.2, 0.35, -0.3, 0.15][wurf - 1], PI / 2); steer(kp.x + 5, p.global_position.z); await _f(16); press("pound"); await _f(2); rel("pound"); await _f(20); stop(); await _f(330)
+	check("Kegeln braucht nicht ewig", bw.geschafft, "%d Wuerfe" % wurf); await _hol("wagen1", "Kegelbahn")
+	for g: String in ["rummel", "bande"]:
+		for versuch in 40:
+			var da := get_tree().get_nodes_in_group("g_" + g); if da.is_empty(): break
+			da[0].hit(["hand", "pound", "dash"][versuch % 3], p); await _f(45)
+	await _f(20); await _hol("rad4", "Aerger am Riesenrad"); await _hol("wagen3", "Fuenf Kegler")
+	for v: Node in get_tree().get_nodes_in_group("g_feuer"): p.teleport(v.global_transform * Vector3(0, 1.9, 1.6), 0.0); p.st = Nilo.S.NORMAL; p.velocity = v.global_basis * Vector3(0, 4, -9); await _f(24)
+	await _hol("trapez4", "Fuenf Feuerreifen")
+func zirkus_auf3() -> void:
+	p.inv = 9999; Game.lights["zirkus"] = ["tor1", "tor2", "zelt2", "zelt3", "karten4", "haus4"]; l.stand(6, 0.0); await _f(60); var h := 0.0
+	var dw: Dosenwand = l.get_node("Dosenwand"); p.n0l1.setze("kugeln"); Game.aufsatz = "kugeln"; await _nah(dw, dw.global_basis.z.normalized() * 6.2 + Vector3.UP * 0.2); var t0 := Engine.get_physics_frames()
+	while not dw.geschafft and Engine.get_physics_frames() - t0 < 2400:
+		var q: Node3D = null; for x: Node3D in dw._d: if not x.weg: q = x; break
+		if q == null or Aufsaetze.rest("kugeln") < 1.0: await _f(5); continue
+		await _anvisieren(q, 1, 60)
+	check("Zwoelf Dosen in der Zeit", dw.geschafft, "%.0f s" % ((Engine.get_physics_frames() - t0) / 60.0)); await _hol("platz2", "Dosenwerfen"); Game.aufsatz = "hand"; p.n0l1.setze("hand")
+	for n: String in ["takt1", "takt2"]:
+		var w: Array = l.get_meta("wege")[n]; var gut := false
+		for versuch in 3:
+			gut = true; await put(w[0][0], w[0][1] + 0.1, w[0][2])
+			for i in range(1, w.size()):
+				if i < w.size() - 1: var bt: int = (i - 1) % 2 if n == "takt1" else 1 - (i - 1) % 2; while not (fmod(l.beat_time, 4.8) < 2.4) == (bt == 0) or fmod(l.beat_time, 2.4) > 0.5: await _f(1)
+				gut = gut and await leap(w[i][0], w[i][2], true); if not gut: break
+			if gut: break
+		check("Karten im Takt: " + n, gut)
+	for n: String in ["trommel", "felshoch"]:
+		var w: Array = l.get_meta("wege")[n]; var gut := false
+		for versuch in 3:
+			await put(w[1][0], w[1][1] + 3.0, w[1][2]); for q in 60: await _f(1); if p.velocity.y > 5.0: break
+			for q in 220:
+				if steer(w[2][0], w[2][2]) < 0.4: stop()
+				if q > 25: press("jump")
+				await _f(1); if q > 20 and p.is_on_floor(): break
+			rel("jump"); stop(); gut = Vector2(p.global_position.x - w[2][0], p.global_position.z - w[2][2]).length() < 2.2 and absf(p.global_position.y - w[2][1]) < 1.0; if gut: break
+		check("Sprungtrommel " + n, gut, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+	var se: Array = l.get_meta("wege").seil; var drin := false
+	for versuch in 5: await put(se[0][0], se[0][1] + 0.2, se[0][2], atan2(se[1][0] - se[0][0], se[1][2] - se[0][2])); drin = await go(se[1][0], se[1][2], 0.5, 9.0) and absf(p.global_position.y - se[1][1]) < 0.6; if drin: break
+	check("Seil von Mast zu Mast", drin, str(p.global_position.snapped(Vector3.ONE * 0.1))); await _strecke("rollen", l.get_meta("wege").rollen)
+	var kz: Schalter = l.get_node("Karten25"); var w: Array = l.get_meta("wege").karten25; var gut := false
+	for versuch in 3:
+		await _stampf(kz.global_position.x, kz.global_position.y, kz.global_position.z); await go(w[0][0], w[0][2], 0.5, 3.0); gut = true
+		for i in range(1, w.size()): gut = gut and await leap(w[i][0], w[i][2], true); if gut: await go(w[i][0], w[i][2], 0.35, 1.0)
+		print("      Rest %.1f s" % Game.hud._uhr_t); if gut: break
+		await _f(1700)
+	check("Fuenfundzwanzig Sekunden", gut, "Rest %.1f s" % Game.hud._uhr_t)
+	var g: Node3D = l.rad.gondel(0); for i in 8: if l.rad.gondel(i).global_position.y < g.global_position.y: g = l.rad.gondel(i)
+	await put(g.global_position.x, g.global_position.y + 0.5, g.global_position.z); for i in 2400: await _f(1); h = maxf(h, p.global_position.y); steer(g.global_position.x, g.global_position.z + (0.9 if g.position.y > 20.0 else 0.0), 0.3); if Game.has_light("zirkus", "rad1"): break
+	check("Riesenrad traegt ihn nach oben", Game.has_light("zirkus", "rad1"), "%.1f m" % h)
+	var s: Node3D = l.schaukel; var ziel := _leuchte("rad2").global_position; var hat := false; var bx := s.global_basis.x.normalized()
+	for versuch in 6:
+		if not hat:
+			await put(s.global_position.x, s.global_position.y + 6.0, s.global_position.z)
+			for i in 900:
+				var b: Node3D = s._b; var bug: Vector3 = b.global_transform * Vector3(2.7, -5.2, 0); if p.is_on_floor(): steer(bug.x, bug.z, 0.8)
+				await _f(1); if b.rotation.z > 0.70 and (p.global_position - s.global_position).dot(bx) > 4.0 and p.is_on_floor(): break
+			var ab := p.global_position.y - s.global_position.y; await leap(ziel.x, ziel.z, true); hat = Game.has_light("zirkus", "rad2"); print("      ab %.1f ueber dem Boden, Licht bei %.1f" % [ab, ziel.y - s.global_position.y])
+	check("Absprung von der Schiffschaukel", hat, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+func zirkus_alle() -> void:
+	l.fast = true; p.inv = 9999; for b: Licht in l.lichter(): b.da = true; b.visible = true; b.monitoring = true
+	for i: Dictionary in Lichter.alle("zirkus"):
+		while p._dead or p.st == Nilo.S.LOCK or Game.state != Game.State.PLAY: await _f(5)
+		var b := _leuchte(i.id); if b: await put(b.global_position.x, b.global_position.y - 0.4, b.global_position.z); p.hp = 3; await _f(4)
+	check("Alle 30 eingesammelt", Game.light_count("zirkus") == 30, str(Lichter.alle("zirkus").map(func(i: Dictionary) -> String: return i.id).filter(func(i: String) -> bool: return not Game.has_light("zirkus", i))))
+	check("Zirkus ist ganz wach", l.wach > 0.9 and l._lampen.all(func(q: Array) -> bool: return q[2] == 1.0) and l.karussell.laeuft and l.rad.laeuft, "%.2f" % l.wach)
+func zirkus_boss() -> void:
+	var b: Kasimir = l.kasimir; var o := b.home; l.vorhang.auf(0.0); await put(o.x, o.y + 0.3, o.z + 14.0); await _f(10); var t0 := Engine.get_physics_frames(); var weh := 0; var vorher := -1; var runden := {}; var hp0 := 3; var falsch := 0; await put(o.x, o.y + 0.3, o.z + 8.0); await _f(20); check("Kampf beginnt", b.st != b.K.SLEEP)
+	b.hit("pound", p); b.hit("funke", p); check("Ohne Nase kein Treffer", b.hp == b.HP)
+	while b.hp > 0 and Engine.get_physics_frames() - t0 < 60 * 230 and Game.falls == 0:
+		var t := Engine.get_physics_frames() - t0; runden[b.stufe()] = true; if p.hp < hp0: weh += 1; p.hp = 3; if OS.has_environment("LOG"): print("    %5.1f weh in %s" % [t / 60.0, b.K.keys()[b.st]])
+		if OS.has_environment("LOG") and b.st != vorher: print("    %5.1f %s hp%d r%.1f" % [t / 60.0, b.K.keys()[b.st], b.hp, p.global_position.distance_to(o)])
+		vorher = b.st; hp0 = p.hp; var ab := p.global_position - b.global_position; ab.y = 0; if b.st == b.K.SLEEP and not p._dead: await put(o.x, o.y + 0.2, o.z + 8.0); await _f(5); continue
+		if b.st == b.K.HAENGT and b._t > 0.3:
+			if ab.length() > 4.0: steer(b.global_position.x, b.global_position.z); await _f(1); continue
+			stop(); press("jump"); await _f(12); rel("jump"); press("pound"); await _f(2); rel("pound"); await _f(40); continue
+		if b.st == b.K.FEST and b._t > 0.4 and p.is_on_floor():
+			stop(); if not await _greif(b.nase): steer(b.global_position.x + b.vorn().x * 6, b.global_position.z + b.vorn().z * 6); await _f(8)
+		elif b.st == b.K.MATT and b._t > 0.4 and p.is_on_floor():
+			stop(); if not await _greif(b.kurbel): var k := b.kurbel.griff() + (b.kurbel.griff() - b.global_position) * 1.6; steer(k.x, k.z); await _f(8)
+		elif b.st == b.K.WAHL and b._t > 0.4 and p.is_on_floor():
+			stop(); var q: Node3D = b.kurbel; if falsch == 0 and not b.kisten.is_empty(): q = b.kisten[0]
+			if await _greif(q): falsch += 1; continue
+			if b.st == b.K.WAHL: var g := Klatschhand.punkt(q); steer(g.x + 2.0, g.z + 3.0); await _f(10)
+		else:
+			var ziel := o + (p.global_position - o).normalized() * 6.6; ziel += Vector3(-(p.global_position - o).z, 0, (p.global_position - o).x).normalized() * 3.0; if b.st in [b.K.TRICK, b.K.WAHL]: ziel = o + Vector3(0, 0, 6.0)
+			var ring := l.get_children().any(func(x: Node) -> bool: return x is Schallring and absf(Vector2(p.global_position.x - x.global_position.x, p.global_position.z - x.global_position.z).length() - x._w) < 1.4)
+			if ring and p.is_on_floor(): press("jump")
+			elif p.velocity.y < 0.5: rel("jump")
+			if steer(ziel.x, ziel.z) < 0.4: stop()
+			await _f(1)
+	stop(); rel("jump"); var sek := (Engine.get_physics_frames() - t0) / 60.0; check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("Dauert, ist aber zu schaffen", sek > 20.0 and sek < 215, "%.0f s, %d Mal getroffen" % [sek, weh]); await _f(200); check("Kasimir ist besiegt und friedlich", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Falsche Kiste ausprobiert", falsch > 1); await _f(60); await _hol("zelt1", "Licht von Kasimir")

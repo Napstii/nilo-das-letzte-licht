@@ -44,7 +44,10 @@ func lichter() -> Array: return get_tree().get_nodes_in_group("lichter")
 func licht_gefunden(b: Licht, mesh: Node3D) -> void:
 	fundorte.append(b.global_position); Game.add_light(welt, b.id); var i: Dictionary = Lichter.info(welt, b.id)
 	if fast: mesh.queue_free(); return
-	(story as Regie).licht(mesh, i.name, ("%d von %d für den Leuchtturm" % [Game.light_count(welt), Lichter.HEIMWEG]) if Game.light_count(welt) <= Lichter.HEIMWEG else "%d von %d" % [Game.light_count(welt), Lichter.zahl(welt)])
+	(story as Regie).licht(mesh, i.name, licht_zahl())
+func licht_zahl() -> String: var n := Game.light_count(welt); var soll := Lichter.noetig(welt); return "%d von %d für den Leuchtturm" % [n, soll] if n <= soll else "%d von %d" % [n, Lichter.zahl(welt)]
+## Kurz nach einem Fund, wenn Nilo wieder laeuft
+func nach_licht(_n: int) -> void: pass
 ## Eine Aufgabe zaehlt weiter; ist sie voll, erscheint das Licht, das daran haengt
 func zaehl(gruppe: String) -> void:
 	if not _soll.has(gruppe): _soll[gruppe] = get_tree().get_nodes_in_group("g_" + gruppe).size()
