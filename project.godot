@@ -75,6 +75,10 @@ player_pos={
 "type": "vec3",
 "value": Vector3(0, -100, 0)
 }
+wach={
+"type": "float",
+"value": 0.0
+}
 sky_mood={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)

@@ -47,3 +47,13 @@ def leafy(n, lo, hi): tres(n, "watte", dict(leaf="watte"), dict(lo=lo, hi=hi))
 tres("w_watte1", "watte", dict(noise_t="noise"), dict(lo=(.88, .40, .56), hi=(1.0, .76, .84))); tres("w_watte2", "watte", dict(noise_t="noise"), dict(lo=(.42, .66, .92), hi=(.84, .95, 1.0))); tres("w_wolke", "watte", dict(noise_t="noise"), dict(lo=(.92, .52, .66), hi=(1.0, .82, .88), dichte=.55))
 felt("w_sahne", (.84, .78, .70), (1., .96, .90), scale=2.); felt("w_rosa", (.84, .46, .54), (1., .78, .82), scale=2.); felt("w_minze", (.46, .74, .62), (.80, 1., .92), scale=2.); felt("w_zucker", (.80, .78, .76), (1., 1., 1.), scale=9.)
 std("s_flamme", col=(1., .55, .16), rough=.6, emit=3.2, ecol=(1., .52, .14)); std("s_fenster", col=(.55, .30, .08), rough=.12, emit=.9, ecol=(1., .58, .20)); std("s_faden", col=(1., .8, .4), emit=7., ecol=(1., .62, .22)); std("s_birne", col=(1., .80, .45), rough=.06, emit=1.4, ecol=(1., .62, .24))
+
+# ---------- Zirkus Absurdio ----------
+CC = {"rot": (.56, .040, .035), "creme": (.84, .73, .54), "blau": (.035, .13, .40), "violett": (.20, .055, .31), "tuerkis": (.020, .34, .36), "gelb": (.88, .52, .045), "schwarz": (.022, .019, .028), "pink": (.80, .13, .31), "gruen": (.08, .33, .11), "orange": (.84, .21, .028), "weiss": (.82, .80, .75), "nacht": (.022, .034, .12)}
+for k, c in CC.items():
+    toy("c_" + k, c, rough=.30, chips=.50, scale=1.7, under=(.55, .37, .21), under_metal=0.); tres("f_" + k, "stoff", dict(noise_t="noise", detail_n="detail_n"), dict(col=c, glut=.55 if k != "nacht" else 0.))
+    zucker("p_" + k, c, rough=.12, trans=.55, coat=1.); felt("w_" + k, tuple(min(1., q * 1.05 + .01) for q in c), tuple(min(1., q * .55 + .45) for q in c), scale=5.)
+for k, c in {"warm": (1., .66, .28), "rot": (1., .16, .09), "gelb": (1., .78, .16), "blau": (.20, .48, 1.), "gruen": (.25, 1., .35), "pink": (1., .28, .55)}.items(): tres("lampe_" + k, "lampe", {}, dict(col=c))
+tres("m_zirkus", "zirkus", dict(sand_a="sand_a", sand_n="sand_n", detail_n="detail_n", noise_t="noise"), {}); tres("c_spiegel", "toy", dict(noise_t="noise", detail_n="detail_n"), dict(paint=(.86, .88, .90), metal=1., rough=.06, chips=.05, scale=.6))
+felt("w_braun", (.19, .085, .04), (.46, .30, .20), scale=5.)
+toy("c_haut", (.66, .37, .19), rough=.42, chips=.35, scale=1.6, under=(.55, .37, .21), under_metal=0.)

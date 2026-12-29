@@ -273,5 +273,4 @@ func travel(w: String, how := "") -> void:
 		var st := ResourceLoader.load_threaded_get_status(path, k); bild.fortschritt((k[0] if not k.is_empty() else 0.0) * 0.9 if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS else 1.0)
 		if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS and bild.da() and Time.get_ticks_msec() - t > 2400: break
 		await get_tree().process_frame
-	player = null; get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(path))
-	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO
+	player = null; move_touch = Vector2.ZERO; get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(path))

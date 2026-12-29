@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/zirkus.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_a.png" id="sand_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/sand_n.png" id="sand_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="detail_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/sand_a = ExtResource("sand_a")
+shader_parameter/sand_n = ExtResource("sand_n")
+shader_parameter/detail_n = ExtResource("detail_n")
+shader_parameter/noise_t = ExtResource("noise_t")
