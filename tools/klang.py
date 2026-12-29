@@ -1,0 +1,207 @@
+"""Geraeusche aus echten Aufnahmen (alle CC0, siehe tools/aufnahmen/QUELLEN.txt) und gesampelten Instrumenten.
+Aufruf: python3 tools/klang.py [name ...]     AUFN=<Ordner> holt fehlende Rohaufnahmen von dort nach tools/aufnahmen.
+Jede Fassung wird so laut wie ihre Vorgaengerin (LAUT), damit die Mischung im Spiel stehen bleibt."""
+import os, sys, json, glob, subprocess, tempfile, numpy as np
+from multiprocessing import Pool
+from scipy.signal import butter, sosfilt, fftconvolve
+SR = 44100
+HIER = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HIER, "..", "assets", "audio"); ROH = os.path.join(HIER, "aufnahmen"); LAUT = json.load(open(os.path.join(HIER, "aufnahmen", "laut.json"))) if os.path.exists(os.path.join(HIER, "aufnahmen", "laut.json")) else {}
+SF = os.environ.get("SF2", "/usr/share/sounds/sf2/MuseScore_General_Full.sf2")
+PACK = {"imp": "kenney_impactsounds/Audio", "rpg": "kenney_rpgaudio/Audio", "karte": "kenney_casinoaudio/Audio", "a": "100-CC0-SFX", "b": "100-cc0-sfx-2", "holz": "100-CC0-wood-metal-SFX", "tier": "80-CC0-creature-SFX", "tier2": "80-CC0-creature-sfx-2", "r": "80-CC0-RPG-SFX", "bruch": "75-cc0-breaking-falling-hit-sfx",
+        "nass": "40-cc0-water-splash-slime-sfx", "floete": "bb - Slide Whistle (Aug 2021)", "swish": "Micro Pack - Organic Wooshes", "loop": "30-cc0-sfx-loops", "mech": "bb - Smol Mechanisms (May 2021)", "kiste": "bb - Toolbox Rummaging (Sept 2021)", "flasche": "bb - Bottle Plops (Apr 2021)", "pille": "bb - Pill Bottles (Jun 2021)",
+        "dose": "Micro Pack - Small Can", "stuhl": "Micro Pack - Chairmat", "laden": "BB_Retail Therapy Sample Pack", "strom": "Micro Pack - NazdyNate - Electromagnetic Sounds", "melone": "Micro Pack - CaptSubtle - Melon", "klatsch": "BB_2HTC Samples Vol 4*/Drums", "knall": "../sound-cc0", "orch": "VSCO", "m": "Meta"}
+rng = np.random.default_rng(9)
+def T(d): return np.arange(int(d * SR)) / SR
+def filt(x, f, kind="low", o=2): return sosfilt(butter(o, f, kind, fs=SR, output="sos"), x, axis=0)
+def mix(*xs):
+    n = max(len(x) for x in xs); o = np.zeros(n)
+    for x in xs: o[:len(x)] += x
+    return o
+def dly(x, s): return np.concatenate([np.zeros(int(s * SR)), x])
+def _lies(f): return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).astype(float)
+_da = {}
+def roh(p, n):
+    k = p + "/" + n
+    if k in _da: return _da[k]
+    f = os.path.join(ROH, p + "__" + n.replace(" ", "_").replace("#", "s") + ".ogg")
+    if not os.path.exists(f):
+        w = os.environ["AUFN"]; q = glob.glob(w + "/vsco/**/" + glob.escape(n) + ".wav", recursive=True) if p == "orch" else glob.glob(w + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg") if p == "m" else [x for x in glob.glob(w + "/frei/sounds/lavender-cc0-sounds/" + PACK[p] + "/*") if os.path.splitext(os.path.basename(x))[0] == n or (p == "klatsch" and n in x)]
+        assert q, k; g = ["-t", "6"] if p in ("strom", "loop", "stuhl", "orch", "m") else []; subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", q[0], *g, "-ac", "1", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "6", f], check=True)
+    x = _lies(f); x = filt(x, 25, "high", 1) if len(x) > 50 else x; _da[k] = x / max(np.abs(x).max(), 1e-9); return _da[k]
+def einsaetze(x, th=.22):
+    """Wo in der Aufnahme wieder etwas anschlaegt (Sekunden)"""
+    h = 220; e = np.array([np.abs(x[i:i + h]).max() for i in range(0, len(x), h)]); o = []; letzt = -99
+    for i in range(len(e)):
+        v = e[max(0, i - 6):i].min() if i else 0
+        if e[i] > th and e[i] > 2.3 * (v + .015) and i - letzt > 9: o.append(max(0, i * h - 90)); letzt = i
+    return o or [0]
+def dreh(x, r):
+    """andere Tonhoehe durch schnelleres Abspielen; r Zahl oder (von, bis)"""
+    if np.isscalar(r): pos = np.arange(0, len(x) - 1, r)
+    else: n = int(len(x) / ((r[0] + r[1]) / 2)); pos = np.cumsum(np.linspace(r[0], r[1], n)); pos = pos[pos < len(x) - 1]
+    if np.max(r) > 1.15: x = filt(x, min(SR / 2.1 / np.max(r), 20000), o=4)
+    return np.interp(pos, np.arange(len(x)), x)
+def q(p, n, d=None, r=1., g=1., t=0., ab=0, e=None, lo=None, hi=None, an=.0006, aus=.25):
+    """Ausschnitt einer Aufnahme: ab = Sekunde oder e = Nummer des Anschlags, d Laenge, r Tempo, g Pegel, t Beginn, lo/hi Klangfarbe, aus = Anteil Ausblenden"""
+    x = roh(p, n)
+    if e is not None: o = einsaetze(x); i = o[min(e, len(o) - 1)]
+    elif ab: i = int(ab * SR)
+    else: w = np.where(np.abs(x) > .04)[0]; i = max(0, w[0] - 60)
+    x = x[i:] if d is None else x[i:i + int(d * SR)]; x = x / max(np.abs(x).max(), 1e-9); x = dreh(x, r)
+    if lo: x = filt(x, lo, "high")
+    if hi: x = filt(x, hi)
+    k = max(8, int(an * SR)); k = min(k, len(x) // 2); x[:k] *= np.linspace(0, 1, k); k = max(16, int(aus * len(x))); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 1.5
+    return dly(x / max(np.abs(x).max(), 1e-9) * g, t)
+def spiel(prog, noten, g=1., bank=0, aus=1.2, bieg=None):
+    """Noten (t, Dauer, MIDI, Anschlag) auf einem gesampelten Instrument; bieg = [(t, Halbtoene)]"""
+    import mido; from scipy.io import wavfile
+    tr = mido.MidiTrack(); mf = mido.MidiFile(ticks_per_beat=960); mf.tracks.append(tr); ch = 9 if bank == 128 else 0; ev = [(0, 0, mido.Message("program_change", channel=ch, program=prog))] + [(0, 0, mido.Message("control_change", channel=ch, control=c, value=v)) for c, v in ((101, 0), (100, 0), (6, 12), (91, 0), (93, 0), (7, 110))]
+    for t, d, m, v in noten: ev += [(t + .1, 2, mido.Message("note_on", channel=ch, note=m, velocity=v)), (t + .1 + d, 1, mido.Message("note_off", channel=ch, note=m))]
+    for t, h in bieg or []: ev.append((t + .1, 1, mido.Message("pitchwheel", channel=ch, pitch=int(np.clip(h / 12 * 8191, -8191, 8191)))))
+    ev.sort(key=lambda z: (z[0], z[1])); jetzt = 0
+    for t, _, m in ev: k = round(t * 1920); m.time = k - jetzt; jetzt = k; tr.append(m)
+    tr.append(mido.Message("control_change", channel=ch, control=91, value=0, time=int(aus * 1920)))
+    with tempfile.TemporaryDirectory() as D: mf.save(D + "/x.mid"); subprocess.run(["fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-g", "0.6", "-r", str(SR), "-O", "float", "-T", "wav", "-F", D + "/x.wav", SF, D + "/x.mid"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); _, x = wavfile.read(D + "/x.wav")
+    x = x.astype(float).mean(1)[int(.1 * SR):]; L = int((max(t + d for t, d, _, _ in noten) + aus) * SR); x = x[:L]; k = min(len(x), int(.3 * aus * SR)); x[-k:] *= np.linspace(1, 0, k); return x / max(np.abs(x).max(), 1e-9) * g
+def raum(x, sec=.7, wet=.12, dark=4500, seed=3):
+    """kleiner Raum: fruehe Reflexionen und weicher Nachhall, stereo"""
+    r = np.random.default_rng(seed); t = T(sec); ir = r.standard_normal((len(t), 2)) * np.exp(-t * 6.9 / sec)[:, None]; ir = filt(filt(ir, dark), 220, "high", 1)
+    for d, g in ((.007, .9), (.013, .7), (.019, .5), (.029, .35)): i = int(d * SR); ir[i, 0] += g * 8; ir[int(i * 1.17), 1] += g * 8
+    ir /= np.sqrt((ir ** 2).sum(0)); st = np.stack([x, x], 1) if x.ndim == 1 else x; w = np.stack([fftconvolve(st[:, c], ir[:, c]) for c in (0, 1)], 1); w[:len(st)] += st / wet; return w * wet
+def pegel(x):
+    """lauteste 60 ms, grob gehoerbewertet (dB)"""
+    x = x if x.ndim == 1 else x.mean(1); y = filt(x, 120, "high"); y = y + .6 * filt(y, 1600, "high", 1); w = int(.06 * SR); y = np.pad(y, (0, w)); p = np.convolve(y ** 2, np.ones(w) / w, "valid")[::200]; return 10 * np.log10(p.max() + 1e-12)
+def save(name, x, schleife=0, qual=5, dazu=0., wie=None):
+    if schleife: n = int(schleife * SR); k = len(x) - n; assert k > 0, name; f = np.linspace(0, 1, k); f = f if x.ndim == 1 else f[:, None]; y = x[:n].copy(); y[:k] = y[:k] * np.sqrt(f) + x[n:n + k] * np.sqrt(1 - f); x = y
+    ziel = LAUT.get(wie or name.rstrip("23456789").rstrip("_"), LAUT.get(name, -18.)) + dazu; x = x * 10 ** ((ziel - pegel(x)) / 20); s = np.abs(x).max()
+    if s > .8: x = np.where(np.abs(x) > .6, np.sign(x) * (.6 + .36 * np.tanh((np.abs(x) - .6) / .36)), x)      # Spitzen weich abfangen statt leiser machen
+    if not schleife:
+        leise = np.where((np.abs(x) if x.ndim == 1 else np.abs(x).max(1)) > 6e-4)[0]; x = x[:leise[-1] + 1]; k = min(600, len(x) // 4); f = np.linspace(1, 0, k); x[-k:] *= f if x.ndim == 1 else f[:, None]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", str(1 if x.ndim == 1 else 2), "-i", "-", "-c:a", "libvorbis", "-q:a", str(qual), os.path.join(OUT, name + ".ogg")], input=(np.clip(x, -1, 1) * 32767).astype("<i2").tobytes(), check=True)
+def reihe(name, f, n=3, **k):
+    """n Fassungen desselben Geraeuschs, das Spiel wechselt zwischen ihnen"""
+    for i in range(n): save(name + ("" if i == 0 else f"_{i + 1}"), f(i), **k)
+BOING = "TOONBoing_BounceCartoony_OS_0"
+GLOCK, CEL, DOSE_, VIB, HARFE, PIZZ, STREICH, TROMP, POS, DAEMPF, OBOE, PICC, BLOCK, PAN = 9, 8, 10, 11, 46, 45, 49, 56, 57, 59, 68, 72, 74, 75
+
+# ---------------------------------------------------------------- Nilo
+def schritte():
+    for i in range(3):
+        save(f"step_grass{i}", mix(q("imp", f"footstep_grass_00{i}", r=1.12), q("rpg", f"cloth{i + 1}", .12, 1.3, .18)))
+        save(f"step_stone{i}", mix(q("imp", f"footstep_concrete_00{i}", r=1.18), q("imp", f"impactMetal_light_00{i}", .08, 1.2, .10)))
+        save(f"step_wood{i}", mix(q("imp", f"footstep_wood_00{i}", r=1.15), q("imp", f"impactWood_light_00{i}", .10, 1.0, .25)))
+        save(f"step_sand{i}", mix(q("imp", f"footstep_snow_00{i}", r=1.25, lo=300), q("imp", f"footstep_carpet_00{[0, 1, 3][i]}", r=1.1, g=.5)))
+        save(f"step_keks{i}", mix(q("imp", f"footstep_wood_00{i + 1}", r=1.3, g=.6), q("tier", "eat_01", .07, 1.1, .55, e=i), q("bruch", "bfh1_wood_breaking_02", r=1.2 + .15 * i, g=.25)))
+        save(f"step_guss{i}", mix(q("imp", f"footstep_carpet_00{[1, 3, 0][i]}", r=.95), q("nass", ["slime_16", "slime_04", "slime_08"][i], .13, 1.2, .35, .01)))
+def springen():
+    boing = lambda n, r, g: q("m", BOING + str(n), .40, r, g)
+    reihe("jump", lambda i: mix(q("m", f"SWSH_Swoosh_OS_0{1 + i}", r=1.15, g=.6), q("rpg", f"cloth{i + 1}", .16, 1.25, .45), boing(1 + i % 2, 1.25 + .06 * i, .40), q("imp", f"impactSoft_medium_00{i}", .10, 1.5, .5)))
+    reihe("jump2", lambda i: mix(q("m", f"SWSH_Swoosh_OS_0{4 + i}", r=1.2, g=.65), boing(1 + i % 2, 1.5 + .06 * i, .45), q("rpg", f"cloth{i + 2}", .16, 1.4, .4), q("imp", f"impactSoft_medium_00{i + 1}", .10, 1.7, .45)))
+    save("jump3", mix(q("swish", "Swish 5", r=.62, g=.7), boing(3, 1.6, .45), q("floete", ["Quick Rise 2"][0], .50, 1.15, .42, .02), q("imp", "impactSoft_medium_003", .10, 1.7, .4), spiel(GLOCK, [(.10, .1, 86, 70), (.17, .1, 90, 74)], .18)))
+    reihe("land", lambda i: mix(q("imp", f"impactSoft_heavy_00{i}", .25, 1.15), q("imp", f"footstep_wood_00{i}", r=.85, g=.45), q("rpg", "metalClick", .08, 1.5 + .1 * i, .14, .012)))
+    reihe("dash", lambda i: mix(q("m", f"WHSH_WhooshMedium_OS_0{1 + i}", r=.55, g=.9), q("m", f"SWSH_Swoosh_OS_0{2 + i}", r=.8, g=.6, t=.04), q("rpg", f"cloth{i + 2}", .3, .95, .5), q("r", "spell_fire_07", .30, 1.2, .35)), qual=5)
+    save("throw", mix(q("swish", "Classic Swish 1", r=.45, g=.9), q("r", "spell_fire_07", .42, 1.1, .7, .02)))
+    save("whoosh", mix(q("b", "sfx100v2_air_02", .9, .55, .8, an=.35, aus=.6), q("m", "WHSH_WhooshMedium_OS_03", r=.22, g=.9, t=.1)))
+    save("pound_start", mix(q("floete", "Fast Drop", .55, 1.5, .5), q("swish", "Swish 5", r=.8, g=.7)))
+    reihe("pound_hit", lambda i: raum(mix(q("imp", f"impactPunch_heavy_00{i}", r=.75), q("imp", f"impactWood_heavy_00{i}", r=.7, g=.6), q("a", "slam_03", r=.8, g=.6), q("laden", "Beefy Thud 1", .3, .9, .9, hi=400)), .5, .10), n=2)
+    reihe("stomp", lambda i: mix(q("imp", f"impactPunch_medium_00{i}", r=.95), q("imp", f"impactPlank_medium_00{i}", r=1.1, g=.4), q("m", BOING + str(1 + i), .35, 1.1 + .06 * i, .45, .03)))
+    save("bounce", mix(q("m", BOING + "4", r=1.05, g=1.), q("floete", "Quick Rise", .45, 1.0, .22, .02), q("imp", "impactSoft_medium_002", .12, 1.2, .5)))
+    save("spring", mix(q("m", BOING + "3", r=.85, g=1.), q("a", "spring_02", .8, .85, .35), q("floete", "Quick Rise", .6, .85, .35, .03), q("imp", "impactMetal_light_002", .1, 1., .3)))
+    reihe("hurt", lambda i: mix(q("tier", f"hurt_0{[3, 4, 5][i]}", r=1.5, g=.75), q("imp", f"impactGlass_light_00{i}", .25, 1., .5), q("imp", f"impactTin_medium_00{i}", .25, 1.1, .5)), n=3)
+    save("nilo_happy", mix(q("tier", "cute_04", r=1.25, g=.9), spiel(GLOCK, [(.02, .1, 86, 60), (.10, .1, 91, 66)], .10)))
+    save("nilo_sad", mix(q("tier", "cute_03", r=.98, g=.9)))
+    save("shake", mix(*[q("rpg", f"cloth{1 + k % 4}", .09, 1.3 + .1 * (k % 3), .8, k * .085) for k in range(6)], *[q("rpg", "metalClick", .05, 1.6, .15, .02 + k * .17) for k in range(3)]))
+    fl = roh("r", "spell_fire_05"); a = roh("b", "sfx100v2_air_01"); L = int(2.6 * SR); x = np.zeros(L); w = a[4000:4000 + int(1.1 * SR)]                  # Schweben: Gasflamme, mehrere Stuecke ueberblendet
+    for k, (o, r) in enumerate(((0, .72), (.62, .66), (1.18, .75), (1.72, .69))): s = dreh(w, r); s = s[:int(1.0 * SR)] * np.sin(np.pi * np.arange(int(1.0 * SR)) / int(1.0 * SR)); i = int(o * SR); e = min(L, i + len(s)); x[i:e] += s[:e - i]
+    fk = dreh(fl[int(.15 * SR):int(.8 * SR)], .6); fk = np.tile(np.concatenate([fk, fk[::-1]]), 3)[:L]; x = filt(x, [180, 3600], "band") + .30 * filt(fk, 1400) * (1 + .15 * np.sin(2 * np.pi * 11 * T(2.6)))[:L]; save("hover", x[int(.3 * SR):int(2.3 * SR)], 1.5)
+    save("flameout", mix(q("r", "spell_fire_06", .7, .8, .8), q("tier", "breath", .5, .9, .5), q("b", "sfx100v2_air_03", r=.7, g=.4)))
+    save("funke", mix(q("r", "spell_fire_07", .4, 1.4, .6), spiel(CEL, [(.02 + i * .07, .1, m, 70) for i, m in enumerate((88, 93, 91, 95))], .5)))
+def finden():
+    """Knoepfe, Lichter, Laternen: Glockenspiel, Celesta, Harfe"""
+    save("coin", mix(q("karte", "chipsCollide1", r=1.0, g=.40), q("r", "item_coins_01", .12, 1.3, .30), spiel(GLOCK, [(0, .2, 88, 84), (.055, .3, 93, 92)], .8, aus=.6)))
+    save("shard", raum(mix(spiel(HARFE, [(i * .085, 1.4, m, 80 + 3 * i) for i, m in enumerate((74, 78, 81, 86, 90, 93, 98))], .8), spiel(GLOCK, [(.51, .8, 98, 60)], .3), spiel(STREICH, [(.25, 1.3, 74, 70), (.25, 1.3, 81, 70)], .45), q("orch", "BellTree_Stroke2_v1_Sum", 1.6, 1., .22, .1)), 1.6, .18))
+    save("checkpoint", raum(mix(q("r", "spell_fire_02", .5, 1.0, .35), spiel(HARFE, [(0, 1., 74, 84), (.12, 1., 81, 84), (.24, 1.2, 86, 92)], .8), spiel(GLOCK, [(.24, .6, 98, 56)], .22), q("orch", "Triangle6-HitM_v1_rr1_Sum", .9, 1., .15, .24)), 1.1, .15))
+    save("switch", mix(q("a", "switch_02", g=.9), q("rpg", "metalLatch", .2, 1.1, .6, .03), spiel(VIB, [(.05, .2, 69, 80), (.13, .4, 76, 84)], .45, aus=.7)))
+    save("appear", raum(mix(spiel(CEL, [(i * .05, .4, 81 + s, 70) for i, s in enumerate((0, 4, 7, 9, 12))], .8), q("orch", "BellTree_Stroke1_v1_Sum", .8, 1.2, .25)), .9, .15))
+    save("bereit", mix(spiel(GLOCK, [(0, .1, 86, 80), (.07, .3, 91, 88)], .8, aus=.6), q("rpg", "metalClick", .05, 1.3, .25)))
+    save("licht", raum(mix(spiel(HARFE, [(i * .10, 1.4, m, 84) for i, m in enumerate((67, 71, 74, 79))], .6), spiel(CEL, [(.52, 1.6, m, 84) for m in (79, 83, 86, 91)], .45), spiel(STREICH, [(.50, 1.5, m, 84) for m in (55, 62, 67, 71, 74)], .5), spiel(60, [(.52, .9, m, 84) for m in (55, 62, 67)], .35), q("orch", "BellTree_Stroke3_v1_Sum", 1.6, 1., .16, .45), q("orch", "susp_hit_softmall_mf" if False else "susp_hit_softmall_mp", 1.4, 1., .18, .5)), 1.7, .18))
+    save("light_on", raum(mix(q("a", "switch_01", r=.7, g=.5), q("a", "metal_09", r=.7, g=.35), q("b", "sfx100v2_air_02", .9, .6, .25, .1, an=.5, aus=.5), spiel(STREICH, [(.45, 2.1, m, 78) for m in (62, 69, 74, 78, 81)], .7), spiel(HARFE, [(1.45 + .07 * i, 1.2, 86 + s, 80) for i, s in enumerate((0, 2, 4, 7, 9, 12))], .45), q("orch", "BellTree_Stroke4_v1_Sum", 1.8, 1., .18, 1.5)), 1.8, .2))
+    save("kauf", raum(mix(q("kiste", "Close Drawer 1", .35, 1.2, .5, e=1), q("rpg", "handleCoins", .5, 1., .7, .10), spiel(GLOCK, [(.12, .5, 91, 80), (.20, .7, 96, 90)], .5)), .6, .10))
+def bedienung():
+    save("ui", mix(q("mech", "Click Button 1", .05, .9, .7), spiel(CEL, [(0, .08, 84, 70), (.04, .12, 91, 74)], .5, aus=.4)))
+    save("blip", mix(spiel(12, [(0, .04, 72, 64)], .8, aus=.09), q("rpg", "metalClick", .02, 2.0, .06)))
+    save("blip2", mix(q("mech", "Click Button 2", .03, 1.1, .5), spiel(12, [(0, .04, 64, 70)], .4, aus=.09), q("a", "metal_02", .06, 1.3, .35)))
+    save("karte", mix(q("rpg", "bookOpen", .5, 1.1, .8), q("rpg", "bookFlip2", .3, 1.1, .5, .15), q("a", "paper_02", .5, 1.1, .7, .08), q("rpg", "bookPlace1", .2, 1.1, .5, .34)))
+    save("ratchet", mix(*[q("mech", "Ratchet Muted 4", .035, 1. + .03 * i, .55 + .08 * i, .042 * i, e=2 + i) for i in range(6)], q("rpg", "metalLatch", .15, 1.2, .5, .25)))
+    save("tick", mix(q("pille", "Cap Click 2", .05, 1.1, .9), q("mech", "Click Button 3", .03, .9, .5, .055)))
+    save("alert", mix(q("tier", "ooh", r=1.45, g=.8), q("a", "spring_04", .15, 1.4, .3)))
+def kaputt():
+    reihe("crate", lambda i: mix(q("holz", ["wood_breaking_01", "wood_breaking_02", "wood_breaking_01"][i], r=[1., 1., 1.18][i]), q("bruch", ["bfh1_wood_breaking_03", "bfh1_wood_breaking_04", "bfh1_wood_breaking_03"][i], r=.95, g=.6, t=.03), q("holz", f"wood_falling_0{[5, 6, 4][i]}", r=1.05, g=.45, t=.12)))
+    reihe("keks", lambda i: mix(q("tier", "eat_01", .20, .85 + .08 * i, .8, e=0), q("tier", "eat_04", r=.85, g=.6, t=.05), q("bruch", ["bfh1_wood_breaking_02", "bfh1_wood_breaking_03", "bfh1_wood_breaking_01"][i], r=.9, g=.6), q("bruch", "bfh1_rock_falling_01", .35, 1.3, .3, .08)))
+    save("splash", raum(mix(q("nass", "splash_12", r=.85), q("nass", "splash_04", r=.9, g=.7, t=.04), q("nass", "bubble_01", r=1., g=.4, t=.35)), .5, .10))
+    save("brause", mix(q("loop", "water_boiling", .9, 1.7, .55, an=.12, aus=.5, lo=700), q("flasche", "Plop - Viscous 3", 1.0, 1., .5, an=.05, aus=.5), q("nass", "bubble_01", r=1.5, g=.35, t=.15)))
+    save("knall", raum(mix(q("knall", "cracker1", g=1.), q("imp", "impactPunch_heavy_002", r=.8, g=.6), q("rpg", "clothBelt2", .3, 1.2, .3, .08), *[q("karte", f"cardSlide{1 + k % 8}", .10, 1.2, .16, .12 + .05 * k) for k in range(7)]), .9, .15))
+    save("gelee", mix(q("m", BOING + "2", r=(.75, 1.05), g=.9), q("nass", "slime_16", r=.8, g=.7), q("melone", "Slap the Melon 2", .15, .8, .5, hi=2500)))
+    save("roar", raum(mix(q("m", "CREAHmn_OgreEffort_OS_01", r=.62, g=1.), q("m", "CREAHmn_GiantHurt_OS_01", 1.2, 1.1, .6, .10), q("loop", "rolling", .9, .55, .22, hi=900)), 1.1, .16))
+    reihe("slam", lambda i: raum(mix(q("imp", f"impactPunch_heavy_00{i + 1}", r=.55), q("imp", f"impactWood_heavy_00{i}", r=.55, g=.8), q("holz", "metal_slam_01", r=.7, g=.45), q("orch", "BDrumNewhit_v7_rr1_Sum", .8, .9, .9)), 1.1, .15), n=2)
+def n0l1():
+    save("servo", mix(q("m", "MOTRSrvo_Servo_OS_02", .42, 1.1, .9, ab=5.0, an=.02, aus=.15), q("mech", "Click Button 4", .04, 1., .4), q("mech", "Click Button 2", .04, 1.1, .4, .37)))
+    save("krabbel", mix(q("rpg", "metalClick", .05, 1.5), q("a", "metal_02", .05, 1.5, .5), q("rpg", "metalClick", .05, 1.3, .7, .055)))
+    save("klopf", mix(q("a", "metal_04", .3, 1.5, .8), q("imp", "impactGlass_medium_001", .2, .9, .4), q("imp", "impactGeneric_light_001", .1, 1.1, .5)))
+    save("klammer", raum(mix(q("rpg", "metalLatch", r=.85), q("imp", "impactMetal_medium_001", .3, 1., .5), *[q("mech", "Ratchet Muted 1", .04, 1.1 + .1 * k, .6, .09 + .055 * k) for k in range(3)], q("imp", "impactPunch_medium_002", .2, 1., .6)), .4, .08))
+    save("kurzschluss", mix(q("strom", "NazdyNate -Computer Tower 1", .22, 1., 1., ab=.4, lo=900, aus=.6), q("strom", "NazdyNate - Cell Phone 1", .12, 1.2, .5, .02, ab=2.0, lo=500), q("mech", "Click Button 1", .04, .8, .7)))
+    save("n0l1_an", raum(mix(q("a", "machine_01", .5, (.4, 1.2), .35, an=.1, hi=4000), q("rpg", "metalLatch", .15, 1.1, .5), spiel(12, [(.42 + i * .11, .1, m, 84) for i, m in enumerate((67, 74, 71, 79))], .8, aus=.5), *[q("mech", "Click Button 2", .03, 1.2, .25, .42 + i * .11) for i in range(4)]), .5, .10))
+    reihe("plopp", lambda i: mix(q("pille", f"Bottle Pop {1 + i % 2}", .10, 1. + .1 * i, 1.), q("a", "plop_01", r=.8 + .08 * i, g=.7), q("flasche", "Plop - Airy 1", .12, 1.1, .5, hi=5000)))
+    reihe("klatsch", lambda i: mix(q("melone", f"Slap the Melon {i + 1}", .16, 1.2, .9), q("nass", ["slime_04", "slime_08", "slime_07"][i], .2, 1.1, .5, .01), q("imp", f"impactSoft_medium_00{i}", .1, 1.2, .5)))
+    save("dehn", mix(q("holz", "wood_squeak_02", r=.55, g=.7), q("laden", "Squeaky Rustling", .55, .8, .6, ab=.15), q("m", "WOODFric_CreaksCreepy_OS_01", .55, 1.2, .5, ab=.9)))
+    save("nachschub", mix(q("pille", "Cap Click 1", .06, 1.2), q("mech", "Click Button 3", .03, 1.2, .5, .035)))
+    reihe("scheibe", lambda i: raum(mix(q("imp", f"impactPlank_medium_00{i}", .2, 1.2, .8), q("b", "sfx100v2_metal_hit_01", .35, 1.3 + .1 * i, .6), spiel(GLOCK, [(0, .3, 88, 90)], .35, aus=.5)), .5, .10), n=2)
+    save("wechsel", mix(q("mech", "Spring Loaded Plastic 4", .12, 1.2, .8), q("rpg", "metalLatch", .14, 1.4, .6, .06)))
+    save("aufsatz", raum(mix(q("imp", "impactMetal_medium_002", .25, 1.1, .7), q("rpg", "metalLatch", .2, 1.1, .8, .07), spiel(GLOCK, [(.09, .3, 83, 74)], .3, aus=.5)), .4, .08))
+    save("leer", mix(q("mech", "Click Button 1", .04, .7, .9), q("mech", "Click Button 4", .04, .6, .6, .07), q("tier", "breath", .16, 1.4, .25, .02, lo=1500)))
+# ---------------------------------------------------------------- Zirkus
+def zirkus():
+    save("hand_raus", mix(q("mech", "Spring Loaded Plastic 5", .2, 1.1, .5, e=1), q("m", BOING + "1", .3, (1.1, 1.6), .6), q("m", "SWSH_Swoosh_OS_05", r=1., g=.8)))
+    reihe("hand_klatsch", lambda i: raum(mix(q("klatsch", ["Goofy Clap", "Lil Clap", "Snappy Clap"][i], .16), q("melone", f"Slap the Melon {i + 1}", .12, 1.4, .6), q("laden", f"Plastic Thump {[9, 10, 3][i]}", .12, 1.3, .5)), .3, .08))
+    save("hand_zug", mix(q("m", "WHSH_WhooshMedium_OS_02", r=.5, g=.8), q("mech", "Ratchet Muted 3", .35, 1.3, .5), q("rpg", "beltHandle1", .35, 1.2, .5)))
+    reihe("dose", lambda i: mix(q("imp", f"impactTin_medium_00{i}", r=1. + .06 * i), q("dose", ["Small Can - Dent 1", "Small Can - Flick", "Small Crushed Can - Flick Tab 2"][i], r=.9, g=.7), q("dose", "Small Crushed Can - Clatter", .30, .9 + .1 * i, .35, .06)), n=4 - 1)
+    save("becken", q("orch", "crash_hit_ff_tight", 1.5, 1., aus=.6))
+    save("glocke", raum(mix(q("knall", "bell1", 1.9, 1., .8), q("imp", "impactBell_heavy_001", 1.6, 1.9, .5)), .9, .12))
+    save("ente", mix(q("m", "BIRDFowl_Duck_OS_01", .30, 1.25, .9, e=2), q("laden", "Crinkle Wheeze", .2, 1.4, .25)))
+    reihe("kegel", lambda i: raum(mix(q("imp", f"impactWood_heavy_00{i}", r=1.2), q("imp", f"impactWood_medium_00{i}", r=1.1, g=.7, t=.03), q("imp", f"impactPlank_medium_00{i + 1}", r=1.15, g=.5, t=.08), q("holz", f"wood_falling_0{[1, 2, 5][i]}", r=1.1, g=.4, t=.12)), .6, .12))
+    save("kiste", mix(q("m", "WOODFric_LargeWoodMetalDrag_OS_01", .55, 1., .9, ab=.5, an=.02, aus=.3), q("stuhl", "Chair Roll 1", .5, .9, .5, ab=1.2), q("imp", "impactWood_medium_002", .2, .8, .6, .42)))
+    save("rutsch", mix(q("karte", "cardShove3", .55, .8, .7, e=1), q("rpg", "cloth3", .5, .8, .7), q("laden", "Smooth Texture 5", .5, 1., .5, ab=.8)))
+    k = roh("loop", "rolling"); k = np.concatenate([k, k[::-1], k]); k = k[:int(2.1 * SR)]; f = np.clip(T(1.7) / .06, 0, 1) * np.clip((1.7 - T(1.7)) / .8, 0, 1); save("kugel_rollt", mix(dreh(k, (.85, .62))[:len(f)] * f[:len(dreh(k, (.85, .62)))], q("laden", "Rolling Bin of Plastic 2", 1.6, .8, .3, hi=1500), q("imp", "impactPunch_medium_001", .2, .8, .8)))
+    save("lukas", mix(q("imp", "impactWood_heavy_003", .2, .9, .9), q("floete", "Fast Rise", .75, 1., .6, .02), *[q("mech", "Ratchet Muted 5", .03, 1.1, .3, .06 * i ** .9, e=3) for i in range(1, 11)]))
+    save("pfeif", q("floete", "Fast Drop 2", .72, 1.05))
+    save("orgelton", raum(mix(spiel(PICC, [(0, .5, 79, 90)], .5, aus=.15), spiel(73, [(0, .5, 67, 100)], .8, aus=.15), spiel(BLOCK, [(0, .5, 67, 96)], .7, aus=.15), spiel(BLOCK, [(0, .5, 74, 80)], .3, aus=.15)), .7, .12))
+    save("daneben", raum(spiel(DAEMPF, [(0, .28, 58, 104), (.30, .28, 57, 100), (.60, .80, 55, 110)], aus=.2, bieg=[(0, 0), (.58, 0)] + [(.62 + .02 * k, .35 * np.sin(k * .75) - max(0, k - 24) * .10) for k in range(39)]), .7, .12))
+    save("dizzy", raum(mix(q("floete", "Wobble Fall", 1.5, 1.15, .6), spiel(CEL, [(.10 + i * .19, .15, 96 + [0, 4, 7, 4][i % 4], 66) for i in range(6)], .30), q("m", BOING + "1", .4, 1.2, .25)), .7, .12))
+    save("lach", raum(mix(q("m", "VOXLaff_EvilLaugh_OS_02", 2.2, 1.12, .9), q("m", BOING + "3", .5, 1.1, .16)), .6, .12))
+    save("seil", mix(q("rpg", "beltHandle2", .4, .9, .8), q("rpg", "creak2", .45, 1.1, .7, .05), q("imp", "impactWood_light_002", .1, .9, .4, .08)))
+    save("tuer", raum(mix(q("rpg", "creak3", .5, 1.1, .7), q("m", "DOORWood_FrontDoorClose_OS_01", .34, 1., 1., .40), q("rpg", "metalLatch", .12, 1., .4, .46)), .4, .10))
+    save("vorhang", raum(mix(*[q("rpg", f"cloth{1 + i % 4}", .4, .6 + .05 * (i % 3), .8, i * .26) for i in range(7)], *[q("rpg", "metalClick", .04, 1.7 + .2 * np.sin(i * 2.1), .13, .12 + i * .085) for i in range(20)], q("m", "CLOTHFlp_FlagFlapping_LOOP_01", 2.1, .8, .8, ab=.6, an=.2, aus=.4)), .7, .12))
+    save("trommel", raum(mix(q("orch", "BDrumNewhit_v7_rr2_Sum", .6, 1.35, .9), q("orch", "Conga-HitN_v3_rr1_Sum", .4, .8, .8), q("m", BOING + "2", .35, 1.1, .30, .01)), .4, .10))
+    r = np.random.default_rng(88); kl = [q("klatsch", n, .12, 1., 1.) for n in ("Goofy Clap", "Lil Clap", "Snappy Clap", "The Smallest Clap", "Clappp", "Clapper")] + [q("melone", "Slap the Melon 3", .08, 1.3)]; n = int(4.4 * SR); app = np.zeros((n, 2))      # Applaus: 34 Leute, jeder klatscht in seinem Takt
+    for _ in range(34):
+        h = dreh(kl[r.integers(len(kl))], r.uniform(.85, 1.35)); h = filt(h, r.uniform(2600, 7000)); w = r.uniform(.08, .92); g = r.uniform(.2, 1) ** 1.3; o = r.uniform(0, .5); dt = r.uniform(.19, .29); ende = r.uniform(2.6, 4.1)
+        while o < ende: i = int(o * SR); v = g * r.uniform(.7, 1) * min(1, (ende - o) / .8 + .25); s = h[:n - i] * v; app[i:i + len(s), 0] += s * (1 - w); app[i:i + len(s), 1] += s * w; o += dt * r.uniform(.92, 1.09)
+    for t, nm, rr, w in ((.5, "human_07", 1.1, .3), (1.3, "human_03", 1.2, .7), (2.0, "human_05", 1.05, .5)): h = q("tier2", nm, None, rr, .9); i = int(t * SR); app[i:i + len(h), 0] += h * (1 - w); app[i:i + len(h), 1] += h * w
+    save("applaus", raum(app, .9, .16))
+    save("wirbel", raum(q("orch", "Snare2-rollSN_v3_rr1_Sum", 2.6, 1., an=.3, aus=.04) * np.linspace(.35, 1, int(2.6 * SR))[:int(2.6 * SR)][:len(q("orch", "Snare2-rollSN_v3_rr1_Sum", 2.6, 1., an=.3, aus=.04))], .5, .10))
+    reihe("klapper", lambda i: mix(q("karte", f"dieThrow{[1, 2, 1][i]}", .06, 1.1, .8), q("orch", "Claves1_Hit_v3_rr1_Sum", .08, .75 + .05 * i, .7), q("imp", f"impactPlate_light_00{i}", .08, 1.2, .4), q("orch", "Claves1_Hit_v3_rr2_Sum", .07, .7, .45, .07)))
+def _stereo(n, ab, d):
+    f = os.path.join(ROH, "m__" + n + ".ogg")
+    if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
+    return filt(np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).astype(float).reshape(-1, 2), 90, "high")
+def kulisse():
+    """Meer und Voegel, ohne hoerbare Naht"""
+    x = _stereo("WATRWave_OceanWaves_LOOP_01", 0, 31); save("amb_sea", x[:int(30.5 * SR)], 27, 3)
+    y = _stereo("WINDVege_LightWindTreesBirds_LOOP_01", 8, 31)[:int(30.5 * SR)]; r = np.random.default_rng(5); y = y / np.abs(y).max() * .6
+    for t, n, g, w in ((3.5, 1, .5, .25), (12.5, 2, .45, .75), (21.5, 3, .5, .4)): h = q("m", f"AMBForst_ForestBirds_OS_0{n}", None, 1., g, an=.1); i = int(t * SR); y[i:i + len(h), 0] += h * (1 - w); y[i:i + len(h), 1] += h * w
+    save("amb_birds", y, 27, 3)
+TEILE = [kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
+def lauf(f): f(); return f.__name__
+if __name__ == "__main__":
+    nur = [globals()[n] for n in sys.argv[1:]]
+    with Pool(4) as p: print(p.map(lauf, nur or TEILE, chunksize=1))

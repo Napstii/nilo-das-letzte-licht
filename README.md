@@ -52,7 +52,7 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 | Befehl | Zweck |
 |---|---|
 | `blender/build_all.sh` | alle Modelle und Animationen (Blender 5.3) |
-| `python3 tools/textures.py`, `python3 tools/synth.py` | Texturen und Himmel, Geräusche |
+| `python3 tools/textures.py`, `python3 tools/klang.py` | Texturen und Himmel, Geräusche (aus CC0-Aufnahmen, siehe `tools/aufnahmen/QUELLEN.txt`) |
 | `python3 tools/band.py` | die ganze Musik (braucht FluidSynth und das SoundFont unten) |
 | `python3 tools/pads.py` | Controller-Symbole nach `assets/ui/pads/` |
 | `godot --headless --path . --import` | nach Änderungen an Dateien in `assets/` |

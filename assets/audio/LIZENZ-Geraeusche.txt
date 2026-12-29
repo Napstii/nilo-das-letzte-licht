@@ -1,0 +1,10 @@
+Die Geraeusche sind aus echten Aufnahmen gemischt, alle CC0 1.0:
+
+m__        Oculus Audio Pack aus "Meta Open Sound"       github.com/facebookincubator/Meta-open-sound
+imp__ rpg__ karte__   Impact Sounds, RPG Audio, Casino Audio von Kenney       kenney.nl
+a__ b__ holz__ tier__ tier2__ r__ bruch__ nass__ loop__   CC0-Sammlungen von rubberduck       opengameart.org
+floete__ swish__ mech__ kiste__ flasche__ pille__ dose__ stuhl__ laden__ strom__ melone__ klatsch__   Aufnahmen von Ben Burnes (Abstraction)       abstractionmusic.com
+knall__    sound-cc0       github.com/code4fukui/sound-cc0
+orch__     VSCO 2 Community Edition von Versilian Studios       github.com/sgossner/VSCO-2-CE
+
+Toene von Glockenspiel, Celesta, Harfe, Streichern und Blaesern: MuseScore General (MIT), siehe assets/audio/LIZENZ-Instrumente.txt

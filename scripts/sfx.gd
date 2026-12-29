@@ -14,6 +14,7 @@ var _wach_goal := 0.0
 var _coin_t := 0.0
 var _coin_n := 0
 var _loops: Dictionary = {}
+var _letzte := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,10 +31,16 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new(); p.stream = _s[a[0]]; p.volume_db = a[1]; add_child(p); _loops[a[0]] = p
 		if a[0] != "hover": p.play()
 
+## Oft gehoerte Geraeusche gibt es in mehreren Fassungen (name, name_2, name_3), nie zweimal dieselbe hintereinander
+func _fassung(n: String) -> AudioStream:
+	var k := 1; while _s.has("%s_%d" % [n, k + 1]): k += 1
+	if k == 1: return _s[n]
+	var w := randi() % k; if w == int(_letzte.get(n, -1)): w = (w + 1) % k
+	_letzte[n] = w; return _s[n if w == 0 else "%s_%d" % [n, w + 1]]
 func play(n: String, vol := 0.0, var_pitch := 0.06, pitch := 1.0) -> void:
 	if not _s.has(n): push_warning("Sound fehlt: " + n); return
 	var p := _pool[_i]; _i = (_i + 1) % _pool.size()
-	p.stream = _s[n]; p.volume_db = vol; p.pitch_scale = pitch * randf_range(1.0 - var_pitch, 1.0 + var_pitch); p.play()
+	p.stream = _fassung(n); p.volume_db = vol; p.pitch_scale = pitch * randf_range(1.0 - var_pitch, 1.0 + var_pitch); p.play()
 
 func at(n: String, pos: Vector3, vol := 0.0, var_pitch := 0.06, pitch := 1.0) -> void:
 	if Game.player == null: play(n, vol, var_pitch, pitch); return
