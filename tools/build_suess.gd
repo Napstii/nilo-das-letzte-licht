@@ -50,18 +50,20 @@ func st(m: String, x: float, yy: float, z: float, yaw := 0.0, sc := 1.0) -> Arra
 # ---------------------------------------------------------------- Streuen
 ## Grosse Pflanzen in kleinen Feldern: die Detailstufe gilt immer fuer ein ganzes Feld
 func feld(m: String) -> float: return 16.0 if m.begins_with("watte") else (26.0 if m.begins_with("lutscher") or m.begins_with("kugel") else 40.0)
+const HUELLE := ["popcorn0", "popcorn1", "block0", "block1", "block2", "block3", "koffer0", "koffer1", "trommelturm"]
+const NETZ := {"elefant": "netz", "seeloewe": "netz", "hantel": "netz", "zylinder": "netz", "bank": "netz", "zuckerwatte": "netz", "plakat": "netz", "einrad": "netzduenn", "keulen": "netzduenn"}          ## durchbrochene Formen: Koerper genau nach dem Netz, an duennen schaut die Kamera vorbei
 func leg(m: String, p: Vector3, yaw: float, sc: float, col_r := 0.0, kipp := 0.0) -> void:
 	var k := Vector2i(floori(p.x / 40.0), floori(p.z / 40.0)); var b := Basis(Vector3.UP, yaw).rotated(Vector3(cos(yaw * 3.0), 0, sin(yaw * 3.0)), kipp).scaled(Vector3.ONE * sc)
 	var f := feld(m); var dk := Vector2i(floori(p.x / f), floori(p.z / f)); if not deko.has(m): deko[m] = {}
 	if not deko[m].has(dk): deko[m][dk] = []
 	deko[m][dk].append(Transform3D(b, p))
-	var art := "huelle" if m.begins_with("drop") or m.begins_with("marsh") or m == "kandis" or m == "bonbon" else ("kopf" if m.begins_with("kugel") or m.begins_with("lutscher") else "")
+	var art := "huelle" if m.begins_with("drop") or m.begins_with("marsh") or m == "kandis" or m == "bonbon" or m in HUELLE else ("kopf" if m.begins_with("kugel") or m.begins_with("lutscher") else String(NETZ.get(m, "")))
 	if art != "":
 		if not brocken.has(k): brocken[k] = []
 		brocken[k].append([m, art, Transform3D(b, p)])
-	if col_r > 0.0 and art != "huelle":
+	if col_r > 0.0 and art in ["", "kopf"]:
 		if not stuetzen.has(k): stuetzen[k] = []
-		stuetzen[k].append([p, col_r * sc, minf(5.0, (8.5 if m == "lutscher3" else (3.6 if m.begins_with("stange") else (3.0 if m.begins_with("kugel") else 5.0)))) * sc])
+		stuetzen[k].append([p, col_r * sc, minf(5.0, (8.5 if m == "lutscher3" else (3.6 if m.begins_with("stange") else (3.0 if m.begins_with("kugel") else (2.4 if m.begins_with("windrad") else 5.0))))) * sc])
 func frei(x: float, z: float, r: float) -> bool:
 	for q in belegt: if Vector2(q.x - x, q.z - z).length() < q.y + r: return false
 	return true
@@ -96,7 +98,7 @@ func pflanzen() -> void:
 		for d: bool in [true, false]:                                    # Koepfe auf Stielen: die Kamera schaut daran vorbei
 			var b := StaticBody3D.new(); b.name = "Koepfe" if d else "Brocken"; if d: b.add_to_group("duenn", true)
 			own(b)
-			for q: Array in brocken[k]: if (q[1] == "kopf") == d: var c := CollisionShape3D.new(); c.shape = form(q[0], q[1]); c.transform = q[2]; own(c, b)
+			for q: Array in brocken[k]: if (q[1] in ["kopf", "netzduenn"]) == d: var c := CollisionShape3D.new(); c.shape = form(q[0], q[1]); c.transform = q[2]; own(c, b)
 
 func build() -> void:
 	rng.seed = 23; lvl = Node3D.new(); lvl.name = "Suess"; lvl.set_script(load("res://scripts/suess.gd")); umgebung()

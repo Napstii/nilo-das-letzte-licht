@@ -86,6 +86,9 @@ func _process(dt: float) -> void:
 	if ziel_k <= 0.0 and _manual <= 0.0 and hv.length() > 2.5 and boss_focus == null:
 		var diff := wrapf(atan2(-hv.x, -hv.z) - yaw, -PI, PI); yaw += diff * dt * 0.85 * sin(minf(absf(diff), PI * 0.5)) * clampf(hv.length() / 7.6, 0, 1) * (1.0 if absf(diff) < 2.5 else 0.0)
 		pitch = lerpf(pitch, -0.33, dt * 0.5)
+	# Ring hoch ueber ihm, den die Klatschhand fassen koennte: von selbst so weit hinaufschauen, dass man ihn sieht
+	if ziel_k <= 0.0 and _manual <= 0.0 and target.hand and is_instance_valid(target.hand.vor) and target.hand.vor is Griffring:
+		var hz := minf(_winkel(Klatschhand.punkt(target.hand.vor)).y - deg_to_rad(fov) * 0.30, 0.45); if hz > pitch: pitch = lerpf(pitch, hz, 1.0 - exp(-dt * 3.0))
 	fov = lerpf(fov, 52.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0 * (1.0 - zk) - 9.0 * zk, dt * 6.0 if ziel_k <= 0.0 else dt * 11.0)
 	_place(dt)
 

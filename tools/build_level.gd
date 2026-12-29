@@ -12,7 +12,7 @@ func glb(name: String, pos: Vector3, yaw := 0.0, sc := 1.0, p: Node = lvl) -> No
 	if KOERPER.has(name): festige(n, name)
 	return n
 ## Modelle ohne eigenen Koerper bekommen hier einen: [Art, duenn]. Duenn heisst: die Kamera schaut daran vorbei, und niemand springt daran hoch
-const KOERPER := {"boat": ["genau", false], "eimer": ["genau", false], "zaun": ["huelle", true], "fence": ["huelle", true], "kandis": ["huelle", false], "erdbeere": ["huelle", false], "sahne": ["huelle", false], "wolke": ["huelle", false], "barrel": ["huelle", false], "rock0": ["huelle", false], "rock1": ["huelle", false], "rock2": ["huelle", false], "bush": ["strunk", true]}
+const KOERPER := {"boat": ["genau", false], "eimer": ["genau", false], "zaun": ["huelle", true], "fence": ["huelle", true], "kandis": ["huelle", false], "erdbeere": ["huelle", false], "sahne": ["huelle", false], "wolke": ["huelle", false], "barrel": ["huelle", false], "rock0": ["huelle", false], "rock1": ["huelle", false], "rock2": ["huelle", false], "elefant": ["netz", false], "seeloewe": ["netz", false], "zylinder": ["netz", false]}
 var _formen := {}
 func form(name: String, art: String) -> Shape3D:
 	if _formen.has(name): return _formen[name]
@@ -23,7 +23,7 @@ func form(name: String, art: String) -> Shape3D:
 	if art == "genau":
 		for i in range(0, f.size(), 3): if maxf(f[i].y, maxf(f[i + 1].y, f[i + 2].y)) < 1.2: v.append_array(f.slice(i, i + 3))      # ohne Buegel, Seil und Laterne
 		e = ConcavePolygonShape3D.new(); e.set_faces(v); e.backface_collision = true
-	elif art == "strunk": e = CylinderShape3D.new(); e.radius = 0.42; e.height = 1.7
+	elif art.begins_with("netz"): e = ConcavePolygonShape3D.new(); e.backface_collision = true; e.data = f
 	else:
 		if art == "kopf":                                                # nur Kugel oder Scheibe, nicht der Stiel
 			for i in range(0, f.size(), 3): if Vector2(f[i].x, f[i].z).length() > 0.34: v.append_array(f.slice(i, i + 3))

@@ -115,9 +115,9 @@ def zelt():
     # Innen: Manegenrand, Tribuenen, Masten, Trapeze
     ps = []; la = []
     for a0, a1 in ((-PI / 2 + .30, 3 * PI / 2 - .30),):
-        for i, (r0, r1, h) in enumerate(((14.4, 16.2, .9), (16.2, 18.2, 1.9), (18.2, 20.2, 2.9), (20.2, 22.6, 3.9))):
+        for i, (r0, r1, h) in enumerate(((14.4, 16.2, .9), (16.2, 18.2, 1.9), (18.2, 20.2, 2.9), (20.2, 24.1, 3.9))):
             q = streif([(r0, -.3), (r0, h - .10), (r0 - .12, h - .06), (r0 - .12, h + .02), (r1, h + .02)][::-1], 24, [K("rot"), K("blau")] if i % 2 == 0 else [K("blau"), K("rot")], 4, None, a0, a1); ps.append(q)
-        for s in (a0, a1): ps.append(obj("se", [(C(s) * 14.4, S(s) * 14.4, -.3), (C(s) * 22.6, S(s) * 22.6, -.3), (C(s) * 22.6, S(s) * 22.6, 3.92), (C(s) * 20.2, S(s) * 20.2, 3.92), (C(s) * 20.2, S(s) * 20.2, 2.92), (C(s) * 18.2, S(s) * 18.2, 2.92), (C(s) * 18.2, S(s) * 18.2, 1.92), (C(s) * 16.2, S(s) * 16.2, 1.92), (C(s) * 16.2, S(s) * 16.2, .92), (C(s) * 14.4, S(s) * 14.4, .92)], [list(range(10))], K("creme"), False))
+        for s in (a0, a1): ps.append(obj("se", [(C(s) * 14.4, S(s) * 14.4, -.3), (C(s) * 24.1, S(s) * 24.1, -.3), (C(s) * 24.1, S(s) * 24.1, 3.92), (C(s) * 20.2, S(s) * 20.2, 3.92), (C(s) * 20.2, S(s) * 20.2, 2.92), (C(s) * 18.2, S(s) * 18.2, 2.92), (C(s) * 18.2, S(s) * 18.2, 1.92), (C(s) * 16.2, S(s) * 16.2, 1.92), (C(s) * 16.2, S(s) * 16.2, .92), (C(s) * 14.4, S(s) * 14.4, .92)], [list(range(10))], K("creme"), False))
     for q in ps[-2:]: mod(q, "SOLIDIFY", thickness=.12, offset=0.)
     c0, c1 = -PI / 2 + .24, 3 * PI / 2 - .24; k = streif([(12.0, -.2), (12.0, .50), (12.1, .62), (12.75, .62), (12.85, .50), (12.85, -.2)][::-1], 32, [K("rot"), K("creme")], 4, None, c0, c1); ps.append(k); [ps.append(tube("kt", ringpts(r, .63, 96, c0, c1), .07, GOLD(), 6)) for r in (12.05, 12.8)]
     la += [(C(a) * 12.42, S(a) * 12.42, .70) for a in np.linspace(c0 + .02, c1 - .02, 60)]
@@ -178,7 +178,7 @@ def buden():
         W = 4.6; ps = [box("rw", (0, 1.7, 1.55), (W, .14, 3.4), K(c1), .04), box("bo", (0, .4, .02), (W + .2, 2.9, .16), HOLZ(), .04)] + [box("sw", (s * (W / 2 - .06), .6, 1.55), (.14, 2.3, 3.4), K(c1), .04) for s in (-1, 1)] + [box("th", (0, -.72, .5), (W, .16, 1.0), K(c2), .04), box("pl", (0, -.80, 1.05), (W + .3, .62, .12), HOLZ(), .04, 2)]
         ps += [box("rt", (-W / 2 + .55 + j * .87, -.82, .5), (.62, .06, .68), K("creme" if j % 2 else c1), .03) for j in range(5)] + [tube("pf", [(s * W / 2, -.95, -.1), (s * W / 2, -.95, 3.2)], .09, GOLD(), 8) for s in (-1, 1)] + markise(W + .7, 2.9, 4.0, 3.05, 1.75, (c1, "creme"), 9)
         ps += [box("sc", (0, -1.0, 3.95), (W * .84, .16, .86), K("nacht"), .10, 3), at(schrift(wort, .82, K("gelb"), .04, .015), (0, -1.10, 3.95)), box("st", (0, -.4, 3.75), (W * .6, 1.2, .08), K(c1), .02)]
-        if i == 0: ps += [box("re", (0, 1.25, z), (W - .4, .66, .08), HOLZ(), .02) for z in (1.35, 2.25)]
+        if i == 0: ps += [box("re", (0, .62, 1.12), (W - .5, .92, .10), HOLZ(), .02, 2), box("rv", (0, .18, 1.03), (W - .5, .05, .22), K(c2), .02)] + [tube("rb", [(s * (W / 2 - .5), .62, .1), (s * (W / 2 - .5), .62, 1.08)], .08, GOLD(), 10) for s in (-1, 1)]
         else:
             r = random.Random(4); ps += [box("kst", (.9, .75, 1.55), (1.5, .9, 1.6), GOLD(), .05), box("gl", (.9, .27, 1.65), (1.2, .06, 1.1), mat("s_fenster", (1, .72, .3), 0, .3, .8), .03)] + [sphere("p", (.9 + r.uniform(-.55, .55), .24, 1.2 + r.random() ** 2 * .7), r.uniform(.07, .12), K("creme"), 7, 5) for _ in range(60)] + [streif([(.13, 1.12), (.20, 1.55)], 8, [K("rot"), K("creme")], 2) for _ in range(3)]
             for q, x in zip(ps[-3:], (-1.6, -1.1, -.6)): q.data.transform(Matrix.Translation((x, -.75, 0))); ps += [sphere("p", (x + r.uniform(-.15, .15), -.75 + r.uniform(-.15, .15), 1.58 + r.random() * .12), .075, K("creme"), 7, 5) for _ in range(14)]
@@ -227,7 +227,7 @@ def fahrt():
     P += [tube("ma", [(0, -.74 + .03 * q, .98 - .125 * q) for q in range(6)], [.05, .10, .11, .11, .09, .04], K("gelb"), 8), tube("sw", [(0, .58, .12), (0, .82, .20), (0, .95, -.10), (0, .92, -.45)], [.06, .11, .10, .02], K("gelb"), 10), sphere("sa", (0, .02, .22), (.27, .30, .15), K("rot"), 20, 12), torus("sg", (0, .02, .02), .325, .035, K("blau"), 28, 8, Euler((PI / 2, 0, 0)))] + [sphere("au", (s * .10, -.92, .88), (.02, .035, .035), K("schwarz"), 10, 8) for s in (-1, 1)] + [tube("zu", [(s * .13, -1.0, .72), (s * .16, -.80, .72), (s * .22, -.45, .45)], .018, K("rot"), 6) for s in (-1, 1)]
     fertig("pferd", P, None, False, None, .4)
     # Riesenrad: Gestell, Kranz, Gondel. Die Achse zeigt nach vorn (y)
-    R = 12.0; H = 14.6; ps = []
+    R = 12.0; H = 15.2; ps = []
     for y in (-1.9, 1.9): ps += [tube("be", [(s * 6.2, y * 1.25, -.4), (0, y, H)], .28, K("rot"), 12) for s in (-1, 1)] + [tube("qu", [(-3.6, y * 1.16, 5.8), (3.6, y * 1.16, 5.8)], .14, K("creme"), 8), sphere("na", (0, y, H), (.95, .32, .95), GOLD(), 28, 16)]
     ps += [tube("ax", [(0, -2.1, H), (0, 2.1, H)], .30, EM("iron"), 14)] + [box("fu", (s * 6.2, y * 2.37, -.1), (1.5, 1.3, .8), K("violett"), .08, 2) for s in (-1, 1) for y in (-1, 1)]; fertig("radgestell", ps, None, True, 0., 1.)
     ps, la = [], []

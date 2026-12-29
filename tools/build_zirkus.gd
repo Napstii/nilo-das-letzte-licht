@@ -32,7 +32,7 @@ func pfosten(p: Vector3, r := 0.17, unten := -99.0) -> void:
 func tritt(m: String, p: Vector3, yaw := 0.0, sc := 1.0, unten := -99.0) -> void: glb(m, p, yaw, sc); pfosten(p - Vector3.UP * (0.35 if m == "scheibe" else 0.16) * sc, 0.17 * sqrt(sc), unten)
 ## Stapel aus Podesten; gibt die Hoehe der Oberseite zurueck
 func stapel(x: float, z: float, teile: Array, unten := -99.0) -> float:
-	var h := {"podest0": 1.0, "podest1": 1.6, "podest2": 1.2, "podest3": 2.6}; var yy := y(x, z) if unten < -50.0 else unten
+	var h := {"podest0": 1.0, "podest1": 1.6, "podest2": 1.2, "podest3": 2.6, "koffer0": 1.95, "koffer1": 1.0, "trommelturm": 2.6}; var yy := y(x, z) if unten < -50.0 else unten
 	for t: String in teile: glb(t, Vector3(x, yy, z), rng.randf() * 360.0); yy += float(h[t])
 	return yy
 func ring(p: Vector3, i := 0, extra := {}) -> Vector3: ent(s(Griffring.new(), {"model": "ballonring%d" % (i % 4)}.merged(extra, true)), "Ring", p); return p
@@ -74,9 +74,9 @@ func strand() -> void:
 	# Der neue Aufsatz liegt gleich hinter dem Tor auf einem Podest
 	var o := g(4.8, 58.0); glb("podest0", o, 20); ent(s(AufsatzFund.new(), {"id": "hand"}), "Aufsatz_hand", o + Vector3.UP * 1.0)
 	# 1: Podestturm mit Ring
-	var h := stapel(-13.0, 57.5, ["podest2", "podest3", "podest3"]); var a := g(-9.0, 60.5, 0.85); kette("tor1", a, [Vector3(-10.0, h + 1.0, 60.0)], Vector3(-13.0, h + 0.4, 57.5)); licht("tor1", Vector3(-13.0, h + 1.3, 57.5))
+	var h := stapel(-13.0, 57.5, ["podest2", "trommelturm", "podest3"]); var a := g(-9.0, 60.5, 0.85); kette("tor1", a, [Vector3(-10.0, h + 1.0, 60.0)], Vector3(-13.0, h + 0.4, 57.5)); licht("tor1", Vector3(-13.0, h + 1.3, 57.5))
 	# 2: ueber den Clown auf dem Tor
-	var top := t.y + 13.4; kette("tor2", g(12.6, 61.0, 0.85), [Vector3(9.6, t.y + 7.0, 61.5), Vector3(5.0, t.y + 12.6, 62.4)], Vector3(0.0, top, 66.0)); licht("tor2", Vector3(0.0, top + 0.5, 66.0))
+	var top := t.y + 13.4; kette("tor2", g(17.6, 63.6, 0.85), [Vector3(11.4, t.y + 6.2, 63.0), Vector3(5.4, t.y + 11.4, 63.6)], Vector3(0.0, top, 66.0)); licht("tor2", Vector3(0.0, top + 0.5, 66.0))
 	line(Vector2(1.5, 92), Vector2(1.5, 80), 6); line(Vector2(0, 76), Vector2(0, 62), 6); line(Vector2(-8, 88), Vector2(-24, 82), 6)
 	ent(s(HintSign.new(), {"text": "ZIRKUS ABSURDIO\nHeute Abend große Vorstellung!\nFällt leider aus."}), "Schild", g(-4.6, 80.0), 15)
 	for q: Array in [[-16, 90, 0], [15, 93, 1], [-31, 82, 2], [27, 84, 0]]: glb("ballons%d" % q[2], g(q[0], q[1]), q[0] * 20)
@@ -93,10 +93,10 @@ func festplatz() -> void:
 	licht("platz6", g(-13.0, 54.6, 1.3), "pferde"); for q: Array in [[-60, 12, 40], [36, -72, 200], [-20, -112, 80], [58, 44, 300]]: sammel("pferde", "pferd", "nimm", 0.95, g(q[0], q[1], 0.05), q[2])
 	# Hau den Lukas, daneben ein Turm zum Abspringen
 	var l := g(13.4, 38.6); ent(Lukas.new(), "Lukas", l, -40); belegt.append(Vector3(l.x, 4.0, l.z)); ab(lvl.get_node("Lukas"), 5); var lp := l + Basis(Vector3.UP, deg_to_rad(-40)) * Vector3(0, 0, 2.4); belegt.append(Vector3(lp.x, 2.2, lp.z)); volk("Bruno", 5, "Bruno", "bruno", 16.6, 42.6, -110, 1.1)
-	stapel(8.4, 36.2, ["podest2", "podest3"]); stapel(5.2, 34.6, ["podest0", "podest0"]); weg("lukas", [[3.0, y(3.0, 37.0), 37.0], [5.2, y(5.2, 34.6) + 2.0, 34.6], [8.4, y(8.4, 36.2) + 3.8, 36.2]]); licht("platz1", lp + Vector3(-2.6, 1.3, 2.4), "lukas")
+	stapel(8.4, 36.2, ["podest2", "trommelturm"]); stapel(5.2, 34.6, ["koffer0"]); weg("lukas", [[3.0, y(3.0, 37.0), 37.0], [5.2, y(5.2, 34.6) + 1.95, 34.6], [8.4, y(8.4, 36.2) + 3.8, 36.2]]); licht("platz1", lp + Vector3(-2.6, 1.3, 2.4), "lukas")
 	# Dosenwerfen
-	var d := g(16.6, 53.0); var db := Basis(Vector3.UP, deg_to_rad(-105)); ab(glb("bude0", d, -105, 1.15), 4); belegt.append(Vector3(d.x, 3.6, d.z)); ent(Dosenwand.new(), "Dosenwand", d + db * Vector3(0, 1.33, -0.55), -105); lvl.get_node("Dosenwand").scale = Vector3.ONE * 0.82; licht("platz2", d + db * Vector3(0, 1.4, 4.4), "dosen"); schein(d + db * Vector3(0, 2.6, 1.8), 4, 7.0, 1.8)
-	ent(s(HintSign.new(), {"text": "Dosenwerfen\nMit {aim} zielen und mit {gadget} schießen."}), "Schild", d + db * Vector3(-3.6, 0, 3.4), -105)
+	var d := g(16.6, 53.0); var db := Basis(Vector3.UP, deg_to_rad(-105)); ab(glb("bude0", d, -105, 1.15), 4); belegt.append(Vector3(d.x, 3.6, d.z)); ent(Dosenwand.new(), "Dosenwand", d + db * Vector3(0, 1.17 * 1.15, -0.62 * 1.15), -105); licht("platz2", d + db * Vector3(0, 1.4, 4.4), "dosen"); schein(d + db * Vector3(0, 2.6, 1.8), 4, 7.0, 1.8)
+	ent(s(HintSign.new(), {"text": "Dosenwerfen\nMit {aim} zielen und mit {gadget} schießen.\nAlles, was umfällt, zählt."}), "Schild", d + db * Vector3(-3.6, 0, 3.4), -105)
 	# Ententeich und Tilli
 	var e := g(-15.6, 29.6); ent(Ententeich.new(), "Ententeich", e); belegt.append(Vector3(e.x, 6.4, e.z)); volk("Tilli", 7, "Tilli", "tilli", -8.6, 32.2, 110); licht("platz3", e + Vector3(5.2, 1.4, 5.0), "enten"); schein(e + Vector3.UP * 4.0, 4, 9.0, 1.5, Color(0.5, 0.85, 1.0))
 	# Drehorgel mit vier Trommeln
@@ -117,17 +117,19 @@ func festplatz() -> void:
 
 # ---------------------------------------------------------------- Riesenrad
 func riesenrad() -> void:
-	laterne("Rad", "Riesenrad", g(-59.0, 33.4), -PI / 2); var r := RAD + Vector3(-3.0, 0, -4.0); ab(ent(Riesenrad.new(), "Riesenrad", r, 0.0), 6); belegt.append(Vector3(r.x, 9.5, r.z)); schein(r + Vector3(0, 5, 5), 6, 18.0, 3.2, Color(1.0, 0.6, 0.5)); licht("rad1", r + Vector3(0, 14.6 + 12.0 - 2.55 + 1.15, 1.75))
-	for i in 5: coins([r + Vector3(sin(0.5 + i * 0.45) * 12.0, 14.6 - 2.55 + 1.0 - cos(0.5 + i * 0.45) * 12.0, 0)])
+	laterne("Rad", "Riesenrad", g(-59.0, 33.4), -PI / 2); var r := RAD + Vector3(-3.0, 0, -4.0); ab(ent(Riesenrad.new(), "Riesenrad", r, 0.0), 6); belegt.append(Vector3(r.x, 9.5, r.z)); schein(r + Vector3(0, 5, 5), 6, 18.0, 3.2, Color(1.0, 0.6, 0.5)); licht("rad1", r + Vector3(0, Riesenrad.HOCH + 12.0 - 2.55 + 1.15, 1.75)); var rs := g(r.x, r.z + 2.75); glb("radsteg", rs)
+	for i in 5: coins([r + Vector3(sin(0.5 + i * 0.45) * 12.0, Riesenrad.HOCH - 2.55 + 1.0 - cos(0.5 + i * 0.45) * 12.0, 0)])
 	var q := RAD + Vector3(12.5, 0, 10.0); ab(ent(Schiffschaukel.new(), "Schaukel", q, 60.0), 6); belegt.append(Vector3(q.x, 7.4, q.z)); var qb := Basis(Vector3.UP, deg_to_rad(60)); licht("rad2", q + qb * Vector3(8.6, 7.7, 0)); schein(q + Vector3.UP * 4.0, 6, 11.0, 2.0)
 	ent(s(HintSign.new(), {"text": "Schiffschaukel\nBitte erst abspringen, wenn sie ganz oben ist."}), "Schild", q + qb * Vector3(0, 0, 4.6), 60)
 	# Rollen zur kleinen Insel
 	var a := Vector3(-94.6, 0, 56.6); a.y = y(a.x, a.z); var b := Vector3(-105.6, 0, 79.4); b.y = y(b.x, b.z); var d := (b - a); d.y = 0; var n := 5; var yaw := rad_to_deg(atan2(d.x, d.z)); var w := [[a.x, a.y, a.z]]
 	for i in n: var m := a.lerp(b, (i + 0.72) / (n + 0.44)); var hh := lerpf(a.y, b.y, i / (n - 1.0)) + 0.25; ent(s(Drehwalze.new(), {"tempo": 1.5 if i % 2 == 0 else -1.2, "r": 1.25, "lang": 5.0}), "Walze", Vector3(m.x, hh - 1.25, m.z), yaw); w.append([m.x, hh, m.z]); coins([Vector3(m.x, hh + 1.0, m.z)]); for sx: float in [-1.0, 1.0]: var hx := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(sx * 2.75, 0, 0); pfosten(Vector3(m.x, hh - 0.9, m.z) + hx, 0.14)
 	w.append([b.x, b.y, b.z]); weg("rollen", w); licht("rad3", g(-108.6, 86.6, 1.3)); for i in 6: coins([g(-108 + sin(i * TAU / 6) * 3.6, 86 + cos(i * TAU / 6) * 3.6, 0.8)])
-	glb("ballons0", g(-111, 89.4)); glb("windrad1", g(-104.6, 88.6), 40, 1.2)
-	for z: Array in [["kegler", -98.0, 10.0], ["boxkiste", -91.0, 6.6], ["kegler", -101.0, 18.0], ["boxkiste", -86.0, 9.4]]: gegner(z[0], g(z[1], z[2]), "rummel", 3.0)
-	licht("rad4", g(-94.0, 12.0, 1.4), "rummel"); belegt.append(Vector3(-94, 6.0, 12))
+	glb("ballons0", g(-111, 89.4)); glb("zylinder", g(-104.6, 88.6), 200)
+	for z: Array in [["kegler", -98.0, 10.0], ["boxkiste", -91.0, 6.6], ["boxkiste", -86.0, 9.4]]: gegner(z[0], g(z[1], z[2]), "", 3.0)
+	# Drehturm: fuenf Stockwerke aus drehenden Brettern
+	var tu := Vector3(-66.0, 0, -3.0); for i in 8: tu.y = maxf(tu.y, y(tu.x + sin(i * TAU / 8) * 2.4, tu.z + cos(i * TAU / 8) * 2.4)); tu.y -= 0.35; ab(ent(Drehturm.new(), "Drehturm", tu), 6); belegt.append(Vector3(tu.x, 6.2, tu.z)); licht("rad4", tu + Vector3.UP * (Drehturm.OBEN + 1.35)); schein(tu + Vector3.UP * 5.0, 6, 15.0, 2.2)
+	ent(s(HintSign.new(), {"text": "Der Drehturm\nJedes Stockwerk dreht sich andersherum.\nPass auf die Boxhandschuhe auf!"}), "Schild", g(tu.x + 4.6, tu.z + 6.0), 35)
 	for z: Array in [[-66.5, 16.0], [-99, 30], [-74, 42.5]]: laternenmast(z[0], z[1], z[0] * 3)
 	for z: Array in [[-60, 20], [-101, 41], [-70, 48]]: kiste(z[0], z[1])
 	gegner("hund", g(-64, 47)); gegner("affe", g(-52, 18)); for i in 8: coins([g(RAD.x + sin(i * TAU / 8) * 18.5, RAD.z + cos(i * TAU / 8) * 18.5, 0.8)])
@@ -135,10 +137,11 @@ func riesenrad() -> void:
 # ---------------------------------------------------------------- Spiegelgarten
 func spiegelgarten() -> void:
 	laterne("Spiegel", "Spiegelgarten", g(61.8, 31.0), PI / 2); var c := SPIEGEL
-	# 1: Lichtstrahl. A(0,8) B(9,8) C(9,-1) Kugel(17,-1); D und E fuehren in die Irre
-	var o := c + Vector3(-11.0, 0, -14.6); var sp := PackedVector3Array([Vector3(0, 8, 0), Vector3(9, 8, 2), Vector3(9, -1, 6), Vector3(-6, 8, 1), Vector3(16, 8, 5)]); ab(ent(s(Spiegelstrahl.new(), {"spiegel": sp, "kugel": Vector3(16.5, 0, -1)}), "Strahl", o), 2); for q: Vector3 in sp: belegt.append(Vector3(o.x + q.x, 1.8, o.z + q.y))
-	for i in 9: belegt.append(Vector3(o.x + i * 2.0, 2.0, o.z + 8)); belegt.append(Vector3(o.x + i * 2.0, 2.0, o.z - 1))
-	licht("haus1", o + Vector3(14.0, 1.4, 3.2), "strahl"); ent(s(HintSign.new(), {"text": "Mit der Klatschhand kannst du die Spiegel drehen.\nDer Strahl muss die Discokugel treffen."}), "Schild", o + Vector3(-3.4, 0, 3.0), -30)
+	# 1: Lichtstrahl auf der Holzbuehne, 5 x 3 Plaetze. Sieben Spiegel in vier Farben, es gibt genau eine Loesung (Zahl der Zuege: rot 2, blau 3, gelb 3, violett 1)
+	var o := c + Vector3(-1.0, 0, -11.0); o.y = -9.0; for i in 7: for k in 4: o.y = maxf(o.y, y(o.x - 12.6 + i * 4.2, o.z - 6.3 + k * 4.2))
+	o.y -= 0.10; var sp: Array[Vector4] = []; for q: Array in [[2, 2, 3, 0], [3, 0, 2, 0], [1, 1, 1, 1], [3, 2, 3, 1], [2, 1, 0, 2], [1, 2, 3, 2], [4, 0, 2, 3]]: sp.append(Vector4(q[0] * 5.0 - 10.0, q[1] * 4.5 - 4.5, q[2], q[3]))
+	ab(glb("spiegelbuehne", o), 2); ent(s(Spiegelstrahl.new(), {"spiegel": sp, "kugel": Vector2(10.0, 4.5), "quelle": Vector2(-12.0, 4.5), "sperren": PackedVector3Array([Vector3(-5.0, -4.5, 90), Vector3(-10.0, -4.5, 90)]), "boden": 0.36}), "Strahl", o); for i in 8: for k in 3: belegt.append(Vector3(o.x - 12.3 + i * 3.5, 3.4, o.z - 4.6 + k * 4.6))
+	schein(o + Vector3(0, 5, 0), 2, 16.0, 1.6); licht("haus1", o + Vector3(7.5, 0.36 + 1.3, 2.25), "strahl"); ent(s(HintSign.new(), {"text": "Zieh mit der Klatschhand an einem Spiegel,\ndann dreht er sich. Gleiche Farben drehen sich mit.\nDer Strahl muss die Discokugel treffen."}), "Schild", o + Vector3(3.2, 0, 8.6), 0)
 	# 2: drei Tueren, nur ein Schild sagt die Wahrheit
 	var t := c + Vector3(15.6, 0, 6.0); var tx := [["Rot", "Hinter mir ist die Glühbirne!"], ["Blau", "Hinter der roten Tür ist sie nicht!"], ["Gelb", "Hinter mir ist sie nicht!"]]
 	for i in 3: ent(s(Quiztuer.new(), {"farbe": i, "richtig": i == 2, "schild": "Auf dem Schild steht:\n„%s“" % tx[i][1]}), "Tuer%d" % i, t + Vector3(0, 0, (i - 1) * 4.4), -90); belegt.append(Vector3(t.x, 2.6, t.z + (i - 1) * 4.4))
@@ -155,7 +158,7 @@ func spiegelgarten() -> void:
 	ent(s(HintSign.new(), {"text": "Zieh beide Kisten auf die Platten.\nWenn etwas feststeckt, zieh an der Quaste,\ndann stehen sie wieder wie am Anfang."}), "Schild", m + Vector3(-8.4, 0, 3.2), 60)
 	# 4: Ringe zur kleinen Insel
 	var a := g(95.2, 55.0, 0.85); kette("haus4", a, [Vector3(98.2, 9.4, 62.2), Vector3(103.4, 10.8, 73.0)], g(107.6, 80.6, 0.5)); licht("haus4", g(111.4, 88.4, 1.3)); for i in 6: coins([g(110 + sin(i * TAU / 6) * 3.8, 86 + cos(i * TAU / 6) * 3.8, 0.8)])
-	ringe["haus4zurueck"] = [g(107.0, 80.6, 0.85), Vector3(103.4, 10.8, 73.0), Vector3(98.2, 9.4, 62.2), g(94.4, 54.6, 0.5)]; glb("ballons1", g(113.6, 84.4)); glb("popcorn0", g(109, 91)); gegner("hund", g(88, 48)); gegner("boxkiste", g(62, 44)); gegner("affe", g(72, 50))
+	ringe["haus4zurueck"] = [g(107.0, 80.6, 0.85), Vector3(103.4, 10.8, 73.0), Vector3(98.2, 9.4, 62.2), g(94.4, 54.6, 0.5)]; glb("ballons1", g(113.6, 84.4)); glb("seeloewe", g(109, 91), 150); gegner("hund", g(88, 48)); gegner("boxkiste", g(62, 44)); gegner("affe", g(72, 50))
 	for q: Array in [[63, 20.6], [98.6, 36], [76, 45.4]]: laternenmast(q[0], q[1], q[0] * 7)
 	for q: Array in [[60, 12], [100, 42], [82, 52]]: kiste(q[0], q[1])
 	line(Vector2(66, 26), Vector2(90, 24), 6)
@@ -171,12 +174,12 @@ func kartenberg() -> void:
 	for i in 3: var p := pol(K3, -26.0 - i * 21.0, 13.4); w.append(takt("karte_schwarz" if i % 2 == 0 else "karte_rot", Vector3(p.x, [13.8, 15.5, 17.2][i], p.z), 1 - i % 2, -26.0 - i * 21.0 + 90))
 	e = pol(K3, -84, 8.6); w.append([e.x, 17.0, e.z]); weg("takt2", w); licht("karten1", Vector3(e.x, 18.3, e.z)); ent(s(HintSign.new(), {"text": "Die roten und die schwarzen Karten wechseln sich ab.\nWenn eine wackelt, verschwindet sie gleich."}), "Schild", pol(K1, 44, 23.5), 30)
 	# 2: Kartenpaare auf dem Gipfel
-	ent(Memory.new(), "Memory", K3 + Vector3(1.6, 0, 0.6)); for i in 4: for k in 2: belegt.append(Vector3(K3.x + 1.6 + (i - 1.5) * 2.75, 2.4, K3.z + 0.6 + (k - 0.5) * 3.4))
-	licht("karten2", K3 + Vector3(1.6, 1.4, 6.0), "memory"); ent(s(HintSign.new(), {"text": "Stampf auf eine Karte, dann dreht sie sich um.\nFinde die vier Paare!"}), "Schild", K3 + Vector3(-1.4, 0, 7.4), 20)
-	# 3: fuenfundzwanzig Sekunden, aussen herum
+	ent(Memory.new(), "Memory", K3 + Vector3(1.6, 0, 0.2)); for i in 4: for k in 3: belegt.append(Vector3(K3.x + 1.6 + (i - 1.5) * 2.45, 2.2, K3.z + 0.2 + (k - 1) * 2.95))
+	licht("karten2", K3 + Vector3(1.6, 1.4, 6.6), "memory"); ent(s(HintSign.new(), {"text": "Stampf auf eine Karte, dann dreht sie sich um.\nFinde alle sechs Paare! Aber Achtung:\nNach jedem Paar tauschen zwei Karten den Platz."}), "Schild", K3 + Vector3(-1.8, 0, 8.0), 20)
+	# 3: fuenfundzwanzig Sekunden, hinaus ueber das Wasser und dabei immer hoeher
 	var s0 := pol(K1, 168, 22.6); ent(s(Schalter.new(), {"gruppe": "karten", "zeit": 25.0, "model": "druckplatte"}), "Karten25", s0); ent(s(HintSign.new(), {"text": "Stampf auf die Platte.\nDanach hast du 25 Sekunden Zeit."}), "Schild", pol(K1, 160, 21.0), 200); var z := pol(K1, 181, 25.6); w = [[z.x, 7.0, z.z]]
-	for i in 7: var p := pol(K1, 190.0 + i * 9.4, 29.0 + (1.6 if i % 2 else 0.0), 1.4 + i * 1.25); ent(s(Zeitkeks.new(), {"gruppe": "karten", "model": ["karte_rot", "karte_karo", "karte_schwarz", "karte_kreuz"][i % 4], "masse": Vector3(2.9, 0.3, 4.1), "rest_fx": "konfetti"}), "Zeitkarte", p, 190.0 + i * 9.4 + 90); w.append([p.x, p.y, p.z]); coins([p + Vector3.UP * 0.9]) if i % 2 == 0 else null
-	var zz := pol(K1, 256, 29.8, 10.0); w.append(st("scheibe", zz.x, zz.y, zz.z)); weg("karten25", w); licht("karten3", zz + Vector3.UP * 1.3)
+	for i in 9: var p := pol(K1, 189.0 + i * 7.4, 29.2 + i * 1.8, 1.2 + i * 1.25); ent(s(Zeitkeks.new(), {"gruppe": "karten", "model": ["karte_rot", "karte_karo", "karte_schwarz", "karte_kreuz"][i % 4], "masse": Vector3(2.9, 0.3, 4.1), "rest_fx": "konfetti"}), "Zeitkarte", p, 189.0 + i * 7.4 + 90); w.append([p.x, p.y, p.z]); coins([p + Vector3.UP * 0.9]) if i % 2 == 0 else null
+	var zz := pol(K1, 254.4, 45.0, 12.3); w.append(st("scheibe", zz.x, zz.y, zz.z)); weg("karten25", w); licht("karten3", zz + Vector3.UP * 1.3)
 	# 4: das Kartenhaus
 	var kh := pol(K1, 104, 21.0); glb("kartenhaus", kh, 104 + 0); var hb := Basis(Vector3.UP, deg_to_rad(104)); for i in 5: belegt.append(Vector3(kh.x + (hb * Vector3(i * 2.0 - 4.0, 0, 0)).x, 2.6, kh.z + (hb * Vector3(i * 2.0 - 4.0, 0, 0)).z))
 	kette("karten4", kh + hb * Vector3(7.4, 0.85, 0.0), [kh + hb * Vector3(4.6, 8.0, -3.4), kh + hb * Vector3(-3.6, 12.4, -3.0)], kh + Vector3.UP * 12.6); licht("karten4", kh + Vector3.UP * 13.3); for q: float in [-2.0, 2.0]: coins([kh + hb * Vector3(q, 5.0, 0)])
@@ -190,16 +193,17 @@ func wagenlager() -> void:
 	laterne("Wagen", "Wagenlager", g(-4.6, -76.0), PI); var c := WAGEN
 	# 1: Kegelbahn
 	var k := Vector3(0.0, 4.0, -113.0); for i in 9: k.y = maxf(k.y, bo.hoehe(-10.0 + i * 2.6, -113.0, 99.0)); 
-	k.y += 0.04; ab(glb("kegelbahn", k), 7); ent(Bowling.new(), "Bowling", k + Vector3(0, 0.0, 0)); for i in 8: belegt.append(Vector3(k.x - 10 + i * 3.0, 4.0, k.z))
-	licht("wagen1", k + Vector3(-9.0, 1.8, 4.8), "bowling"); schein(k + Vector3(6, 4.5, 0), 7, 10.0, 2.0); ent(s(HintSign.new(), {"text": "Rutsch von hinten in die Kugel ({pound} beim Laufen).\nMit zwei Würfen müssen alle zehn Kegel fallen."}), "Schild", g(k.x - 9.4, k.z + 6.4), 20)
+	k.y += 0.58; ab(glb("kegelbahn", k), 7); ent(Bowling.new(), "Bowling", k + Vector3(0, 0.0, 0)); for i in 9: belegt.append(Vector3(k.x - 13 + i * 3.0, 4.2, k.z))
+	licht("wagen1", g(k.x - 11.0, k.z + 4.8, 1.4), "bowling"); schein(k + Vector3(6, 4.5, 0), 7, 10.0, 2.0); ent(s(HintSign.new(), {"text": "Rutsch von hinten in die Kugel ({pound} beim Laufen).\nSie rollt genau dahin, wohin du rutschst.\nMit zwei Würfen müssen alle zehn Kegel fallen."}), "Schild", g(k.x - 13.4, k.z + 5.4), 20)
 	# 2: ueber die Wagendaecher
 	var wa := [[-14.0, -90.0, 0, 20.0], [-16.6, -95.8, 1, -15.0], [13.6, -103.4, 2, 80.0], [16.0, -86.0, 0, 110.0]]; var w := []
 	for q: Array in wa: var p := g(q[0], q[1], -0.05); ab(glb("wagen%d" % q[2], p, q[3]), 7); for i in 3: belegt.append(Vector3(p.x + cos(deg_to_rad(q[3])) * (i * 3.0 - 3.0), 2.8, p.z - sin(deg_to_rad(q[3])) * (i * 3.0 - 3.0)))
-	var p0 := g(-14.0, -90.0); var p1 := g(-16.6, -95.8); var h0 := stapel(-9.6, -86.6, ["podest0", "podest0"]); w = [[-6.4, y(-6.4, -86.4), -86.4], [-9.6, h0, -86.6], [-13.0, p0.y + 3.7, -90.0], [-16.4, p1.y + 3.7, -96.8]]; weg("daecher", w)
+	var p0 := g(-14.0, -90.0); var p1 := g(-16.6, -95.8); var h0 := stapel(-9.6, -86.6, ["koffer0"]); w = [[-6.4, y(-6.4, -86.4), -86.4], [-9.6, h0, -86.6], [-13.0, p0.y + 3.7, -90.0], [-16.4, p1.y + 3.7, -96.8]]; weg("daecher", w)
 	var fe := stapel(-20.6, -104.0, ["podest2"]); ent(s(SpringPad.new(), {"height": 9.0, "model": "trommel1", "laut": "trommel", "gross": 1.1}), "Sprungtrommel", Vector3(-20.6, fe, -104.0)); var hoch := st("scheibe", -27.6, fe + 7.4, -107.6, 0, 1.15); licht("wagen2", Vector3(hoch[0], hoch[1] + 1.3, hoch[2])); wege["trommel"] = [[-17.0, p1.y + 3.7, -95.8], [-20.6, fe + 1.0, -104.0], hoch]
-	# 3: fuenf Kegler
-	for q: Array in [[8, -92], [12, -96], [6, -98], [2, -90], [10, -88]]: gegner("kegler", g(q[0], q[1]), "bande", 4.0)
-	licht("wagen3", g(6.0, -94.0, 1.4), "bande"); belegt.append(Vector3(6, 8.0, -94))
+	# 3: das Farbenrad
+	var fr := g(3.2, -93.4); ab(ent(Farbenrad.new(), "Farbenrad", fr), 5); belegt.append(Vector3(fr.x, 9.4, fr.z)); glb("koffer1", g(fr.x - 5.4, fr.z + 6.2), 40); schein(fr + Vector3.UP * 6.0, 5, 14.0, 2.4); licht("wagen3", fr + Vector3(0, 3.6, 4.4), "farben")
+	ent(s(HintSign.new(), {"text": "Hau auf die Trommel in der Mitte!\nDann stell dich schnell auf die Farbe, die der Würfel zeigt.\nAlle anderen Felder fallen runter."}), "Schild", g(fr.x - 8.0, fr.z + 7.0), 0)
+	for q: Array in [[15, -97], [-6, -88]]: gegner("kegler", g(q[0], q[1]), "", 3.0)
 	for q: Array in [[-8, -106.6], [10, -107], [20, -94], [-22, -92]]: laternenmast(q[0], q[1], q[0] * 11)
 	for q: Array in [[22, -100], [-24, -98], [-6, -101]]: kiste(q[0], q[1])
 	gegner("affe", g(-26, -84)); gegner("hund", g(24, -80)); line(Vector2(0, -80), Vector2(0, -92), 4)
@@ -208,7 +212,7 @@ func wagenlager() -> void:
 func trapez() -> void:
 	laterne("Trapez", "Trapezschlucht", g(37.0, -46.6), PI / 2); volk("Mimi", 6, "Mimi", "mimi", 33.0, -57.0, -20)
 	# Hinauf auf den ersten Felsen
-	var h1 := stapel(38.6, -53.6, ["podest0", "podest0"]); var h2 := stapel(37.4, -58.4, ["podest3", "podest0"], y(37.4, -58.4)); weg("felsa", [[36.6, y(36.6, -50.6), -50.6], [38.6, h1, -53.6], [37.4, h2, -58.4], [41.6, 9.0, -59.6]])
+	var h1 := stapel(38.6, -53.6, ["koffer1", "koffer1"]); var h2 := stapel(37.4, -58.4, ["podest3", "podest0"], y(37.4, -58.4)); weg("felsa", [[36.6, y(36.6, -50.6), -50.6], [38.6, h1, -53.6], [37.4, h2, -58.4], [41.6, 9.0, -59.6]])
 	# 1: drei Galgenringe ueber den Kanal
 	var a := FELS_A; var b := FELS_B; var ga := [Vector3(67.0, 14.0, -65.6), Vector3(75.4, 16.6, -70.0), Vector3(83.4, 18.6, -74.0)]; ringe["trapez1"] = [Vector3(61.6, 9.85, -62.6)] + ga + [Vector3(89.4, 15.4, -77.6)]; for q: Vector3 in ga: galgen(q, 62.0); pfosten(q + Basis(Vector3.UP, deg_to_rad(62)) * Vector3(0, -4.6, -1.7), 0.15)
 	licht("trapez1", auf(b, -3.0, 1.0, 1.4)); laterne("Fels", "Hoher Felsen", auf(b, -5.0, 6.0), PI)
@@ -216,16 +220,18 @@ func trapez() -> void:
 	var m := [Vector3(101.0, 21.4, -92.0), Vector3(108.6, 25.4, -98.0), Vector3(115.6, 29.4, -92.0), Vector3(113.0, 33.4, -83.0)]; for i in m.size(): ring(m[i], i, {"fahrt": [Vector3(0, 0, -3.4), Vector3(3.4, 0, 0), Vector3(0, 2.6, 2.4), Vector3(-3.4, 0, 0)][i], "dauer": 5.0 + i * 0.6})
 	ringe["trapez2"] = [auf(b, 1.4, -5.6, 0.85)] + m + [Vector3(104.6, 33.4, -78.6)]; tritt("scheibe", Vector3(104.0, 33.2, -78.2), 0, 1.3, 14.0); licht("trapez2", Vector3(104.0, 34.6, -78.2))
 	# 3: Seil hinauf zum Mast auf dem Felsen
-	var u := Vector3(23.6, 0, -73.0); u.y = y(u.x, u.z) - 0.1; var o := Vector3(47.0, 9.0, -66.0); var tw := stapel(18.4, -70.0, ["podest1"]); var tx := stapel(19.4, -74.6, ["podest2", "podest1"]); glb("seilmast", u); glb("seilmast", o); weg("seilauf", [[15.6, y(15.6, -68.6), -68.6], [18.4, tw, -70.0], [19.4, tx, -74.6], [u.x, u.y + 5.0, u.z]])
+	var u := Vector3(23.6, 0, -73.0); u.y = y(u.x, u.z) - 0.1; var o := Vector3(47.0, 9.0, -66.0); var tw := stapel(18.4, -70.0, ["koffer0"]); var tx := stapel(19.4, -74.6, ["podest2", "podest1"]); glb("seilmast", u); glb("seilmast", o); weg("seilauf", [[15.6, y(15.6, -68.6), -68.6], [18.4, tw, -70.0], [19.4, tx, -74.6], [u.x, u.y + 5.0, u.z]])
 	var s0 := u + Vector3.UP * 4.96; var s1 := o + Vector3.UP * 4.96; var d := (s1 - s0).normalized(); var eben := Vector3(d.x, 0, d.z).normalized() * 1.22; var sa := s0 + eben - Vector3.UP * 0.05; var sb := s1 - eben - Vector3.UP * 0.05; seil(sa, sb, 0.09, "c_creme", true); wege["seil"] = [[s0.x, s0.y, s0.z], [s1.x, s1.y, s1.z, "seil"]]
 	var oben := Vector3.UP * 7.4; for q: Vector3 in [u, o]: pfosten(q + Vector3.UP * 5.0 + oben + Vector3(0, 0, -1.15), 0.10, q.y + 4.9)
 	seil(s0 + oben + Vector3(0, -0.3, -1.15), s1 + oben + Vector3(0, -0.3, -1.15), 0.05, "c_schwarz"); var yaw := rad_to_deg(atan2(d.x, d.z))
 	for i in 3: var q := s0.lerp(s1, 0.27 + i * 0.23) + oben + Vector3(0, -0.3, -1.15); ent(s(Pendel.new(), {"seil": 6.3, "weit": 0.62, "tempo": 1.55 + i * 0.12, "phase": i * 0.33}), "Pendel", q, yaw + 90.0)
 	for i in 4: coins([s0.lerp(s1, 0.18 + i * 0.22) + Vector3.UP * 0.9]); 
 	licht("trapez3", s1 + Vector3.UP * 1.3)
-	# 4: fuenf Feuerreifen rundherum
-	var f := [[31.0, -40.0, 0.0, 60.0], [45.6, -39.0, 0.0, 100.0], [66.4, -45.0, 0.0, 60.0], [70.6, -56.0, 0.0, 170.0], [52.0, -58.0, 0.0, 90.0]]
-	for q: Array in f: sammel("feuer", "feuerreifen", "tor", 0.92, g(q[0], q[1], q[2] - 0.05), q[3]); belegt.append(Vector3(q[0], 3.4, q[1]))
+	# 4: Feuerreifen auf Zeit, vom Gong aus einmal um den Felsen und hinauf
+	var f: Array[Dictionary] = []
+	for q: Array in [[31.0, -40.0, 0.0, 60.0, Vector3.ZERO], [45.6, -38.4, 1.0, 100.0, Vector3(0, 0, 2.4)], [57.0, -40.0, 0.0, 95.0, Vector3.ZERO], [67.0, -46.0, 0.9, 40.0, Vector3(0, 1.0, 0)]]: f.append({"pos": g(q[0], q[1], q[2] - 0.05), "yaw": q[3], "fahrt": q[4], "dauer": 4.2}); belegt.append(Vector3(q[0], 3.6, q[1]))
+	f.append({"pos": auf(a, 7.6, 1.6, 1.0), "yaw": 60.0}); f.append({"pos": auf(a, -3.6, -3.4, 0.2), "yaw": 60.0, "fahrt": Vector3(-1.4, 0, 2.2), "dauer": 3.4})
+	ent(s(Feuerlauf.new(), {"reifen": f, "zeit": 26.0, "gong": Transform3D(Basis(Vector3.UP, deg_to_rad(-60)), g(25.0, -42.4))}), "Feuerlauf", Vector3.ZERO); belegt.append(Vector3(25.0, 3.0, -42.4)); ent(s(HintSign.new(), {"text": "Schlag auf den Gong und spring durch sechs Feuerreifen!\nEs brennt immer der, der als Nächstes dran ist."}), "Schild", g(23.6, -39.0), -30)
 	licht("trapez4", auf(a, 3.4, 4.6, 1.4), "feuer"); gegner("hund", g(58, -36)); gegner("boxkiste", auf(a, 5.0, -4.0)); gegner("affe", auf(b, 3.0, 5.0)); gegner("kegler", g(30, -64)); gegner("kegler", g(76, -42))
 	ent(s(SpringPad.new(), {"height": 7.4, "model": "trommel2", "laut": "trommel", "gross": 1.1}), "Sprungtrommel", g(66.6, -52.6)); wege["felshoch"] = [[69.0, y(69, -50), -50.0], [66.6, y(66.6, -52.6) + 1.0, -52.6], [63.4, 9.0, -54.4]]
 	for q: Array in [[46, -30], [72, -38], [28, -50]]: laternenmast(q[0], q[1], q[0] * 9)
@@ -249,5 +255,6 @@ func zelt() -> void:
 # ---------------------------------------------------------------- Alles, was so herumsteht
 func verstreut() -> void:
 	maste([g(-63, 35), g(-73, 45.4), g(-86, 45.6), g(-99, 36.4)], false); maste([g(60, 35), g(66, 44), g(78, 47), g(91, 45), g(101, 33)], false); maste([g(-20, -86), g(-23.6, -97), g(-18, -112)], false); maste([g(20, -100), g(21.6, -88), g(13, -79)], false)
-	var w := [Boden.WIESE]; streu(["ballons0", "ballons1", "ballons2"], 34, Vector2(0, -8), 118.0, w, Vector2(0.85, 1.25), 2.3, 0.10); streu(["popcorn0", "popcorn1"], 60, Vector2(0, -8), 118.0, w, Vector2(0.7, 1.2), 1.5); streu(["windrad0", "windrad1", "windrad2"], 90, Vector2(0, -8), 118.0, w, Vector2(0.8, 1.3), 0.9)
-	streu(["block0", "block1", "block2", "block3"], 26, Vector2(0, -8), 118.0, w, Vector2(0.9, 1.5), 1.4); streu(["flaum"], 200, Vector2(0, -8), 118.0, w, Vector2(0.8, 1.4), 0.5)
+	var w := [Boden.WIESE]; streu(["ballons0", "ballons1", "ballons2"], 20, Vector2(0, -8), 118.0, w, Vector2(0.85, 1.25), 2.3, 0.10); streu(["popcorn0", "popcorn1"], 16, Vector2(0, -8), 118.0, w, Vector2(0.7, 1.2), 1.7); streu(["windrad0", "windrad1", "windrad2"], 34, Vector2(0, -8), 118.0, w, Vector2(0.8, 1.3), 0.9, 0.09)
+	streu(["elefant", "seeloewe"], 9, Vector2(0, -8), 116.0, w, Vector2(0.95, 1.25), 2.6); streu(["zylinder", "zuckerwatte", "hantel"], 18, Vector2(0, -8), 116.0, w, Vector2(0.85, 1.1), 2.2); streu(["koffer0", "koffer1", "trommelturm"], 20, Vector2(0, -8), 116.0, w, Vector2(0.8, 1.1), 1.8)
+	streu(["einrad", "keulen"], 26, Vector2(0, -8), 116.0, w, Vector2(0.95, 1.25), 1.1); streu(["bank", "plakat"], 14, Vector2(0, -8), 116.0, w, Vector2(1.0, 1.1), 2.0); streu(["flaum"], 200, Vector2(0, -8), 118.0, w, Vector2(0.8, 1.4), 0.5)

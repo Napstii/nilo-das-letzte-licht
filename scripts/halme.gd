@@ -46,6 +46,7 @@ func _streu(k: Vector2i, d: float) -> void:
 	for i in int(F * F * d):
 		var x := o.x + (g.randf() - 0.5) * F; var z := o.z + (g.randf() - 0.5) * F; var s := g.randf_range(0.7, 1.25); var w := g.randf() * TAU; var v := g.randf()
 		if b.art(x, z) != Boden.WIESE or b.art(x + 0.45, z) != Boden.WIESE or b.art(x, z + 0.45) != Boden.WIESE or b.art(x - 0.45, z) != Boden.WIESE: continue
+		if b.besetzt(x, z): continue
 		if kahl.any(func(q: Vector3) -> bool: return Vector2(q.x - x, q.z - z).length() < q.y): continue
 		var y := b.hoehe(x, z, 0.9); if y < 0.4: continue
 		var sy := s * lerpf(0.8, 1.2, v); a.append_array([cos(w) * s, 0, sin(w) * s, x - o.x, 0, sy, 0, y - o.y - 0.02, -sin(w) * s, 0, cos(w) * s, z - o.z, clampf(v * 0.7 + 0.3 * sin(x * 0.5), 0.0, 1.0), 0, 0, 0])

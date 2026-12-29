@@ -10,6 +10,14 @@ enum {NICHTS, WIESE, SAND, WEG, SCHOKO, GUSS}
 @export var d := 0
 @export var h := PackedFloat32Array()
 @export var k := PackedByteArray()
+## Hier steht etwas auf dem Boden, da waechst kein Halm hindurch: ein Bit je Viertelmeter (tools/kahl.gd)
+@export var leer := PackedByteArray()
+const FEIN := 0.25
+func _platz(x: float, z: float) -> int: var b := int(w * cell / FEIN); var i := roundi((x - x0) / FEIN); var j := roundi((z - z0) / FEIN); return -1 if i < 0 or j < 0 or i >= b or j >= int(d * cell / FEIN) else j * b + i
+func besetzt(x: float, z: float) -> bool: var n := -1 if leer.is_empty() else _platz(x, z); return n >= 0 and (leer[n >> 3] >> (n & 7)) & 1 == 1
+func besetze(x: float, z: float) -> void:
+	if leer.is_empty(): leer.resize((int(w * cell / FEIN) * int(d * cell / FEIN) >> 3) + 1)
+	var n := _platz(x, z); if n >= 0: leer[n >> 3] |= 1 << (n & 7)
 
 func art(x: float, z: float) -> int:
 	var i := roundi((x - x0) / cell); var j := roundi((z - z0) / cell); return NICHTS if i < 0 or j < 0 or i >= w or j >= d else k[j * w + i]

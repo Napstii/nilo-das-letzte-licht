@@ -695,12 +695,14 @@ func _zringe(teil: int) -> void: var w: Dictionary = l.get_meta("ringe"); var i 
 func _nah(q: Node3D, d: Vector3) -> void: var z := q.global_position + d; await put(z.x, z.y, z.z, atan2(-d.x, -d.z))
 func zirkus_auf1() -> void:
 	p.inv = 9999; Game.lights["zirkus"] = ["tor1", "tor2", "zelt2", "zelt3", "karten4", "haus4"]; l.stand(6, 0.0); await _f(30)
-	var st: Spiegelstrahl = l.get_node("Strahl"); var m: Array = st._s; var soll := []
-	for a in 8: for b in 8: for c in 8: if st.bahn([a, b, c, m[3].achtel, m[4].achtel])[1]: soll.append([a, b, c])
-	check("Strahl ist loesbar, aber nicht schon geloest", not soll.is_empty() and not st.fertig, str(soll.size())); 
+	var st: Spiegelstrahl = l.get_node("Strahl"); var soll := []; var an: Array = st.stellungen()
+	for a in 4: for b in 4: for c in 4: for d in 4:
+		var z: Array = []; for i in an.size(): z.append((an[i] + [a, b, c, d][int(st.spiegel[i].w)]) % 4)
+		if st.bahn(z)[1]: soll.append([a, b, c, d])
+	check("Strahl hat genau eine Loesung und ist nicht schon geloest", soll.size() == 1 and not st.fertig, str(soll))
 	if not soll.is_empty():
-		for i in 3:
-			for k in 8: if m[i].achtel != soll[0][i] and not st.fertig: await _nah(m[i], Vector3(-2.0, 0.3, -3.0)); await _greif(m[i]); await _f(30)
+		for fa in 4:
+			for k: int in soll[0][fa]: var m: Node3D = st._s.filter(func(q: Node) -> bool: return q.farbe == fa)[0]; await _nah(m, Vector3(-0.8, 0.3, 2.2)); await _greif(m); await _f(35)
 	await _f(40); await _hol("haus1", "Lichtstrahl")
 	var t: Quiztuer = l.get_node("Tuer0"); await _nah(t, t.global_basis.z * 3.0 + Vector3.UP * 0.2); await _f(5); check("Schild an der Tuer", "Tür" in Game.hud._note_raw or "Glühbirne" in Game.hud._note_raw, Game.hud._note_raw); await _greif(t); await _f(200); check("Falsche Tuer: kein Licht", not _leuchte("haus2").da); t = l.get_node("Tuer2"); await _nah(t, t.global_basis.z * 4.0 + Vector3.UP * 0.2); await _greif(t); await _f(60); await _hol("haus2", "Richtige Tuer")
 	await _kisten()
@@ -749,28 +751,137 @@ func zirkus_auf2() -> void:
 			var tr: Node3D = o._tr[n]; p.teleport(tr.global_position + Vector3.UP * 4.0, 0.0); p.st = Nilo.S.NORMAL; p.velocity = Vector3.UP * 2.0; await _f(4); for q in 90: await _f(1); if p.velocity.y > 3.0: break
 			if OS.has_environment("LOG"): print("    ton ", n, " runde ", o._runde, " i ", o._i, " ", o._folge)
 	await _f(60); await _hol("platz5", "Drehorgel")
-	var me: Memory = l.get_node("Memory")
-	for b in 4:
-		for q: Memory.Blatt in me._k: if q.bild == b: await _stampf(q.global_position.x, q.global_position.y, q.global_position.z)
-	await _f(60); await _hol("karten2", "Vier Kartenpaare")
+	var me: Memory = l.get_node("Memory"); var vorher := me._k.map(func(q: Node3D) -> Vector3: return q.position)
+	for b in me.PAARE:
+		for q: Memory.Blatt in me._k:
+			if q.bild != b: continue
+			for w in 200: if q.warten: await _f(1)
+			await _stampf(q.global_position.x, q.global_position.y, q.global_position.z)
+	check("Karten haben die Plaetze getauscht", me._k.map(func(q: Node3D) -> Vector3: return q.position) != vorher); await _f(60); await _hol("karten2", "Sechs Kartenpaare")
 	var bw: Bowling = l.get_node("Bowling"); var wurf := 0
-	while not bw.geschafft and wurf < 6: wurf += 1; var kp: Vector3 = bw._k.global_position; await put(kp.x - 4.2, kp.y - 0.4, kp.z + [0.0, 0.25, -0.2, 0.35, -0.3, 0.15][wurf - 1], PI / 2); steer(kp.x + 5, p.global_position.z); await _f(16); press("pound"); await _f(2); rel("pound"); await _f(20); stop(); await _f(330)
-	check("Kegeln braucht nicht ewig", bw.geschafft, "%d Wuerfe" % wurf); await _hol("wagen1", "Kegelbahn")
-	for g: String in ["rummel", "bande"]:
-		for versuch in 40:
-			var da := get_tree().get_nodes_in_group("g_" + g); if da.is_empty(): break
-			da[0].hit(["hand", "pound", "dash"][versuch % 3], p); await _f(45)
-	await _f(20); await _hol("rad4", "Aerger am Riesenrad"); await _hol("wagen3", "Fuenf Kegler")
-	for v: Node in get_tree().get_nodes_in_group("g_feuer"): p.teleport(v.global_transform * Vector3(0, 1.9, 1.6), 0.0); p.st = Nilo.S.NORMAL; p.velocity = v.global_basis * Vector3(0, 4, -9); await _f(24)
-	await _hol("trapez4", "Fuenf Feuerreifen")
+	while not bw.geschafft and wurf < 24: wurf += 1; await _kugel(bw, randf_range(-0.10, 0.10), true)
+	check("Kegeln ist zu schaffen", bw.geschafft, "%d Wuerfe" % wurf); await _hol("wagen1", "Kegelbahn")
+## Ein Wurf: Nilo rutscht aus vier Metern in die Kugel, winkel seitlich versetzt. wart: erst los, wenn der Clown gleich zur Seite ist
+func _kugel(bw: Bowling, winkel: float, wart: bool) -> void:
+	for q in 600: if bw.st != Bowling.B.RUHE: await _f(1)
+	var kp: Vector3 = bw._k.global_position; var a := kp - Vector3(cos(winkel), 0, sin(winkel)) * 3.4; await put(a.x, bw.global_position.y + 0.2, a.z, PI / 2 - winkel)
+	var los := 9999.0
+	if wart: for q in 400: await _f(1); los = bw._ct; if absf(sin((bw._ct + 1.12) * 1.75)) > 0.97: break
+	for q in 60: steer(kp.x + cos(winkel) * 3.0, kp.z + sin(winkel) * 3.0); await _f(1); if p.global_position.distance_to(kp) < 2.7: break
+	press("pound"); await _f(2); rel("pound"); var ri := Vector3.ZERO; var cz := 9.0; var liegt := -1
+	for q in 700:
+		if q == 20: stop()
+		await _f(1); if bw.st == Bowling.B.ROLLT: ri = bw._k.linear_velocity if ri == Vector3.ZERO else ri; if absf(bw._k.position.x - 1.6) < 0.2: cz = bw._clown.position.z - bw._k.position.z; if los < 9000.0: print("        Weg bis zum Clown %.2f s" % (bw._ct - los)); los = 9999.0
+		if bw.st == Bowling.B.SETZT: liegt = bw.umgefallen()
+		if q > 30 and bw.st == Bowling.B.RUHE: break
+	if OS.has_environment("LOG"): print("     Wurf Winkel %.2f -> %.2f, Clown %.1f neben der Kugel, liegen %d" % [winkel, atan2(ri.z, ri.x), cz, liegt])
+## Kegel je Winkel, ohne Clown (LOG-Hilfe zum Abstimmen)
+func zirkus_winkel() -> void:
+	p.inv = 9999; var bw: Bowling = l.get_node("Bowling"); var o := bw.global_position; await put(o.x - 11.0, o.y - 0.2, o.z + 6.0); var aus := ""
+	for i in 13:
+		var w := -0.12 + i * 0.02; bw._wurf = 0; bw.geschafft = true; bw._ct = -100000.0; bw._clown.collision_layer = 0; bw.stoss(Vector3(cos(w), 0, sin(w))); for q in 500: await _f(1); if bw.st == Bowling.B.RAEUMT: break
+		aus += "%.2f:%d " % [w, bw.umgefallen()]; for g in bw._keg: g.auf()
+		bw._wurf = 0; await _f(110)
+	print("    ", aus)
+## Wie schwer ist die Bahn? Viele Wuerfe direkt aus der Physik, einmal genau gezielt und einmal ungefaehr
+func zirkus_kegel() -> void:
+	p.inv = 9999; var bw: Bowling = l.get_node("Bowling"); var o := bw.global_position; await put(o.x - 11.0, o.y - 0.2, o.z + 6.0)
+	for art: Array in [["genau", 0.02], ["ungefaehr", 0.09]]:
+		var strike := 0; var raus := 0; var n := 14
+		for i in n:
+			for q in 600: if bw.st != Bowling.B.RUHE: await _f(1)
+			bw._wurf = 0; bw.geschafft = true; bw._ct = randf() * 3.6 if art[0] != "genau" else 2.0; var w: float = randf_range(-art[1], art[1]) + (0.035 if art[0] == "genau" else 0.0); bw.stoss(Vector3(cos(w), 0, sin(w))); for q in 500: await _f(1); if bw.st == Bowling.B.RAEUMT: break
+			var um := bw.umgefallen(); raus += um; if um == 10: strike += 1
+			for g in bw._keg: g.auf()
+			bw._wurf = 0; await _f(110)
+		print("    %s gezielt: %d von %d Strikes, im Schnitt %.1f Kegel" % [art[0], strike, n, float(raus) / n]); check("Strikes " + art[0], (strike >= 2 and strike <= 12) if art[0] == "genau" else strike <= n / 2, "%d Strikes" % strike)
+func zirkus_auf4() -> void:
+	p.inv = 9999; Game.lights["zirkus"] = ["tor1", "tor2", "zelt2", "zelt3", "karten4", "haus4"]; l.stand(6, 0.0); await _f(30)
+	var fr: Farbenrad = l.get_node("Farbenrad"); var f0 := fr.feld(0); await put(f0.x, f0.y + 0.3, f0.z); var ru := 0; var verl := 0
+	check("Steht fest auf dem Feld", p.is_on_floor() and p.global_position.y > fr.global_position.y + 2.0)
+	for versuch in 4:
+		if fr.geschafft: break
+		if versuch > 0: verl += 1; await _f(150); await put(fr.feld(0).x, fr.feld(0).y + 0.3, fr.feld(0).z)
+		fr._f.size(); for k: Node in fr.get_children(): if k is Farbenrad.Mitte: k.hit("pound", p)
+		var warte := 0; var hier := fr.wo(p.global_position)
+		for q in 60 * 60:
+			if fr.st == Farbenrad.F.RUHE: break
+			ru = maxi(ru, fr.runde); warte = warte + 1 if fr.st == Farbenrad.F.ZEIGT else 0
+			if fr.st == Farbenrad.F.ZEIGT and warte > 18: hier = fr.ziel                             # 0,3 s Schrecksekunde
+			var z := fr.feld(hier); var o := fr.global_position; var a := p.global_position - o; a.y = 0; var b := z - o; b.y = 0; if a.normalized().dot(b.normalized()) < 0.2: z = o + (a.normalized() + b.normalized() * 1.2 + Vector3(-a.z, 0, a.x).normalized() * 0.15).normalized() * 4.4
+			if steer(z.x, z.z) < 0.4: stop()
+			await _f(1)
+		stop()
+	check("Sieben Runden auf dem Farbenrad", fr.geschafft, "beste Runde %d, %d Mal runtergefallen" % [ru + 1, verl]); await _f(30); await _hol("wagen3", "Farbenrad")
+	fr.geschafft = false; await put(fr.feld(1).x, fr.feld(1).y + 0.3, fr.feld(1).z); fr.los(); for q in 400: await _f(1); if fr.st == Farbenrad.F.FAELLT and fr._t > 0.1: break
+	press("jump"); for q in 200: await _f(1); if fr.st == Farbenrad.F.RUHE: break
+	rel("jump"); check("Schweben rettet nicht vor dem falschen Feld", p.global_position.y < fr.global_position.y + 1.6 or fr.st == Farbenrad.F.RUHE, "%.1f" % (p.global_position.y - fr.global_position.y))
+	await _turm(); var fl: Feuerlauf = l.get_node("Feuerlauf"); var rest := 0.0
+	for versuch in 4:
+		if fl.geschafft: break
+		var gp: Vector3 = fl.gong.origin; await put(gp.x + 1.6, gp.y + 0.3, gp.z + 0.8); for k: Node in fl.get_children(): if k is Feuerlauf.Gong: k._w = 0.0; k.hit("hand", p)
+		for i in fl._r.size():
+			if not fl.laeuft or fl.dran != i: break
+			if i == 4: var tr: Array = l.get_meta("wege").felshoch; await go(tr[1][0], tr[1][2], 1.6, 6.0); await leap(tr[1][0], tr[1][2]); for q in 90: await _f(1); if p.velocity.y > 5.0: break
+			var r: Node3D = fl._r[i]; var lok := r.global_transform.affine_inverse() * p.global_position; var se := signf(lok.z)
+			if i != 4: var v := r.global_transform * Vector3(0, 0, se * 3.4); await go(v.x, v.z, 0.7, 7.0)
+			if i != 4: press("jump")
+			for t in 200:
+				if i == 4 and t == 24: press("jump")
+				var h := fl._r[i].global_transform * Vector3(0, 0, -se * 1.6); if i == 4 and t % 12 == 0: print("        ", p.global_position.snapped(Vector3.ONE * 0.1), " Reifen ", fl.mitte(i).snapped(Vector3.ONE * 0.1), p.velocity.snapped(Vector3.ONE))
+				steer(h.x, h.z); await _f(1); if fl.dran != i or (t > 20 and p.is_on_floor()): break
+			rel("jump"); print("      Reifen %d %s Rest %.1f" % [i + 1, fl.dran > i, fl._rest])
+		stop(); rest = fl._rest; await _f(60); while fl.laeuft: await _f(10)
+	check("Sechs Feuerreifen auf Zeit", fl.geschafft, "Rest %.1f s" % rest); await _hol("trapez4", "Feuerreifen")
+func _turm() -> void:
+	var tu: Drehturm = l.get_node("Drehturm"); var stuerze := 0; var oben := false; var ma: Array = []
+	for s in tu.STOCK.size():
+		var z: Array = []; for i: int in tu.STOCK[s].arme: var k := Marker3D.new(); tu._b[s].add_child(k); k.position = Basis(Vector3.UP, TAU * i / tu.STOCK[s].arme) * Vector3(tu.R, 0, 0); z.append(k)
+		ma.append(z)
+	for versuch in 14:
+		var o := tu.global_position; await put(o.x + 7.0, o.y + 1.2, o.z); var da: Node3D = null; var hoch := 0
+		for s in tu.STOCK.size():
+			var weiter: Node3D = null
+			for t in 900:
+				if da: if steer(da.global_position.x, da.global_position.z) < 0.35: stop()
+				await _f(1); if da and p.global_position.y < da.global_position.y - 0.6: break
+				if not p.is_on_floor(): continue
+				var sv: float = tu.STOCK[s].v; var ev: float = tu.STOCK[s - 1].v if s > 0 else 0.0
+				for k: Node3D in ma[s]:
+					var a := atan2(-(p.global_position - o).z, (p.global_position - o).x); var b := atan2(-(k.global_position - o).z, (k.global_position - o).x); var ab := wrapf(b - a, -PI, PI); var rel_ := sv - ev; if signf(ab) != signf(rel_) and absf(ab) > 0.95 and absf(ab) < 1.15: weiter = k
+				if weiter: break
+			if weiter == null: break
+			await leap(weiter.global_position.x, weiter.global_position.z, true, false, weiter); if absf(p.global_position.y - weiter.global_position.y) > 0.5: break
+			da = weiter; hoch = s + 1
+		if hoch == tu.STOCK.size(): await leap(o.x, o.z, true); oben = absf(p.global_position.y - o.y - tu.OBEN) < 0.6 or Game.has_light("zirkus", "rad4")
+		if oben: break
+		stuerze += 1; print("      Sturz im Stock ", hoch + 1); await _f(30)
+	check("Drehturm bis ganz nach oben", oben, "%d Mal gestuerzt" % stuerze)
+## Hinter die letzte Sitzreihe darf man nicht kommen; Muenzen fallen ueber Kanten
+func zirkus_ecken() -> void:
+	p.inv = 9999; l.vorhang.auf(0.0); var c := Vector3(0, 8.0, -18); var raus := []
+	for i in 24:
+		var w := TAU * (i + 0.5) / 24.0; var d := Vector3(sin(w), 0, cos(w)); if d.z > 0.90: continue
+		var a := c + d * 21.4; await put(a.x, a.y + 4.3, a.z, atan2(d.x, d.z)); steer(a.x + d.x * 9.0, a.z + d.z * 9.0); await _f(10); press("jump"); await _f(18); rel("jump"); press("pound"); await _f(2); rel("pound"); await _f(24); press("jump"); await _f(20); rel("jump"); await _f(30); stop(); var q := p.global_position - c; if Vector2(q.x, q.z).length() > 24.0 or q.y < 3.4: raus.append("%d: %s" % [i, q.snapped(Vector3.ONE * 0.1)])
+	check("Keiner kommt hinter die Tribuene", raus.is_empty(), str(raus))
+	for q: float in [-1.0, 1.0]:                                                                    # Luecken an den Stirnseiten
+		var w := q * 0.36; var d := Vector3(sin(w), 0, cos(w)); var a := c + d * 23.2 + Vector3(-q * 2.2, 0, 0); await put(a.x, 8.3, a.z); steer(a.x + q * 8.0, a.z - 3.0); await _f(60); stop(); var z := p.global_position - c; check("Stirnseite dicht", absf(atan2(z.x, z.z)) < 0.36 or Vector2(z.x, z.z).length() > 24.2, str(z.snapped(Vector3.ONE * 0.1)))
+	var k := Vector3(0, 0, 0); var e := Vector3(-75, 12.0, -66); var ri := Vector3(sin(1.9), 0, cos(1.9)); k = e + ri * 18.0; await put(k.x - ri.x * 9.0, 12.4, k.z - ri.z * 9.0); Coin.spill(l, k + Vector3.UP * 0.6, 12, 12.0); await _f(150); var tief := 0; var schwebt := 0
+	for q: Node in l.get_children():
+		if not q is Coin or not (q as Coin).loose: continue
+		var y := (q as Coin).global_position.y; if y < 10.0: tief += 1
+		var h := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q.global_position, q.global_position + Vector3.DOWN * 0.8, 1)); if h.is_empty(): schwebt += 1
+	check("Muenzen fallen ueber die Kante, keine schwebt", tief >= 3 and schwebt == 0, "%d unten, %d in der Luft" % [tief, schwebt])
 func zirkus_auf3() -> void:
 	p.inv = 9999; Game.lights["zirkus"] = ["tor1", "tor2", "zelt2", "zelt3", "karten4", "haus4"]; l.stand(6, 0.0); await _f(60); var h := 0.0
-	var dw: Dosenwand = l.get_node("Dosenwand"); p.n0l1.setze("kugeln"); Game.aufsatz = "kugeln"; await _nah(dw, dw.global_basis.z.normalized() * 6.2 + Vector3.UP * 0.2); var t0 := Engine.get_physics_frames()
+	var dw: Dosenwand = l.get_node("Dosenwand"); var schuss := 0; p.n0l1.setze("kugeln"); Game.aufsatz = "kugeln"; await _nah(dw, dw.global_basis.z.normalized() * 6.2 + Vector3.UP * 0.2); var t0 := Engine.get_physics_frames()
+	await _anvisieren(dw._d[1], 1, 90); for q in 7: await _f(10); if OS.has_environment("LOG"): print("     Stapel ", dw._d.slice(0, 5).map(func(x: Node3D) -> String: return "%s%s kipp %.2f" % ["weg " if x.weg else "", x.position.snapped(Vector3.ONE * 0.01), x.basis.y.y]))
+	var mit := dw._d.filter(func(x: Node) -> bool: return x.weg).size()
 	while not dw.geschafft and Engine.get_physics_frames() - t0 < 2400:
 		var q: Node3D = null; for x: Node3D in dw._d: if not x.weg: q = x; break
 		if q == null or Aufsaetze.rest("kugeln") < 1.0: await _f(5); continue
-		await _anvisieren(q, 1, 60)
-	check("Zwoelf Dosen in der Zeit", dw.geschafft, "%.0f s" % ((Engine.get_physics_frames() - t0) / 60.0)); await _hol("platz2", "Dosenwerfen"); Game.aufsatz = "hand"; p.n0l1.setze("hand")
+		schuss += 1; await _anvisieren(q, 1, 60); if OS.has_environment("LOG"): print("     ", schuss, " ", dw._d.map(func(x: Node3D) -> String: return ("weg" if x.weg else "%.1f/%.1f/%.1f%s" % [x.position.x, x.position.y, x.position.z, "f" if x.freeze else ""])))
+	check("Mitgerissene Dosen zaehlen", mit >= 2, "%d Dosen mit einem Schuss, %d Schuesse insgesamt" % [mit, schuss + 1]); check("Zwoelf Dosen in der Zeit", dw.geschafft, "%.0f s" % ((Engine.get_physics_frames() - t0) / 60.0)); await _hol("platz2", "Dosenwerfen"); Game.aufsatz = "hand"; p.n0l1.setze("hand")
 	for n: String in ["takt1", "takt2"]:
 		var w: Array = l.get_meta("wege")[n]; var gut := false
 		for versuch in 3:

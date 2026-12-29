@@ -1,7 +1,7 @@
 class_name Riesenrad
 extends Node3D
 ## Acht Gondeln, die immer aufrecht haengen. Steht still, bis genug Lampen brennen.
-const HOCH := 14.6
+const HOCH := 15.2
 const R := 12.0
 const HAENGT := 2.55
 @export var tempo := 0.17

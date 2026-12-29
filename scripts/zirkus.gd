@@ -99,6 +99,8 @@ func orgel_text(t: String) -> void:
 	else: _merk(t, 5.0)
 func tuer_text() -> void: _merk("Das war die falsche Tür.\nLies dir die drei Schilder noch mal durch.")
 func kegel_text(rest: int) -> void: _merk("Noch %s. Du hast noch einen Wurf." % ("ein Kegel" if rest == 1 else "%d Kegel" % rest) if rest > 0 else "Schade! Ich stelle die Kegel wieder auf,\ndann kannst du es noch mal versuchen.")
+func farben_text(n: int) -> void: _merk("Schade! Du musst auf der Farbe stehen, die der Würfel zeigt.\nHau auf die Trommel, dann geht es von vorne los." if n < 3 else "So weit warst du schon! Probier es gleich noch mal.\nAb der vierten Runde dreht sich die Scheibe.", 5.0)
+func feuer_text(n: int, soll: int) -> void: _merk("Die Zeit ist um. Du hast %d von %d Reifen geschafft.\nSchlag wieder auf den Gong, dann kannst du es noch mal versuchen." % [n, soll], 5.0)
 func _vorhang() -> void:
 	if Game.light_count(welt) >= VORHANG: vorhang.auf(); quaste.zu = true; return
 	vorhang.wackel(); Sfx.play("daneben", -8); var f := VORHANG - Game.light_count(welt); _merk("Der Vorhang klemmt, und drinnen ist es stockdunkel.\nFinde erst noch %s." % ("ein Licht" if f == 1 else "%d Lichter" % f), 5.0); await get_tree().create_timer(1.6).timeout; quaste.wieder()
