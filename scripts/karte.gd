@@ -87,7 +87,7 @@ func _fuelle(neu := false) -> void:
 			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); var hin := func() -> void: _licht = i.id; _ziel = null
 			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 	else:
-		if n == 0: _rest.text = ("%d von 5 Fundstücken" % Game.item_count()) if not Game.intro_done else "%d von 5 Fundstücken" % Game.item_count()
+		if n == 0: _rest.text = "%d von 5 Fundstücken" % Game.item_count()
 		else: _rest.text = "Tipp eine Laterne an, um sie auf der Karte zu sehen.\nTipp noch mal, um hinzureisen." if Game.device == "touch" else "Wähl eine Laterne aus, um dorthin zu reisen."
 		var hier := 0
 		for q: Checkpoint in Game.level.laternen():

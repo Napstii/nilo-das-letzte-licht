@@ -5,7 +5,7 @@ signal changed
 signal hint(text: String)
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "0.7.2"
+const VERSION := "0.8.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -273,6 +273,7 @@ func load_game() -> void:
 		if k == "items": items.assign(v)
 		else: set(k, v)
 	aufsaetze = aufsaetze.filter(func(a: Variant) -> bool: return Aufsaetze.LISTE.has(a)); if not aufsatz in aufsaetze: aufsatz = aufsaetze[0] if not aufsaetze.is_empty() else ""
+	if flags.has("zehn") and not flags.has("hilferuf"): flags.erase("zehn"); flags["gezeigt"] = 0      # Stand von vor 0.8: Da hat noch niemand vom Zirkus erzaehlt
 	has_save = true; if not WELTEN.has(world): world = "insel"
 ## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
 func travel(w: String, how := "") -> void:

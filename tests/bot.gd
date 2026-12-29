@@ -334,6 +334,11 @@ func zirkus_ziele() -> void:
 	check("Acht verschiedene Lichter, nichts Gesperrtes", alle.size() == 8 and not alle.has("zelt3") and not alle.has("rad1"), str(alle.keys())); _ziel("Vorhang", "Quaste"); z.vorhang.auf(); _ziel("Kasimir", "großen Zelt", "Kasimir"); Game.add_light("zirkus", "zelt1"); _ziel("Noch drei", "Finde noch 3 Lichter für die große Vorstellung"); for i in 3: Game.add_light("zirkus", ids[i])
 	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
 ## Der rote Faden von Mira zum Zirkus und zurueck, mit echten Szenen und echter Ueberfahrt
+func altstand() -> void:
+	Game.save_path = "user://test_alt.cfg"; Game.no_save = false; Game.intro_done = true; Game.world = "insel"; for i in 12: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	Game.flags = {"gezeigt": 12, "zehn": true}; Game.save_game(); Game.reset_run(); Game.load_game(); check("Alter Stand: Hilferuf steht noch aus", not Game.flags.has("zehn") and Game.light_count("suess") == 12); l.zuhause(); l.story.weiter()
+	for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY: break
+	check("Szene laeuft beim Weiterspielen", Game.flags.has("zehn") and Game.flags.has("hilferuf")); Game.load_game(); check("und nur einmal", Game.flags.has("zehn")); l.story.weiter(); await _f(120); check("Danach geht es normal weiter", Game.state == Game.State.PLAY); DirAccess.remove_absolute(Game.save_path); Game.no_save = true
 func faden() -> void:
 	Game.no_save = true; Game.intro_done = true; l.zuhause(); Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
 	for i in 10: Game.add_light("suess", Lichter.alle("suess")[i].id)

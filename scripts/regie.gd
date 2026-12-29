@@ -29,6 +29,7 @@ func begin() -> void: _run = true; _all = false; _tap_t = -9.0; Game.state = Gam
 func finish(blend := 1.0) -> void:
 	p.release(); Game.hud.say(""); Game.hud.bars(false); _run = false; mira.visible = false
 	if _all or blend <= 0.0: Game.cam.make_current(); Game.hud.black(0.0, 0.5)
+	elif c.global_position.distance_to(Game.cam.global_position) > 18.0: Game.cam.live = true; Game.cam.make_current(); Game.hud.black(1.0, 0.0); Game.hud.black(0.0, 0.55)      # weit weg: Schnitt statt Flug durch alles, was dazwischen steht
 	else: c.give_back(blend)
 	Game.state = Game.State.PLAY
 func w(s: float) -> void:

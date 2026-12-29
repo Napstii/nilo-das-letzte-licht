@@ -37,13 +37,13 @@ func erwacht(n: Node3D, stufe: int, t: String) -> void:
 func boss_intro(b: Kasimir) -> void:
 	begin(); p.stage(p.floor_point(), p.yaw); p.play("idle", 0.2); var o := b.global_position; var d := p.global_position - o; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); Sfx.music("", 0.4); p.yaw = atan2(-d.x, -d.z); var g := p.global_position; b._yaw = atan2(d.x, d.z); b._m.rotation.y = b._yaw
 	c.shot(g - d * 2.6 + s * 1.3 + Vector3.UP * 1.5, o + Vector3.UP * 1.5, g - d * 1.6 + s * 1.0 + Vector3.UP * 1.2, o + Vector3.UP * 1.5, 3.2, 44, {"blur": 0.05}); await w(0.8); b._neu("ruettel"); snd("kiste", -2, 0.8); await w(0.9); b._neu("ruettel", 1.4); snd("kiste", 0, 0.9); await w(0.8)
-	c.shot(o + d * 9.0 - s * 1.6 + Vector3.UP * 1.0, o + Vector3.UP * 2.0, o + d * 11.0 - s * 2.0 + Vector3.UP * 1.0, o + Vector3.UP * 4.6, 1.7, 56, {"ease": "out", "roll0": -3.0, "roll1": 1.0}); _licht(o + Vector3.UP * 5.6, 16.0, 11.0); b.wake(); snd("lach", 2); c.kick(1.0); Game.buzz(200, 0.8); p.act("schreck", 0.05); await w(1.5); b._neu("rede")
+	c.shot(o + d * 9.0 - s * 1.6 + Vector3.UP * 1.0, o + Vector3.UP * 2.0, o + d * 11.0 - s * 2.0 + Vector3.UP * 1.0, o + Vector3.UP * 4.6, 1.7, 56, {"ease": "out", "roll0": -3.0, "roll1": 1.0}); _licht(o + Vector3.UP * 5.6, 16.0, 11.0, true, SEITLICH); b.wake(); snd("lach", 2); c.kick(1.0); Game.buzz(200, 0.8); p.act("schreck", 0.05); await w(1.5); b._neu("rede")
 	c.shot(o + d * 7.6 + s * 1.8 + Vector3.UP * 4.6, o + Vector3.UP * 5.9, o + d * 7.0 + s * 1.4 + Vector3.UP * 4.9, o + Vector3.UP * 6.0, 5.4, 42, {"blur": 0.06, "fill": 0.3}); await say("Drei Wochen sitze ich schon in dieser Kiste, und keiner kommt gucken!", 0.2, "kasimir")
 	c.shot(g + d * -1.9 - s * 0.9 + Vector3.UP * 1.1, g + Vector3.UP * 0.95, g - d * 1.6 - s * 0.7 + Vector3.UP * 1.05, g + Vector3.UP * 0.95, 3.0, 42, {"blur": 0.10, "fill": 0.5}); p.act("idle", 0.2); await say("Ich wusste gar nicht, dass hier jemand ist.", 0.2)
 	c.shot(o + d * 7.4 - s * 1.9 + Vector3.UP * 4.4, o + Vector3.UP * 5.9, o + d * 6.4 - s * 1.5 + Vector3.UP * 4.8, o + Vector3.UP * 6.0, 8.4, 42, {"blur": 0.06, "fill": 0.3}); await say("Siehst du! Der Direktor hat mich nämlich nicht mal aufs Plakat geschrieben!", 0.1, "kasimir"); b._neu("lach"); snd("lach", 1); await say("Jetzt gibt es eben gar keine Vorstellung mehr!", 0.2, "kasimir")
 	c.shot(o + d * 11.5 + Vector3.UP * 0.7, o + Vector3.UP * 3.9, o + d * 10.4 + Vector3.UP * 0.7, o + Vector3.UP * 4.0, 2.4, 54, {"ease": "out"}); Game.hud.card("KASIMIR SPRINGTEUFEL", "Der Mann in der Kiste"); Sfx.music("boss2", 0.3); b._neu("idle"); await w(2.2); _aus(); b._zu(Kasimir.K.WAKE); finish(0.7)
 func boss_down(b: Kasimir) -> void:
-	begin(); b._raeum(); b.global_position = b.home; var o := b.home; var d := Vector3(0.25, 0, 1).normalized(); var s := d.cross(Vector3.UP); var g := o + d * 4.6; p.stage(g, atan2(-d.x, -d.z)); p.act("idle"); p.funke.stage(g + s * 0.8 + Vector3.UP * 1.6, 5.0, true); b._yaw = atan2(d.x, d.z); b._m.rotation.y = b._yaw; b._m.scale = Vector3.ONE * Kasimir.SC; b._neu("traurig"); Sfx.music("memory", 1.0); _licht(o + Vector3.UP * 4.0, 18.0, 9.0)
+	begin(); b._raeum(); b.global_position = b.home; var o := b.home; var d := Vector3(0.25, 0, 1).normalized(); var s := d.cross(Vector3.UP); var g := o + d * 4.6; p.stage(g, atan2(-d.x, -d.z)); p.act("idle"); p.funke.stage(g + s * 0.8 + Vector3.UP * 1.6, 5.0, true); b._yaw = atan2(d.x, d.z); b._m.rotation.y = b._yaw; b._m.scale = Vector3.ONE * Kasimir.SC; b._neu("traurig"); Sfx.music("memory", 1.0); _licht(o + Vector3.UP * 4.0, 18.0, 9.0, true, SEITLICH)
 	c.shot(g + d * 4.6 + s * 2.6 + Vector3.UP * 2.2, o + Vector3.UP * 3.4, g + d * 3.8 + s * 2.1 + Vector3.UP * 2.0, o + Vector3.UP * 3.6, 9.0, 48, {"blur": 0.05, "fill": 0.3}); await w(1.2); await say("Ich wollte doch auch nur mitmachen. Zwanzig Jahre bin ich schon hier!", 0.3, "kasimir"); await say("Hast du dem Direktor das denn mal gesagt?", 0.5)
 	# Der Direktor kommt angerannt
 	var k: Volk = l.get_node("Firlefanz"); var kh := k.global_position; var kr := k.rotation; var ky := k._heim; k.set_process(false); var a := MITTE + Vector3(-2.0, 0, 16.0); var e := g - s * 1.7 + d * 0.3; e.y = MITTE.y; var ri := e - a; k._m.rotation.y = atan2(ri.x, ri.z); k.global_position = a; k.play("walk", 1.7); var t := create_tween(); t.tween_property(k, "global_position", e, 2.3)
@@ -56,9 +56,10 @@ func boss_down(b: Kasimir) -> void:
 	k.global_position = kh; k.rotation = kr; k._heim = ky; k.set_process(true); k.play("idle"); _aus(); finish(1.0)
 
 # ---------------------------------------------------------------- Die grosse Vorstellung
-func _licht(auf: Vector3, winkel := 13.0, e := 15.0, schatten := true) -> void:
+const SEITLICH := Vector3(-8.0, 11.5, 11.0)              ## von vorn faellt der Schatten der Kappe mitten durch Kasimirs Gesicht
+func _licht(auf: Vector3, winkel := 13.0, e := 15.0, schatten := true, von := Vector3(0, 15.5, 7.0)) -> void:
 	if _spot == null: _spot = SpotLight3D.new(); _spot.spot_range = 30.0; _spot.light_color = Color(1.0, 0.92, 0.76); _spot.spot_attenuation = 0.5; l.add_child(_spot)
-	_spot.global_position = MITTE + Vector3(0, 15.5, 7.0); _spot.look_at(auf); _spot.spot_angle = winkel; _spot.light_energy = e; _spot.shadow_enabled = schatten and Look.plus()
+	_spot.global_position = MITTE + von; _spot.look_at(auf); _spot.spot_angle = winkel; _spot.light_energy = e; _spot.shadow_enabled = schatten and Look.plus()
 func _aus() -> void: if _spot: _spot.queue_free(); _spot = null
 ## Saallicht aus, nur der Scheinwerfer bleibt
 func _dunkel(an: bool) -> void:

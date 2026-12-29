@@ -15,7 +15,11 @@ func title() -> void:
 	var was: String = await Game.hud.gewaehlt; await _titel_weg()
 	if was == "neu": Game.neu(); Game.player = null; get_tree().reload_current_scene(); return
 	if Game.world != "insel": Game.travel(Game.world, "weiter"); return
-	l.light(0.0, 0.01); landen("tag", "world")
+	l.light(0.0, 0.01); weiter()
+## Weiterspielen auf der Insel. Fehlt noch eine Szene mit Mira (beendet, bevor sie lief, oder ein aelterer Spielstand), kommt sie jetzt
+func weiter() -> void:
+	if Game.intro_done and ((Game.light_count("suess") >= Lichter.noetig("suess") and not Game.flags.has("zehn")) or (Game.flags.has("show") and not Game.flags.has("zirkus_fertig"))): heimkehr()
+	else: landen("tag", "world")
 func _titel_weg() -> void: Sfx.play("ui"); Game.hud.title(false); Game.hud.black(1.0, 0.7); await get_tree().create_timer(0.75).timeout
 func von_vorn() -> void: Game.hud.black(1.0, 0.0); await get_tree().create_timer(0.3).timeout; await intro()
 
@@ -161,7 +165,7 @@ func zehn(h: Vector3, alt: int, neu: int) -> void:
 	await say("Mira, guck mal! Da hinten blinkt was!", 2.6); await say("Dreimal kurz, dreimal lang, dreimal kurz. Da ruft jemand um Hilfe!", 0.4, "mira"); _blinken(mt); await say("Was ist denn da hinten?", 0.3)
 	p.funke.stage(h - rs * 0.8 + r * 0.7 + Vector3.UP * 0.7, 6.0, true); c.shot(h + r * 3.5 + rs * 1.3 + Vector3.UP * 1.5, h + rs * 0.6 + Vector3.UP * 1.25, h + r * 3.1 + rs * 1.2 + Vector3.UP * 1.45, h + rs * 0.6 + Vector3.UP * 1.27, 14.0, 44, {"blur": 0.07, "fill": 1.5}); act("idle", 1.0, 0.0, 0.4); await say("Der Zirkus Absurdio! Da war ich als Kind ganz oft. Aber da ist schon seit Wochen kein Licht mehr.", 0.3, "mira")
 	p.act("win", 0.2); snd("nilo_happy", -5); await say("Dann fahre ich hin und schaue, was da los ist!", 0.3); act("bend", 1.0, 0.0, 0.4); snd("karte", -4); await say("Warte, ich zeichne ihn dir noch auf die Karte. So, jetzt findest du hin.", 0.8, "mira")
-	await dip(1.0, 0.7); g.queue_free(); Game.flags["gezeigt"] = neu; Game.flags["zehn"] = true; Game.save_game(); l.kette2_an(true); Game.changed.emit(); _daheim(h, 2.4); Game.hud.black(0.0, 0.6); finish(0.0)
+	await dip(1.0, 0.7); g.queue_free(); Game.flags["gezeigt"] = neu; Game.flags["zehn"] = true; Game.flags["hilferuf"] = true; Game.save_game(); l.kette2_an(true); Game.changed.emit(); _daheim(h, 2.4); Game.hud.black(0.0, 0.6); finish(0.0)
 func _blinken(mt: StandardMaterial3D) -> void:
 	var an := Color(1.9, 1.35, 0.75); var t := create_tween()
 	for i in 9: var lang := i >= 3 and i < 6; t.tween_property(mt, "albedo_color", an, 0.06); t.tween_interval(0.50 if lang else 0.13); t.tween_property(mt, "albedo_color", Color(0, 0, 0), 0.10); t.tween_interval(0.42 if i in [2, 5] else 0.14)

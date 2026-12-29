@@ -58,8 +58,20 @@ func _zu(b: K) -> void: st = b; _t = 0.0; _n = 0
 func _sag(t: String, sek := 5.0) -> void: Game.hint.emit(t); var kopf := t.left(12); await get_tree().create_timer(sek).timeout; if Game.hud._note_raw.begins_with(kopf): Game.hint.emit("")
 func _einmal(k: String, t: String, sek := 6.0) -> void: if not _erklaert.has(k): _erklaert[k] = true; _sag(t, sek)
 
+## Scheinwerfer, der ihm im Kampf folgt. Beim Kistentausch leuchtet er die ganze Manege aus, sonst wuerde er die richtige Kiste verraten
+var _sw: SpotLight3D
+func _scheinwerfer(dt: float, to: Vector3) -> void:
+	var an := Game.cam.boss_focus == self and st != K.DEAD and Game.state != Game.State.CUTSCENE
+	if not an: if _sw: _sw.queue_free(); _sw = null
+	if not an: return
+	var tausch := st in [K.TRICK, K.WAHL]; var tief := tausch or st in [K.ZU, K.HUEPF]; set_meta("kopf", 2.6 if tief else 6.9)
+	var auf := home + Vector3.UP * 1.2 if tausch else (global_position + Vector3.UP * 1.8 if tief else nase.global_position); var vor := Vector3(to.x, 0, to.z).normalized() * 13.0
+	if _sw == null: _sw = SpotLight3D.new(); _sw.top_level = true; _sw.spot_range = 26.0; _sw.spot_attenuation = 0.6; _sw.light_color = Color(1.0, 0.93, 0.80); _sw.light_specular = 0.4; _sw.set_meta("auf", auf); _sw.set_meta("vor", vor); _sw.spot_angle = 20.0; add_child(_sw)
+	var k := 1.0 - exp(-dt * 5.0); auf = (_sw.get_meta("auf") as Vector3).lerp(auf, k); vor = (_sw.get_meta("vor") as Vector3).lerp(vor, k * 0.4); _sw.set_meta("auf", auf); _sw.set_meta("vor", vor)
+	_sw.global_position = home + Vector3.UP * 7.0 + vor; _sw.look_at(auf, Vector3.FORWARD if absf(vor.x) + absf(vor.z) < 0.5 else Vector3.UP); _sw.spot_angle = lerpf(_sw.spot_angle, 34.0 if tausch else 20.0, k); _sw.light_energy = lerpf(_sw.light_energy, 6.0 if tausch else 11.0, k)
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null: return
+	_scheinwerfer(dt, p.global_position - global_position)
 	_t += dt; var to := p.global_position - global_position; var flat := Vector2(to.x, to.z).length(); var play := Game.state == Game.State.PLAY and not p._dead
 	if st == K.DEAD: if freund: _face(to if flat < 10.0 else Vector3.BACK, dt); return
 	if Game.state == Game.State.CUTSCENE: _t = 0.0; return

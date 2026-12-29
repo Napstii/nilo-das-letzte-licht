@@ -35,7 +35,7 @@ func _ready() -> void:
 	match Game.entry:
 		"neu": Game.entry = ""; story.von_vorn()
 		"reise", "heim": Game.entry = ""; story.heimkehr()
-		"weiter": Game.entry = ""; story.landen("tag", "world")
+		"weiter": Game.entry = ""; story.weiter()
 		"test": pass
 		_: story.title()
 func _process(dt: float) -> void:

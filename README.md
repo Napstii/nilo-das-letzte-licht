@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.7: das Vorspiel auf der Insel und die erste große Welt, das Süße Paradies.
+3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.8: das Vorspiel auf der Insel und zwei große Welten, das Süße Paradies und der Zirkus Absurdio.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -10,14 +10,15 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 
 - **Die Insel**: Vorspiel und Übungsgelände. In jedem Abschnitt lernt man etwas Neues.
 - **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, die anderen kann man zusätzlich suchen. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
-- **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut.
+- **Zirkus Absurdio**: offene Welt mit 30 Lichtenergien, zwölf braucht man für die Geschichte. Am Anfang ist alles dunkel, mit jedem Licht gehen Lampen, Karussells und Musik wieder an. Es gibt Rätsel, Sprungstrecken, Jahrmarktbuden und den Springteufel Kasimir im großen Zelt. Frau Flicken verkauft einen Clownshut mit Bommeln und die passende Bemalung.
+- **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut. Der zweite, die Klatschhand aus dem Zirkus, packt Ringe, Kisten und Kurbeln und zieht Nilo hin oder die Sachen her.
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.7.2
+Aktueller Stand: Prototyp 0.8.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.2/Nilo-Windows.zip)** (86 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.7.2/Nilo-Android.apk)** (105 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.8.0/Nilo-Windows.zip)** (114 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.8.0/Nilo-Android.apk)** (138 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
@@ -32,6 +33,7 @@ Aktueller Stand: Prototyp 0.7.2
 | Schießen, gedrückt halten: Dauerfeuer | beim Zielen linke Maustaste, sonst R oder C | R2 | RT | ZR | türkis |
 | Aufsatz wechseln | Mausrad, X und Y oder 1 bis 9 | Steuerkreuz | Steuerkreuz | Steuerkreuz | kleine Pfeile daneben |
 | Karte | M oder Tab | Touchpad | Ansicht | − | Karte oben rechts |
+| Nächstes Ziel zeigen, Funke fliegt voraus | G oder H | rechten Stick drücken | rechten Stick drücken | rechten Stick drücken | Fähnchen oben rechts |
 | Kleiderschrank (auf der Karte) | K | △ | Y | X | Knopf unten links |
 | Pause | Esc | Options | Menü | + | oben rechts |
 | Menü: auswählen / zurück | Maus oder Pfeile und Enter / Esc | ✕ / ○ | A / B | A / B | tippen |
@@ -56,8 +58,9 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 | `godot --headless --path . --import` | nach Änderungen an Dateien in `assets/` |
 | `godot --headless --path . res://tools/build_level.tscn` | Insel aus `level/layout.json` zusammensetzen |
 | `godot --headless --path . --fixed-fps 60 res://tools/build_suess.tscn` | Süßes Paradies zusammensetzen |
-| `tools/karten_spiel.sh` | gemalte Karten beider Welten für das Spiel |
-| `tools/test.sh` | Spieltests: ein Bot spielt beide Welten mit echten Eingaben |
+| `godot --headless --path . --fixed-fps 60 res://tools/build_zirkus.tscn` | Zirkus Absurdio zusammensetzen |
+| `tools/karten_spiel.sh` | gemalte Karten der Welten für das Spiel |
+| `tools/test.sh` | Spieltests: ein Bot spielt alle Welten mit echten Eingaben |
 | `tools/film.sh <ordner> <szene>` | Einzelbilder aus Spiel und Zwischensequenzen, mit `R=forward_plus` in der PC-Fassung |
 | `tools/pixel.py <bilder>` | sucht ungültige Bildpunkte in diesen Einzelbildern |
 | `tools/build.sh` | beide Fassungen: `build/Nilo-Windows.zip` und `build/Nilo-Android.apk` |

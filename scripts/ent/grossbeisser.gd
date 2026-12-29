@@ -100,7 +100,7 @@ func _physics_process(dt: float) -> void:
 			var k := _t / 0.42; global_position = rand(global_position + _d * 15.0 * dt) + Vector3.UP * sin(minf(k, 1.0) * PI) * 0.9
 			if k >= 1.0:
 				global_position.y = home.y; Fx.burst("land", global_position, 2.0); Sfx.at("slam", global_position, -8, 0.05, 1.3); Game.cam.shake(0.3); _neu("schnapp"); Sfx.at("klapper", global_position, 2, 0.0, 0.6)
-				_zu(B.FEST); _play("fest"); Fx.burst("kruemel", global_position + vorn() * 1.2, 2.0); if stufe() == 2 and not _erklaert.has("fest"): _erklaert["fest"] = true; _sag("Er steckt fest!\nHalt {aim} und schieß auf den Schlüssel am Rücken.")
+				_zu(B.FEST); _play("fest"); Fx.burst("kruemel", global_position + vorn() * 1.2, 2.0); if stufe() == 2 and not _erklaert.has("fest"): _erklaert["fest"] = true; _sag("Er steckt fest!\nHalt {aim} und triff den Schlüssel am Rücken.")
 		B.FEST: if _t > [3.0, 3.6, 3.0][stufe() - 1]: _neu("schnapp"); Sfx.at("plopp", global_position, 1, 0.0, 0.5); Fx.burst("kruemel", global_position + vorn() * 1.2, 1.6); _zu(B.SCHNAPP)
 		B.ROLLER: _salve(dt, to)
 		B.SPUCK: _spucken(dt, to, p)
@@ -133,7 +133,7 @@ func _weiter() -> void:
 		B.SAUG: _neu("alert", 0.8); Sfx.at("hover", global_position, -2, 0.0, 0.5)
 		B.ROLLER: _play("idle", 1.4)
 		B.DREH: _greif()
-	if stufe() != 2 and st in [B.SPUCK, B.SAUG] and not _erklaert.has("augen"): _erklaert["augen"] = true; _sag("Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und drück {gadget}.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und schieß mit der linken.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und drück {gadget}.", 7.0)
+	if stufe() != 2 and st in [B.SPUCK, B.SAUG] and not _erklaert.has("augen"): _erklaert["augen"] = true; _sag("Schieß ihm Kaugummi in die Augen!\nHalt {aim} und drück {gadget}.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und schieß mit der linken.|Schieß ihm Kaugummi in die Augen!\nHalt {aim} zum Zielen und drück {gadget}.", 7.0)
 ## Ohne Kugelspucker ist er nicht zu schlagen, also faengt er gar nicht erst an
 func _ohne() -> void:
 	if _t < 9.0 and _erklaert.has("ohne"): return
