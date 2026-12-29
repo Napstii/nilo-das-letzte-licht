@@ -956,3 +956,9 @@ func zirkus_boss() -> void:
 			if steer(ziel.x, ziel.z) < 0.4: stop()
 			await _f(1)
 	stop(); rel("jump"); var sek := (Engine.get_physics_frames() - t0) / 60.0; check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("Dauert, ist aber zu schaffen", sek > 20.0 and sek < 215, "%.0f s, %d Mal getroffen" % [sek, weh]); await _f(200); check("Kasimir ist besiegt und friedlich", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Falsche Kiste ausprobiert", falsch > 1); await _f(60); await _hol("zelt1", "Licht von Kasimir")
+## Steht er unter einer Ringkette, muss der erste Ring von selbst ins Bild kommen
+func zirkus_blick() -> void:
+	p.inv = 9999; l.vorhang.auf(0.0); Game.n0l1 = true; p.mit_n0l1(); Game.neuer_aufsatz("hand"); p.n0l1.setze("hand"); Game.aufsatz = "hand"; var w: Dictionary = l.get_meta("ringe")
+	for n: String in w:
+		var a: Vector3 = w[n][0]; var z: Vector3 = w[n][1]; await put(a.x, a.y + 0.2, a.z, atan2(z.x - a.x, z.z - a.z)); await _f(110); var c: Camera3D = Game.cam; var s := c.unproject_position(z) / c.get_viewport().get_visible_rect().size
+		check("Ring im Bild: " + n, not c.is_position_behind(z) and Rect2(0.04, 0.06, 0.92, 0.88).has_point(s) and p.hand.vor != null, "%s pitch %.2f gefasst %s, weit %.1f" % [s.snapped(Vector2.ONE * 0.01), c.pitch, "nichts" if p.hand.vor == null else str(p.hand.vor.name, p.hand.vor.global_position.snapped(Vector3.ONE * 0.1)), z.distance_to(p.global_position)])

@@ -28,7 +28,7 @@ var _zw := Vector2.ZERO
 
 func drag(d: Vector2) -> void:
 	var s := Game.sens * (1.0 - 0.42 * ziel_k) * (0.62 if ziel_k > 0.5 and Game.device != "key" and target and target.visier_ziel else 1.0)      # mit Stick und Daumen bremst das Ziel ein wenig
-	yaw -= d.x * 0.0052 * s; pitch = clampf(pitch - d.y * 0.0038 * s * (-1.0 if Game.invert_y else 1.0), -1.15, 0.62 if ziel_k < 0.5 else 0.95); _manual = 1.6; if d.length() > 1.5: _zs = 0.0
+	yaw -= d.x * 0.0052 * s; pitch = clampf(pitch - d.y * 0.0038 * s * (-1.0 if Game.invert_y else 1.0), -1.15, 1.0); _manual = 1.6; if d.length() > 1.5: _zs = 0.0
 ## Richtung von der Kamera zu einem Punkt als (yaw, pitch)
 func _winkel(q: Vector3) -> Vector2: var d := (q - global_position).normalized(); return Vector2(atan2(-d.x, -d.z), asin(clampf(d.y, -1.0, 1.0)))
 ## Anlegen: Die Kamera schwenkt auf das naechste Ziel in Blickrichtung, sonst nur in die Waagerechte
@@ -42,10 +42,10 @@ func _zielen(dt: float) -> void:
 	if not an:
 		_zs = 0.0; _zm = null; if ziel_k > 0.0: pitch = lerpf(pitch, -0.33, 1.0 - exp(-dt * 7.0))
 		return
-	if _zs > 0.0: var n := maxf(0.0, _zs - dt * 4.5); var h := smoothstep(0.0, 1.0, _zs) - smoothstep(0.0, 1.0, n); yaw += _zv.x * h; pitch = clampf(pitch + _zv.y * h, -1.15, 0.95); _zs = n
+	if _zs > 0.0: var n := maxf(0.0, _zs - dt * 4.5); var h := smoothstep(0.0, 1.0, _zs) - smoothstep(0.0, 1.0, n); yaw += _zv.x * h; pitch = clampf(pitch + _zv.y * h, -1.15, 1.0); _zs = n
 	# Mit Stick und Daumen geht die Kamera ein Stueck mit, wenn das Ziel wandert
 	var z := target.visier_ziel; if z == null or Game.device == "key": _zm = null; return
-	var w := _winkel(Kugel.punkt(z)); if z == _zm and _zs <= 0.0: yaw += clampf(wrapf(w.x - _zw.x, -PI, PI), -0.05, 0.05) * 0.65; pitch = clampf(pitch + clampf(w.y - _zw.y, -0.05, 0.05) * 0.65, -1.15, 0.95)
+	var w := _winkel(Kugel.punkt(z)); if z == _zm and _zs <= 0.0: yaw += clampf(wrapf(w.x - _zw.x, -PI, PI), -0.05, 0.05) * 0.65; pitch = clampf(pitch + clampf(w.y - _zw.y, -0.05, 0.05) * 0.65, -1.15, 1.0)
 	_zm = z; _zw = w
 func shake(v: float) -> void: _trauma = minf(1.0, _trauma + v)
 var _turn := 0.0
@@ -88,7 +88,7 @@ func _process(dt: float) -> void:
 		pitch = lerpf(pitch, -0.33, dt * 0.5)
 	# Ring hoch ueber ihm, den die Klatschhand fassen koennte: von selbst so weit hinaufschauen, dass man ihn sieht
 	if ziel_k <= 0.0 and _manual <= 0.0 and target.hand and is_instance_valid(target.hand.vor) and target.hand.vor is Griffring:
-		var hz := minf(_winkel(Klatschhand.punkt(target.hand.vor)).y - deg_to_rad(fov) * 0.30, 0.45); if hz > pitch: pitch = lerpf(pitch, hz, 1.0 - exp(-dt * 3.0))
+		var hz := minf(_winkel(Klatschhand.punkt(target.hand.vor)).y - deg_to_rad(fov) * 0.30, 0.75); if hz > pitch: pitch = lerpf(pitch, hz, 1.0 - exp(-dt * 3.0))
 	fov = lerpf(fov, 52.0 + clampf(hv.length() - 7.6, 0, 6) * 1.6 + _boss * 5.0 * (1.0 - zk) - 9.0 * zk, dt * 6.0 if ziel_k <= 0.0 else dt * 11.0)
 	_place(dt)
 
@@ -104,8 +104,8 @@ func _place(dt: float) -> void:
 	var brust := target.get_global_transform_interpolated().origin + Vector3.UP * 0.95; _focus = brust.lerp(_focus, _weit(brust, _focus))       # der Blickpunkt eilt voraus, aber nie in eine Wand oder Stufe hinein
 	want = maxf(0.3, (want + 0.12) * _weit(_focus, _focus + b.z * (want + 0.12)) - 0.12)                            # an duennen Stangen ruckt die Kamera nicht heran
 	_d = want if (want < _d and near_k <= 0.0) or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * lerpf(3.5, 14.0, zk)))
-	# Wand dicht im Ruecken: nicht hindurch, sondern ueber Nilos Kopf steigen und nach vorn unten schauen
-	var heb := clampf(2.4 - _d, 0.0, 2.1) * 0.85 * (1.0 - near_k) * (1.0 - zk); if heb > 0.05: heb *= _weit(_focus + b.z * _d, _focus + b.z * _d + Vector3.UP * heb)
+	# Wand dicht im Ruecken: nicht hindurch, sondern ueber Nilos Kopf steigen und nach vorn unten schauen (ausser man schaut gerade hinauf)
+	var heb := clampf(2.4 - _d, 0.0, 2.1) * 0.85 * (1.0 - near_k) * (1.0 - zk) * (1.0 - smoothstep(-0.05, 0.30, pitch)); if heb > 0.05: heb *= _weit(_focus + b.z * _d, _focus + b.z * _d + Vector3.UP * heb)
 	_heb = heb if dt == 0.0 else lerpf(_heb, heb, 1.0 - exp(-dt * 7.0)); b = Basis.from_euler(Vector3(maxf(b.get_euler().x - _heb * 0.43, -1.3), b.get_euler().y, 0)); var zur := Basis.from_euler(Vector3(b.get_euler().x + _heb * 0.43, b.get_euler().y, 0)).z
 	var o := _focus + zur * _d + Vector3.UP * _heb; o = _focus.lerp(o, _weit(_focus, o, 0.2)); o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
 	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)

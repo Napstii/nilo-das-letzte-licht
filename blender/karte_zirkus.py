@@ -32,12 +32,12 @@ def mini(name, loc, yaw=0., sc_=1., tilt=0.):
     M = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "X") @ Matrix.Scale(sc_, 4)
     for d, m in cache[name]: o = bpy.data.objects.new(name, d); bpy.context.scene.collection.objects.link(o); o.matrix_world = M @ m
 def at(f, x, z): return float(f(np.array([[x]]), np.array([[z]]))[0, 0])
-SC = {"boat": 2.6, "steg": 1.5, "bude0": 1.7, "bude1": 1.7, "eingang": 1.25, "kasse": 1.8, "ballons0": 2.2, "ballons1": 2.2, "ballons2": 2.2, "wagen0": 1.7, "wagen1": 1.7, "wagen2": 1.7, "kartenhaus": 1.8, "karte_rot": 1.7, "karte_schwarz": 1.7, "karte_kreuz": 1.7, "kegelbahn": 1.3, "popcorn0": 2.4, "windrad1": 2.2, "seilmast": 1.3, "scheibe": 1.4, "podest0": 1.4, "podest1": 1.4, "podest2": 1.4, "podest3": 1.4}
+SC = {"boat": 2.6, "steg": 1.5, "bude0": 1.7, "bude1": 1.7, "eingang": 1.25, "kasse": 1.8, "ballons0": 2.2, "ballons1": 2.2, "ballons2": 2.2, "wagen0": 1.7, "wagen1": 1.7, "wagen2": 1.7, "kartenhaus": 1.8, "karte_rot": 1.7, "karte_schwarz": 1.7, "karte_kreuz": 1.7, "kegelbahn": 1.3, "spiegelbuehne": 1.25, "popcorn0": 2.4, "windrad1": 2.2, "seilmast": 1.3, "scheibe": 1.4, "podest0": 1.4, "podest1": 1.4, "podest2": 1.4, "podest3": 1.4}
 lamps = set()
 def frei(x, z): return math.hypot(x, z + 18) > 34
 for e in json.load(open(A[1])):
     x, y, z = e["p"]; f = e["f"][:-4]; n = e["n"]
-    if f in SC and (frei(x, z) or f == "eingang"): mini(f, B(x, z), e["r"], SC[f] * e["k"])
+    if f in SC and (frei(x, z) or f == "eingang"): mini(f, B(x, z) + V((0, 0, 1.0 if f == "kegelbahn" else 0)), e["r"], SC[f] * e["k"])
     elif f == "laterne_mast" and frei(x, z) and all(math.hypot(x - u, z - w_) > 9 for u, w_ in lamps): lamps.add((x, z)); mini(f, B(x, z), e["r"], 1.5)
     elif n.startswith("Laterne") and frei(x, z): lamps.add((x, z)); mini("lantern", B(x, z), 0, 2.0)
     elif n.startswith("Tuer"): i_ = int(n[4:] or 1) - 1; mini("tuerrahmen", B(x, z), e["r"], 1.5); mini("tuer%d" % (i_ % 3), B(x, z), e["r"], 1.5)
@@ -52,10 +52,16 @@ for e in json.load(open(A[1])):
     elif n == "Riesenrad":
         o_ = B(x, z + 5); k_ = 1.12; mini("radgestell", o_, e["r"], k_); mini("radkranz", o_ + V((0, 0, 14.6 * k_)), e["r"], k_)
         for i in range(8): w_ = PI * 2 * i / 8 - PI / 2; mini("gondel", o_ + V((C(w_) * 12 * k_, 0, (14.6 + S(w_) * 12 - 2.55) * k_)), 0, k_)
+    elif n == "Farbenrad":
+        mini("farbkranz", B(x, z), 0, 1.35); mini("farbsaeule", B(x, z) + V((0, 0, 1.6)), 0, 1.35); mini("farbwuerfel0", B(x, z) + V((0, 0, 7.4)), 0, 1.35)
+        for i in range(6): mini("farbfeld%d" % i, B(x, z) + V((0, 0, 1.6)), i * 60, 1.35)
+    elif n == "Drehturm":
+        mini("turmfuss", B(x, z), 0, 1.7); [mini("turmsaeule", B(x, z) + V((0, 0, 1.0 + i * 3.3)), 0, 1.6) for i in range(5)]; mini("turmkrone", B(x, z) + V((0, 0, 17.4)), 0, 1.6)
+        for h_, y_, m_ in ((3.0, 0, 0), (6.5, 70, 1), (10.0, 150, 2), (13.5, 215, 0)): mini("turmarm%d" % m_, B(x, z) + V((0, 0, h_)), y_, 1.6); mini("turmarm%d" % m_, B(x, z) + V((0, 0, h_)), y_ + 180, 1.6)
     elif n == "Schaukel": o_ = B(x, z); mini("schaukelgestell", o_, e["r"], 1.3); mini("schaukelboot", o_ + V((0, 0, 7.2 * 1.3)), e["r"], 1.3)
 mini("zelt", B(0, -18), 0, .92)
-for x, z, y_ in ((69, 9.4, 40), (78, 11.4, -20), (74, 5, 160)): mini("spiegel", B(x, z), y_, 1.9)
-r = random.Random(7); da = [(e_["p"][0], e_["p"][2]) for e_ in json.load(open(A[1])) if e_["f"][:-4] in SC or e_["n"] in ("Laden", "Orgel", "Lukas", "Karussell", "Riesenrad", "Schaukel")] + list(lamps)
+for x, z, y_, c_ in ((-4.6, -3.4, 40, "rot"), (4.8, -3.0, -35, "blau"), (-4.2, 3.6, 130, "gelb"), (4.4, 3.8, -140, "violett")): mini("spiegel_" + c_, B(79 + x, 13 + z) + V((0, 0, .3)), y_, 2.0)
+r = random.Random(7); da = [(e_["p"][0], e_["p"][2]) for e_ in json.load(open(A[1])) if e_["f"][:-4] in SC or e_["n"] in ("Laden", "Orgel", "Lukas", "Karussell", "Riesenrad", "Schaukel", "Farbenrad", "Drehturm")] + list(lamps) + [(-19, 20), (-9, 20), (9, 20), (19, 20)]      # die Beschriftung unter dem Zelt frei halten
 def streu(ms, n, cx, cz, rad, s0, s1, ab):
     k = 0; t = 0
     while k < n and t < n * 60:
