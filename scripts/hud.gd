@@ -29,7 +29,8 @@ var _legend_l: Array[PadText] = []
 var _foot: PadText
 var _sym: Button
 var _back := false
-var _end: Control
+var zielzettel: Zielzettel
+var _ziel_l: Label
 var laden: Ladenbild
 var _boss_ui: Control
 var _boss_hp := 0
@@ -66,6 +67,8 @@ func _ready() -> void:
 	gadget = Gadgetbild.new(); _play_ui.add_child(gadget); visier = Visierbild.new(); _play_ui.add_child(visier)
 	var pb := Button.new(); pb.text = "II"; pb.flat = true; pb.focus_mode = Control.FOCUS_NONE; pb.add_theme_font_override("font", f_big); pb.add_theme_font_size_override("font_size", 44); pb.add_theme_color_override("font_color", PAPER); pb.add_theme_constant_override("outline_size", 10); pb.add_theme_color_override("font_outline_color", INK); pb.set_anchors_preset(Control.PRESET_TOP_RIGHT); pb.offset_left = -120; pb.offset_right = -30; pb.offset_top = 20; pb.offset_bottom = 90; pb.pressed.connect(toggle_pause); _play_ui.add_child(pb)
 	var kb := Button.new(); kb.name = "kartenknopf"; kb.flat = true; kb.focus_mode = Control.FOCUS_NONE; kb.set_anchors_preset(Control.PRESET_TOP_RIGHT); kb.offset_left = -214; kb.offset_right = -126; kb.offset_top = 18; kb.offset_bottom = 92; kb.pressed.connect(func() -> void: karte.oeffne()); kb.draw.connect(_draw_kartenknopf.bind(kb)); _play_ui.add_child(kb)
+	var zb := Button.new(); zb.name = "zielknopf"; zb.flat = true; zb.focus_mode = Control.FOCUS_NONE; zb.set_anchors_preset(Control.PRESET_TOP_RIGHT); zb.offset_left = -304; zb.offset_right = -220; zb.offset_top = 18; zb.offset_bottom = 92; zb.pressed.connect(Game.zeig_ziel); zb.draw.connect(_draw_zielknopf.bind(zb)); _play_ui.add_child(zb)
+	zielzettel = Zielzettel.new(); zielzettel.bauen(self); _play_ui.add_child(zielzettel)
 	_zahl = _label("", f_big, 74, PAPER); _zahl.set_anchors_preset(Control.PRESET_CENTER_TOP); _zahl.offset_left = -300; _zahl.offset_right = 300; _zahl.offset_top = 128; _zahl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_zahl, 16); _zahl.modulate.a = 0.0; _play_ui.add_child(_zahl)
 	_uhr = _label("", f_big, 60, PAPER); _uhr.set_anchors_preset(Control.PRESET_CENTER_TOP); _uhr.offset_left = -200; _uhr.offset_right = 200; _uhr.offset_top = 36; _uhr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_uhr, 14); _uhr.visible = false; _play_ui.add_child(_uhr)
 	_boss_ui = Control.new(); _boss_ui.set_anchors_preset(Control.PRESET_CENTER_TOP); _boss_ui.draw.connect(_draw_boss); _boss_ui.visible = false; _play_ui.add_child(_boss_ui)
@@ -79,7 +82,7 @@ func _ready() -> void:
 	_fund = _full(); _fund.visible = false; root.add_child(_fund); karte = Karte.new(); root.add_child(karte); karte.bauen(self)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
-	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); _make_title(); _make_pause(); _make_end()
+	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); _make_title(); _make_pause()
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
 func refresh_texts() -> void:
@@ -94,13 +97,12 @@ func refresh_texts() -> void:
 	if Game.device == "pad": _grab()
 const TAP := "Tippen, um zu starten|Leertaste drücken|{ok} drücken"
 const SKIP := "Nochmal tippen zum Überspringen|Nochmal klicken zum Überspringen|Nochmal {ok} zum Überspringen"
-const LEGEND := [["WASD|{ls}", "Laufen"], ["Maus|{rs}", "Umschauen"], ["Leertaste|{jump}", "Springen, in der Luft schweben"], ["Linksklick|{throw}", "Funke werfen"], ["Umschalt|{pound}", "Rutschen, in der Luft stampfen"], ["Rechtsklick|{aim}", "Zielen (halten)"], ["Links oder R|{gadget}", "Schießen"], ["Mausrad|{wechsel}", "Aufsatz wechseln"], ["M|{map}", "Karte"], ["Esc|{pause}", "Pause"]]
+const LEGEND := [["WASD|{ls}", "Laufen"], ["Maus|{rs}", "Umschauen"], ["Leertaste|{jump}", "Springen, in der Luft schweben"], ["Linksklick|{throw}", "Funke werfen"], ["Umschalt|{pound}", "Rutschen, in der Luft stampfen"], ["Rechtsklick|{aim}", "Zielen (halten)"], ["Links oder R|{gadget}", "Schießen"], ["Mausrad|{wechsel}", "Aufsatz wechseln"], ["M|{map}", "Karte"], ["G|{ziel}", "Funke zeigt den Weg"], ["Esc|{pause}", "Pause"]]
 func _sym_text() -> String: return "Tastensymbole: " + (Pads.NAMES[Game.pad_pick] if Game.pad_pick != "" else "Automatisch (%s)" % Pads.NAMES[Game.pad_kind])
 ## Gamepad und Pfeiltasten brauchen immer einen ausgewaehlten Knopf
 func _grab() -> void:
 	var f := root.get_viewport().gui_get_focus_owner(); if f and f.is_visible_in_tree(): return
 	if _pause.visible: _first.grab_focus()
-	elif _end.visible: for b: Button in _end.find_children("*", "Button", true, false): b.grab_focus(); return
 	elif _title.visible and _wahl.visible: (_wahl.get_child(0) as Button).grab_focus()
 func pad_lost() -> void: _lost.text = "Der Controller wurde getrennt. " + ("Du kannst mit Tastatur und Maus weiterspielen." if Game.desktop() else "Du kannst auch per Touch weiterspielen."); _lost.visible = true
 func _full() -> Control: var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
@@ -116,7 +118,7 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and Game.desktop()) or ((e.is_action_pressed("jump") or e.is_action_pressed("ui_accept")) and not e.is_echo()): tapped.emit()
 	if e.is_action_pressed("pause") and Game.state in [Game.State.PLAY, Game.State.PAUSE]: toggle_pause()
-	elif (get_tree().paused or _title.visible or _end.visible) and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")): _grab()
+	elif (get_tree().paused or _title.visible) and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")): _grab()
 	if e is InputEventJoypadButton and e.is_action("ui_cancel"):      # erst beim Loslassen, sonst rutscht Nilo sofort los
 		if not e.pressed and _back and get_tree().paused: toggle_pause()
 		_back = e.pressed and get_tree().paused
@@ -144,6 +146,9 @@ func _draw_kartenknopf(b: Button) -> void:
 	var o := b.size / 2; var k := Color(1.0, 0.86, 0.6) if b.is_hovered() else PAPER; var a := PackedVector2Array([o + Vector2(-25, -14), o + Vector2(-9, -20), o + Vector2(8, -14), o + Vector2(25, -20), o + Vector2(25, 15), o + Vector2(8, 21), o + Vector2(-9, 15), o + Vector2(-25, 21)])
 	var z := a.duplicate(); z.append(a[0]); b.draw_polyline(z, Color(INK, 0.85), 12.0, true); b.draw_colored_polygon(a, k); for i: int in [1, 2]: b.draw_line(a[i], a[7 - i], Color(INK, 0.55), 2.0, true)
 	b.draw_polyline(PackedVector2Array([o + Vector2(-19, 8), o + Vector2(-12, 1), o + Vector2(-4, 6), o + Vector2(3, -2)]), Color(0.62, 0.20, 0.10), 3.0, true); b.draw_line(o + Vector2(11, -9), o + Vector2(19, -1), Color(0.62, 0.20, 0.10), 3.5, true); b.draw_line(o + Vector2(19, -10), o + Vector2(11, 0), Color(0.62, 0.20, 0.10), 3.5, true)
+func _draw_zielknopf(b: Button) -> void:
+	var o := b.size / 2 + Vector2(-4, 0); var k := Color(1.0, 0.86, 0.6) if b.is_hovered() else PAPER; b.draw_line(o + Vector2(-13, -22), o + Vector2(-13, 23), Color(INK, 0.85), 14.0, true); var f := PackedVector2Array([o + Vector2(-11, -21), o + Vector2(22, -9), o + Vector2(-11, 4)]); var z := f.duplicate(); z.append(f[0]); z.append(f[1]); b.draw_polyline(z, Color(INK, 0.85), 11.0, true)
+	b.draw_line(o + Vector2(-13, -20), o + Vector2(-13, 21), k, 6.0, true); b.draw_colored_polygon(f, Color(0.90, 0.36, 0.20) if not b.is_hovered() else Color(1.0, 0.55, 0.3))
 ## Zwischenstand einer Aufgabe, z. B. "3 von 5"
 func zaehler(n: int, soll: int) -> void:
 	if _zt: _zt.kill()
@@ -179,9 +184,9 @@ func say(t: String, who := "nilo") -> void:
 	if _st: _st.kill()
 	_st = create_tween()
 	if t == "": _st.tween_property(_sub, "modulate:a", 0.0, 0.22); return
-	_sub.text = t; _sub.modulate.a = 0.0; _sub.add_theme_color_override("font_color", Color(1.0, 0.80, 0.50) if who == "titel" else (Color(0.80, 0.90, 1.0) if who == "mira" else ({"kruemel": Color(1.0, 0.76, 0.74), "n0l1": Color(0.62, 0.96, 0.88)}.get(who, PAPER) as Color))); _st.tween_property(_sub, "modulate:a", 1.0, 0.25)
+	_sub.text = t; _sub.modulate.a = 0.0; _sub.add_theme_color_override("font_color", Color(1.0, 0.80, 0.50) if who == "titel" else (Color(0.80, 0.90, 1.0) if who == "mira" else ({"kruemel": Color(1.0, 0.76, 0.74), "n0l1": Color(0.62, 0.96, 0.88), "firlefanz": Color(1.0, 0.86, 0.46), "kasimir": Color(1.0, 0.66, 0.50), "mimi": Color(1.0, 0.78, 0.94)}.get(who, PAPER) as Color))); _st.tween_property(_sub, "modulate:a", 1.0, 0.25)
 	if who == "titel": return
-	for i in clampi(t.length() / 7, 1, 7): get_tree().create_timer(i * 0.105 + randf() * 0.03).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip2" if who == "n0l1" else "blip", -11 if who == "n0l1" else -13, 0.16, {"mira": 0.62, "kruemel": 1.45}.get(who, 1.15)))
+	for i in clampi(t.length() / 7, 1, 7): get_tree().create_timer(i * 0.105 + randf() * 0.03).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip2" if who == "n0l1" else "blip", -11 if who == "n0l1" else -13, 0.16, {"mira": 0.62, "kruemel": 1.45, "firlefanz": 0.80, "kasimir": 0.50, "mimi": 1.35}.get(who, 1.15)))
 func black(k: float, sec: float) -> void:
 	if _bt: _bt.kill()
 	if sec <= 0.0: _black.modulate.a = k; return
@@ -210,7 +215,7 @@ func _make_title() -> void:
 	_wahl = VBoxContainer.new(); _wahl.position = Vector2(114, 490); _wahl.add_theme_constant_override("separation", 10); _wahl.visible = false; _title.add_child(_wahl); _wahl.add_child(_btn("Weiterspielen", func(_b: Button) -> void: gewaehlt.emit("weiter")))
 	_wahl.add_child(_btn("Neues Spiel", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", gewaehlt.emit.bind("neu"))))
 	for wb: Button in _wahl.get_children(): wb.custom_minimum_size.x = 440
-	var v := _label("Prototyp " + Game.VERSION, f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
+	var v := _label("Version " + Game.VERSION, f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
 func _nochmal(b: Button, frage: String, cb: Callable) -> void:
 	if b.has_meta("ja"): b.remove_meta("ja"); cb.call(); return
 	var alt := b.text; b.set_meta("ja", true); b.text = frage; await get_tree().create_timer(4.0).timeout
@@ -225,7 +230,7 @@ func _btn(t: String, cb: Callable) -> Button:
 	b.pressed.connect(func() -> void: Sfx.play("ui", -6); cb.call(b)); return b
 func _make_pause() -> void:
 	_pause = ColorRect.new(); _pause.color = Color(0.04, 0.05, 0.08, 0.72); _pause.set_anchors_preset(Control.PRESET_FULL_RECT); _pause.visible = false; root.add_child(_pause); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 9); _pause.add_child(v); _menu = v
-	var h := _label("PAUSE", f_big, 74, PAPER); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(h); _lost = _label("", f_hand, 28, Color(1.0, 0.78, 0.42)); _lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _lost.visible = false; v.add_child(_lost); _first = _btn("Weiter", func(_b: Button) -> void: toggle_pause()); v.add_child(_first)
+	var h := _label("PAUSE", f_big, 74, PAPER); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(h); _ziel_l = _label("", f_hand, 31, Color(1.0, 0.82, 0.5)); _ziel_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _ziel_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ziel_l.custom_minimum_size.x = 520; v.add_child(_ziel_l); _lost = _label("", f_hand, 28, Color(1.0, 0.78, 0.42)); _lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _lost.visible = false; v.add_child(_lost); _first = _btn("Weiter", func(_b: Button) -> void: toggle_pause()); v.add_child(_first)
 	var q := func() -> String: return "Grafik: " + ("Automatisch" if Game.auto_quality else ["Niedrig", "Mittel", "Hoch", "Ultra"][Game.quality])
 	v.add_child(_btn(q.call(), func(b: Button) -> void:
 		if Game.auto_quality: Game.auto_quality = false; Game.quality = 0
@@ -245,21 +250,9 @@ func _make_pause() -> void:
 	for w: Array in LEGEND: var k := PadText.new().setup(f_hand, 30, Color(0.62, 0.20, 0.10), HORIZONTAL_ALIGNMENT_CENTER); k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _legend_l.append(k); g.add_child(k); var x := _label(w[1], f_hand, 28, INK); g.add_child(x)
 	_foot = PadText.new().setup(f_hand, 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER); _foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _foot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _foot.grow_vertical = Control.GROW_DIRECTION_BEGIN; _foot.offset_right = -40; _foot.offset_bottom = -26; _foot.offset_left = -40; _foot.offset_top = -26; _outline(_foot, 10); _pause.add_child(_foot)
 func toggle_pause() -> void:
-	var on := not get_tree().paused; if on: pad.release_all()
+	var on := not get_tree().paused; if on: pad.release_all(); _ziel_l.text = Ziele.lang(); _ziel_l.visible = _ziel_l.text != ""
 	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); if on: refresh_texts()
 	_back = false; if Game.device == "pad": _first.grab_focus()
 var _first: Button
 func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.neu(); Game.state = Game.State.TITLE; Game.player = null; get_tree().change_scene_to_file(Game.WELTEN.insel.scene)
-func _make_end() -> void:
-	_end = _full(); _end.visible = false; root.add_child(_end); var v := VBoxContainer.new(); v.name = "v"; v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 14); _end.add_child(v)
-## Hier endet diese Fassung. Weiterspielen geht trotzdem
-func ending_card() -> void:
-	if _end.visible: return
-	var v := _end.get_node("v"); for x in v.get_children(): x.queue_free()
-	var a := _label("Fortsetzung folgt", f_big, 88, PAPER); _outline(a, 18); var m := int(Game.play_time) / 60; var s := int(Game.play_time) % 60
-	var b := _label("%d von %d Lichtern   ·   %d von 5 Fundstücken   ·   %d:%02d Minuten" % [Game.light_count("suess"), Lichter.zahl("suess"), Game.item_count(), m, s], f_hand, 36, PAPER); _outline(b, 12); var c := _label("Im Süßen Paradies gibt es noch mehr Lichter zu finden." if Game.light_count("suess") < Lichter.zahl("suess") else "Du hast alle Lichter im Süßen Paradies gefunden!", f_hand, 32, Color(1.0, 0.78, 0.42)); _outline(c, 10)
-	for l: Label in [a, b, c]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
-	var bt := _btn("Weiterspielen", func(_b: Button) -> void: _end.visible = false; gewaehlt.emit("ende")); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); _end.visible = true; _end.modulate.a = 0; create_tween().tween_property(_end, "modulate:a", 1.0, 1.0); if Game.device == "pad": bt.grab_focus()
-
-# ---------------------------------------------------------------- Ueberfahrt (Ladebild)
 func _make_fahrt() -> void: _fahrt = Ladebild.new(); _fahrt.visible = false; root.add_child(_fahrt)

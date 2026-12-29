@@ -101,3 +101,10 @@ func licht(b: Node3D, name_: String, zahl: String) -> void:
 	if t: t.kill()
 	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(Game.cam.yaw); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER
 	l.nach_licht(Game.light_count(l.welt))
+
+## Zwei bunte Eintrittskarten in Nilos rechter Hand
+func karten() -> Node3D:
+	var sk := p.model.find_child("Skeleton3D", true, false) as Skeleton3D; var n := BoneAttachment3D.new(); n.bone_name = "hand.R"; sk.add_child(n)
+	for i in 2:
+		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.30, 0.15, 0.006); m.mesh = b; m.material_override = load("res://assets/materials/c_%s.tres" % ["gelb", "rot"][i]); m.position = Vector3(0.02 * i, 0.19, 0.012 * i); m.rotation.z = PI / 2 - 0.15 + 0.3 * i; n.add_child(m); var st := MeshInstance3D.new(); var b2 := BoxMesh.new(); b2.size = Vector3(0.21, 0.09, 0.009); st.mesh = b2; st.material_override = load("res://assets/materials/c_creme.tres"); m.add_child(st)
+	return n

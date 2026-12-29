@@ -49,6 +49,7 @@ for k, r in [("xbox", "LB"), ("ps", "L1"), ("nintendo", "L")]: shoulder(k + "_lb
 for k, r in [("xbox", "RB"), ("ps", "R1"), ("nintendo", "R")]: shoulder(k + "_rb", r)
 for k, l, r in [("xbox", "LT", "RT"), ("ps", "L2", "R2"), ("nintendo", "ZL", "ZR")]: trigger(k + "_zl", l); trigger(k + "_zr", r)
 for n, t in [("ls", "L"), ("rs", "R")]: stick(n, t)
+im, d = new(); knob(d, INK); text(d, "R3", 58, PAPER, 12); d.polygon(c([64 - 13, 16, 64 + 13, 16, 64, 33]), fill=PAPER); save(im, "r3")      # Stick eindruecken
 im, d = new(); kreuz = [(46, 8), (82, 8), (82, 46), (120, 46), (120, 82), (82, 82), (82, 120), (46, 120), (46, 82), (8, 82), (8, 46), (46, 46)]      # Steuerkreuz
 line(d, kreuz, 10, PAPER, True); d.polygon([(x * S, y * S) for x, y in kreuz], fill=INK); line(d, [(x + (4 if x < 64 else -4), y + (4 if y < 64 else -4)) for x, y in kreuz], 3, EDGE, True)
 for k in range(4): a = k * math.pi / 2; r = lambda x, y: ((64 + x * math.cos(a) - y * math.sin(a)) * S, (64 + x * math.sin(a) + y * math.cos(a)) * S); d.polygon([r(0, -46), r(-9, -32), r(9, -32)], fill=PAPER if k % 2 else EDGE)

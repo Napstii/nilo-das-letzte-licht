@@ -250,7 +250,7 @@ func finale() -> void:
 		await _f(1); if i % 60 == 0 and look() != fresh: dunkel = true
 		if l.ended and Game.state == Game.State.PLAY: break
 	await _f(60 * 3); check("Finale laeuft durch bis zum Morgen danach", l.ended and Game.intro_done and Game.state == Game.State.PLAY); check("Dazwischen war es Nacht", dunkel); check("Mira ist zu Hause", l.mira_da != null and l.mira_da.visible)
-	check("Noch keine Schlusskarte", not Game.hud._end.visible); check("Nilo steht bei Mira am Kran", p.global_position.distance_to(l.boden_an(Level.HOF)) < 5.0 and p.is_on_floor(), str(p.global_position)); check("Karte oeffnet sich", await _karte_auf()); Game.hud.karte.schliesse()
+	check("Nilo steht bei Mira am Kran", p.global_position.distance_to(l.boden_an(Level.HOF)) < 5.0 and p.is_on_floor(), str(p.global_position)); check("Karte oeffnet sich", await _karte_auf()); Game.hud.karte.schliesse()
 	l.free(); await _f(5); Game.reset_run(); l = sc.instantiate(); add_child(l); p = l.player; await _f(10); check("Neustart bei Tageslicht", look() == fresh, "%s statt %s" % [look(), fresh])
 func _karte_auf() -> bool: await _taste(KEY_M); return Game.hud.karte.visible and get_tree().paused
 
@@ -265,10 +265,10 @@ func _karte(w: String) -> void:
 func _taste(k: Key) -> bool: key(k, true); await frames(2); key(k, false); await frames(4); return true
 func suess_karte() -> void:
 	await frames(5); var k := Game.hud.karte; await _karte("suess"); await _taste(KEY_M); var n := Lichter.zahl("suess")
-	check("Zeigt, was noch fehlt", k._rest.text == "Noch 10 Lichter, dann reicht es für den Leuchtturm.\n0 von %d gefunden" % n, k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
+	check("Zeigt, was noch fehlt", k._rest.text == "0 von %d gefunden" % n and "Schau dir die Maschine" in k._ziel_l.text, k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
 	Game.buttons = 5; var b: Button = _zeilen()[0]; b.pressed.emit(); check("Zu wenig Knoepfe: kein Tipp", Game.tips.is_empty() and Game.buttons == 5 and "fehlen" in b.text, b.text)
 	Game.buttons = 25; b.pressed.emit(); check("Tipp gekauft", Game.tips.size() == 1 and Game.buttons == 15 and b.text == Lichter.alle("suess")[0].tipp, b.text); b.pressed.emit(); check("Zweimal zahlt niemand", Game.buttons == 15); await _taste(KEY_M)
-	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text == "Noch 9 Lichter, dann reicht es für den Leuchtturm.\n1 von %d gefunden" % n, k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
+	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text == "1 von %d gefunden" % n, k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
 	var fern_: Checkpoint = l.get_node("LaterneTorte"); fern_.lit = true; await _taste(KEY_M); await _taste(KEY_M); await _taste(KEY_E) if k._tab != "laternen" else null; var z := _zeilen().filter(func(x: Button) -> bool: return x.text == fern_.ort); check("Laterne steht in der Liste", z.size() == 1)
 	if z.size() == 1: (z[0] as Button).pressed.emit(); await _f(90); check("Laterne bringt Nilo hin", p.global_position.distance_to(fern_.platz()) < 2.0 and not k.visible and not get_tree().paused, str(p.global_position))
 	joy(JOY_BUTTON_BACK, true); await frames(3); joy(JOY_BUTTON_BACK, false); await frames(3); check("Controller: Select/View/Minus oeffnet", k.visible and Game.device == "pad"); var t0: String = k._tab; await click(JOY_BUTTON_RIGHT_SHOULDER); check("Controller: Schultertaste blaettert", k._tab != t0); check("Controller: Zeile gewaehlt", get_viewport().gui_get_focus_owner() is Button); await click(JOY_BUTTON_B); check("Controller: Zurueck schliesst", not k.visible and not get_tree().paused)
@@ -291,10 +291,59 @@ func suess_laden() -> void:
 	check("Neue Farbe auf dem Blech, Licht bleibt", farben == 5 and p._globe != null, str(farben)); check("Sitzt am Kopf", (p._zeug[0].get_child(0) as Node3D).global_position.distance_to(p.global_position) < 0.35, str(sk != null))
 	await go(m.x + f.x * 3.0, m.z + f.z * 3.0, 0.5, 4.0); Game.set_device("touch"); await go(m.x, m.z, 0.5, 4.0); stop(); await _f(60); z = bild._liste.get_children(); check("Handy: Zettel geht wieder auf", bild.visible and z.size() == 3); z[0].pressed.emit(); check("Handy: erst zeigen", Game.hut == "lakritzhut"); z[0].pressed.emit(); check("Handy: dann nehmen", Game.hut == ""); bild.schliesse(); await _f(70); check("Hut ist ab", not an.call("huetchen"))
 	var ka := Game.hud.karte; var sc := ka.schrank; Game.set_device("key"); ka.oeffne(); await _f(3); check("Karte: Knopf zum Schrank", ka._sk.visible); await _taste(KEY_K); await _f(4); check("Schrank geht mit K auf", sc.visible and not ka._liste.is_visible_in_tree() and sc._karten.size() == Kleider.WAREN.size(), str(sc._karten.size()))
-	sc._karten[0].pressed.emit(); await _f(2); check("Schrank: Hut wieder auf", Game.hut == "lakritzhut" and an.call("huetchen") and sc._zeug.size() == 2); sc._karten[1].pressed.emit(); check("Schrank: Farbe ab, Hut bleibt", Game.farbe == "" and Game.hut == "lakritzhut" and sc._zeug.size() == 1); sc._karten[1].pressed.emit()
+	sc._karten[0].pressed.emit(); await _f(2); check("Schrank: Hut wieder auf", Game.hut == "lakritzhut" and an.call("huetchen") and sc._zeug.size() == 2); sc._karten[Kleider.alle("hut").size()].pressed.emit(); check("Schrank: Farbe ab, Hut bleibt", Game.farbe == "" and Game.hut == "lakritzhut" and sc._zeug.size() == 1); sc._karten[Kleider.alle("hut").size()].pressed.emit()
 	await _taste(KEY_M); check("M fuehrt zur Karte zurueck", not sc.visible and ka.visible and ka._liste.is_visible_in_tree()); await _taste(KEY_M); await _f(3); check("Noch mal M: Spiel", not ka.visible and Game.state == Game.State.PLAY and sc._vp == null)
-	Game.kleider.erase("schoko"); Game.farbe = ""; ka.oeffne(); sc.oeffne(); await _f(3); sc._karten[1].pressed.emit(); check("Nicht gekauft: bleibt aus, sagt wo", Game.farbe == "" and "Süßholz" in sc._text.text, sc._text.text); sc.schliesse(); ka.schliesse(); Game.kleider.append("schoko"); Game.farbe = "schoko"
+	Game.kleider.erase("schoko"); Game.farbe = ""; ka.oeffne(); sc.oeffne(); await _f(3); sc._karten[Kleider.alle("hut").size()].pressed.emit(); check("Nicht gekauft: bleibt aus, sagt wo", Game.farbe == "" and "Süßholz" in sc._text.text, sc._text.text); sc.schliesse(); ka.schliesse(); Game.kleider.append("schoko"); Game.farbe = "schoko"
 	Game.save_path = "user://test_laden.cfg"; Game.no_save = false; Game.save_game(); Game.reset_run(); check("Neuer Anfang: nichts an", Game.kleider.is_empty() and Game.hut == ""); Game.load_game(); check("Spielstand merkt sich alles", Game.kleider == ["lakritzhut", "schoko"] and Game.hut == "lakritzhut" and Game.farbe == "schoko"); Game.no_save = true; DirAccess.remove_absolute(Game.save_path)
+func zirkus_karte() -> void:
+	Game.aufsaetze = ["kugeln"]; await frames(5); var k := Game.hud.karte; await _karte("zirkus"); await _taste(KEY_M); check("30 Zeilen, Ziel steht dabei", _zeilen().size() == 30 and "Aufsatz" in k._ziel_l.text, k._ziel_l.text); check("Birnenreihen haben Platz", k._birnen.custom_minimum_size.y > 90.0); await _taste(KEY_M)
+	for i in 30: Game.add_light("zirkus", Lichter.alle("zirkus")[i].id)
+	await _taste(KEY_M); check("Alle gefunden", k._rest.text == "Alle 30 gefunden!", k._rest.text); await _taste(KEY_M)
+func zirkus_laden() -> void:
+	await _f(5); var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; var bild := Game.hud.laden; Game.set_device("key"); Game.buttons = 210
+	await put(m.x + f.x * 4.0, m.y + 0.3, m.z + f.z * 4.0); check("Kommt zu Fuss auf die Matte", await go(m.x, m.z, 0.5, 5.0)); stop(); await _f(60); check("Zettel geht auf, richtiger Name", bild.visible and bild._wer.text == "Frau Flicken"); await _f(20); var z := bild._liste.get_children(); check("Hut, Bemalung, Schluss", z.size() == 3, str(z.size()))
+	z[0].pressed.emit(); (z[1] as Button).grab_focus(); await _f(3); z[1].pressed.emit(); check("Beides gekauft", Game.kleider == ["clownshut", "clown"] and Game.buttons >= 10 and Game.buttons < 14 and Game.hut == "clownshut" and Game.farbe == "clown", str([Game.kleider, Game.buttons, Game.hut, Game.farbe])); z[2].pressed.emit(); await _f(70)
+	var w := p._zeug[0].get_child(0) as Bommelwippe; check("Vier Bommeln haengen dran", w != null and w._b.size() == 4); if w == null: return
+	var weit := 0.0; Game.move_touch = Vector2(0, 1); for i in 40: await _f(1); weit = maxf(weit, w._x[0].length())
+	stop(); check("Bommeln wippen beim Laufen", weit > 0.02, "%.3f" % weit); await _f(180); check("und kommen wieder zur Ruhe", w._x[0].length() < 0.02, "%.3f" % w._x[0].length()); check("Frau Flicken weiss Bescheid", "alles abgekauft" in (l as Zirkus).rede(q.volk))
+
+# ---------------------------------------------------------------- Ziele: immer ein Satz und ein Ort, der dazu passt
+func _ziel(was: String, satz: String, ort: String = "") -> void:
+	var z := Ziele.jetzt(); var gut: bool = satz in z.get("text", ""); if ort != "": gut = gut and z.ort.distance_to((l.get_node(ort) as Node3D).global_position) < 1.0
+	check(was, gut, str(z))
+func ziele() -> void:
+	Ziele._etappe = 0; await _f(5); _ziel("Am Strand: zum Leuchtturm", "Lauf zum Leuchtturm", "Laterne1"); await put(-1.8, 4.0, -19.0); await _f(10); await put(31.6, 7.0, -45.0); await _f(10); _ziel("Muehle: roter Knopf", "roten Knopf", "Knopf_Feder"); Game.flags["feder"] = true; _ziel("Danach weiter", "Lauf zum Leuchtturm", "Laterne3")
+	await put(33.0, 10.8, -82.0); await _f(10); _ziel("Ruinen: Klingel", "Klingel", "Klingel"); Game.flags["bruecke"] = true; _ziel("Bruecke steht", "Lauf zum Leuchtturm", "Laterne5"); await put(-12.6, 15.8, -122.0); await _f(10); _ziel("Oben: Bommel", "Bommel", "Bommel")
+	l.make_lift(); _ziel("Danach der Wind", "Wind"); Game.intro_done = true; l.zuhause(); _ziel("Zu Hause: ins Suesse Paradies", "Dort brauchst du noch 10 Lichter", "Eimer")
+	for i in 10: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	_ziel("Zehn dabei", "Bring Mira die Lichter"); Game.flags["zehn"] = true; _ziel("Hilferuf", "Zirkus Absurdio", "Eimer"); Game.flags["show"] = true; _ziel("Rest", "14 Lichter im Süßen Paradies und 30 Lichter im Zirkus Absurdio", "Eimer")
+	# Funke zeigt den Weg: erst mit G, dann mit R3, dann mit dem Knopf auf dem Handy
+	await put(0, 1.9, 6.0); await _f(30); Game.state = Game.State.PLAY; var o := p.global_position; key(KEY_G, true); await _f(3); key(KEY_G, false); await _f(60); var d := p.funke.global_position - o; check("G: Funke fliegt voraus", p.funke.st == Funke.F.WEISER and d.length() > 3.0 and d.normalized().dot((l.get_node("Eimer").global_position - o).normalized()) > 0.5, str(d)); check("Zettel ist da", Game.hud.zielzettel.visible); await _f(150); check("und kommt zurueck", p.funke.st == Funke.F.HOME)
+	joy(JOY_BUTTON_RIGHT_STICK, true); await _f(3); joy(JOY_BUTTON_RIGHT_STICK, false); await _f(3); check("R3 geht auch", p.funke.st == Funke.F.WEISER); await _f(200); Game.set_device("touch"); await _f(3); (Game.hud.find_child("zielknopf", true, false) as Button).pressed.emit(); await _f(3); check("Faehnchen auf dem Handy auch", p.funke.st == Funke.F.WEISER)
+	await _f(30); press("throw"); await _f(4); rel("throw"); check("Werfen geht unterwegs nicht verloren", p.funke.st != Funke.F.HOME); await _f(200); Game.hud.toggle_pause(); check("Pause zeigt das Ziel", Game.hud._ziel_l.visible and Game.hud._ziel_l.text == Ziele.lang()); Game.hud.toggle_pause()
+func suess_ziele() -> void:
+	await _f(5); _ziel("Maschine", "Maschine", "Schrott"); Game.n0l1 = true; _ziel("Aufsatz", "Aufsatz", "Aufsatz_kugeln"); Game.aufsaetze = ["kugeln"]; Game.aufsatz = "kugeln"; _ziel("Lichter", "Finde noch 10 Lichter"); check("Ort ist ein Licht", l.lichter().any(func(b: Licht) -> bool: return b.global_position.distance_to(Ziele.jetzt().ort) < 0.1))
+	for i in 9: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	_ziel("Eins fehlt", "Finde noch ein Licht"); Game.add_light("suess", Lichter.alle("suess")[9].id); _ziel("Heim", "nach Hause", "Abreise"); Game.flags["zehn"] = true; _ziel("Zirkus", "Zirkus Absurdio", "Abreise"); Game.flags["show"] = true; _ziel("Rest", "fehlen dir noch 14"); for i in 24: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	_ziel("Fertig", "alle Lichter gefunden", "Abreise")
+func zirkus_ziele() -> void:
+	var z := l as Zirkus; Game.aufsaetze = ["kugeln"]; await _f(5); _ziel("Aufsatz", "Hol dir den Aufsatz"); Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"; var ids: Array = Lichter.alle("zirkus").map(func(i: Dictionary) -> String: return i.id).filter(func(i: String) -> bool: return i != "zelt1"); _ziel("Acht", "Finde noch 8 Lichter")
+	var alle := {}; for i in 8:
+		var ort: Vector3 = Ziele.jetzt().ort; var b: Array = z.lichter().filter(func(q: Licht) -> bool: return q.global_position.distance_to(ort) < 0.1); if b.is_empty(): check("Ziel %d ist ein Licht" % i, false); return
+		alle[b[0].id] = true; Game.add_light("zirkus", b[0].id); ids.erase(b[0].id)
+	check("Acht verschiedene Lichter, nichts Gesperrtes", alle.size() == 8 and not alle.has("zelt3") and not alle.has("rad1"), str(alle.keys())); _ziel("Vorhang", "Quaste"); z.vorhang.auf(); _ziel("Kasimir", "großen Zelt", "Kasimir"); Game.add_light("zirkus", "zelt1"); _ziel("Noch drei", "Finde noch 3 Lichter für die große Vorstellung"); for i in 3: Game.add_light("zirkus", ids[i])
+	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
+## Der rote Faden von Mira zum Zirkus und zurueck, mit echten Szenen und echter Ueberfahrt
+func faden() -> void:
+	Game.no_save = true; Game.intro_done = true; l.zuhause(); Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
+	for i in 10: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	l.story.heimkehr(); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("zehn"): break
+	check("Hilferuf laeuft durch, kein Abspann", Game.state == Game.State.PLAY and Game.flags.has("zehn") and l.kette2.visible, str([Game.state, Game.flags, get_tree().paused, Game.hud._sub.text, l.story._run])); check("Mira erzaehlt vom Zirkus", "Zirkus Absurdio" in l.mira_sagt()); await _f(30)
+	var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Zirkus Absurdio")); check("Zirkus steht auf der Reisekarte", z.size() == 1); if z.is_empty(): return
+	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Zirkus: break
+	await _f(30); check("Angekommen", l is Zirkus and Game.world == "zirkus" and Game.state == Game.State.PLAY); Game.flags.merge({"show": true, "zirkus_da": true}); for i in 12: Game.add_light("zirkus", Lichter.alle("zirkus")[i].id)
+	await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig"): break
+	check("Abend mit Mira laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig") and Game.flags.gezeigt_zirkus == 12); check("Danach gibt es noch was zu tun", "restlichen Lichter" in Ziele.jetzt().get("text", "")); check("Mira redet weiter", "Kakao" in l.mira_sagt())
 func insel_karte() -> void:
 	await frames(5); await _karte("insel"); await _taste(KEY_M); check("Vor dem Abschied: Fundstuecke statt Lichter", Game.hud.karte._rest.text == "0 von 5 Fundstücken", Game.hud.karte._rest.text); await _taste(KEY_M)
 func _neue_welt(w: String) -> void:

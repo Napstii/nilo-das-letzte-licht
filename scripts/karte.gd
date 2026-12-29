@@ -9,6 +9,7 @@ var _bild: TextureRect
 var _marken: Control
 var _kopf: Label
 var _rest: Label
+var _ziel_l: Label
 var _birnen: Control
 var _reiter: HBoxContainer
 var _liste: VBoxContainer
@@ -25,6 +26,7 @@ var _ziel: Checkpoint          ## anvisierte Laterne: wird auf der Karte gezeigt
 var _ziel_t := 0.0
 var schrank: Schrank
 var _sk: Button
+var _ziel_ort := Ziele.WEIT   ## naechstes Ziel, als Faehnchen auf der Karte
 var _licht := ""               ## anvisierter Tipp
 
 func bauen(h: Hud) -> void:
@@ -37,6 +39,7 @@ func bauen(h: Hud) -> void:
 	var z := PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Hud.PAPER; sb.set_corner_radius_all(3); sb.content_margin_left = 24; sb.content_margin_right = 20; sb.content_margin_top = 14; sb.content_margin_bottom = 14; sb.shadow_color = Color(0, 0, 0, 0.4); sb.shadow_size = 12; sb.shadow_offset = Vector2(4, 6); z.add_theme_stylebox_override("panel", sb); z.set_anchors_preset(PRESET_RIGHT_WIDE); z.offset_left = -486; z.offset_right = -26; z.offset_top = 22; z.offset_bottom = -66; add_child(z)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); z.add_child(v)
 	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); _rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _rest.custom_minimum_size.x = 390; v.add_child(_rest)
+	_ziel_l = hud._label("", hud.f_hand, 27, Hud.INK); _ziel_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ziel_l.custom_minimum_size.x = 390; v.add_child(_ziel_l); v.move_child(_ziel_l, 1)
 	_birnen = Control.new(); _birnen.custom_minimum_size = Vector2(400, 62); _birnen.draw.connect(_male_birnen); _birnen.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_birnen)
 	_reiter = HBoxContainer.new(); _reiter.add_theme_constant_override("separation", 8); v.add_child(_reiter)
 	for q: Array in [["lichter", "Lichter"], ["laternen", "Laternen"]]: var b := hud._btn(q[1], func(_b: Button) -> void: _tab = q[0]; _fuelle(true)); b.custom_minimum_size = Vector2(150, 42); b.add_theme_font_size_override("font_size", 28); b.focus_mode = FOCUS_NONE; b.set_meta("menu", false); b.remove_meta("menu"); b.set_meta("tab", q[0]); _reiter.add_child(b); _tabs.append(b)
@@ -70,12 +73,13 @@ func _fuelle(neu := false) -> void:
 	for c in _liste.get_children(): _liste.remove_child(c); c.queue_free()
 	var w := Game.world; var reise := modus == "reise"; var n := Lichter.zahl(w); var f := Game.light_count(w)
 	_reiter.visible = not reise and n > 0; _birnen.visible = not reise and n > 0; _kopf.text = "Reisekarte" if reise else Game.WELTEN[w].name
+	var zi := Ziele.jetzt(); _ziel_l.text = "Nächstes Ziel: " + Ziele.lang() if not zi.is_empty() else ""; _ziel_l.visible = not reise and _ziel_l.text != ""; _ziel_ort = zi.get("ort", Ziele.WEIT); _birnen.custom_minimum_size.y = ceili(n / 12.0) * 31
 	for b in _tabs: (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color(1.0, 0.82, 0.5) if b.get_meta("tab") == _tab else Color(0.84, 0.78, 0.65)
 	if reise:
 		_rest.text = "Wohin möchtest du fahren?"
 		if w != "insel": _zeile("Miras Inseln\nNach Hause zum Leuchtturm", func(_b: Button) -> void: _reise("insel"))
 		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
-		_zeile("Unbekannte Insel\nKommt in einer späteren Version.", func(b: Button) -> void: Sfx.play("tick", -4); b.text = "Unbekannte Insel\nDa kannst du noch nicht hinfahren.", false)
+		if w != "zirkus" and Game.flags.has("zehn"): _zeile("Zirkus Absurdio\n" + ("%d von %d Lichtern" % [Game.light_count("zirkus"), Lichter.zahl("zirkus")] if Game.flags.has("zirkus_da") else "Von da kam das Blinken."), func(_b: Button) -> void: _reise("zirkus"))
 	elif _tab == "lichter":
 		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):
@@ -94,9 +98,7 @@ func _fuelle(neu := false) -> void:
 		if hier == 0: _liste.add_child(hud._label("Du hast noch keine Laterne angezündet.", hud.f_hand, 26, Hud.INK))
 	_texte(); _marken.queue_redraw(); _birnen.queue_redraw(); if neu: _scroll.scroll_vertical = 0; _fokus.call_deferred()
 func _wie_viele(f: int, n: int) -> String:
-	var fehlt := Lichter.noetig("suess") - f
-	if fehlt > 0: return "Noch %s, dann reicht es für den Leuchtturm.\n%d von %d gefunden" % ["ein Licht" if fehlt == 1 else "%d Lichter" % fehlt, f, n]
-	return "Alle %d gefunden!" % n if f >= n else "Das reicht für den Leuchtturm!\n%d von %d gefunden" % [f, n]
+	return "Alle %d gefunden!" % n if f >= n else "%d von %d gefunden" % [f, n]
 ## Laterne anvisieren: Finger und Maus zeigen erst, wohin es geht
 func _visier(q: Checkpoint) -> void:
 	_licht = ""; if q == _ziel: return
@@ -153,7 +155,8 @@ func _male_birnen() -> void:
 	var n := Lichter.zahl(Game.world); var f := Game.light_count(Game.world); var q := 12
 	for r in ceili(n / float(q)): _birnen.draw_line(Vector2(4, 9 + r * 31), Vector2(392, 9 + r * 31), Hud.INK, 1.6, true)
 	for i in n: birne(_birnen, Vector2(16 + (i % q) * 33, 22 + (i / q) * 31), 0.82, i < f)
-	var z := 16.0 + (Lichter.noetig("suess") - 0.5) * 33; _birnen.draw_line(Vector2(z, -1), Vector2(z, 38), ROT, 3.0, true); _birnen.draw_colored_polygon(PackedVector2Array([Vector2(z, -2), Vector2(z + 13, 4), Vector2(z, 10)]), ROT)      # bis zum Faehnchen reicht es
+	var no := Lichter.noetig(Game.world); if f >= no: return
+	var z := 16.0 + (no - 0.5) * 33; _birnen.draw_line(Vector2(z, -1), Vector2(z, 38), ROT, 3.0, true); _birnen.draw_colored_polygon(PackedVector2Array([Vector2(z, -2), Vector2(z + 13, 4), Vector2(z, 10)]), ROT)      # bis zum Faehnchen reicht es
 func _schrift(p: Vector2, t: String, s: int, c: Color) -> void: var b := hud.f_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; _marken.draw_string_outline(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Hud.PAPER); _marken.draw_string(hud.f_hand, p - Vector2(b / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
 const ROT := Color(0.72, 0.12, 0.06)
 func _kringel(p: Vector2, r: float, k: float) -> void:
@@ -168,6 +171,10 @@ func _male_ziel(von: Vector2) -> void:
 	_marken.draw_line(p, c, Hud.INK, 5.0, true); _marken.draw_circle(c, 9 * s, Hud.INK, true, -1, true); _marken.draw_circle(c, 6 * s, Color(1.0, 0.78, 0.36), true, -1, true); _kringel(c, 27.0, k)
 	var b_ := hud.f_big.get_string_size(_ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x; var o := Vector2(clampf(c.x, b_ / 2 + 24, _bild.position.x + _bild.size.x - b_ / 2 - 8), c.y - 46.0 if c.y > 110.0 else c.y + 72.0) - Vector2(b_ / 2, 0)
 	_marken.draw_string_outline(hud.f_big, o, _ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 12, Hud.PAPER); _marken.draw_string(hud.f_big, o, _ziel.ort, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ROT)
+## Rotes Faehnchen: hier geht es weiter
+func _faehnchen(p: Vector2) -> void:
+	var h := 4.0 * absf(sin(_t * 2.6)); var o := p + Vector2(0, -h); _marken.draw_circle(p, 6, Color(0, 0, 0, 0.35), true, -1, true); _marken.draw_line(o, o + Vector2(0, -46), Hud.INK, 7.0, true); _marken.draw_line(o, o + Vector2(0, -46), Hud.PAPER, 3.0, true)
+	var f := PackedVector2Array([o + Vector2(2, -46), o + Vector2(34, -35 + 2.0 * sin(_t * 5.0)), o + Vector2(2, -23)]); var z := f.duplicate(); z.append(f[0]); z.append(f[1]); _marken.draw_polyline(z, Hud.INK, 6.0, true); _marken.draw_colored_polygon(f, Color(0.90, 0.30, 0.16))
 func _male() -> void:
 	if Game.level == null: return
 	for q: Checkpoint in Game.level.laternen():
@@ -183,6 +190,7 @@ func _male() -> void:
 	var ld := Game.level.get_node_or_null("Laden") as Node3D
 	if ld:                                                             # kleiner Hut: hier gibt es was zum Anziehen
 		var q := punkt(ld.global_position) + Vector2(0, -12); _marken.draw_circle(q, 17, Hud.PAPER, true, -1, true); _marken.draw_arc(q, 17, 0, TAU, 32, Hud.INK, 3.0, true); huetlein(_marken, q)
+	if _ziel_ort != Ziele.WEIT and _ziel == null: _faehnchen(punkt(_ziel_ort))
 	if _ziel and is_instance_valid(_ziel): _male_ziel(punkt(n.global_position))
 	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
 	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung

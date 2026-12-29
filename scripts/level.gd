@@ -15,6 +15,8 @@ var _spin := 0.0
 var _feder: SpringPad
 var _feder_ort := Vector3.ZERO
 var kette: Kette
+var kette2: Kette                 ## die Birnen aus dem Zirkus
+var _pf2: Array[Node3D] = []
 var mira_da: MiraDa
 const LIEGEPLATZ := Vector3(21.5, -0.12, -133.4)
 const HOF := Vector3(9.6, 15.2, -134.6)        ## hier steht Nilo, wenn er heimkommt
@@ -22,6 +24,8 @@ const HOF := Vector3(9.6, 15.2, -134.6)        ## hier steht Nilo, wenn er heimk
 func _ready() -> void:
 	grund("insel"); _sails = find_child("sails", true, false); _setup_tower(); _plant(); set_quality(Game.quality); _feder = $Feder1; _feder_ort = _feder.position; _feder_an(false)
 	kette = Kette.new(); add_child(kette); var hof := Vector3(-4, 15, -132); kette.bauen([TOWER + Vector3(2.0, 12.5, 4.9), hof + Vector3(9.5, 6.4, 6.5), hof + Vector3(19.0, 5.05, -1.4)], Game.light_count("suess")); _pfosten(hof + Vector3(9.5, 0, 6.5), 6.5)
+	kette2 = Kette.new(); add_child(kette2); kette2.bauen([TOWER + Vector3(-2.6, 12.0, 4.5), hof + Vector3(-10.8, 6.6, 4.2), hof + Vector3(-14.4, 5.4, -3.4)], Game.light_count("zirkus"), 30); for q: Vector3 in [Vector3(-10.8, 6.7, 4.2), Vector3(-14.4, 5.5, -3.4)]: _pf2.append_array(_pfosten(hof + Vector3(q.x, 0, q.z), q.y))
+	kette2_an(Game.flags.has("zehn"))
 	story = Story.new(); add_child(story); story.setup(self); ($Klingel as DeskBell).rung.connect(_bridge); ($Bommel as Bommel).beaten.connect(_boss_down); ($Knopf_Feder as Schalter).gedrueckt.connect(_feder_raus)
 	boat_at(LIEGEPLATZ, PI / 2); if Game.flags.has("feder"): _feder_an(true); ($Knopf_Feder as Schalter).an = true
 	if Game.flags.has("bruecke"): _bruecke(0.01)
@@ -77,7 +81,9 @@ func _feder_an(on: bool) -> void: _feder.visible = on; _feder.process_mode = Nod
 ## Der rote Knopf auf der Muehleninsel holt die Feder aus dem Boden
 func _feder_raus() -> void:
 	Game.flags["feder"] = true; Game.save_game(); await get_tree().create_timer(0.1 if fast else 0.55).timeout; _feder_an(true); _feder._v = -26.0; Sfx.play("spring", -2, 0.0, 0.8); Fx.burst("dust", _feder_ort + Vector3.UP * 0.3, 2.0); Fx.burst("wood", _feder_ort + Vector3.UP * 0.3); story.zeig(_feder_ort + Vector3.UP * 0.8, 1.7)
-func _pfosten(fuss: Vector3, h: float) -> void: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.09; c.bottom_radius = 0.13; c.height = h + 1.0; m.mesh = c; m.position = fuss + Vector3.UP * (h - 1.0) * 0.5; m.material_override = load("res://assets/materials/m_wood.tres"); add_child(m); var b := StaticBody3D.new(); add_child(b); b.position = fuss; Ent.cyl(b, 0.16, h, h * 0.5)
+func kette2_an(on: bool) -> void:
+	kette2.visible = on; for q in _pf2: q.visible = on; q.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+func _pfosten(fuss: Vector3, h: float) -> Array[Node3D]: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.09; c.bottom_radius = 0.13; c.height = h + 1.0; m.mesh = c; m.position = fuss + Vector3.UP * (h - 1.0) * 0.5; m.material_override = load("res://assets/materials/m_wood.tres"); add_child(m); var b := StaticBody3D.new(); add_child(b); b.position = fuss; Ent.cyl(b, 0.16, h, h * 0.5); return [m, b]
 
 # ---------------------------------------------------------------- Zuhause
 ## Nach dem Vorspann: Mira ist da, Bommel haelt die Tuer auf, die Kette zeigt die gefundenen Birnen
@@ -88,14 +94,17 @@ func zuhause() -> void:
 	mira_da = MiraDa.new(); mira_da.position = boden_an(HOF + Vector3(1.6, 0, -2.4)); mira_da.rotation.y = -0.5; add_child(mira_da)
 	var t := StaticBody3D.new(); t.position = boden_an(TOWER + Vector3(2.3, 0, 6.6)); t.rotation.y = 0.25; add_child(t); var m := Ent.glb("grummel"); m.scale = Vector3.ONE * 2.2; t.add_child(m); (m.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("idle", -1, 0.55); Ent.cyl(t, 0.95, 1.6, 0.8)
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; t.add_child(a); Ent.sphere(a, 3.0, 0.6); a.body_entered.connect(func(n: Node3D) -> void: if n is Nilo and Game.state == Game.State.PLAY: Game.hint.emit("@Bommel@Hmpf.")); a.body_exited.connect(func(n: Node3D) -> void: if n is Nilo: Game.hint.emit(""))
-	kette.zeige(Game.light_count("suess"))
+	kette.zeige(Game.light_count("suess")); kette2.zeige(Game.light_count("zirkus"))
 func boden_an(p: Vector3) -> Vector3: var h := boden.hoehe(p.x, p.z) if boden else p.y; return Vector3(p.x, h if h > -50.0 else p.y, p.z)
 func mira_sagt() -> String:
 	var n := Game.light_count("suess"); var alle := Lichter.zahl("suess")
 	if n == 0: return "Steig ruhig in den Eimer, der hält dich aus.\nIch lasse dich damit zum Boot runter."
 	if n < Lichter.noetig("suess"): return "Toll, du hast schon %s gefunden!\nJetzt %s, dann ist es hell genug." % ["eine Birne" if n == 1 else "%d Birnen" % n, "fehlt nur noch eine" if Lichter.noetig("suess") - n == 1 else "fehlen noch %d" % (Lichter.noetig("suess") - n)]
-	if n < alle: return "Danke, Nilo, das sieht wunderschön aus!\nWenn du magst, kannst du noch die restlichen Birnen suchen."
-	return "Du hast wirklich alle vierundzwanzig Birnen gefunden!\nIch bin so stolz auf dich, Nilo."
+	var z := Game.light_count("zirkus"); var rest := alle - n + Lichter.zahl("zirkus") - z
+	if not Game.flags.has("zirkus_da"): return "Hast du das Blinken gesehen? Das kommt vom Zirkus Absurdio,\nund da ruft jemand um Hilfe. Fahr bitte mal hin."
+	if not Game.flags.has("show"): return "Im Zirkus ist also der Strom weg? Die Armen!\nHoffentlich kannst du ihnen helfen."
+	if rest == 0: return "Du hast wirklich alle Birnen gefunden, die vom Zirkus auch!\nIch bin so stolz auf dich, Nilo."
+	return "Der Kakao steht drinnen auf dem Herd.\nWenn du magst, kannst du noch die restlichen Birnen suchen.\n%s noch." % ("Eine fehlt" if rest == 1 else "%d fehlen" % rest)
 func _boss_down() -> void:
 	if fast: make_lift(); Sfx.music("world", 2.0)
 	else: story.boss_down()

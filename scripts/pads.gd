@@ -20,7 +20,8 @@ static func kind(id: int) -> String: return kind_of(Input.get_joy_name(id), int(
 
 static func glyph(token: String, k: String) -> Texture2D:
 	if token == "wechsel": token = "dpad"
-	if token in ["ls", "rs", "dpad"]: return load("res://assets/ui/pads/%s.png" % token)
+	if token == "ziel": token = "r3"
+	if token in ["ls", "rs", "dpad", "r3"]: return load("res://assets/ui/pads/%s.png" % token)
 	if not GLYPHS.has(token): return null
 	var g: String = GLYPHS[token]
 	if k == "nintendo" and token in ["ok", "back"]: g = "b" if token == "ok" else "a"

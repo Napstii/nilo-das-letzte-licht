@@ -5,6 +5,7 @@ signal zu
 var hud: Hud
 var _laden: Laden
 var _zettel: PanelContainer
+var _wer: Label
 var _sagt: Label
 var _liste: VBoxContainer
 var _knoepfe: Label
@@ -14,11 +15,11 @@ func bauen(h: Hud) -> void:
 	hud = h; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = false
 	_zettel = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Hud.PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(26); sb.shadow_color = Color(0, 0, 0, 0.4); sb.shadow_size = 12; sb.shadow_offset = Vector2(4, 6); _zettel.add_theme_stylebox_override("panel", sb)
 	_zettel.set_anchors_preset(PRESET_CENTER_RIGHT); _zettel.grow_vertical = GROW_DIRECTION_BOTH; _zettel.offset_left = -640; _zettel.offset_right = -70; _zettel.rotation = 0.012; add_child(_zettel)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); _zettel.add_child(v); v.add_child(hud._label("Herr Süßholz", hud.f_big, 52, Hud.INK))
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); _zettel.add_child(v); _wer = hud._label("", hud.f_big, 52, Hud.INK); v.add_child(_wer)
 	_sagt = hud._label("", hud.f_hand, 32, Karte.ROT); _sagt.custom_minimum_size = Vector2(510, 92); _sagt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_sagt)
 	_liste = VBoxContainer.new(); _liste.add_theme_constant_override("separation", 10); v.add_child(_liste); _knoepfe = hud._label("", hud.f_hand, 32, Hud.INK); v.add_child(_knoepfe)
 func oeffne(l: Laden) -> void:
-	_laden = l; _wahl = ""; visible = true; _zettel.modulate.a = 0.0; _fuelle(); sag("Schau dich ruhig um.\nDu kannst alles anprobieren."); var t := create_tween(); t.tween_interval(0.35); t.tween_property(_zettel, "modulate:a", 1.0, 0.25); Sfx.play("karte", -6)
+	_laden = l; _wer.text = l.wer; _wahl = ""; visible = true; _zettel.modulate.a = 0.0; _fuelle(); sag("Schau dich ruhig um.\nDu kannst alles anprobieren."); var t := create_tween(); t.tween_interval(0.35); t.tween_property(_zettel, "modulate:a", 1.0, 0.25); Sfx.play("karte", -6)
 	await get_tree().process_frame; if Game.device != "touch" and visible: (_liste.get_child(0) as Button).grab_focus()
 func schliesse() -> void: if visible: visible = false; Sfx.play("karte", -8, 0.0, 1.25); Game.save_game(); zu.emit()
 func sag(t: String) -> void:

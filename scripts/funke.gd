@@ -2,7 +2,7 @@ class_name Funke
 extends Area3D
 ## Nilos Flamme. Fliegt auf Knopfdruck voraus, bleibt kurz stehen und dient als Trittstein, Waffe und Schalter.
 
-enum F { HOME, OUT, HOLD, BACK, STAGE }
+enum F { HOME, OUT, HOLD, BACK, STAGE, WEISER }
 const REACH := 2.3
 var owner_p: Nilo
 var st := F.HOME
@@ -51,6 +51,12 @@ func throw(dir: Vector3, speed: float, air: bool) -> bool:
 	if h: _goal = h.position - (_goal - _from).normalized() * 0.35
 	Sfx.play("throw", -2); return true
 
+## Wegweiser: fliegt ein Stueck auf das Ziel zu, wartet kurz und kommt zurueck
+func weise(ort: Vector3) -> void:
+	if st != F.HOME: return
+	st = F.WEISER; _t = 0.0; _hit.clear(); _from = global_position; var o := owner_p.global_position + Vector3.UP * 1.5; var d := ort + Vector3.UP * 1.0 - o; var weit := d.length(); d = d.normalized(); d.y = clampf(d.y, -0.25, 0.55); _goal = o + d.normalized() * minf(weit, 8.0)
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, _goal, 1)); if h: _goal = h.position - d * 0.5 + Vector3.UP * 0.9
+	Sfx.play("funke", -4, 0.0, 1.25)
 func _physics_process(dt: float) -> void:
 	if owner_p == null: return
 	_t += dt
@@ -60,6 +66,10 @@ func _physics_process(dt: float) -> void:
 		F.OUT:
 			var k := minf(_t / 0.20, 1.0); global_position = _from.lerp(_goal, 1.0 - pow(1.0 - k, 2.4))
 			if k >= 1.0: st = F.HOLD; _t = 0
+		F.WEISER:                                                    # Zickzack voraus, dann huepft er auf der Stelle
+			var k := minf(_t / 0.75, 1.0); var s := (_goal - _from).cross(Vector3.UP).normalized(); global_position = _from.lerp(_goal, smoothstep(0.0, 1.0, k)) + s * sin(k * TAU) * 0.55 * (1.0 - k * 0.5) + Vector3.UP * (absf(sin(maxf(0.0, _t - 0.75) * 7.0)) * 0.35)
+			if fmod(_t, 0.12) < dt: Fx.burst("glow", global_position, 0.45)
+			if _t > 2.3: st = F.BACK; _t = 0
 		F.HOLD:
 			if _t > (1.35 if Input.is_action_pressed("throw") else 0.55): st = F.BACK; _t = 0
 		F.BACK:
@@ -73,5 +83,5 @@ func _physics_process(dt: float) -> void:
 			bounce_ready = false; owner_p.bounce(3.3); Fx.burst("glow", global_position); Fx.ring(global_position, 1.2, 0.3); st = F.BACK; _t = 0
 
 func _touch(n: Node3D) -> void:
-	if st in [F.HOME, F.STAGE] or n in _hit: return
+	if st in [F.HOME, F.STAGE, F.WEISER] or n in _hit: return
 	if n.has_method("hit"): _hit.append(n); n.hit("funke", owner_p); Fx.burst("spark", global_position)

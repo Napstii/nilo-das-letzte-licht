@@ -4,13 +4,15 @@ extends Control
 
 const HEIM := "insel"
 ## Wege auf dem Papier (Einheiten der Karte, y nach unten), dieselben wie in blender/karte_see_papier.py
-const WEGE := {"suess": [Vector2(-45, 22), Vector2(-24, 32), Vector2(2, 25), Vector2(16, 6), Vector2(30, 6), Vector2(38, 9)]}
+const WEGE := {"zirkus": [Vector2(-45, 22), Vector2(-30, 18), Vector2(-22, 4), Vector2(-16, -6), Vector2(-9, -14)], "zirkus_suess": [Vector2(38, 9), Vector2(26, 8), Vector2(12, 0), Vector2(2, -8), Vector2(-5, -13)], "suess": [Vector2(-45, 22), Vector2(-24, 32), Vector2(2, 25), Vector2(16, 6), Vector2(30, 6), Vector2(38, 9)]}
 const ZETTEL := [
 	"Du kannst nicht schwimmen.\nPass am Wasser also gut auf.",
 	"Zünde unterwegs die Laternen an.\nDann kannst du von dort weitermachen.",
 	"Wenn der Boden unter dir wackelt,\nspring schnell weiter.",
 	"Wirf Funke auf Klingeln und Kerzen.\nEr kommt immer zu dir zurück.",
 	"Zehn Birnen reichen für den Leuchtturm.\nDu darfst aber gern mehr mitbringen.",
+	"Weißt du nicht weiter?\nDann frag Funke, der zeigt dir den Weg.",
+	"Auf der Karte steht immer,\nwas du als Nächstes machen kannst.",
 	"Halt den Sprungknopf gedrückt,\ndann schwebst du noch ein Stück."]
 var _karte: TextureRect
 var _boot: Texture2D
@@ -26,8 +28,8 @@ func _ready() -> void:
 	_karte = TextureRect.new(); _karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _karte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _karte.set_anchors_preset(PRESET_FULL_RECT); _karte.offset_left = 24; _karte.offset_right = -24; _karte.offset_top = 10; _karte.offset_bottom = -10; add_child(_karte)
 	var o := Control.new(); o.set_anchors_preset(PRESET_FULL_RECT); o.draw.connect(_male.bind(o)); add_child(o)
 func zeige(von: String, nach: String) -> void:
-	_karte.texture = load("res://assets/welt/karte_see.webp"); _boot = load("res://assets/welt/boot.webp"); var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")); _m = js.get("see", []) if js is Dictionary else []
-	var p: Array = WEGE.get(nach if nach != HEIM else von, WEGE.suess); _w = _fein(p); if nach == HEIM: _w.reverse()
+	_karte.texture = load("res://assets/welt/karte_%s.webp" % ("see2" if Game.flags.has("zehn") else "see")); _boot = load("res://assets/welt/boot.webp"); var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")); _m = js.get("see", []) if js is Dictionary else []
+	var quer := von != HEIM and nach != HEIM; var p: Array = WEGE.zirkus_suess if quer else WEGE.get(nach if nach != HEIM else von, WEGE.suess); _w = _fein(p); if nach == HEIM or (quer and nach == "suess"): _w.reverse()
 	_k = 0.0; _ziel = 0.0; _t = 0.0; _z = ZETTEL[randi() % ZETTEL.size()]; visible = true
 	while is_instance_valid(self) and visible: var dt := get_process_delta_time(); _t += dt; _k = move_toward(_k, _ziel, dt * 0.55); (get_child(2) as Control).queue_redraw(); await get_tree().process_frame
 func fortschritt(k: float) -> void: _ziel = maxf(_ziel, k)

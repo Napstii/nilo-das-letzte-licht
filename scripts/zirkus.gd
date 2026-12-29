@@ -113,6 +113,7 @@ func rede(v: Volk) -> String:
 	var n := Game.light_count(welt); var da := Game.flags.has("show")
 	match v.rolle:
 		"firlefanz":
+			if da and not Game.flags.has("zirkus_fertig"): return "Vergiss die Karten nicht!\nDein Boot liegt noch am Strand."
 			if da: return "Die Leute reden immer noch von gestern Abend!\nKomm wieder, wann du willst. Für dich ist der Eintritt frei."
 			if not "hand" in Game.aufsaetze: return "Das Ding liegt da vorne auf dem Podest.\nNimm es ruhig, ich kann damit nichts anfangen."
 			if _hat("zelt1"): return "Kasimir übt schon für heute Abend!\nJetzt brauchen wir nur noch %s." % _fehlt(NOETIG - n)
@@ -128,7 +129,7 @@ func rede(v: Volk) -> String:
 			if not _hat("trapez3"): return "Hallo! Traust du dich aufs Seil?\nDie Sandsäcke schwingen quer rüber.\nWarte kurz, bis einer vorbei ist, und geh dann los."
 			if not _hat("trapez1"): return "Das mit dem Seil war gut!\nVersuch es doch mal an den Ringen da drüben.\nDamit kommst du über die ganze Schlucht."
 			return "Du kletterst ja besser als ich!\nHast du das irgendwo gelernt?"
-		"flicken":
+		"laden":
 			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Du hast mir alles abgekauft!\nJetzt muss ich erst mal wieder nähen."
 			return "Hallo, mein Lieber! Ich nähe hier die Kostüme.\nStell dich auf die Matte, dann suchen wir dir was aus."
 		"pferdejunge": return "Mir sind vier Pferde vom Karussell weggelaufen!\nWenn du eins siehst, tipp es an,\ndann läuft es von allein zurück." if not _hat("platz6") else "Alle sechs Pferde sind wieder da. Danke!\nJetzt binde ich sie besser fest."

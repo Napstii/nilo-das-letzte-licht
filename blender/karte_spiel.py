@@ -14,7 +14,7 @@ def fertig(B, hx, hy, ecken, bild, name, wid, smp):
     s.view_settings.view_transform = "AgX"
     try: s.view_settings.look = "AgX - Medium High Contrast"
     except Exception: pass
-    s.view_settings.exposure = .82 if name == "suess" else .62; bpy.context.view_layer.update()
+    s.view_settings.exposure = {"suess": .82, "zirkus": .78}.get(name, .62); bpy.context.view_layer.update()
     M, r = [], []                                                    # Homographie aus vier Punkten
     for x, z in ecken:
         p = wcv(s, c, V((*B(x, z).xy, .25))); u, v = p.x, 1 - p.y; M += [[x, z, 1, 0, 0, 0, -u * x, -u * z], [0, 0, 0, x, z, 1, -v * x, -v * z]]; r += [u, v]

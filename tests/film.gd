@@ -7,11 +7,12 @@ var tag := ""
 
 func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
-	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
+	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
+	if tag.begins_with("z") and tag[1] != "e" and not tag.begins_with("zi"): Game.world = "zirkus"; Game.entry = "test"
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -86,6 +87,9 @@ func _lichter(k: int) -> void:
 	for i: Dictionary in Lichter.alle("suess").slice(0, k): Game.add_light("suess", i.id)
 	l.zuhause()
 func heimkehr() -> void: _lichter(4); l.story.heimkehr(); await rolle(1.0, 1.5, 6)
+func zirkusabend(teil := 0) -> void:
+	_lichter(12)
+	Game.flags.merge({"zehn": true, "show": true, "gezeigt": 12, "zirkus_da": true}); l.kette2.zeige(0); l.kette2_an(true); l.story.begin(); l.story.zirkusabend(l.boden_an(Level.HOF), 0, 14); await rolle(0.8 + teil * 21.6, 1.8, 12)
 func zehn(teil := 0) -> void: _lichter(11); Game.flags["gezeigt"] = 3; l.story.heimkehr(); await rolle(4.6 + teil * 17.0, 2.1, 8)
 func _bleib(_w: String) -> void: pass
 func abfahrt() -> void: _lichter(0); Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("suess"); await rolle(0.6, 1.2, 7)
@@ -201,3 +205,27 @@ func tipptipp() -> void:
 		print("  ", "ok    " if Game.state == Game.State.PLAY and Game.n0l1 and p.n0l1.p == p and p.n0l1.ruhe == "huck" and a.distance_to(p.global_position) < 0.02 and p.st == Nilo.S.NORMAL else "FEHLER", " Ueberspringen nach %.1f s " % warte, p.global_position.snapped(Vector3.ONE * 0.1))
 		var f: Node3D = l.get_node("Aufsatz_kugeln"); await put(f.global_position.x, f.global_position.y + 0.4, f.global_position.z); await sec(0.4 + warte * 0.3); Game.hud.tapped.emit(); await sec(0.1); Game.hud.tapped.emit(); await sec(2.0)
 		print("  ", "ok    " if Game.state == Game.State.PLAY and Game.aufsatz == "kugeln" and p.n0l1._id == "kugeln" and p.n0l1._auf.get_child_count() > 0 and get_tree().get_nodes_in_group("aufsatzfund").is_empty() else "FEHLER", " Aufsatz-Szene")
+
+# ---------------------------------------------------------------- Zirkus Absurdio
+func _zl(k: int) -> void:
+	Game.lights = {"zirkus": []}; for i in k: Game.lights.zirkus.append(Lichter.alle("zirkus")[i].id)
+	l.stand(k, 0.0)
+func zankunft(teil := 0) -> void: _mit(false); l.story.ankunft(); await rolle(1.6 + teil * 18.0, 2.0, 9)
+func zwach(teil := 0) -> void: _mit(true); _zl([3, 6, 8][teil]); await put([4.0, 0.0, 0.0][teil], [3.6, 4.0, 8.4][teil], [52.0, 40.0, 20.0][teil], PI); l.story.erwacht(l.get_node(l.STUFEN[[3, 6, 8][teil]][0]), [3, 6, 8][teil], l.STUFEN[[3, 6, 8][teil]][1]); await rolle(1.2, 2.2, 3)
+func zboss(teil := 0) -> void: _mit(true); _zl(9); l.vorhang.auf(0.0); await put(0, 8.3, -5.0, PI); l.kasimir._seen = true; l.kasimir._meet(); l.kasimir._zu(Kasimir.K.SLEEP); l.story.boss_intro(l.kasimir); await rolle(0.9 + teil * 16.2, 1.8, 9)
+func zdown(teil := 0) -> void: _mit(true); _zl(9); l.vorhang.auf(0.0); await put(0, 8.3, -10.0, PI); l.kasimir._seen = true; l.kasimir._aus(); await sec(0.2); await rolle(1.4 + teil * 21.6, 2.4, 9)
+func zshow(teil := 0) -> void: _mit(true); _zl(14); Game.lights.zirkus.append("zelt1"); l.kasimir.zahm(); await put(0, 8.3, 14.0, PI); l.story.show(); await rolle(1.6 + teil * 22.5, 2.5, 9)
+## Anzeigen: Zielzettel mit Funke, Pause, Karte, Laterne der Reise, Laden mit Anprobe, Ladebilder
+func zbild(teil := 0) -> void:
+	_mit(true); _zl(5); Game.flags.merge({"zehn": true, "zirkus_da": true}); await sec(0.3); Game.set_device("key")
+	if teil == 0:
+		await put(0, 3.8, 62, PI); await sec(1.0); Game.zeig_ziel(); await sec(1.3); await snap(); Game.hud.toggle_pause(); await sec(0.3); await snap(); Game.hud.toggle_pause(); await sec(0.2); Game.hud.karte.oeffne(); await sec(0.6); await snap(); Game.hud.karte.schliesse(); Game.set_device("touch"); await sec(0.3); Game.zeig_ziel(); await sec(1.0); await snap()
+	elif teil == 1:
+		var ui := func() -> void:                                # nur Papier, die Welt dahinter muss niemand zeichnen
+			RenderingServer.render_loop_enabled = true; get_viewport().disable_3d = true
+			for i in 3: await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [out, tag, n]); n += 1; print("ui ", n, " ", Time.get_ticks_msec())
+		Game.hud.karte.oeffne("reise"); await sec(0.5); await ui.call(); Game.hud.karte.schliesse(); RenderingServer.render_loop_enabled = true; Game.state = Game.State.CUTSCENE
+		for q: Array in [["insel", "zirkus"], ["zirkus", "suess"]]: Game.hud._fahrt.zeige(q[0], q[1]); await ui.call(); Game.hud._fahrt.fortschritt(1.0); await sec(1.4); await ui.call(); Game.hud._fahrt.visible = false; await frames(2)
+	elif teil == 2:
+		var q: Laden = l.get_node("Laden"); var m := q.matte(); Game.buttons = 500; await put(m.x, m.y + 0.2, m.z); await sec(2.0); var z := Game.hud.laden._liste.get_children(); (z[0] as Button).grab_focus(); await sec(1.0); await snap(); z[0].pressed.emit(); (z[1] as Button).grab_focus(); await sec(1.0); z[1].pressed.emit(); await sec(0.8); await snap(); Game.hud.laden.schliesse(); await sec(1.0); await put(m.x + 4, m.y + 0.3, m.z + 5, 0.6); Game.move_touch = Vector2(0.4, 1); await sec(0.35); await snap(); stop(); await sec(0.12); await snap()

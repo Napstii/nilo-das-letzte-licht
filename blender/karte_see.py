@@ -1,5 +1,5 @@
 """Miras Seekarte fuers Ladebild: kleine Inseln mit den Spielmodellen auf dem gemalten Papier, dazu das Ruderboot einzeln.
-blender -b --python karte_see.py -- papier.png ziel.png boot.png [breite] [samples]"""
+blender -b --python karte_see.py -- papier.png ziel.png boot.png [breite] [samples] [zirkus]"""
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from memories import *
 A = sys.argv[sys.argv.index("--") + 1:]; WID = int(A[3]) if len(A) > 3 else 960; SMP = int(A[4]) if len(A) > 4 else 16; HX, HY = 100, 52
@@ -26,7 +26,7 @@ cache = {}
 def soften():
     for m in bpy.data.materials:                                      # Watte und Gelee kommen aus Spielshadern, hier einfache Farben
         k = m.name.split(".")[0]
-        if m.node_tree and not m.get("ok") and k[:2] in ("w_", "e_", "z_", "b_", "s_"):
+        if m.node_tree and not m.get("ok") and k[:2] in ("w_", "e_", "z_", "b_", "s_", "c_", "f_", "la", "p_"):
             m["ok"] = 1; q = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if q and k in PROP: [m.node_tree.links.remove(l) for l in list(q.inputs["Base Color"].links)]; q.inputs["Base Color"].default_value = (*PROP[k], 1); q.inputs["Roughness"].default_value = {"z": .25, "w": 1.}.get(k[0], .8)
 def mini(name, loc, yaw=0., sc_=1., tilt=0.):
@@ -50,12 +50,20 @@ S, C = math.sin, math.cos; r = random.Random(3); h1 = 2.6
 insel(-62, 15, 17, 11.5, 1.0, (.20, .33, .09), (.66, .50, .26), (.34, .25, .17)); insel(58, -10, 24, 17, 2.4, (.34, .47, .17), (.80, .60, .34), (.20, .10, .055))
 mini("tower", B(-64, 10, h1), 14, .62)
 for x, y, k in ((-73, 14, 0), (-70, 20, 2), (-55, 12, 1), (-52, 18, 0), (-60, 22, 2)): mini("tree%d" % k, B(x, y, h1 - .1), r.uniform(0, 360), .95)
-leaf(); mini("lantern", B(-49.5, 21.5, h1 - .3), 0, 1.7); mini("steg", B(-43.5, 21.0, .6), 90, .8)
+for _ in range(6): leaf()
+mini("lantern", B(-49.5, 21.5, h1 - .3), 0, 1.7); mini("steg", B(-43.5, 21.0, .6), 90, .8)
 for i, y in enumerate((0, 7.0, 14.0, 21.5)): mini("torte%d" % i, B(60, -15, h1 + y * .42), 0, .40)
 for i in range(6): a = i * PI / 3; mini("kerze", B(60, -15, h1 + 12.3) + V((1.8 * C(a), 1.8 * S(a), 0)), 0, .62)
 for x, y, m, s, q in ((41, -10, "watte0", .9, 0), (44, -15, "watte1", 1., 40), (45, -6, "watte0", .8, 80), (40, -4.5, "watte1", .75, 0), (50, 1, "haus0", .72, 10), (57, 2.5, "haus1", .72, -8), (64, 1, "haus2", .72, 14), (71, -2, "gelee0", 1.6, 0), (75, -6, "gelee1", 1.3, 0), (76, -12, "gelee2", 1.5, 0), (46, .5, "cupcake", .9, 0)): mini(m, B(x, y, h1), q, s)
 for x, y, m in ((48, -20, "lutscher0"), (52, -4, "lutscher1"), (70, -20, "lutscher2"), (74, -17, "lutscher0"), (68, -4, "lutscher2")): mini(m, B(x, y, h1), r.uniform(-20, 20), .85, -28)
 mini("lantern", B(41, 3.0, h1 - .4), 0, 1.7)
+if "zirkus" in A:
+    q_ = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "zirkus.py")).read().split("\n"); CC = eval(next(l for l in q_ if l.startswith("CC = ")).split(" = ", 1)[1])
+    for k_, c_ in CC.items(): PROP.update({"c_" + k_: c_, "f_" + k_: tuple(min(1., v_ * 1.12) for v_ in c_), "lampe_" + k_: (1., .72, .34)})
+    PROP.update({"lampe_warm": (1., .72, .34), "p_wood": (.70, .46, .25)}); cx, cy = -10, -29
+    insel(cx, cy, 17, 11, 3.1, (.24, .32, .11), (.72, .54, .30), (.42, .10, .07)); mini("zelt", B(cx + 1, cy + 1, h1), 0, .235); o_ = B(cx - 11, cy + 1.5, h1); mini("radgestell", o_, 0, .30); mini("radkranz", o_ + V((0, 0, 4.4)), 0, .30)
+    for i in range(8): w_ = PI * 2 * i / 8 - PI / 2; mini("gondel", o_ + V((C(w_) * 3.6, 0, 4.4 + S(w_) * 3.6 - .75)), 0, .30)
+    mini("eingang", B(cx + 1, cy + 8.6, h1 - .2), 0, .36); mini("karussell", B(cx + 11.5, cy + 3, h1), 0, .52); mini("kartenhaus", B(cx - 10, cy - 6, h1), 20, .55); mini("wagen0", B(cx + 9.5, cy - 6.5, h1), 30, .55); mini("ballons0", B(cx + 7, cy + 7, h1 - .1), 0, .9); mini("ballons1", B(cx - 6, cy + 7, h1 - .1), 0, .9)
 if len(A) > 2:
     import karte_spiel; karte_spiel.fertig(lambda x, z: B(x, z), HX, HY, ((-80, 40), (80, 40), (-80, -40), (80, -40)), A[1], "see", WID, SMP)
     for o in list(bpy.data.objects):                                 # dasselbe Licht, dieselbe Kamera, nur das Boot

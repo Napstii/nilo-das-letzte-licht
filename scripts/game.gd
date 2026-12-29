@@ -84,6 +84,7 @@ func _ready() -> void:
 	_bind("gadget_prev", [KEY_Y, KEY_Z], [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN])
 	if desktop():
 		for q: Array in [["throw", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT], ["gadget", MOUSE_BUTTON_MIDDLE], ["pound", MOUSE_BUTTON_XBUTTON1], ["gadget_next", MOUSE_BUTTON_WHEEL_DOWN], ["gadget_prev", MOUSE_BUTTON_WHEEL_UP]]: var e := InputEventMouseButton.new(); e.button_index = q[1]; InputMap.action_add_event(q[0], e)
+	_bind("ziel", [KEY_G, KEY_H], [JOY_BUTTON_RIGHT_STICK])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
 	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); load_game()
@@ -108,7 +109,7 @@ func _win() -> bool: return OS.has_feature("windows") or "--pc" in OS.get_cmdlin
 func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
-const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die Umschalttaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "aim": ["das kleine Fadenkreuz", "die rechte Maustaste"], "wechsel": ["die kleinen Pfeile", "das Mausrad"]}
+const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die Umschalttaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "aim": ["das kleine Fadenkreuz", "die rechte Maustaste"], "wechsel": ["die kleinen Pfeile", "das Mausrad"], "ziel": ["das Fähnchen oben rechts", "G"]}
 ## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
 ## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:
@@ -131,10 +132,17 @@ func set_device(d: String) -> void:
 	device = d; if hud: hud.refresh_texts()
 ## Aufsatz wechseln: Steuerkreuz, Mausrad, Zifferntasten; das Handy ruft wechsle() selbst
 func _unhandled_input(e: InputEvent) -> void:
-	if state != State.PLAY or get_tree().paused or not n0l1: return
+	if state != State.PLAY or get_tree().paused: return
+	if e.is_action_pressed("ziel") and not e.is_echo(): zeig_ziel(); return
+	if not n0l1: return
 	if e.is_action_pressed("gadget_next"): wechsle(1)
 	elif e.is_action_pressed("gadget_prev"): wechsle(-1)
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 and e.physical_keycode - KEY_1 < aufsaetze.size(): _ruesten(aufsaetze[e.physical_keycode - KEY_1])
+## Zettel mit dem Ziel einblenden, Funke fliegt ein Stueck voraus
+func zeig_ziel() -> void:
+	if state != State.PLAY or player == null or player._dead: return
+	var z := Ziele.jetzt(); if z.is_empty(): return
+	hud.zielzettel.zeige(z.text, 4.5, z.get("wo", "")); if z.ort != Ziele.WEIT: player.funke.weise(z.ort)
 func wechsle(d: int) -> void:
 	if aufsaetze.size() < 2:
 		if hud: hud.gadget.ruckel(); hud.gadget.zeige(1.2)
@@ -165,7 +173,7 @@ func _pad_light() -> void:
 	if device != "pad" or h == _lit: return
 	_lit = h; if Input.has_joy_light(pad_id): Input.set_joy_light(pad_id, [Color(0.08, 0.02, 0.0), Color(0.55, 0.06, 0.0), Color(0.9, 0.28, 0.02), Color(1.0, 0.52, 0.10)][clampi(h, 0, 3)])
 func _mouse() -> void:
-	var want := Input.MOUSE_MODE_VISIBLE; if desktop() and DisplayServer.get_name() != "headless" and _win() and not (hud and hud._end.visible): want = Input.MOUSE_MODE_CAPTURED if state == State.PLAY and not get_tree().paused else (Input.MOUSE_MODE_HIDDEN if state == State.CUTSCENE else Input.MOUSE_MODE_VISIBLE)
+	var want := Input.MOUSE_MODE_VISIBLE; if desktop() and DisplayServer.get_name() != "headless" and _win(): want = Input.MOUSE_MODE_CAPTURED if state == State.PLAY and not get_tree().paused else (Input.MOUSE_MODE_HIDDEN if state == State.CUTSCENE else Input.MOUSE_MODE_VISIBLE)
 	if device == "pad" and want == Input.MOUSE_MODE_VISIBLE and desktop() and _win(): want = Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != want: Input.mouse_mode = want
 func move_input() -> Vector2:
