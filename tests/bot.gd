@@ -471,7 +471,7 @@ func suess_boss() -> void:
 		luft -= 1; if luft == 0: rel("jump")
 		if steer(ziel.x, ziel.z) < 0.4: stop()
 		await _f(1)
-	var sek := (Engine.get_physics_frames() - t0) / 60.0; stop(); rel("jump"); rel("aim"); check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("In Runde zwei traegt er die Brille, danach nicht", brille and not b._brillen[0].visible); check("Fuer jeden Treffer erst umgekippt", um >= 6, str(um)); check("Dauert, ist aber zu schaffen", sek > 40 and sek < 215, "%.0f s, %d Mal getroffen, %d Kugeln" % [sek, weh, geschossen]); await _f(140); check("Beisser ist besiegt und friedlich", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Alles weggeraeumt", l.get_children().filter(func(x: Node) -> bool: return x is Murmelwurf).is_empty() and b._roller.is_empty())
+	var sek := (Engine.get_physics_frames() - t0) / 60.0; stop(); rel("jump"); rel("aim"); check("Alle drei Runden gespielt", runden.size() == 3, str(runden.keys())); check("In Runde zwei traegt er die Brille, danach nicht", brille and not b._brillen[0].visible); check("Fuer jeden Treffer erst umgekippt", um >= 3, str(um)); check("Dauert, ist aber zu schaffen", sek > 20.0 and sek < 215, "%.0f s, %d Mal getroffen, %d Kugeln" % [sek, weh, geschossen]); await _f(140); check("Beisser ist besiegt und friedlich", b.hp <= 0 and b.freund, "faelle %d" % Game.falls); check("Alles weggeraeumt", l.get_children().filter(func(x: Node) -> bool: return x is Murmelwurf).is_empty() and b._roller.is_empty())
 	await _f(60); await _hol("torte2", "Licht vom Beisser")
 func suess_alle() -> void:
 	for b: Licht in l.lichter(): b.da = true; b.visible = true; b.monitoring = true

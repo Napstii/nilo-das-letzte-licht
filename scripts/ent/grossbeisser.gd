@@ -7,7 +7,7 @@ signal beaten
 enum B { SLEEP, WAKE, MITTE, JAGD, DUCK, SATZ, FEST, ROLLER, SPUCK, SAUG, DREH, SCHNAPP, BLIND, LIEGT, HURT, WUT, DEAD }
 const SC := 2.9
 const RAND := 8.3
-const HP := 6
+const HP := 3                  ## ein Leben je Runde
 const NAME_ := "DER BEISSER"
 const STANGE_VOR := 1.15       ## so weit vor seiner Mitte klemmt die Stange im Gebiss
 var st := B.SLEEP
@@ -44,8 +44,8 @@ func _ready() -> void:
 func zahm() -> void: _raeum(); freund = true; st = B.DEAD; remove_from_group("hittable"); _cur = ""; _play("happy", 0.8)
 func _play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.12, sp)
 func _neu(n: String, sp := 1.0) -> void: _cur = ""; _play(n, sp)
-func stufe() -> int: return 3 - (hp - 1) / 2
-func _eile() -> float: return 1.0 + 0.10 * (HP - hp)
+func stufe() -> int: return clampi(HP + 1 - hp, 1, 3)
+func _eile() -> float: return 1.05 + 0.20 * (HP - hp)
 ## Augen, Schluessel und die beiden Glaeser der Schutzbrille haengen an ihren Knochen (Masse aus blender/suess.py)
 func _am(knochen: String, ort: Vector3, n: Node3D, mass := 1.0) -> void:
 	var sk := _m.find_child("Skeleton3D", true, false) as Skeleton3D; var b := BoneAttachment3D.new(); b.bone_name = knochen; sk.add_child(b); b.add_child(n); n.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * mass), ort)
@@ -155,7 +155,7 @@ func _spucken(dt: float, to: Vector3, p: Nilo) -> void:
 	if _n >= zahl and _t > 0.35 + zahl * takt + 1.1: _weiter()
 func _schuss(z: Vector3) -> void:
 	if st not in [B.SPUCK, B.SAUG]: return
-	var k := Murmelwurf.new(); k.boss = self; get_parent().add_child(k); z = rand(z); z.y = home.y; k.wirf(maul(), z, 0.95 / (1.0 + 0.04 * (HP - hp)), 3.2); _wuerfe.append(k); Sfx.at("throw", global_position, 0, 0.05, 0.55); Sfx.at("bounce", global_position, -4, 0.05, 0.6)
+	var k := Murmelwurf.new(); k.boss = self; get_parent().add_child(k); z = rand(z); z.y = home.y; k.wirf(maul(), z, 0.95 / (1.0 + 0.08 * (HP - hp)), 3.2); _wuerfe.append(k); Sfx.at("throw", global_position, 0, 0.05, 0.55); Sfx.at("bounce", global_position, -4, 0.05, 0.6)
 ## Mund auf, Luft holen. Nilo rutscht mit und muss dagegen anlaufen. Dafuer haelt er still
 func _saugen(dt: float, to: Vector3, flat: float, p: Nilo, play: bool) -> void:
 	_yaw = rotate_toward(_yaw, atan2(to.x, to.z), dt * 1.5); _m.rotation.y = _yaw
@@ -208,7 +208,7 @@ func _greif() -> void:
 	_stange = Ent.glb("beissstange"); _stange.scale = Vector3(1.14, 1.0, 1.0); _m.get_parent().add_child(_stange); _stange.top_level = true; _stange.global_position = home + Vector3.UP * 11.0; _w = 0.0; _neu("alert", 0.7); Sfx.play("whoosh", -2, 0.0, 0.7)
 func _dreh_dauer() -> float: return 6.6
 func _kreisel(dt: float, p: Nilo, play: bool) -> void:
-	var halt := home + vorn() * STANGE_VOR + Vector3.UP * 0.58; var voll := 1.75 * (1.0 if hp == 2 else 1.18)
+	var halt := home + vorn() * STANGE_VOR + Vector3.UP * 0.58; var voll := 1.9
 	if _t < 0.95:
 		var to := p.global_position - global_position; _face(to, dt); var k := smoothstep(0.0, 1.0, clampf((_t - 0.25) / 0.45, 0, 1)); _stange.global_position = (home + vorn() * STANGE_VOR + Vector3.UP * 9.0).lerp(halt, k * k); _stange.rotation = Vector3(0, _yaw, (1.0 - k) * 2.4)
 		if _t > 0.70 and _n == 0: _n = 1; _play("dreh"); Sfx.at("klapper", global_position, 3, 0.0, 0.5); Game.cam.shake(0.3); Fx.burst("dust", halt, 1.6)
@@ -237,11 +237,10 @@ func _treffer() -> void:
 func _platt() -> void:
 	if _n == 0 and _t > 0.55:
 		_n = 1; _leer(); if hp <= 0: _aus(); return
-		if hp % 2 == 0: Game.player.heal(1); Fx.burst("glow", Game.player.global_position + Vector3.UP, 1.2); Sfx.play("light_on", -6)
+		Game.player.heal(1); Fx.burst("glow", Game.player.global_position + Vector3.UP, 1.2); Sfx.play("light_on", -6)
 	if _n == 1 and _t > 1.35:
 		_plan.clear()
-		if hp % 2 == 0: ruecken.noetig = 4 if stufe() == 2 else 3; _zu(B.WUT); _neu("wut"); Sfx.play("roar", 0, 0.0, 1.2); Game.cam.shake(0.5); Game.buzz(150, 0.8); _brille(stufe() == 2)
-		else: _weiter()
+		ruecken.noetig = 4 if stufe() == 2 else 3; _zu(B.WUT); _neu("wut"); Sfx.play("roar", 0, 0.0, 1.2); Game.cam.shake(0.5); Game.buzz(150, 0.8); _brille(stufe() == 2)
 func _raeum() -> void:
 	for k: Dictionary in _roller: if is_instance_valid(k.n): k.n.queue_free()
 	_roller.clear(); for x: Variant in _wuerfe: if is_instance_valid(x): (x as Node).queue_free()
@@ -251,6 +250,6 @@ func _aus() -> void:
 	Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music("", 0.6); _raeum(); st = B.DEAD; remove_from_group("hittable"); _play("dizzy"); await get_tree().create_timer(0.8).timeout; Coin.spill(get_parent(), global_position + Vector3.UP * 1.6, 14, home.y); beaten.emit()
 ## Runtergefallen: Die Runde faengt neu an. Lampe aus: der ganze Kampf
 func _reset() -> void:
-	_raeum(); st = B.SLEEP; hp = HP if _tot else ceili(hp / 2.0) * 2
+	_raeum(); st = B.SLEEP; hp = HP if _tot else hp
 	for i in 2: _brillen[i].visible = stufe() == 2; augen[i].zu = stufe() == 2
 	_tot = false; global_position = home; _m.position.x = 0.0; _neu("idle", 0.7); Game.cam.boss_focus = null; Game.hud.boss(false, 0); Sfx.music(Game.level.lied)

@@ -97,7 +97,7 @@ func beisser() -> void:
 	if Game.state == Game.State.PLAY: l.story.boss_intro(b)
 	await rolle(0.6, 0.8, 8)
 func beisskampf() -> void:
-	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; _mit(true); await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 6; b._brille(b.stufe() == 2); b._plan.clear(); Game.set_device("pad"); var sog := false
+	var b := l.get_node("Beisser") as Grossbeisser; b._seen = true; var o := b.global_position; p.inv = 9999; _mit(true); await put(o.x + 1.0, o.y + 0.3, o.z + 6.4); await sec(0.6); b.hp = int(OS.get_environment("HP_")) if OS.has_environment("HP_") else 3; b._brille(b.stufe() == 2); b._plan.clear(); Game.set_device("pad"); var sog := false
 	var war := {}; var takt := 0; var zahl := {}
 	for i in 60 * 50:
 		if b.st == b.B.SAUG and not sog: p.global_position = o + Vector3(1.0, 0.1, 6.8)

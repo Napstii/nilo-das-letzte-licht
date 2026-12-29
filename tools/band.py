@@ -277,31 +277,45 @@ def finale():
     for t in (0, 16, 32, 48): note("becken", t, 4, 49, 78 + t // 2)
     for t in range(32, 64): [note("trommel", t + k, .2, 38, v) for k, v in ((0, 58 if t % 2 == 0 else 74), (.5, 44), (.75, 48))]
     return ("horn", "trompete", "tuba", "tiefbass"), "finale", -14.6
+# Beisser-Motiv: ein Haenseln vom Schulhof in Moll, zwei Takte lang, danach klappern die Zaehne dreimal
+HAK = [(0,.85,78),(1,.45,78),(1.5,.45,74),(2,.85,79),(3,.85,78),(4,1.4,74)]
+ZANK = HAK + [(8,.85,78),(9,.45,78),(9.5,.45,74),(10,.85,83),(11,.85,82),(12,1.4,78), (16,.85,83),(17,.45,83),(17.5,.45,79),(18,.85,84),(19,.85,83),(20,1.4,79), (24,.85,78),(25,.45,78),(25.5,.45,74),(26,.85,73),(27,.85,70)]
 def kampf():
-    TH = [(0,1,66),(1,.5,71),(1.5,.5,73),(2,1.5,74),(3.5,.5,73),(4,2,71),(6,2,66),(8,1,67),(9,1,71),(10,1.5,74),(11.5,.5,76),(12,3,73),(16,1,66),(17,.5,71),(17.5,.5,73),(18,1.5,74),(19.5,.5,76),(20,2,78),(22,2,74),(24,1.5,76),(25.5,.5,74),(26,2,71),(28,3,70)]
-    A_ = "Bm Bm G A Bm Bm Em F#7".split(); B_ = "Em Em Bm Bm C C F#7 F#7 Em Em G G A A#o F#7 F#7".split(); r = random.Random(7)
-    neu(144, 128, A_ + A_ + B_, sanft=False, hall=(1.3, 1.4), hin={"geigen": (0, 48, "a", -3., -.15, .24, -50, 160), "celli": (0, 48, "a", -4., .20, .18, -75, 70), "zupf": (0, 45, "a", -8., -.34, .2, 0, 120), "horn": (0, 60, "a", -1., -.24, .28, -85, 90), "bass": (0, 33, "a", -4., 0, .05, -8, 38)})
+    AK.update({"Cm": (0, [0, 3, 7]), "Fm": (5, [5, 8, 0])}); r = random.Random(7); T_ = "Bm Bm Bm F#7 Em Em F#7 Bm".split()
+    # Motiv, Motiv gross, Nilos Lied dagegen, er lauert, Motiv einen Halbton hoeher; G7 rutscht ueber F#7 zurueck an den Anfang
+    neu(148, 160, T_ + T_ + "D A Bm G D A G F#7".split() + "Bm Bm Em Em F#7 G7 G7 G7".split() + "Cm Cm Cm G7 Fm Fm G7 F#7".split(), sanft=False, hall=(1.2, 1.3), hin={"geigen": (0, 48, "a", -2., -.15, .24, -50, 160), "celli": (0, 48, "a", -7., .20, .18, -75, 70), "zupf": (0, 45, "a", -9., -.34, .2, 0, 120), "horn": (0, 60, "a", -1., -.24, .28, -85, 90), "trompete": (0, 56, "a", 0., .10, .28, -4, 180), "bass": (0, 33, "a", -5., 0, .05, -8, 38), "trommel": (128, 48, "a", -6., -.06, .22, 0, 50), "blech": (0, 61, "a", -8., .22, .30, -70, 120), "klack": (128, 0, "a", -3., .12, .20, 0, 300)})
     for i, (t, d, c) in enumerate(CH):
-        g = gt(c, 35); mitte = i >= 16; leise = 16 <= i < 24; q = lage(c, 57, 72, 3, (59, 62, 66))
-        for k in np.arange(0, 4, .5):                                        # Motor: Bass und tiefe Streicher
-            if leise and k % 1: continue
-            note("bass", t + k, .38, g + (12 if k == 1.5 and g < 40 else 0), 98 if k % 2 == 0 else 80); (note("celli", t + k, .3, g + 12, 96 if k in (0, 1.5, 3) else 74) if not leise else 0); note("zupf", t + k, .3, q[int(k * 2) % 3], 84 if k % 1 else 68)
-        for k in (0, .75, 1.5, 2.5, 3) if not leise else (0, 2.5): note("taiko", t + k, .5, 48 + (5 if k == 3 else 0), 108 if k == 0 else 88)
-        for k, v in ((0, 54), (.5, 48), (1, 102), (1.5, 50), (1.75, 56), (2, 56), (2.5, 52), (3, 106), (3.5, 58), (3.75, 64)) if not leise else ((3, 60), (3.5, 48)): note("trommel", t + k, .2, 38, v + r.randint(-4, 4))
-        (note("trommel", t, .4, 36, 100), note("trommel", t + 2, .4, 36, 90)) if not leise else 0
-        for k in ((1.5, 1.75, 2) if i % 2 else (3, 3.5)): note("kastagnetten", t + k, .15, 60, 92)
-        if not mitte and i % 2 == 1: [note("posaunen", t + k, .3, m, 100) for k in (1.5, 2, 3) for m in lage(c, 47, 62, 3, (50, 54, 59))]
-        if i % 8 == 0: note("becken", t, 3, 49, 104)
-        if i % 8 == 7: [note("trommel", t + 2 + k * .25, .15, 38, 66 + k * 7) for k in range(8)]; [note("pauke", t + 2 + k * .25, .2, 42, 66 + k * 7) for k in range(8)]
-    for t, d, c in CH[:16] + CH[24:]: note("tuba", t, 1.4, gt(c, 35), 96); note("tuba", t + 2.5, .9, gt(c, 35), 86)
-    singt("horn", TH, 100); singt("posaunen", TH, 88, -12); singt("horn", TH, 104, 0, 32); singt("trompete", TH, 98, 0, 32); singt("geigen", TH, 96, 12, 32); singt("geigen", TH, 84, 0, 32); liegend("blech", 54, 69, 84, 32, 64)
-    # Mitte: der Boss lauert, dann holt er aus
-    SL = lambda w: [(k, .4 if k % 1 or k < 3 else .5, m) for k, m in zip((0, .5, 1, 2, 2.5, 3, 4, 5.5, 6), w)]
-    LA = [(o + t, d, m) for o, w in ((0, (76,75,76,79,78,76,71,70,71)), (8, (74,73,74,78,76,74,71,70,71)), (16, (72,71,72,76,74,72,67,66,67))) for t, d, m in SL(w)] + [(24 + k * .5, .4, m) for k, m in enumerate((66,70,73,76,78,76,73,70))] + [(28, .4, 78), (29, .4, 78), (30, .4, 78), (30.5, .4, 78)]
-    singt("xylofon", LA, 96, 12, 64); singt("klarinette", LA, 90, 0, 64); [note("posaunen", 64 + t, .5, m, 92) for t, m in ((7, 52), (7.5, 51), (15, 47), (15.5, 46), (23, 48), (23.5, 47))]
-    HO = [(o + t, d, m) for o, w in ((0, (76,75,76,79,78,76,71,70,71)), (8, (79,78,79,83,81,79,74,73,74))) for t, d, m in SL(w)] + [(16,.5,81),(16.5,.5,80),(17,.5,81),(18,1,85),(19,1,81),(20,.5,82),(20.5,.5,81),(21,.5,82),(22,1,85),(23,1,88)] + [(24 + k * .5, .45, m) for k, m in enumerate((78,76,73,70,73,76,78,82))] + [(28, .4, 85), (28.5, .4, 85), (29, .4, 85), (30, 1.8, 82)]
-    singt("geigen", HO, 100, 0, 96); singt("xylofon", HO, 92, 12, 96); singt("trompete", HO, 96, -12, 96); [note("horn", 96 + t, 3.8, m, 90) for t, ms in ((0, (59, 64)), (4, (59, 64)), (8, (59, 62)), (12, (59, 62)), (16, (61, 64)), (20, (61, 64)), (24, (58, 61))) for m in ms]
-    [note("blech", 96 + 28 + k, .35 if k < 2 else 1.6, m, 108) for k in (0, .5, 1, 2) for m in (54, 58, 61, 64)]
+        teil, k8 = divmod(i, 8); g = gt(c, 35); q = lage(c, 57, 72, 3, (59, 62, 66)); lauert = teil == 3; stopp = i == 31; gross = teil in (1, 4)
+        if stopp: continue
+        for k in (0, 2) if lauert else (0, 1, 2, 3): note("tuba", t + k, .6, g + (7 if k % 2 and g < 40 else -5 if k % 2 else 0), 98 if k == 0 else 82)                     # Hm-ta: unten der Schritt, oben gezupft
+        for k in (.5, 1.5, 2.5, 3.5): [note("zupf", t + k, .3, m, 80) for m in q]
+        if not lauert:
+            for k in np.arange(0, 4, .5): note("bass", t + k, .38, g + (12 if k == 1.5 and g < 40 else 0), 98 if k % 2 == 0 else 78); (note("celli", t + k, .3, g + 12, 92 if k in (0, 1.5, 3) else 70) if teil else 0)
+            for k, v in ((0, 56), (1, 100), (1.75, 50), (2, 54), (2.5, 50), (3, 104), (3.5, 56), (3.75, 60)): note("trommel", t + k, .2, 38, v + r.randint(-4, 4))
+            note("trommel", t, .4, 36, 104); note("trommel", t + 2, .4, 36, 94)
+            for k in (0, 1.5, 3) if gross else (0, 2.5): note("taiko", t + k, .5, 48 + (5 if k == 3 else 0), 106 if k == 0 else 86)
+        if teil != 2 and k8 in (1, 3, 5): [note("klack", t + 2 + k, .2, m, v) for k, m, v in ((0, 77, 108), (.5, 76, 100), (1, 76, 118))]; [note("kastagnetten", t + 2 + k, .15, 60, 104) for k in (0, .5, 1)]
+        if teil == 2 and k8 in (3, 7): [note("klack", t + k, .2, 76 if k > 2 else 77, 104) for k in (2, 2.5, 3)]
+        if k8 == 0 and not lauert: note("becken", t, 3, 49, 106)
+        if k8 == 7 and teil < 3 or i == 30: [note("trommel", t + 2 + k * .25, .15, 38, 62 + k * 7) for k in range(8)]; [note("pauke", t + 2 + k * .25, .2, 42 if i < 30 else 43, 62 + k * 7) for k in range(8)]
+    ZU = [(28,.85,71), (29.5,.4,78), (30,1.4,83)]                         # Schluss: drei Schlaege, die man mitstampfen kann
+    for o, st in ((0, (("trompete", 104, 0), ("posaunen", 96, -12), ("horn", 96, -12))), (32, (("trompete", 106, 0), ("geigen", 104, 12), ("horn", 104, 0), ("posaunen", 96, -12)))):
+        for sp, v, tr in st: singt(sp, ZANK + ZU, v, tr, o)
+    [note("xylofon", 32 + t, d, m + 12, 96) for t, d, m in ZANK + ZU]
+    for o in (0, 32): [note("blech", o + 28 + k, .35, m, 104) for k in (0, 1.5, 2) for m in (54, 59, 62)]
+    liegend("blech", 54, 69, 84, 32, 60)
+    # Nilos Lied haelt dagegen, das Motiv stichelt in den Pausen
+    L = [q for q in MEL if q[0] < 28] + [(28, 2, 73)]; singt("geigen", L, 104, 12, 64); singt("horn", L, 106, 0, 64); singt("trompete", L, 90, 0, 64); singt("celli", L, 84, -12, 64); liegend("blech", 54, 69, 78, 64, 96)
+    [note("xylofon", 64 + o + t, .4, m, 96) for o in (13,) for t, m in ((0, 83), (.5, 79), (1, 84), (2, 83))]
+    # Er lauert: Motiv leise und tief, das Xylofon aefft es nach, immer enger, dann nur noch Zaehne
+    for o, tr in ((96, 0), (104, 5)): singt("klarinette", HAK, 92, tr - 12, o); singt("posaunen", HAK, 74, tr - 24, o); [note("xylofon", o + 5 + t, .3, m + tr, 92) for t, m in ((0, 86), (.5, 86), (1, 91), (2, 90))]
+    for o, tr, v in ((112, 4, 92), (116, 5, 100)): [singt(sp, [(0,.85,78),(1,.45,78),(1.5,.45,74),(2,.85,79),(3,.85,78)], v - w, tr - 12 * h, o) for sp, h, w in (("klarinette", 0, 0), ("posaunen", 1, 6), ("horn", 1, 4))]
+    for k, m in enumerate((67, 71, 74, 77, 79, 83, 86, 89)): [note(sp, 120 + k * .5, .4, m - h, 88 + k * 4) for sp, h in (("geigen", 0), ("trompete", 12), ("horn", 12), ("posaunen", 24))]
+    [note(sp, 124, .4, m, 116) for sp, ms in (("blech", (55, 59, 62, 65)), ("tuba", (43,)), ("pauke", (43,)), ("bass", (43,))) for m in ms]; [(note("klack", 125 + k, .2, m, 118), note("kastagnetten", 125 + k, .15, 60, 112)) for k, m in ((0, 77), (.5, 76), (1, 77), (1.5, 76), (2, 76))]
+    # Einen Halbton hoeher, alle zusammen, und ueber Fis zurueck
+    RAUS = [(28,.45,82),(28.5,.45,78),(29,.45,76),(29.5,.45,73),(30,.45,70),(30.5,.45,73),(31,.85,76)]
+    for sp, v, tr in (("trompete", 110, 0), ("geigen", 108, 12), ("horn", 106, 0), ("posaunen", 100, -12)): singt(sp, ZANK, v, tr + 1, 128); singt(sp, RAUS, v, tr, 128)
+    [note("xylofon", 128 + t, d, m + 13, 98) for t, d, m in ZANK]; liegend("blech", 54, 69, 90, 128, 160)
     return ("bass", "tuba", "klarinette", "trompete"), "boss", -14.8
 def suess(): rhythmus(); trommeln(); bearbeitung(); return ("bass", "altsax"), "suess", -15.
 LEISER = ("suess", "world")                           # zwei Ebenen
