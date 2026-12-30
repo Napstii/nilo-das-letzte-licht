@@ -353,6 +353,42 @@ func faden() -> void:
 	await _f(30); check("Angekommen", l is Zirkus and Game.world == "zirkus" and Game.state == Game.State.PLAY); Game.flags.merge({"show": true, "zirkus_da": true}); for i in 12: Game.add_light("zirkus", Lichter.alle("zirkus")[i].id)
 	await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig"): break
 	check("Abend mit Mira laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig") and Game.flags.gezeigt_zirkus == 12); check("Danach gibt es noch was zu tun", "restlichen Lichter" in Ziele.jetzt().get("text", "")); check("Mira redet weiter", "Kakao" in l.mira_sagt())
+func cyber_karte() -> void:
+	await frames(5); var k := Game.hud.karte; await _karte("cyber"); await _taste(KEY_M); check("38 Zeilen", _zeilen().size() == 38, str(_zeilen().size())); check("Birnenreihen haben Platz", k._birnen.custom_minimum_size.y > 120.0); await _taste(KEY_M)
+	for i in 38: Game.add_light("cyber", Lichter.alle("cyber")[i].id)
+	await _taste(KEY_M); check("Alle gefunden", k._rest.text == "Alle 38 gefunden!", k._rest.text); await _taste(KEY_M)
+	for w: String in ["insel", "suess", "zirkus"]:
+		var lb := Ladebild.new(); Game.hud.root.add_child(lb); Game.flags["fernrohr"] = true; lb.zeige("cyber", w); await frames(2); var a := lb._w[0]; var b := lb._w[-1]; check("Seekarte: von der Wolke nach " + w, lb._flug and a.distance_to(Vector2(10, 34)) < a.distance_to({"insel": Vector2(-62, 15), "suess": Vector2(58, -10), "zirkus": Vector2(-10, -29)}[w]) and b.distance_to(Vector2(10, 34)) > 20.0, str([a, b])); lb.visible = false; await frames(2); lb.queue_free()
+func cyber_laden() -> void:
+	await _f(5); var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; var bild := Game.hud.laden; Game.set_device("key"); Game.buttons = 250
+	await put(m.x + f.x * 3.4, m.y + 0.3, m.z + f.z * 3.4); check("Kommt zu Fuss auf die Matte", await go(m.x, m.z, 0.5, 5.0)); stop(); await _f(60); check("Zettel geht auf, richtiger Name", bild.visible and bild._wer.text == "Herr Rausch"); await _f(20); var z := bild._liste.get_children(); check("Hut, Bemalung, Schluss", z.size() == 3, str(z.size())); if z.size() < 3: return
+	z[0].pressed.emit(); (z[1] as Button).grab_focus(); await _f(3); z[1].pressed.emit(); check("Beides gekauft", Game.kleider == ["kopfhoerer", "pixel"] and Game.hut == "kopfhoerer" and Game.farbe == "pixel" and Game.buttons >= 10 and Game.buttons < 14, str([Game.kleider, Game.buttons, Game.hut, Game.farbe])); z[2].pressed.emit(); await _f(70); check("Weiter geht es", Game.state == Game.State.PLAY and not bild.visible); check("Herr Rausch weiss Bescheid", "leer gekauft" in (l as Cyber).rede(q.volk)); check("Haengt am Kopf und am Rumpf", p._zeug.size() == 2)
+func cyber_ziele() -> void:
+	Game.flags.merge({"zehn": true, "show": true, "zirkus_fertig": true, "fernrohr": true, "cyber_da": true}); Game.aufsaetze = ["kugeln", "hand"]; await _f(5); _ziel("Erst zu Frau Register", "Frau Register"); Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"; _ziel("Zehn", "Finde noch 10 Lichter"); var alle := {}
+	for i in 10:
+		var ort: Vector3 = Ziele.jetzt().ort; var b: Array = l.lichter().filter(func(q: Licht) -> bool: return q.global_position.distance_to(ort) < 0.1); if b.is_empty(): check("Ziel %d ist ein Licht" % i, false); return
+		alle[b[0].id] = true; Game.add_light("cyber", b[0].id)
+	check("Zehn verschiedene, nichts Gesperrtes", alle.size() == 10 and not alle.has("turm1") and not alle.has("turm2"), str(alle.keys())); _ziel("Firewall", "Serverturm", "Turmtuer"); Game.flags["firewall"] = true; _ziel("Aufzug", "Kopirr", "AufzugHoch"); Game.add_light("cyber", "turm1"); _ziel("Noch fuenf", "Finde noch 5 Lichter, dann laufen")
+	for i: Dictionary in Lichter.alle("cyber"): if Game.light_count("cyber") < 16: Game.add_light("cyber", i.id)
+	_ziel("Jojo", "Spielhalle", "Jojo"); Game.flags["bin_fest"] = true; _ziel("Heim", "Post", "Abreise"); Game.flags["bin_fertig"] = true; _ziel("Rest", "fehlen dir noch 22"); for i: Dictionary in Lichter.alle("cyber"): Game.add_light("cyber", i.id)
+	_ziel("Fertig", "alle Lichter gefunden", "Abreise")
+## Vom Abend beim Zirkus ueber das Fernrohr in die Wolke und mit der Post zurueck
+func cyber_faden() -> void:
+	Game.no_save = true; Game.world = "cyber"; Game.intro_done = true; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"; Game.flags = {"gezeigt": 10, "gezeigt_zirkus": 12, "suess_da": true, "zehn": true, "hilferuf": true, "zirkus_da": true, "show": true, "zirkus_fertig": true}
+	Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
+	for i in 10: Game.add_light("suess", Lichter.alle("suess")[i].id)
+	for i in 12: Game.add_light("zirkus", Lichter.alle("zirkus")[i].id)
+	Game.entry = "test"; await _neue_welt("insel"); await _f(10); l.story.weiter(); for i in 60 * 90: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("fernrohr"): break
+	check("Fernrohr laeuft durch, auch bei altem Spielstand", Game.state == Game.State.PLAY and Game.flags.has("fernrohr")); _ziel("Ab in die Wolke", "dicke Wolke", "Eimer"); check("Mira redet von der Wolke", "Wolke" in l.mira_sagt()); await _f(30)
+	var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Die dicke Wolke")); check("Wolke steht auf der Reisekarte", z.size() == 1); if z.is_empty(): return
+	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Cyber: break
+	await _f(60)
+	if is_instance_valid(l) and l is Cyber and not Game.flags.has("cyber_da"): await l.story.ankunft()
+	check("Ankunft laeuft durch", l is Cyber and Game.state == Game.State.PLAY and Game.flags.has("cyber_da")); check("Neue Lichter zaehlen", Game.light_count("cyber") == 0)
+	Game.aufsaetze.append("zeit"); for i: Dictionary in Lichter.alle("cyber"): if Game.light_count("cyber") < 15 and not i.id.begins_with("turm"): Game.add_light("cyber", i.id)
+	Game.flags.merge({"bin5": true, "bin10": true, "firewall": true}); Game.add_light("cyber", "turm1"); await _f(5); var ja: Volk = l.get_node("Jojo"); await put(ja.global_position.x + 1.2, ja.global_position.y + 0.3, ja.global_position.z); for i in 60 * 150: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("bin_fest"): break
+	check("Eroeffnung laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("bin_fest") and l.has_node("Automat"), str(Game.flags)); Game.entry = "test"; await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 150: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("bin_fertig"): break
+	check("Postabend laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("bin_fertig") and Game.flags.gezeigt_cyber == 16, str(Game.flags)); _ziel("Rest wird genannt", "22 Lichter auf der Bin-Bin-Insel"); check("Mira hat an Ida geschrieben", "Ida" in l.mira_sagt())
 func insel_karte() -> void:
 	await frames(5); await _karte("insel"); await _taste(KEY_M); check("Vor dem Abschied: Fundstuecke statt Lichter", Game.hud.karte._rest.text == "0 von 5 Fundstücken", Game.hud.karte._rest.text); await _taste(KEY_M)
 func _neue_welt(w: String) -> void:

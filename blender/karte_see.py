@@ -33,7 +33,7 @@ def mini(name, loc, yaw=0., sc_=1., tilt=0.):
     if name not in cache:
         old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, name + ".glb")); new = [o for o in bpy.data.objects if o not in old]; fixm(new); soften(); bpy.context.view_layer.update()
         cache[name] = [(o.data, o.matrix_world.copy()) for o in new if o.type == "MESH" and "-colonly" not in o.name and "-convcolonly" not in o.name and not o.name.startswith("Icosphere")]; [bpy.data.objects.remove(o) for o in new]
-    M = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "X") @ Matrix.Scale(sc_, 4)
+    M = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "X") @ (sc_ if isinstance(sc_, Matrix) else Matrix.Scale(sc_, 4))
     for d, m in cache[name]: o = bpy.data.objects.new(name, d); bpy.context.scene.collection.objects.link(o); o.matrix_world = M @ m
 
 def insel(cx, cy, rx, ry, q, gras, sand, klippe, hoch=2.4):
@@ -64,6 +64,25 @@ if "zirkus" in A:
     insel(cx, cy, 17, 11, 3.1, (.24, .32, .11), (.72, .54, .30), (.42, .10, .07)); mini("zelt", B(cx + 1, cy + 1, h1), 0, .235); o_ = B(cx - 11, cy + 1.5, h1); mini("radgestell", o_, 0, .30); mini("radkranz", o_ + V((0, 0, 4.4)), 0, .30)
     for i in range(8): w_ = PI * 2 * i / 8 - PI / 2; mini("gondel", o_ + V((C(w_) * 3.6, 0, 4.4 + S(w_) * 3.6 - .75)), 0, .30)
     mini("eingang", B(cx + 1, cy + 8.6, h1 - .2), 0, .36); mini("karussell", B(cx + 11.5, cy + 3, h1), 0, .52); mini("kartenhaus", B(cx - 10, cy - 6, h1), 20, .55); mini("wagen0", B(cx + 9.5, cy - 6.5, h1), 30, .55); mini("ballons0", B(cx + 7, cy + 7, h1 - .1), 0, .9); mini("ballons1", B(cx - 6, cy + 7, h1 - .1), 0, .9)
+if "cyber" in A:                                                    # Kloetzchenwolke, obendrauf die Eins und die Null mit der Stadt
+    q_ = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "materials.py")).read().split("\n"); YC = eval(next(l for l in q_ if l.startswith("YC = ")).split(" = ", 1)[1]); PROP.update({"y_" + k: v for k, v in YC.items()}); PROP.update({"y_alu": (.60, .64, .70), "y_dunkel": (.14, .155, .19), "y_kupfer": (.80, .34, .13), "y_goldkontakt": (.98, .68, .22), "schirm": (.10, .62, .74), "led": (.22, .85, .52), "fassade_a": (.13, .15, .26), "fassade_b": (.17, .11, .28), "fassade_c": (.10, .19, .28), "fassade_e": (.10, .20, .18)})
+    def soften():
+        for m in bpy.data.materials:
+            k = m.name.split(".")[0]; q = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m.node_tree and not m.get("ok") else None
+            if q is None: continue
+            if k in PROP and k[:2] in ("y_", "sc", "le", "fa"): m["ok"] = 1; [m.node_tree.links.remove(l) for l in list(q.inputs["Base Color"].links)]; q.inputs["Base Color"].default_value = (*PROP[k], 1); q.inputs["Roughness"].default_value = .4
+            elif k.startswith("neon"): m["ok"] = 1; q.inputs["Emission Strength"].default_value = 2.
+    cx, cy = 10, 34; wm = [mat("wo%d" % i, c_, 0, .95) for i, c_ in enumerate(((.62, .66, .86), (.46, .46, .74), (.80, .82, .95)))]; r5 = random.Random(6); h2 = 3.4
+    for i in range(-11, 12):
+        for j in range(-6, 7):
+            u, v_ = i / 11, j / 6; d = max(abs(u), abs(v_)) * .5 + math.hypot(u, v_) * .5
+            if d > 1.02 - r5.random() * .25: continue
+            hh = 1.0 + (1 - d) * 1.6 + r5.random() * 1.0; o = box("kl", (0, 0, 0), (1.62, 1.62, hh), wm[r5.choice((0, 0, 1, 2))], .10); o.location = B(cx + i * 1.62, cy + j * 1.62, hh / 2)
+    pl = [mat("pl%d" % i, c_, 0, .5) for i, c_ in enumerate(((.05, .24, .16), (.08, .22, .42), (.46, .30, .08), (.18, .14, .30), (.42, .12, .26), (.08, .34, .36), (.80, .06, .46)))]; k_ = .108
+    def feld(x0, z0, x1, z1, h, m): o = box("fe", (0, 0, 0), ((x1 - x0) * k_, (z1 - z0) * k_, h), pl[m], .04); o.location = B(cx + (x0 + x1) / 2 * k_, cy + (z0 + z1) / 2 * k_ * .92, h2 + h / 2 - .4)
+    for f_ in ((-134, 60, -50, 92, .9, 2), (-110, -92, -74, 60, 1.1, 1), (-134, -84, -110, -56, 1.0, 1), (-14, -96, 18, 96, 1.0, 0), (18, -96, 134, -62, 1.0, 0), (102, -62, 134, 96, 1.05, 5), (18, 62, 102, 96, 1.0, 4), (30, -50, 90, 50, 1.1, 3), (-74, -54, -14, 50, .55, 6), (18, -62, 102, 62, .55, 6)): feld(*f_)
+    st = lambda n, x, z, s, h=1.: mini(n, B(cx + x * k_, cy + z * k_ * .92, h2 + .7), 0, Matrix.Diagonal((s, s, s * h, 1)))
+    st("haus_serverturm", 62, -34, .15, .75); st("haus_turm0", 82, -30, .13, .7); st("haus_turm1", 76, 4, .13, .8); st("haus_turm2", 42, -30, .13, .7); st("haus_chip", 42, 6, .13); st("haus_spielhalle", 78, 36, .13); st("haus_elko1", 42, 34, .13); st("kran", -70, 74, .16); st("karteiregal", -92, -20, .16); st("rack0", -92, 20, .3); st("rack0", -86, -60, .3); st("luefter0", 118, 44, .25); st("rotor_gross", 118, 0, .15); st("spule", 40, -80, .35); st("elko_klein0", 90, -80, .4); st("led_baum0", 4, -76, .35); st("riesenmaus", 60, 80, .22)
 if len(A) > 2:
     import karte_spiel; karte_spiel.fertig(lambda x, z: B(x, z), HX, HY, ((-80, 40), (80, 40), (-80, -40), (80, -40)), A[1], "see", WID, SMP)
     for o in list(bpy.data.objects):                                 # dasselbe Licht, dieselbe Kamera, nur das Boot

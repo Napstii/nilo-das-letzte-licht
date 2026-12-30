@@ -10,6 +10,10 @@ const WAREN := {
 		"dazu": "Die Bommeln habe ich dreimal angenäht.\nDie halten auch, wenn du rennst.", "gekauft": "Lauf mal ein Stück, dann wackeln\nalle vier Bommeln!"},
 	"clown": {"welt": "zirkus", "wo": "bei Frau Flicken auf dem Festplatz", "art": "farbe", "name": "Clown-Bemalung", "preis": 120, "schau": "clownkrause", "teile": [["clownkrause", "spine"]], "anstrich": {"n_coat": "c_gelb", "n_tin2": "c_rot", "n_cream": "c_weiss", "n_boot": "c_tuerkis"},
 		"dazu": "Das Gelb ist noch vom Karussell übrig.\nDie Halskrause gibt es dazu.", "gekauft": "Jetzt siehst du aus wie einer von uns!\nDas musst du unbedingt Firlefanz zeigen."},
+	"kopfhoerer": {"welt": "cyber", "wo": "bei Herrn Rausch in Electri*CITY", "art": "hut", "name": "Leuchtende Kopfhörer", "preis": 100, "teile": [["kopfhoerer", "head"]],
+		"dazu": "Hör mal rein, da ist mein altes Lieblingslied drauf!\nUnd leuchten tun sie auch.", "gekauft": "Aber nicht zu laut machen, hörst du?\nSonst bekommst du nichts mehr mit."},
+	"pixel": {"welt": "cyber", "wo": "bei Herrn Rausch in Electri*CITY", "art": "farbe", "name": "Pixel-Bemalung", "preis": 140, "schau": "pixelteile", "teile": [["pixelteile", "spine"]], "anstrich": {"n_coat": "y_tief", "n_tin2": "y_tuerkis", "n_cream": "y_weiss", "n_boot": "y_pink"},
+		"dazu": "Jedes Kästchen ist einzeln aufgeklebt.\nFrag nicht, wie lange ich dafür gebraucht habe.", "gekauft": "Das Herz vorne war Jojos Idee.\nSteht dir richtig gut!"},
 }
 ## Teile an ein Nilo-Modell haengen und umlackieren; gibt die neuen Teile zurueck, alt wird abgenommen
 static func anlegen(model: Node3D, h: String, f: String, alt: Array[Node3D]) -> Array[Node3D]:

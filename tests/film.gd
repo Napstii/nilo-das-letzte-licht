@@ -255,3 +255,16 @@ func _heimstand() -> void: Game.flags.merge({"zehn": true, "hilferuf": true, "sh
 func rohr(teil := 0) -> void: _heimstand(); l.story.begin(); l.story.fernrohr(l.boden_an(Level.HOF)); await rolle(0.8 + teil * 30.0, 2.5, 12)
 func post(teil := 0) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.kam_von = "cyber"; l.story.heimkehr(); await rolle(0.8 + teil * 30.0, 2.5, 12)
 func ballonfahrt() -> void: _heimstand(); Game.flags["fernrohr"] = true; Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("cyber"); await rolle(0.6, 0.8, 9)
+## Papier der Bin-Bin-Insel: Karte, Reisekarte, Ladebilder, Laden, neue Sachen an Nilo
+func cypapier(teil := 0) -> void:
+	Game.flags.merge({"suess_da": true, "zehn": true, "zirkus_da": true, "show": true, "zirkus_fertig": true, "fernrohr": true, "cyber_da": true}); Game.intro_done = true; for i in 8: Game.add_light("cyber", Lichter.alle("cyber")[i * 3].id)
+	Game.tips.assign(["bucht1", "turm2", "see4"]); await sec(0.3); Game.set_device("key")
+	var ui := func() -> void:
+		RenderingServer.render_loop_enabled = true; get_viewport().disable_3d = true
+		for i in 3: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [out, tag, n]); n += 1
+	if teil == 0:
+		await put(60, 5.2, 10, PI); await sec(0.6); Game.hud.karte.oeffne(); await sec(0.5); await ui.call(); Game.hud.karte._scroll.scroll_vertical = 99999; await sec(0.2); await ui.call(); Game.hud.karte.schliesse(); Game.world = "zirkus"; Game.hud.karte.oeffne("reise"); await sec(0.5); await ui.call(); Game.hud.karte.schliesse(); Game.world = "cyber"; Game.state = Game.State.CUTSCENE
+		for q: Array in [["insel", "cyber"], ["cyber", "suess"], ["zirkus", "cyber"]]: Game.hud._fahrt.zeige(q[0], q[1]); Game.hud._fahrt.fortschritt(0.6); await sec(1.2); await ui.call(); Game.hud._fahrt.visible = false; await frames(2)
+	else:
+		var q: Laden = l.get_node("Laden"); var m := q.matte(); Game.buttons = 500; await put(m.x, m.y + 0.2, m.z); await sec(2.0); var z := Game.hud.laden._liste.get_children(); (z[0] as Button).grab_focus(); await sec(1.0); await snap(); z[0].pressed.emit(); (z[1] as Button).grab_focus(); await sec(1.0); z[1].pressed.emit(); await sec(0.8); await snap(); Game.hud.laden.schliesse(); await sec(1.0); var f := q.global_basis.z; await put(m.x + f.x * 5, m.y + 0.3, m.z + f.z * 5, 0.6); Game.move_touch = Vector2(0.4, 1); await sec(0.35); await snap(); stop(); await sec(0.12); await snap()

@@ -10,6 +10,7 @@ static func jetzt() -> Dictionary:
 		"insel": z = _insel(l as Level)
 		"suess": z = _suess(l)
 		"zirkus": z = _zirkus(l as Zirkus)
+		"cyber": z = _cyber(l)
 	if not z.is_empty(): for b: Licht in l.lichter(): if b.global_position.distance_to(z.ort) < 0.1 and not Game.has_light(l.welt, b.id): var i := Lichter.info(l.welt, b.id); z.wo = "Das nächste ist hier: " + (i.g as String)
 	return z
 ## Satz und, wenn es um Lichter geht, die Gegend dazu
@@ -18,9 +19,9 @@ static func _z(t: String, ort := WEIT) -> Dictionary: return {"text": t, "ort": 
 static func _bei(l: Node, n: String, ab := Vector3.ZERO) -> Vector3: var q := l.get_node_or_null(n) as Node3D; return q.global_position + ab if q else WEIT
 static func _fehlt(k: int) -> String: return "ein Licht" if k == 1 else "%d Lichter" % k
 static func _rest() -> Dictionary:
-	var offen: Array = []; for w: String in Lichter.L: if Lichter.zahl(w) > 0 and Game.light_count(w) < Lichter.zahl(w): offen.append(w)
+	var offen: Array = []; for w: String in Lichter.L: if (w != "cyber" or Game.flags.has("cyber_da")) and Lichter.zahl(w) > 0 and Game.light_count(w) < Lichter.zahl(w): offen.append(w)
 	if offen.is_empty(): return {}
-	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % " und ".join(offen.map(func(w: String) -> String: return "%s im %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "Süßen Paradies", "zirkus": "Zirkus Absurdio"}[w]])))
+	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % " und ".join(offen.map(func(w: String) -> String: return "%s %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "im Süßen Paradies", "zirkus": "im Zirkus Absurdio", "cyber": "auf der Bin-Bin-Insel"}[w]])))
 ## Das naechste Licht, das er noch nicht hat. gesperrt: geht noch nicht; schwer: erst, wenn sonst nichts mehr da ist
 static func licht(l: Welt, gesperrt: Array = [], schwer: Array = []) -> Vector3:
 	var best := INF; var ort := WEIT; var o := l.player.global_position
@@ -34,6 +35,8 @@ static func _insel(l: Level) -> Dictionary:
 		var ab := _bei(l, "Eimer")
 		if not Game.flags.has("zehn"): var f := Lichter.noetig("suess") - Game.light_count("suess"); return _z("Steig in den Eimer am Kran und fahr ins Süße Paradies. Dort brauchst du noch %s." % _fehlt(f), ab) if f > 0 else _z("Bring Mira die Lichter.", _bei(l, "Eimer"))
 		if not Game.flags.has("show"): return _z("Steig in den Eimer am Kran und fahr zum Zirkus Absurdio.", ab)
+		if Game.flags.has("fernrohr") and not Game.flags.has("cyber_da"): return _z("Steig in den Eimer am Kran und flieg mit dem Boot in die dicke Wolke.", ab)
+		if Game.flags.has("cyber_da") and not Game.flags.has("bin_fest"): return _z("Flieg mit dem Boot zurück auf die Bin-Bin-Insel. Die Einheiten brauchen dich noch.", ab)
 		var r := _rest(); if not r.is_empty(): r.ort = ab
 		return r
 	var la: Array = []; for i in range(1, 7): la.append(l.get_node("Laterne%d" % i))
@@ -52,6 +55,7 @@ static func _suess(l: Welt) -> Dictionary:
 	if n < Lichter.noetig("suess"): return _z("Finde noch %s für den Leuchtturm." % _fehlt(Lichter.noetig("suess") - n), licht(l, [], ["torte2", "torte3", "berg2"]))
 	if not Game.flags.has("zehn"): return _z("Fahr mit dem Boot nach Hause und bring Mira die Lichter.", boot)
 	if not Game.flags.has("show"): return _z("Fahr mit dem Boot zum Zirkus Absurdio.", boot)
+	var wei := _weiter(boot); if not wei.is_empty(): return wei
 	if n < Lichter.zahl("suess"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("suess") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("suess") - n), licht(l))
 	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfahren.", boot)
 
@@ -66,5 +70,27 @@ static func _zirkus(l: Zirkus) -> Dictionary:
 	if n < Zirkus.NOETIG: return _z("Finde noch %s für die große Vorstellung." % _fehlt(Zirkus.NOETIG - n), licht(l, zu, schwer))
 	if not Game.flags.has("show"): return _z("Geh zurück zu Direktor Firlefanz. Die Vorstellung kann losgehen!", _bei(l, "Firlefanz"))
 	if not Game.flags.has("zirkus_fertig"): return _z("Fahr nach Hause und zeig Mira die Eintrittskarten.", boot)
+	var wei := _weiter(boot); if not wei.is_empty(): return wei
 	if n < Lichter.zahl("zirkus"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("zirkus") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("zirkus") - n), licht(l, [], schwer))
 	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfahren.", boot)
+
+## Wer in einer frueheren Welt unterwegs ist, obwohl die Geschichte woanders weitergeht
+static func _weiter(boot: Vector3) -> Dictionary:
+	if Game.flags.has("bin_fertig"): return {}
+	if not Game.flags.has("fernrohr"): return _z("Fahr nach Hause zu Mira. Sie hat auf dem Dachboden etwas gefunden.", boot) if Game.flags.has("zirkus_fertig") else {}
+	if not Game.flags.has("cyber_da"): return _z("Flieg mit dem Boot in die dicke Wolke.", boot)
+	return _z("Flieg mit dem Boot zurück auf die Bin-Bin-Insel.", boot) if not Game.flags.has("bin_fest") else _z("Fahr nach Hause und bring Mira ihre Post.", boot)
+
+static func _cyber(l: Welt) -> Dictionary:
+	var n := Game.light_count("cyber"); var boot := _bei(l, "Abreise"); var ruhig := Game.has_light("cyber", "turm1"); var turm := Game.flags.has("firewall")
+	var zu: Array = [] if ruhig else ["turm1", "turm2"]; var schwer := ["db7", "see4", "wald5", "wind3", "taste3", "spiel2", "spiel4", "tafel2", "dach1", "lift1", "turm2"]
+	if not "zeit" in Game.aufsaetze: return _z("Geh nach Norden in die Datenbank zu Frau Register. Sie hat etwas für N0L1.", _bei(l, "Zeitfund"))
+	if not ruhig:
+		if n < Cyber.FIREWALL: return _z("Finde noch %s, dann geht die Firewall am Serverturm auf." % _fehlt(Cyber.FIREWALL - n), licht(l, zu, schwer))
+		if not turm: return _z("Geh zum Serverturm mitten in Electri*CITY. Die Einheiten machen dir die Firewall auf.", _bei(l, "Turmtuer"))
+		return _z("Fang Kopirr oben auf dem Serverturm.", _bei(l, "Kopirr") if l.player.global_position.y > 50.0 else _bei(l, "AufzugHoch"))
+	if n < Lichter.noetig("cyber"): return _z("Finde noch %s, dann laufen alle Einheiten wieder." % _fehlt(Lichter.noetig("cyber") - n), licht(l, zu, schwer))
+	if not Game.flags.has("bin_fest"): return _z("Geh zur Spielhalle in Electri*CITY. Jojo wartet da auf dich.", _bei(l, "Jojo"))
+	if not Game.flags.has("bin_fertig"): return _z("Flieg nach Hause und bring Mira ihre Post.", boot)
+	if n < Lichter.zahl("cyber"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("cyber") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("cyber") - n), licht(l, [], schwer))
+	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfliegen.", boot)

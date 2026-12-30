@@ -67,6 +67,13 @@ func _zeile(t: String, cb: Callable, an := true) -> Button:
 	var b := hud._btn(t, cb); b.custom_minimum_size = Vector2(0, 50); b.add_theme_font_size_override("font_size", 26); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67) if an else Color(0.93, 0.89, 0.79); s.shadow_size = 0; s.content_margin_left = 14; s.content_margin_right = 10; s.content_margin_top = 5; s.content_margin_bottom = 6; b.add_theme_stylebox_override("normal", s)
 	for k in ["focus", "hover", "pressed"]: var h := s.duplicate() as StyleBoxFlat; h.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, h)
 	_liste.add_child(b); return b
+## Kleine Bildchen rechts in der Zeile: diese Aufsaetze braucht man dafuer
+func _braucht(b: Button, mit: String, hat: bool) -> void:
+	if mit == "": return
+	var q: Array = ["kugeln", "hand", "zeit"] if mit == "alle" else [mit]
+	for k in ["normal", "hover", "pressed", "focus"]: (b.get_theme_stylebox(k) as StyleBoxFlat).content_margin_right = 14 + 36 * q.size()
+	b.draw.connect(func() -> void:
+		for i in q.size(): var o := Vector2(b.size.x - 24 - 36 * (q.size() - 1 - i), b.size.y / 2); b.draw_circle(o, 16.5, Color(Hud.INK, 0.35 if hat else 0.9), true, -1, true); b.draw_circle(o, 14.0, Color(0.16, 0.42, 0.42, 0.45 if hat else 1.0), true, -1, true); b.draw_texture_rect(Aufsaetze.bild(q[i]), Rect2(o - Vector2(13, 13), Vector2(26, 26)), false, Color(1, 1, 1, 0.45 if hat else 1.0)))
 func _gegend(t: String) -> void: var l := hud._label(t, hud.f_big, 26, Color(0.62, 0.20, 0.10)); _liste.add_child(l)
 const TIPP := 10
 func _fuelle(neu := false) -> void:
@@ -80,11 +87,12 @@ func _fuelle(neu := false) -> void:
 		if w != "insel": _zeile("Miras Inseln\nNach Hause zum Leuchtturm", func(_b: Button) -> void: _reise("insel"))
 		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
 		if w != "zirkus" and Game.flags.has("zehn"): _zeile("Zirkus Absurdio\n" + ("%d von %d Lichtern" % [Game.light_count("zirkus"), Lichter.zahl("zirkus")] if Game.flags.has("zirkus_da") else "Von da kam das Blinken."), func(_b: Button) -> void: _reise("zirkus"))
+		if w != "cyber" and Game.flags.has("fernrohr"): _zeile("Bin-Bin-Insel\n%d von %d Lichtern" % [Game.light_count("cyber"), Lichter.zahl("cyber")] if Game.flags.has("cyber_da") else "Die dicke Wolke\nMit den Ballons nach oben", func(_b: Button) -> void: _reise("cyber"))
 	elif _tab == "lichter":
 		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):
 			if i.g != g: g = i.g; _gegend("%s   %d/%d" % [g, _z(w, g, true), _z(w, g, false)])
-			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); var hin := func() -> void: _licht = i.id; _ziel = null
+			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); _braucht(b, i.get("mit", ""), hat); var hin := func() -> void: _licht = i.id; _ziel = null
 			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 	else:
 		if n == 0: _rest.text = "%d von 5 Fundstücken" % Game.item_count()

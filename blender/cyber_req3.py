@@ -157,5 +157,13 @@ def griff():
     for i in range(6): w = math.tau * (i + .5) / 6; ps.append(M(lathe("g", [(0, -.11), (.085, -.11), (.10, -.09), (.10, .09), (.085, .11), (0, .11)], Y("schwarz"), 14), T(math.cos(w) * .48, 0, math.sin(w) * .48) @ Ry(-w)))
     ps += [q_((0, 0, .54), (.24, .20, .20), Y("gelb"), .03), q_((0, 0, .72), (.12, .12, .16), Y("grau"), .02), M(torus("o", (0, 0, 0), .075, .026, Y("alu"), 18, 8), T(0, 0, .94) @ Rx(PI / 2))]
     aus("griffring", ps, [], False)
+def platte():
+    """Matte vor dem Musikladen: eine Schallplatte zum Draufstellen"""
+    rillen = [(.40, .085)]
+    for i in range(13): r = .42 + i * .039; rillen += [(r, .085), (r + .006, .079), (r + .030, .079), (r + .036, .085)]
+    ps = [lathe("pl", [(0, 0), (.99, 0), (1.0, .02), (1.0, .075), (.985, .088), (.955, .088), (.94, .083)] + rillen[::-1] + [(0, .085)], Y("schwarz"), 56), lathe("et", [(.37, .084), (.37, .096), (.36, .099), (0, .099)], Y("orange"), 56), lathe("ei", [(.345, .099), (.345, .1035), (.30, .1035), (.30, .099)], Y("creme"), 56), lathe("lo", [(.035, .098), (.035, .106), (0, .106)], Y("schwarz"), 20), torus("ne", (0, 0, .045), 1.03, .022, NE("pink"), 72, 8)]
+    # Hut auf dem Etikett, wie bei den anderen Laeden
+    hu = [(-.20, -.12), (.20, -.12), (.20, -.075), (.12, -.075), (.105, .13), (-.105, .13), (-.12, -.075), (-.20, -.075)]; g = obj("hu", [(x, y, z) for z in (.099, .112) for x, y in hu], [list(range(8, 16))] + [[i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8] for i in range(8)], Y("tief"), False); ps += [g, q_((0, -.045, .110), (.225, .035, .006), Y("creme"), .002)]
+    aus("matte_platte", ps, [], False, None, .3)
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

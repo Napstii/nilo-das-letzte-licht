@@ -11,13 +11,14 @@ const MATTE := Vector3(0, 0, 3.1)
 @export var theke := Vector3(0.75, 1.12, 0.55)
 @export var platz := Vector3(-0.55, 0.34, -0.25)
 @export var stoff := "z_rosa"
+@export var matte_modell := "matte"
 var frei := true
 var volk: Volk
 var _an := 0.0
 var _hut: Node3D
 
 func _ready() -> void:
-	add_child(Ent.glb(bude)); var m := Ent.glb("matte"); m.position = MATTE + Vector3.UP * 0.02; add_child(m)
+	add_child(Ent.glb(bude)); var m := Ent.glb(matte_modell); m.position = MATTE + Vector3.UP * 0.02; add_child(m)
 	volk = Volk.new(); volk.form = form; volk.wer = wer; volk.rolle = "laden"; volk.position = platz; volk.scale = Vector3.ONE * 1.12; add_child(volk)
 	_hut = Node3D.new(); _hut.position = theke; add_child(_hut); var h := Ent.glb(hut); h.scale = Vector3.ONE * 1.5; h.position.y = -hut_y * 1.5 + 0.24; _hut.add_child(h)
 	var st := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.24; c.bottom_radius = 0.30; c.height = 0.22; st.mesh = c; st.position = theke + Vector3.UP * 0.11; st.material_override = load("res://assets/materials/%s.tres" % stoff); add_child(st)
