@@ -68,7 +68,7 @@ func _stein() -> void:
 	for q: Vector2i in _teile: var m := Ent.glb("klotz%d" % _art); m.position = Vector3(q.x, q.y, 0) * M; _st.add_child(m); Ent.box(_st, Vector3(1.96, 1.98, 2.0), m.position)
 	_sb = Standbild.an(_st, Vector3(1, 1, 0), 2.4); _sb.weit = 30.0
 	for i in 4: var q: Vector2i = _teile[i]; var unten := not _teile.has(q + Vector2i(0, -1)); _schatten[i].visible = unten; _schatten[i].position = ort(_x + q.x, h[_x + q.x]) - Vector3.UP * 0.94
-func tempo() -> float: return minf(7.5, 4.0 + _n * 0.10)
+func tempo() -> float: return minf(7.5, 4.0 + _n * 0.10) * milde()
 func _lauf(dt: float) -> void:
 	var p := Game.player; var l := to_local(p.global_position); if l.y > ZIEL * M - 0.1 and p.is_on_floor(): gewonnen(); return
 	if _st == null: _pause -= dt; if _pause <= 0.0: _stein()

@@ -53,7 +53,7 @@ func _lauf(dt: float) -> void:
 	_schuss -= dt
 	if _schuss <= 0.0:
 		_schuss = lerpf(0.55, 1.15, _v.size() / float(SP * RE)); var q: Pixelvirus = _v.pick_random() if randf() < 0.5 else _naechster(to_local(p.global_position).x); var n := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.28, 0.28, 0.9); n.mesh = bm; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(2.0, 0.4, 0.8); n.material_override = m
-		add_child(n); n.position = q.position + Vector3(0, 0.5, 0.3); var z := to_local(p.global_position + Vector3(p.velocity.x, 0, p.velocity.z) * randf_range(0.0, 0.8)) + Vector3.UP * 0.6; var v := (z - n.position).normalized() * 10.5; n.look_at(to_global(n.position + v)); _bolz.append({"n": n, "v": v}); Sfx.at("spiel_schuss", n.global_position, 2, 0.05, 0.8)
+		add_child(n); n.position = q.position + Vector3(0, 0.5, 0.3); var z := to_local(p.global_position + Vector3(p.velocity.x, 0, p.velocity.z) * randf_range(0.0, 0.8)) + Vector3.UP * 0.6; var v := (z - n.position).normalized() * 10.5 * milde(); n.look_at(to_global(n.position + v)); _bolz.append({"n": n, "v": v}); Sfx.at("spiel_schuss", n.global_position, 2, 0.05, 0.8)
 	for b in _bolz.duplicate():
 		var n: Node3D = b.n; var a := n.global_position; n.position += (b.v as Vector3) * dt; if n.global_position.distance_to(p.global_position + Vector3.UP * 0.6) < 0.62: treffer(); return
 		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, n.global_position, 1)); if h.is_empty() and n.position.y > -3.0: continue

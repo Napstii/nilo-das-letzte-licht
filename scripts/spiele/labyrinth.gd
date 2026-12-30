@@ -68,7 +68,7 @@ func _lauf(dt: float) -> void:
 ## Ein Virenkind: geht von Zelle zu Zelle und entscheidet an jeder neu. Jedes jagt anders
 func _kind(k: Dictionary, dt: float, pl: Vector3, pc: Vector2i) -> void:
 	var n: Node3D = k.n; if k.warte > 0.0: k.warte -= dt; n.position.y = absf(sin(_t * 5.0 + k.i)) * 0.25; return
-	var v := 3.2 if k.blass else (4.7 + 1.1 * _hat / float(soll())); k.u += v * dt / M
+	var v := 3.2 if k.blass else (4.7 + 1.1 * _hat / float(soll())) * milde(); k.u += v * dt / M
 	if k.u >= 1.0:
 		k.u = fmod(k.u, 1.0) if k.u < 2.0 else 0.0; k.c = k.z; var best := 1e9; var wahl: Vector2i = -k.d; var ziel := _ziel(k, pc)
 		for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:

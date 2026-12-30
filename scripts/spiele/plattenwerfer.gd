@@ -48,7 +48,7 @@ func _lauf(dt: float) -> void:
 		if i == LETZTER and p.is_on_floor() and l.x * seite(LETZTER) > 3.0: _ka.play("autsch", 0.1); gewonnen(); return
 		if i < LETZTER and p.is_on_floor() and absf(l.x - leiter(i)) < 0.75 and (eingabe().y < -0.45 or Game.gedrueckt("up")) and absf(eingabe().x) < 0.75: _kl = i; p.stop_all(); p.st = Nilo.S.LOCK; p._still = true; p.yaw = PI; p.act("wall", 0.1); Sfx.play("ratchet", -8)
 	_wurf -= dt
-	if _wurf <= 0.0: _wurf = maxf(1.15, 2.1 - 0.04 * _n) * randf_range(0.85, 1.2); _n += 1; _ka.play("wurf", 0.1); _ka.queue("lach"); _platte(LETZTER, seite(LETZTER) * 5.4); Sfx.play("whoosh", -12)
+	if _wurf <= 0.0: _wurf = maxf(1.15, 2.1 - 0.04 * _n) * randf_range(0.85, 1.2) / milde(); _n += 1; _ka.play("wurf", 0.1); _ka.queue("lach"); _platte(LETZTER, seite(LETZTER) * 5.4); Sfx.play("whoosh", -12)
 	for q in _pl.duplicate(): if _roll(q, dt, l): return
 	for k in _kinder:
 		var d: float = (k.sb as Standbild).dt(dt); k.x += k.d * 2.6 * d; var n: Node3D = k.n; if absf(k.x - seite(k.i) * 1.0) > 6.0: k.d = -signf(k.x - seite(k.i) * 1.0)
@@ -65,7 +65,7 @@ func _kletter(p: Nilo, l: Vector3, dt: float) -> void:
 		l.y = clampf(l.y, fuss + 0.05, ziel + 0.08); p.visual.rotation.z = 0.0; p._still = false; p.st = Nilo.S.NORMAL; p._anim_hold = 0.0; _kl = -1; l.z = 0.0
 	p.global_position = to_global(l)
 func _roll(q: Dictionary, dt: float, l: Vector3) -> bool:
-	var n: Node3D = q.n; var d: float = (q.sb as Standbild).dt(dt); var i: int = q.i; var s := seite(i); var v := 5.6 + minf(1.6, _n * 0.05)
+	var n: Node3D = q.n; var d: float = (q.sb as Standbild).dt(dt); var i: int = q.i; var s := seite(i); var v := (5.6 + minf(1.6, _n * 0.05)) * milde()
 	if q.lt >= 0:                                                          # eine Leiter hinunter
 		q.y -= 6.0 * d; if q.y <= hoch(q.lt, q.x) + R: q.i = q.lt; q.lt = -1; q.y = hoch(q.i, q.x) + R; Sfx.at("kiste", n.global_position, -10, 0.1, 1.5)
 	elif q.fall:

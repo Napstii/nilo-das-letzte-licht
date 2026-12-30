@@ -13,6 +13,8 @@ var kam_o := Vector3.ZERO            ## feste Kamera: Ort und Blickpunkt (Welt)
 var kam_z := Vector3.ZERO
 var kam_fov := 50.0
 var _zu := false
+var _pech := 0                        ## verlorene Runden: danach laufen die Gegner jedes Mal ein bisschen langsamer
+func milde() -> float: return 1.0 - 0.1 * mini(_pech, 3)
 static var roehre: ColorRect
 func start_ort() -> Vector3: return global_position
 func start_yaw() -> float: return PI
@@ -44,11 +46,11 @@ func treffer() -> void:
 	if _zu or not laeuft: return
 	_zu = true; versuche -= 1; var p := Game.player; if Game.level.fast: print("    erwischt bei ", to_local(p.global_position).snapped(Vector3.ONE * 0.1))
 	p.stop_all(); p.st = Nilo.S.LOCK; p.play("hurt", 0.03); Sfx.play("pixel"); Fx.burst("pixel", p.global_position + Vector3.UP * 0.7, 2.2); Game.cam.shake(0.5); Game.buzz(80, 0.9); Game.hud.boss(true, versuche, titel, VERSUCHE); p.visual.visible = false; await get_tree().create_timer(0.75, false).timeout
-	if versuche <= 0: Sfx.play("spiel_aus"); await _raus(false); return
+	if versuche <= 0: _pech += 1; Sfx.play("spiel_aus"); await _raus(false); return
 	await Game.hud.iris_out(0.3); p.visual.visible = true; _nach_treffer(); _hin(); _kamera(1.0); Game.hud.iris_in(0.3); wartet = 0.8; _zu = false
 func gewonnen() -> void:
 	if _zu or not laeuft: return
-	_zu = true; var p := Game.player; Sfx.play("spiel_reihe"); Fx.burst("konfetti", p.global_position + Vector3.UP, 2.0); p.stop_all(); p.st = Nilo.S.LOCK; p.play("win", 0.1); Game.hud.flash(Color(0.3, 1.0, 0.8), 0.5); await get_tree().create_timer(1.5, false).timeout; await _raus(true)
+	_zu = true; _pech = 0; var p := Game.player; Sfx.play("spiel_reihe"); Fx.burst("konfetti", p.global_position + Vector3.UP, 2.0); p.stop_all(); p.st = Nilo.S.LOCK; p.play("win", 0.1); Game.hud.flash(Color(0.3, 1.0, 0.8), 0.5); await get_tree().create_timer(1.5, false).timeout; await _raus(true)
 func _raus(gut: bool) -> void:
 	await Game.hud.iris_out(0.4); var p := Game.player; _weg(); p.visual.visible = true; a.frei = false; p.teleport(a.matte() + Vector3.UP * 0.05, a.global_rotation.y); p.st = Nilo.S.NORMAL; Game.cam.snap(a.global_rotation.y); Game.hud.iris_in(0.4); _zu = false
 	if gut and not Game.has_light(Game.world, gruppe): Game.level.fertig(gruppe)

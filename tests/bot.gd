@@ -1012,10 +1012,10 @@ func _spiel(nr: int) -> void:
 	var a: Automat = l.get_node("Automat%d" % (nr - 1)); var o := a.matte(); await put(o.x, o.y + 0.1, o.z - 4.0, 0.0); await go(o.x, o.z, 0.3); var ar := a.arena()
 	for i in 90: if not ar.laeuft: await _f(1)
 	await _f(60); check("Automat %d zieht hinein" % nr, ar.laeuft); var runden := 0
-	while not ar.laeuft or runden < 4:
+	while runden < 6:
 		runden += 1; var t0 := Game.play_time; await spiel_ki(ar); print("    Runde %d: %.0f s, %d Versuche uebrig  %s" % [runden, Game.play_time - t0, ar.versuche, "%d Punkte" % ar._hat if ar is Labyrinth else ("Hoehe %d" % ar._n if ar is Kloetzchenregen else "")]); await _f(120); if ar.versuche > 0: break
 		await go(o.x, o.z - 3.0, 0.4); await _f(20); await go(o.x, o.z, 0.3); await _f(120)
-	check("Spiel %d geschafft" % nr, _leuchte("spiel%d" % nr) != null and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
+	check("Spiel %d geschafft (Runde %d)" % [nr, runden], _leuchte("spiel%d" % nr) != null and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
 func spiel_ki(ar: Arena) -> void:
 	while not ar.laeuft: await _f(1)
 	while ar.laeuft:
