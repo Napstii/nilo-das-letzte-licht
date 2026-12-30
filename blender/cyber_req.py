@@ -55,6 +55,9 @@ def bahn():
         + [q_((x, s * 3.02, -.4), (.42, .22, 6.7), Y("grau"), .05) for s in (-1, 1) for x in (-6.6, -3.3, 0, 3.3, 6.6)] + [neon([(-6.9, s * 3.05, z), (6.9, s * 3.05, z)], c, .05) for s in (-1, 1) for z, c in ((6.35, "pink"), (-.2, "tuerkis"))]
         + [neon([(x - .9 + k * .9 - .3, s * 2.99, 2.2), (x - .9 + k * .9 + .15, s * 2.99, 2.9), (x - .9 + k * .9 - .3, s * 2.99, 3.6)], "gelb", .045) for s in (-1, 1) for x in (-4.95, -1.65, 1.65, 4.95) for k in range(3)], True, ground=None)
 # ================================================================ Datenbank
+def mulde(c):
+    """Griffmulde: liegt flach in der Front, steht nicht vor"""
+    return [q_((0, -2.045, .30), (1.0, .06, .34), Y(c), .02)] + [q_((x, -2.055, z), (b, .07, h), Y("goldkontakt"), .012) for x, z, b, h in ((0, .27, 1.10, .05), (0, .62, 1.10, .05), (-.53, .30, .05, .34), (.53, .30, .05, .34))]
 def datenbank():
     r = random.Random(6)
     for i, (h, ne) in enumerate(((5.4, "blau"), (7.4, "tuerkis"), (3.4, "gruen"))):   # Serverschraenke
@@ -72,7 +75,9 @@ def datenbank():
     # Riesiges Karteiregal: Rahmen mit Faechern; Schubladen sind eigene Modelle (3 breit, 1,7 hoch)
     B_, H_ = 13.6, 17.; ps = [q_((0, 2.1, 0), (B_, .4, H_), Y("tief"), .05)] + [q_((x, .1, 0), (.4, 4.2, H_), Y("tief"), .05) for x in (-6.6, -3.3, 0, 3.3, 6.6)] + [q_((0, .1, z), (B_, 4.2, .3), Y("tief"), .04) for z in (0, 2.1, 4.2, 6.3, 8.4, 10.5, 12.6, 14.7, 16.8)] + [neon([(-6.8, -2.02, z + .15), (6.8, -2.02, z + .15)], "blau", .04) for z in (4.2, 8.4, 12.6, 16.8)]
     ein("karteiregal", ps, True); f = Y("weiss")
-    ps = [q_((0, 0, 0), (2.8, 4.0, 1.66), f, .06), q_((0, -2.02, .15), (2.5, .10, 1.36), Y("hell"), .04), q_((0, -2.10, .95), (1.3, .08, .45), Y("creme"), .03), tube("gr", [(-.5, -2.05, .5), (-.5, -2.25, .5), (.5, -2.25, .5), (.5, -2.05, .5)], .05, Y("goldkontakt"), 8), q_((0, 0, 1.62), (2.5, 3.6, .08), Y("hell"), .02)] + [q_((-1.0 + .25 * k, -.1, 1.66), (.05, 3.3, .02), Y("creme"), 0) for k in range(9)]; ein("schublade", ps, False, ground=None)
+    ps = [q_((0, 0, 0), (2.8, 4.0, 1.66), f, .06), q_((0, -2.02, .15), (2.5, .10, 1.36), Y("hell"), .04), q_((0, -2.10, .95), (1.3, .08, .45), Y("creme"), .03), *mulde("schwarz"), q_((0, 0, 1.62), (2.5, 3.6, .08), Y("hell"), .02)] + [q_((-1.0 + .25 * k, -.1, 1.66), (.05, 3.3, .02), Y("creme"), 0) for k in range(9)]; ein("schublade", ps, False, ground=None)
+    # Fach, das nie aufgeht: fuellt die Oeffnung buendig aus, damit sich niemand in das Fach stellen kann
+    ein("schublade_zu", [q_((0, 0, 0), (2.92, 4.0, 1.82), Y("grau"), .03), q_((0, -1.99, .17), (2.5, .06, 1.46), Y("tief"), .02), q_((0, -2.02, 1.02), (1.3, .05, .45), Y("creme"), .02)] + mulde("schwarz"), False, ground=None)
     ein("presse", [q_((0, 0, 0), (3.6, 3.6, .5), Y("gelb"), .06), q_((0, 0, .48), (3.4, 3.4, 1.3), Y("dunkel"), .10), lathe("ko", [(.7, 1.7), (.7, 9.), (0, 9.)], Y("alu"), 20)] + [obj("st", [(x, -1.81, .02), (x + .3, -1.81, .02), (x + .6, -1.81, .48), (x + .3, -1.81, .48)], [[0, 1, 2, 3]], Y("schwarz"), False) for x in np.arange(-1.7, 1.3, .6)], False, ground=None)
     ein("presse_rahmen", [q_((s * 2.1, 0, 0), (.4, 1.2, 8.), Y("grau"), .06) for s in (-1, 1)] + [q_((0, 0, 7.6), (4.8, 1.8, 1.), Y("grau"), .10), neon([(-2.3, -.92, 8.1), (2.3, -.92, 8.1)], "rot", .06)], True)
     # Tresor mit Tastenfeld

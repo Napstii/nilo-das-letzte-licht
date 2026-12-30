@@ -1,6 +1,7 @@
 class_name Schalter
 extends StaticBody3D
 ## Knopf zum Stampfen. Loest eine Gruppe aus; mit zeit springt er nach Ablauf wieder heraus.
+## gruppe "-": der Besitzer hoert auf gedrueckt, zaehlt selbst und laesst ihn mit loese() wieder heraus.
 signal gedrueckt
 @export var gruppe := ""
 @export var zeit := 0.0
@@ -16,9 +17,11 @@ func hit(kind: String, _by: Node3D) -> void:
 		if kind in ["funke", "kugel"]: Sfx.at("tick", global_position, -6)
 		return
 	an = true; create_tween().tween_property(_s, "position:y", -0.24, 0.08); Sfx.play("switch"); Fx.burst("spark", global_position + Vector3.UP * 0.6); Game.cam.shake(0.3); gedrueckt.emit()
+	if gruppe == "-": return
 	if zeit > 0.0: _rest = zeit; Game.level.zeitlauf(gruppe, zeit)
 	elif gruppe != "": Game.level.zaehl(gruppe)
+func loese() -> void: an = false; create_tween().tween_property(_s, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_BACK)
 func _process(dt: float) -> void:
 	if _rest <= 0.0: return
 	var v := _rest; _rest -= dt; if fmod(v, 1.0 if _rest > 5.0 else 0.5) < dt: Sfx.play("tick", -8 if _rest > 5.0 else -4, 0.0, 1.0 if _rest > 5.0 else 1.25)
-	if _rest <= 0.0: an = false; create_tween().tween_property(_s, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_BACK)
+	if _rest <= 0.0: loese()

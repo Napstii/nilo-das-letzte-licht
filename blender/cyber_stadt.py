@@ -19,7 +19,7 @@ def ram():
     for i, (hs, cs) in enumerate((((10., 14., 18.), ("platine", "tief", "platine")), ((22., 27.), ("violett", "tief")))):
         ps, sc = [], []; r = random.Random(3 + i)
         for k, h in enumerate(hs):
-            y = (k - (len(hs) - 1) / 2) * 4.2; b = 13.; ps += [q_((0, y, 0), (b, 1.3, h), Y(cs[k]), .08), q_((0, y, 0), (b + .8, 2.6, 1.5), Y("schwarz"), .12)] + [q_((s * (b / 2 + .55), y, .2), (.7, 1.7, 3.2), Y("weiss"), .10) for s in (-1, 1)]
+            y = (k - (len(hs) - 1) / 2) * 4.2; b = 13.; ps += [q_((0, y, 0), (b, 1.3, h - .03), Y(cs[k]), .08), q_((0, y, 0), (b + .8, 2.6, 1.5), Y("schwarz"), .12)] + [q_((s * (b / 2 + .55), y, .2), (.7, 1.7, 3.2), Y("weiss"), .10) for s in (-1, 1)]
             ps += [q_((-b / 2 + .35 + j * .5, y + s * .66, 1.5), (.30, .05, 1.0), Y("goldkontakt"), 0) for j in range(25) if j != 10 for s in (-1, 1)]
             z = 3.2
             while z < h - 2.2:                                                      # Speicherbausteine sind Stockwerke mit Fenstern
@@ -35,7 +35,7 @@ def ram():
 def stapelhaus():
     ps = []; z = 0
     for k, (b, h, fa, ne) in enumerate(((16.5, 6., "e", "gruen"), (12., 5., "e", "orange"), (7.5, 5., "e", "gruen"))):
-        ps += [q_((0, 0, z + .5), (b, b, h - .5), FA(fa), 0), q_((0, 0, z + h - .6), (b + .3, b + .3, .6), Y("schwarz"), .12), q_((0, 0, z + .3), (b + .3, b + .3, .9), Y("schwarz"), .12), rahmen(b / 2 + .17, b / 2 + .17, z + h - .3, ne, .05)]
+        ps += [q_((0, 0, z + .5), (b, b, h - .8), FA(fa), 0), q_((0, 0, z + h - .6), (b + .3, b + .3, .6), Y("schwarz"), .12), q_((0, 0, z + .3), (b + .3, b + .3, .9), Y("schwarz"), .12), rahmen(b / 2 + .17, b / 2 + .17, z + h - .3, ne, .05)]
         n = int(b / 1.5)
         for s in range(4):
             for i in range(n): u = (i - (n - 1) / 2) * 1.45; ps += [M(q, Rz(s * PI / 2)) for q in (q_((u, -b / 2 - .28, z + h * .45), (.5, .75, .14), Y("goldkontakt"), .02), q_((u, -b / 2 - .62, z), (.5, .14, h * .45 + .1), Y("goldkontakt"), .02), q_((u, -b / 2 - .85, z), (.5, .5, .10), Y("goldkontakt"), .02))]
@@ -85,7 +85,7 @@ def laeden():
         ps += [q_((0, -3.25, 4.4), (8.6, .3, 1.15), Y("schwarz"), .05), M(schrift(w, 1.05, NE(ne), .05), T(0, -3.45, 4.97)), neon([(-4.2, -3.43, 4.46), (4.2, -3.43, 4.46), (4.2, -3.43, 5.48), (-4.2, -3.43, 5.48), (-4.2, -3.43, 4.46)], ne, .035)] + dachkram(-5.4, 5.4, -2.6, 2.6, 5.86, 20 + i, 3); aus("laden_%d" % i, ps, [])
 # ---------------------------------------------------------------- Spielhalle: begehbar, auf dem Dach ein riesiger Steuerknueppel
 def spielhalle():
-    B_, T_, H_ = 20., 24., 9.; w = .6; ps = [q_((0, T_ / 2 - w / 2, 0), (B_, w, H_), FA("b"), 0), q_((0, 0, H_ - .5), (B_ + .5, T_ + .5, .9), Y("violett"), .10)] + [q_((s * (B_ / 2 - w / 2), 0, 0), (w, T_, H_), FA("b"), 0) for s in (-1, 1)] + [q_((s * 7.2, -T_ / 2 + w / 2, 0), (5.6, w, H_), Y("violett"), .05) for s in (-1, 1)] + [q_((0, -T_ / 2 + w / 2, 5.4), (9.2, w, H_ - 5.4), Y("violett"), .05)]
+    B_, T_, H_ = 20., 24., 9.; w = .6; ps = [q_((0, T_ / 2 - w / 2, 0), (B_, w, H_), FA("b"), 0), q_((0, 0, H_ - .5), (B_ + .5, T_ + .5, .9), Y("violett"), .10)] + [q_((s * (B_ / 2 - w / 2), 0, 0), (w, T_, H_), FA("b"), 0) for s in (-1, 1)] + [q_((s * 7.23, -T_ / 2 + w / 2, 0), (5.7, w + .08, H_), Y("violett"), .05) for s in (-1, 1)] + [q_((0, -T_ / 2 + w / 2, 5.4), (9.2, w, H_ - 5.4), Y("violett"), .05)]
     ps += [q_((0, .0, -.02), (B_ - 1.2, T_ - .2, .05), Y("tief"), 0)]; n = 9
     for i in range(n):                                                              # Boden aus Leuchtfliesen
         for j in range(11): x, y = (i - 4) * 2.05, (j - 5) * 2.05; ps.append(q_((x, y, .02), (1.9, 1.9, .05), Y(("schwarz", "tief")[(i + j) % 2]), .02)); (i + j) % 4 == 0 and ps.append(rahmen(.80, .80, .072, ("pink", "tuerkis", "gelb")[(i + 2 * j) % 3], .022, x, y))

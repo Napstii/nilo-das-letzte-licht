@@ -13,7 +13,7 @@ var _t := 0.0
 func _ready() -> void:
 	add_child(Ent.glb("kabelmast")); var b := StaticBody3D.new(); b.add_to_group("glatt"); add_child(b); Ent.cyl(b, 0.75, 4.2, 2.1); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in 2: var n := Node3D.new(); n.position.y = [0.5, 0.62][i]; var m := Ent.glb("kabelarm"); m.scale = Vector3.ONE * (radius / 9.4); n.add_child(m); add_child(n); _a.append(n)
-	_k = Schalter.new(); _k.model = "schalter_neon"; _k.zeit = 9999.0; _k.gruppe = "-"; _k.position = Vector3(0, 0, radius * 0.62); add_child(_k); _k.gedrueckt.connect(los); _setz(0.0)
+	_k = Schalter.new(); _k.model = "schalter_neon"; _k.gruppe = "-"; _k.position = Vector3(0, 0, radius * 0.62); add_child(_k); _k.gedrueckt.connect(los); _setz(0.0)
 func los() -> void: if not laeuft: laeuft = true; _rest = zeit; _t = 0.0; Game.hud.uhr(zeit); Sfx.play("pfeif", -3); var t := create_tween(); t.tween_property(_k, "position:y", -0.62, 0.4)
 func _setz(k: float) -> void: _a[1].visible = laeuft and _t > zeit * 0.38; _a[0].rotation.y = _w[0]; _a[1].rotation.y = _w[1]; if k > 0.0 and Engine.get_physics_frames() % 9 == 0: for q in _a: if q.visible: Fx.burst("funken", q.to_global(Vector3(radius * 0.98, 0, 0)), 0.5)
 func _physics_process(dt: float) -> void:
@@ -26,4 +26,4 @@ func _physics_process(dt: float) -> void:
 		var x := q.to_local(p.global_position); if x.x > 0.4 and x.x < radius + 0.3 and absf(x.z) < 0.36 and x.y < 0.12 and x.y > -1.0 and p.inv <= 0.0 and not p._dead: Sfx.at("kurzschluss", p.global_position, -1); Fx.burst("funken", p.global_position + Vector3.UP * 0.5, 1.6); p.hurt(q.to_global(Vector3(x.x, 0, -signf(x.z) if x.z != 0.0 else 1.0)), 5.0)
 	if l.y < -1.0 or Vector2(l.x, l.z).length() > radius + 3.0 or p._dead: _aus(); Sfx.play("daneben", -4); Game.level.merk_text("kabel"); return
 	if _rest <= 0.0: _aus(); Sfx.play("bereit"); Fx.burst("konfetti", p.global_position + Vector3.UP, 1.6); Game.level.fertig(gruppe)
-func _aus() -> void: laeuft = false; Game.hud.uhr(0.0); _k._rest = 0.05; create_tween().tween_property(_k, "position:y", 0.0, 0.4)
+func _aus() -> void: laeuft = false; Game.hud.uhr(0.0); _k.loese(); create_tween().tween_property(_k, "position:y", 0.0, 0.4)

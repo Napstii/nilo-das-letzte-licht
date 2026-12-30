@@ -26,6 +26,7 @@ func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null or p.global_position.distance_to(global_position) > 40.0: return
 	dt = sb.dt(dt); _t += dt; if dt <= 0.0: return
 	position.y += cos(_t * 1.6) * 0.10 * dt; var o := global_position; var brust := p.global_position + Vector3.UP * 0.6; var d := brust - o; var sieht := d.length() < weit and Game.state == Game.State.PLAY and not p._dead and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, brust, 1)).is_empty()
+	if _laden >= 0.0 and d.length() > weit * 1.7: _laden = -1.0; _sch.visible = false; _a.play("idle")      # weg, etwa an einer Laterne wieder eingestiegen
 	var y := _heim + sin(_t * 0.7) * bogen; var f := Vector3(sin(y), -0.55, cos(y)).normalized()
 	if sieht and absf(wrapf(atan2(d.x, d.z) - _m.rotation.y, -PI, PI)) < 1.0 or _laden >= 0.0: f = d.normalized(); if _laden < 0.0: _laden = 0.0; _a.play("alarm"); Sfx.at("alert", o, -3, 0.0, 1.4)
 	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + f * weit * 1.3, 1)); var e: Vector3 = h.position if h else o + f * weit * 1.3; _m.rotation.y = lerp_angle(_m.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 7.0))

@@ -18,7 +18,7 @@ var _t := 0.0
 var _k: Schalter
 func _ready() -> void:
 	for i in ringe.size(): var n := Node3D.new(); var g := Ent.glb("neonring"); g.rotation.x = PI / 2; n.add_child(g); n.scale = Vector3.ONE * 1.25; add_child(n); n.global_position = ringe[i]; n.rotation = Vector3(-PI / 2 if i in liegend else 0.0, deg_to_rad(drehung[i]) if i < drehung.size() else 0.0, 0); _r.append(n); _netz.append(n.find_children("*", "MeshInstance3D", true, false))
-	_k = Schalter.new(); _k.model = "schalter_neon"; _k.zeit = 9999.0; _k.gruppe = "-"; add_child(_k); _k.gedrueckt.connect(los); _zeig()
+	_k = Schalter.new(); _k.model = "schalter_neon"; _k.gruppe = "-"; add_child(_k); _k.gedrueckt.connect(los); _zeig()
 func _hell(i: int, k: float) -> void: for m: MeshInstance3D in _netz[i]: m.set_instance_shader_parameter("an", k)
 func _zeig() -> void: for i in _r.size(): _r[i].visible = not laeuft or i >= dran; _hell(i, 1.0 if laeuft and i == dran else 0.10)
 func los() -> void:
@@ -35,4 +35,4 @@ func _physics_process(dt: float) -> void:
 		_zeig(); return
 	_alt = l.z; if _rest > 0.0: return
 	laeuft = false; Game.hud.uhr(0.0); Sfx.play("daneben", -4); Game.level.merk_text("ringe", dran, _r.size()); _zeig(); _knopf()
-func _knopf() -> void: _k._rest = 0.05
+func _knopf() -> void: _k.loese()

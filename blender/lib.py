@@ -97,12 +97,43 @@ def mod(o, kind, **kw):
 def apply(o):
     dg = bpy.context.evaluated_depsgraph_get(); dg.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
 
+def aussen(o):
+    """Flaechen, die nach innen zeigen, umdrehen: sonst sieht man im Spiel durch sie hindurch.
+    Erst innerhalb eines Stuecks alle gleich ausrichten (die Mehrheit gewinnt), dann geschlossene Koerper nach aussen drehen"""
+    me = o.data; ids = {}; w = [ids.setdefault((round(v.co.x * 5e3), round(v.co.y * 5e3), round(v.co.z * 5e3)), len(ids)) for v in me.vertices]; F = []; kant = {}
+    for i, p in enumerate(me.polygons):
+        q = [w[k] for k in p.vertices]; F.append([(a, b) for a, b in zip(q, q[1:] + q[:1]) if a != b])
+        for a, b in F[i]: kant.setdefault((min(a, b), max(a, b)), []).append((i, a < b))
+    s = [0] * len(F); dreh = [False] * len(F)
+    for i in range(len(F)):                                                          # gleich ausrichten
+        if s[i]: continue
+        s[i] = 1; st = [i]; teil = []
+        while st:
+            c = st.pop(); teil.append(c)
+            for a, b in F[c]:
+                k = kant[(min(a, b), max(a, b))]
+                if len(k) != 2 or k[0][0] == k[1][0]: continue
+                d = k[1] if k[0][0] == c else k[0]
+                if not s[d[0]]: s[d[0]] = s[c] * (-1 if d[1] == (a < b) else 1); st.append(d[0])
+        minus = sum(me.polygons[c].area for c in teil if s[c] < 0) > sum(me.polygons[c].area for c in teil if s[c] > 0)
+        for c in teil: dreh[c] = (s[c] < 0) != minus
+    up = list(range(len(ids)))
+    def wurzel(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for p in me.polygons:
+        for k in p.vertices[1:]: up[wurzel(w[k])] = wurzel(w[p.vertices[0]])
+    vol = {}; offen = {wurzel(a) for (a, b), k in kant.items() if len(k) % 2}
+    for i, p in enumerate(me.polygons): c = wurzel(w[p.vertices[0]]); vol[c] = vol.get(c, 0.) + p.center.dot(p.normal) * p.area * (-1 if dreh[i] else 1)
+    um = [p for i, p in enumerate(me.polygons) if dreh[i] != ((c := wurzel(w[p.vertices[0]])) not in offen and vol[c] < -1e-7)]
+    for p in um: p.flip()
+    if um: me.update(); print("AUSSEN", o.name, len(um), "Flaechen gedreht")
 def join(objs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     if len(objs) > 1: bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active; o.name = name; o.data.name = name; return o
+    o = bpy.context.view_layer.objects.active; o.name = name; o.data.name = name; aussen(o); return o
 
 def displace(o, amp, scale, seed=0, along=None):
     s = Vector((seed * 13.7, seed * 7.1, seed * 3.3)); ns = [v.normal.copy() for v in o.data.vertices]

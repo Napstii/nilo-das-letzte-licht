@@ -58,7 +58,7 @@ def terrain():
             for s0, s1, u in ((0, 1, 0), (4, 5, 1)):
                 a, b = (qs[s1], qs[s0]) if u == 0 else (qs[s0], qs[s1]); f2 = flip if u == 1 else not flip
                 p = [pt(t0, a), pt(t0, b, -k), pt(t1, b, -k), pt(t1, a)]; p = p if f2 else p[::-1]; dd = [0, k, k, 0]; vier(P, p, [1] * 4, dd, 1, zo)
-                unt = min(ha, hb) - 1.6; q0, q1 = pt(t0, b, -k), pt(t1, b, -k); p = [q0, (q0[0], unt, q0[2]), (q1[0], unt, q1[2]), q1]; vier(P, p if f2 else p[::-1], [1, .7, .7, 1], [k, 1.6, 1.6, k], 1, zo)
+                unt = min(ha, hb) - 1.6; q0, q1 = pt(t0, b, -k), pt(t1, b, -k); p = [q0, (q0[0], unt, q0[2]), (q1[0], unt, q1[2]), q1]; vier(P, p if f2 else p[::-1], [1, .7, .7, 1], [k, k + q0[1] - unt, k + q1[1] - unt, k], 1, zo)      # echte Tiefe, sonst zackt das Leuchtband
     print("ZELLEN", n); out = [_stueck(f"g_{a}_{b}", *P, mat("m_cyber")) for (a, b), P in parts.items()]; export("gelaende_cyber", out)
     # Glitch-Ecksee: ein Klotz je Zelle, Mitte der Zelle in UV
     V, F, K_, U1, U2 = [], [], [], [], []

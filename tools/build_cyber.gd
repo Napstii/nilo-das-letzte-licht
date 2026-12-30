@@ -41,8 +41,12 @@ func stadt() -> void:
 func passant(n: String, form: int, wer: String, rolle: String, x: float, z: float, yaw: float, gr := 1.0) -> void: volk(n, form, wer, rolle, x, z, yaw, gr)
 func einheit(ab_: int, x: float, z: float, yaw: float, geht := Vector3.ZERO, text := "Alles wieder in Ordnung.\nVielen Dank für die Reparatur!") -> void: ent(s(Einheit.new(), {"ab": ab_, "weg": geht, "wer": "Einheit %d" % (ab_ + 1), "rolle": "einheit", "text": text}), "Einheit%d" % ab_, g(x, z), yaw)
 func strasse() -> void:
-	for i in 7: var z := 42.0 - 13.4 * i; voll("strasse_laterne%d" % (i % 3), 54.7, z, 90); voll("strasse_laterne%d" % ((i + 1) % 3), 65.3, z - 6.0, -90); neonlicht(g(56.4, z, 4.4), [PINK, TUERKIS, ORANGE][i % 3], 10.0, 2.6); neonlicht(g(63.6, z - 6.0, 4.4), [PINK, TUERKIS, ORANGE][(i + 1) % 3], 10.0, 2.6)
-	for q: Array in [["auto0", 56.6, 30, 180], ["auto1", 63.6, 4, 0], ["auto2", 56.8, -12, 180], ["auto1", 38, 16.0, 90], ["auto0", 86, 18, -70], ["bank_cyber", 53.6, 23, 90], ["bank_cyber", 66.4, 17.6, -90], ["bank_cyber", 53.8, -30, 90], ["bank_cyber", 42, -15, 0], ["getraenke", 53.2, 27.4, 90], ["getraenke", 68.0, -20.2, 180], ["getraenke", 35.2, 11.6, 0], ["glasfaser0", 44.6, -11, 0], ["glasfaser1", 36, -12, 0], ["glasfaser2", 87.4, 6, 0], ["glasfaser0", 86.6, 14, 0], ["glasfaser1", 33, 24.6, 0], ["glasfaser2", 32.6, -44, 0], ["glasfaser1", 41, -46, 0], ["kabeltrommel", 88, -24, 40], ["kabeltrommel", 32, 47, 0], ["tafel_klein", 53.0, 14.6, 90], ["tafel_klein", 66.8, 21.6, -90], ["tafel_klein", 57.0, 48.4, 0], ["schild_pfeil", 53.6, 18.0, 90], ["schild_pfeil", 66.2, -17.4, 0]]: voll(q[0], q[1], q[2], q[3])
+	for i in 7:
+		var z := 42.0 - 13.4 * i
+		if i < 5: voll("strasse_laterne%d" % (i % 3), 54.7, z, 90); voll("strasse_laterne%d" % ((i + 1) % 3), 65.3, z - 6.0, -90)      # dahinter stehen Haeuser
+		elif i == 5: voll("strasse_laterne2", 56.4, -27.6, 90); voll("strasse_laterne0", 67.6, -27.0, -90)
+		neonlicht(g(56.4, z, 4.4), [PINK, TUERKIS, ORANGE][i % 3], 10.0, 2.6); neonlicht(g(63.6, z - 6.0, 4.4), [PINK, TUERKIS, ORANGE][(i + 1) % 3], 10.0, 2.6)
+	for q: Array in [["auto0", 56.6, 30, 180], ["auto1", 63.6, 4, 0], ["auto2", 56.8, -12, 180], ["auto1", 38, 16.0, 90], ["auto0", 86, 18, -70], ["bank_cyber", 53.6, 23, 90], ["bank_cyber", 66.4, 17.6, -90], ["bank_cyber", 53.6, -28.2, 90], ["bank_cyber", 42, -15, 0], ["getraenke", 53.2, 27.4, 90], ["getraenke", 68.0, -20.2, 180], ["getraenke", 35.2, 12.7, 0], ["glasfaser0", 44.6, -11, 0], ["glasfaser1", 36, -12, 0], ["glasfaser2", 87.4, 6, 0], ["glasfaser0", 86.6, 14, 0], ["glasfaser1", 33, 24.6, 0], ["glasfaser2", 32.6, -44, 0], ["glasfaser1", 41, -46, 0], ["kabeltrommel", 88, -24, 40], ["kabeltrommel", 32, 47, 0], ["tafel_klein", 53.0, 14.6, 90], ["tafel_klein", 66.8, 21.6, -90], ["tafel_klein", 57.0, 48.4, 0], ["schild_pfeil", 53.6, 18.0, 90], ["schild_pfeil", 66.2, -17.4, 0]]: voll(q[0], q[1], q[2], q[3])
 	for q: Vector2 in [Vector2(53.6, 18.0), Vector2(66.2, -17.4)]: kasten(glatt(ent(StaticBody3D.new(), "Pfeilmast", g(q.x, q.y))), Vector3(0.24, 2.4, 0.24), Vector3(0, 1.2, 0))
 	var t := 9; for n: Node in lvl.get_children(): if str(n.name).begins_with("tafel_klein"): n.set_meta("bilder", [[t, 0, 1]]); t += 1
 	for i in 5: voll("poller", 55.2 + 2.4 * i, 49.4); voll("poller", 31.2, 16.4 + 1.9 * i)
@@ -98,7 +102,7 @@ func spielhalle() -> void:
 	for i in 4:
 		var n := "Spiel%d" % (i + 1); ent(s(sp[i][0].new(), {"gruppe": "spiel%d" % (i + 1), "titel": sp[i][1], "regel": sp[i][2]}), n, Vector3(200.0 * i, -200, 0)); var x := 71.8 + 4.8 * i; ent(s(Automat.new(), {"nr": i, "spiel": n}), "Automat%d" % i, g(x, 43.6), 180)
 		licht("spiel%d" % (i + 1), g(x, 38.4, 1.1), "spiel%d" % (i + 1)); neonlicht(g(x, 41.4, 3.6), [ORANGE, TUERKIS, PINK, GRUEN][i], 6.5, 1.8)
-	laterne("Spielhalle", "Spielhalle", g(69.6, 27.0), PI)
+	laterne("Spielhalle", "Spielhalle", g(67.2, 32.0), PI)
 
 # ---------------------------------------------------------------- Werbetafeln, in die man hineinspringt
 func tafeln() -> void:
@@ -142,7 +146,7 @@ func saeule(p: Vector3) -> void: glatt(glb("windsaeule", p))
 
 # ---------------------------------------------------------------- Ladebucht: der Fuss der Eins
 func ladebucht() -> void:
-	glb("anleger", Vector3(-88, 3.0, 101.6)); laterne("Bucht", "Anlegeplatz", g(-82.0, 86.0), PI); ent(s(Abreise.new(), {"raus": Vector3(1.8, 2.7, -4.5), "radius": 2.6, "hoch": 3.4}), "Abreise", Vector3(-86, 0.3, 101))
+	glb("anleger", Vector3(-88, 3.02, 101.6)); laterne("Bucht", "Anlegeplatz", g(-82.0, 86.0), PI); ent(s(Abreise.new(), {"raus": Vector3(1.8, 2.7, -4.5), "radius": 2.6, "hoch": 3.4}), "Abreise", Vector3(-86, 0.3, 101))
 	volk("Blinkert", 9, "Wachtmeister Blinkert", "blinkert", -90.0, 78.0, 180, 1.05); volk("Klaus", 15, "Kabel-Klaus", "klaus", -98.0, 72.0, 120)
 	# Container und Kram
 	for q: Array in [[0, -106, 70, 0, 0], [1, -106, 72.7, 0, 0], [2, -105.6, 71.3, 0, 2.6], [1, -68, 88.6, 90, 0], [2, -65.2, 88.6, 90, 0], [0, -56, 88, 0, 0], [1, -56.4, 88.1, 4, 2.6], [2, -128, 88.6, 0, 0], [0, -110, 88.4, 10, 0]]: glatt(glb("container%d" % q[0], g(q[1], q[2], q[4]), q[3]))
@@ -181,8 +185,10 @@ func datenbank() -> void:
 	glatt(glb("karteiregal", g(-88.0, -20.0), 0)); var fuss := g(-88.0, -20.0); var bahn := [0, 1, 2, 3, 2, 1, 0, 1]; var w: Array = [[-93, 8, -13.0]]
 	for k in 8:
 		for c in 4:
-			var h: bool = bahn[k] == c; if not h and ((k + c * 3) % 4 != 1 or k > 0 and bahn[k - 1] == c or k > 1 and bahn[k - 2] == c): continue      # nichts ueber den Stufen, sonst stoesst man sich den Kopf
-			ent(s(Schublade.new(), {"periode": 5.6, "offen": 2.9 if h else 1.4, "phase": fmod(1.0 - k * 0.16, 1.0) if h else fmod(k * 0.37 + c * 0.21, 1.0), "weit": 2.9}), "Schublade", fuss + Vector3(-4.95 + 3.3 * c, 0.35 + 2.1 * k, 0))
+			var h: bool = bahn[k] == c; var ort := fuss + Vector3(-4.95 + 3.3 * c, 0.35 + 2.1 * k, 0)
+			if not h and ((k + c * 3) % 4 != 1 or k > 0 and bahn[k - 1] == c or k > 1 and bahn[k - 2] == c):      # nichts ueber den Stufen, sonst stoesst man sich den Kopf
+				klotz("schublade_zu", ort - Vector3.UP * 0.02, Vector3(2.92, 1.82, 4.0), 0.91); continue
+			ent(s(Schublade.new(), {"periode": 5.6, "offen": 2.9 if h else 1.4, "phase": fmod(1.0 - k * 0.16, 1.0) if h else fmod(k * 0.37 + c * 0.21, 1.0), "weit": 2.9}), "Schublade", ort)
 			if h: w.append([-88.0 - 4.95 + 3.3 * c, 8 + 0.35 + 2.1 * k + 1.66, -16.6, "takt"])
 	w.append([-89.6, 25.1, -20, "takt"]); weg("schubladen", w); licht("db2", fuss + Vector3(4.0, 18.3, 0)); 
 	# 4: Tresor und die vier Bildschirme
@@ -203,7 +209,7 @@ func datenbank() -> void:
 		var p := Vector3(-140, 10.4 + 1.5 * i, -76.4 - 5.2 * i); if i in [1, 4]: w.append(klotz("windplatte", p, Vector3(3.4, 0.45, 3.4), -0.22)); saeule(p - Vector3.UP * 1.2); continue
 		glatt(glb("pressbett", p)); saeule(p - Vector3.UP * 0.6); w.append([p.x, p.y, p.z, "takt"]); if i == 7: weg("pressen", w); licht("db7", p + Vector3.UP * 1.2); continue
 		ent(s(Presse.new(), {"takt": {0: 2.3, 2: 2.7, 3: 2.7, 5: 2.5, 6: 2.5}[i], "phase": {0: 0.0, 2: 0.5, 3: 0.04, 5: 0.6, 6: 0.12}[i]}), "Presse%d" % i, p)
-	for q: Array in [[-107.6, 53.4, 0], [-86.5, 23.0, 1], [-76.0, 20.6, 2], [-108, -12, 1], [-126, -60, 0], [-114.5, -80, 2]]: voll("rack%d" % q[2], q[0], q[1], 90 * (q[2] % 2))
+	for q: Array in [[-107.6, 53.4, 0], [-86.5, 23.0, 1], [-76.3, 20.6, 2], [-108, -12, 1], [-126, -60, 0], [-114.5, -80, 2]]: voll("rack%d" % q[2], q[0], q[1], 90 * (q[2] % 2))
 	line(Vector2(-92, 32), Vector2(-92, 20), 6); line(Vector2(-104, -18), Vector2(-104, -30), 5); line(Vector2(-131, -52), Vector2(-131, -62), 4)
 func fund_zeit(p: Vector3) -> void: ent(s(AufsatzFund.new(), {"id": "zeit"}), "Zeitfund", p)
 

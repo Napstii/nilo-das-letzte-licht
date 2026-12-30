@@ -1372,7 +1372,7 @@ func cyber_auf7() -> void:      # Kondensatoren
 		if gut: break
 	check("Von Kondensator zu Kondensator", gut); await _hol("wald2")
 func cyber_kabel() -> void:
-	var k := l.get_node("Kabeltanz") as Kabeltanz; var o := k.global_position; await _stampf(o.x, o.y + 0.4, o.z + k.radius * 0.62); await go(o.x + 4.6, o.z, 0.4, 2.0); check("Kabel laufen", k.laeuft); var tr := 0
+	var k := l.get_node("Kabeltanz") as Kabeltanz; var o := k.global_position; await _stampf(o.x, o.y + 0.4, o.z + k.radius * 0.62); await go(o.x + 4.6, o.z, 0.4, 2.0); check("Kabel laufen", k.laeuft); _uhr_stimmt("Kabel", k.zeit); var tr := 0
 	for t in 3000:
 		if not k.laeuft: break
 		var nah := false; for q in k._a: if q.visible: var x := q.to_local(p.global_position); var tempo := 2.4 if q == k._a[0] else 1.6; if x.x > 0.0 and absf(x.z) < tempo * 4.6 * 0.24 + 0.2 and absf(x.z) > 0.3: nah = true
@@ -1431,10 +1431,32 @@ func _scheibe(n: String, weg: Array) -> bool:
 		await _f(20); var gut := true; for q: Array in weg: await leap(q[0], q[2], true); if absf(p.global_position.y - q[1]) > 0.8: gut = false; print("    ", n, " ", q, " daneben ", p.global_position); break
 		if gut: return true
 	return false
+func _uhr_stimmt(n: String, zeit: float) -> void: var u: float = Game.hud._uhr_t; check("Uhr zeigt die echte Zeit: " + n, u <= zeit and u > zeit - 4.0, "%.1f von %.0f" % [u, zeit])
+## Wer am Karteiregal danebenspringt, faellt bis unten: kein Halt an Kanten, Griffen oder in Faechern
+func cyber_regal() -> void:
+	var f := (l.get_node("karteiregal") as Node3D).global_position; var alle: Array[Schublade] = []; for s: Node in l.get_children(): if s is Schublade: alle.append(s)
+	var zu := func(ausser: Schublade) -> void: for s in alle: s.set_physics_process(s == ausser); if s != ausser: s.position = s._o
+	await put(f.x, f.y + 0.1, f.z + 6.0, PI); zu.call(null); await _f(3); var halt := 0; var wand := 0
+	for i in 34:
+		var x := f.x - 6.6 + 0.4 * i; await put(x, f.y + 0.1, f.z + 6.0, PI); p.teleport(Vector3(x, f.y + 16.0, f.z + 2.7), PI); p.st = Nilo.S.NORMAL; var steht := 0
+		for t in 260:
+			steer(x + 0.2 * sin(t * 0.1), f.z); await _f(1); if p.st == Nilo.S.WALL: wand += 1
+			if p.global_position.y < f.y + 0.4: break
+			if p.is_on_floor(): steht += 1
+			if steht > 12: break
+		if p.global_position.y > f.y + 0.4: halt += 1; print("    haelt sich bei x %.1f Hoehe %.2f" % [x - f.x, p.global_position.y - f.y])
+	check("Kein Halt am geschlossenen Regal", halt == 0, str(halt)); check("Kein Wandsprung am Regal", wand == 0, str(wand)); halt = 0
+	for s in alle:
+		if s.offen < 2.0 or s.position.y < f.y + 1.0: continue
+		zu.call(s); s._t = 0.6; await _f(3); p.teleport(s.global_position + Vector3(0, 1.7, 0.9), PI); p.st = Nilo.S.NORMAL; await _f(20); var oben := p.is_on_floor() and p.global_position.y > s.global_position.y + 1.5; stop()
+		for t in 420: steer(s.global_position.x, f.z); await _f(1); if p.global_position.y < f.y + 0.4: break
+		if not oben or p.global_position.y > f.y + 0.4 and s._k() < 0.1: halt += 1; print("    Schublade ", s.name, " oben ", oben, " Ende ", p.global_position - f)
+	stop(); check("Zugehende Schubladen werfen Nilo ab", halt == 0, str(halt))
 func cyber_ringlauf() -> void:
 	var r := l.get_node("Ringlauf") as Ringlauf; var gut := false
 	for v in 4:
 		await _stampf(r.global_position.x, r.global_position.y + 0.4, r.global_position.z); if not r.laeuft: continue
+		if v == 0: _uhr_stimmt("Ringe", r.zeit)
 		for t in 1900:
 			if not r.laeuft: break
 			var i := r.dran; var z := r._r[i].global_position; var n := r._r[i].global_basis.z.normalized(); var h := p.global_position + Vector3.UP * 0.55

@@ -26,6 +26,8 @@ Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository
 
 - **Übersicht geht vor Effekt:** Wasser und Abgründe sind dunkel und ruhig, Begehbares ist heller, Plattformen heben sich vom Hintergrund ab. Keine kleinteiligen grellen Muster auf großen Flächen, nichts blinkt schneller als zweimal pro Sekunde.
 
+- **Saubere Flächen:** Gelände mit gezeichneten Kantenbändern wird ohne automatische Vereinfachung importiert (`meshes/generate_lods=false`), sonst verrutschen die Bänder je nach Entfernung. Zwei Flächen liegen nie genau aufeinander. `aussen()` in `blender/lib.py` dreht nach innen zeigende Flächen beim Zusammenfügen um.
+
 ## Plattformen
 - **Windows (Forward+) ist die Hauptfassung.** Android wird bei jeder Version auf denselben Stand mitgebaut.
 - Steuerung: Touch, Tastatur und Maus, Controller von PlayStation, Xbox und Nintendo. Texte und Symbole passen sich dem Gerät an.
