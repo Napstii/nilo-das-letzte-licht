@@ -9,6 +9,7 @@ func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
 	if tag.begins_with("z") and tag[1] != "e" and not tag.begins_with("zi"): Game.world = "zirkus"; Game.entry = "test"
+	if tag.begins_with("cy"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"; Game.flags["insel_da"] = true
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
@@ -229,3 +230,15 @@ func zbild(teil := 0) -> void:
 		for q: Array in [["insel", "zirkus"], ["zirkus", "suess"]]: Game.hud._fahrt.zeige(q[0], q[1]); await ui.call(); Game.hud._fahrt.fortschritt(1.0); await sec(1.4); await ui.call(); Game.hud._fahrt.visible = false; await frames(2)
 	elif teil == 2:
 		var q: Laden = l.get_node("Laden"); var m := q.matte(); Game.buttons = 500; await put(m.x, m.y + 0.2, m.z); await sec(2.0); var z := Game.hud.laden._liste.get_children(); (z[0] as Button).grab_focus(); await sec(1.0); await snap(); z[0].pressed.emit(); (z[1] as Button).grab_focus(); await sec(1.0); z[1].pressed.emit(); await sec(0.8); await snap(); Game.hud.laden.schliesse(); await sec(1.0); await put(m.x + 4, m.y + 0.3, m.z + 5, 0.6); Game.move_touch = Vector2(0.4, 1); await sec(0.35); await snap(); stop(); await sec(0.12); await snap()
+
+# ---------------------------------------------------------------- Bin-Bin-Insel
+## Kampf gegen Kopirr, eine Runde: der Bot spielt, alle 1,1 s ein Bild
+func cyboss(teil := 0) -> void:
+	l.fast = true; var k: Kopirr = l.kopirr; k.hp = 3 - teil; await put(66, 60.1, -30, 0.0); Game.cam.snap(0.0); _cykampf(k); await rolle(1.8, 1.1, 9)
+func _cykampf(k: Kopirr) -> void:
+	while k.hp > 0:
+		p.inv = 1.0; match k.st:
+			Kopirr.K.REGEN: await _k_regen(k)
+			Kopirr.K.SCHLANGE: await _k_schlange(k)
+			Kopirr.K.VIER: await _k_vier(k)
+			_: await _f(1)

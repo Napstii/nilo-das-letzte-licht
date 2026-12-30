@@ -19,10 +19,13 @@ func im_see(p: Vector3) -> bool: return boden.art(p.x, p.z) == Boden.GLITCH
 func turm_kampf() -> bool: return kopirr != null and Game.cam.boss_focus == kopirr
 func tief(p: Vector3) -> float:
 	if turm_kampf(): return 54.0
+	if am_mast(): return player._sicher.y - 9.0
 	return -99999.0 if p.y < -60.0 else (1.0 if im_see(p) else -2.6)
-func pixelig(p: Vector3) -> bool: return im_see(p) or turm_kampf()
+## Wer von der Antenne faellt, kommt im letzten Korb wieder zu sich
+func am_mast() -> bool: return player != null and player._sicher != Vector3.INF and player._sicher.y > 66.0 and Vector2(player._sicher.x - 62.0, player._sicher.z + 58.0).length() < 14.0
+func pixelig(p: Vector3) -> bool: return im_see(p) or turm_kampf() or am_mast()
 func nass(p: Vector3) -> String: return "pixel" if im_see(p) else "wolke"
-func spiegel(p: Vector3) -> float: return p.y if turm_kampf() else 1.0 if im_see(p) else -1.6
+func spiegel(p: Vector3) -> float: return p.y if turm_kampf() or am_mast() else 1.0 if im_see(p) else -1.6
 
 # ---------------------------------------------------------------- Mit jedem Licht wird es ruhiger
 func stand(n: int, sek: float) -> void:

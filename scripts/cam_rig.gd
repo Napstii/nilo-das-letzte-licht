@@ -104,7 +104,7 @@ func _weit(a: Vector3, b: Vector3, r := 0.26) -> float:
 	var q := PhysicsShapeQueryParameters3D.new(); _kugel.radius = r; q.shape = _kugel; q.transform.origin = a; q.motion = b - a; q.collision_mask = 1; q.exclude = _duenn; return get_world_3d().direct_space_state.cast_motion(q)[0]
 func _place(dt: float) -> void:
 	var b := Basis.from_euler(Vector3(lerpf(pitch, -0.16, near_k), yaw + _turn * near_k, 0)); var zk := smoothstep(0.0, 1.0, ziel_k) * (1.0 - near_k); var want := lerpf(dist * (1.0 + 0.45 * _boss * (1.0 - near_k)) * lerpf(1.0, 0.72, smoothstep(-0.2, 0.25, pitch)) * lerpf(1.0, 0.42, near_k), 2.5, zk)
-	if _duenn.is_empty(): for q: CollisionObject3D in get_tree().get_nodes_in_group("duenn"): _duenn.append(q.get_rid())
+	if _duenn.size() != get_tree().get_node_count_in_group("duenn") or Engine.get_process_frames() % 12 == 0: _duenn.clear(); for q: CollisionObject3D in get_tree().get_nodes_in_group("duenn"): _duenn.append(q.get_rid())
 	var brust := target.get_global_transform_interpolated().origin + Vector3.UP * 0.95; _focus = brust.lerp(_focus, _weit(brust, _focus))       # der Blickpunkt eilt voraus, aber nie in eine Wand oder Stufe hinein
 	want = maxf(0.3, (want + 0.12) * _weit(_focus, _focus + b.z * (want + 0.12)) - 0.12)                            # an duennen Stangen ruckt die Kamera nicht heran
 	_d = want if (want < _d and near_k <= 0.0) or dt == 0.0 else lerpf(_d, want, 1.0 - exp(-dt * lerpf(3.5, 14.0, zk)))

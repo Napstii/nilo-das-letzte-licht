@@ -90,7 +90,7 @@ const L := {"insel": [], "suess": [
 	{"id": "spiel3", "g": "Spielhalle", "name": "Plattenwerfer", "tipp": "Kletter die schrägen Träger hoch und spring über die Festplatten, die dir entgegenrollen."},
 	{"id": "spiel4", "g": "Spielhalle", "name": "Pixelalarm", "mit": "kugeln", "tipp": "Schieß mit dem Kugelspucker alle Reihen ab, bevor sie unten ankommen."},
 	{"id": "tafel1", "g": "Electri*CITY", "name": "Rein in die Werbung", "tipp": "Spring auf der Hauptstraße in die große Werbetafel. Du läufst dann flach auf dem Haus weiter."},
-	{"id": "tafel2", "g": "Electri*CITY", "name": "Einmal ums Hochhaus", "tipp": "Noch eine Werbetafel, diesmal oben auf dem Dach. Die Strecke geht um drei Hausecken."},
+	{"id": "tafel2", "g": "Electri*CITY", "name": "Einmal ums Hochhaus", "tipp": "Der grüne Rahmen hängt über dem Dach vom kleinen Laden neben dem Hochhaus. Mit der Sprungfeder kommst du hoch, dann geht es flach um zwei Hausecken."},
 	{"id": "bahn1", "g": "Electri*CITY", "name": "Schwarzfahrer", "tipp": "Fahr auf dem Dach der Hochbahn mit und spring über die Schilder. Hinten im letzten Tunnel hängt das Licht."},
 	{"id": "dach1", "g": "Electri*CITY", "name": "Über die Dächer", "mit": "zeit", "tipp": "Von der Feuerleiter im Südwesten aus geht es über die Dächer. Halt die Werbeschilder an, solange sie flach liegen, dann kannst du draufspringen."},
 	{"id": "lift1", "g": "Electri*CITY", "name": "Der Fahrstuhlschacht", "mit": "zeit", "tipp": "Im Hochhaus an der Ostseite sind die Fahrstühle außer Kontrolle. Halt sie mit dem Zeitlupen-Knopf an und kletter nach oben."},

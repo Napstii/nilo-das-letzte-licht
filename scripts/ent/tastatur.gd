@@ -17,7 +17,7 @@ var _war := true
 func _ready() -> void:
 	for r in REIHEN.size(): for i in REIHEN[r].length(): _taste(REIHEN[r][i], Vector3((i - 5) * MASS + r * 0.9, 0, r * MASS), "taste")
 	_taste("ESC", Vector3(-6.45 * MASS, 0, 0), "taste_mittel"); _taste("ENTER", Vector3(4.2 * MASS + 1.8, 0, 2 * MASS), "taste_breit")
-	var m := Ent.glb("monitor"); m.position = Vector3(0, 0, -9.0); add_child(m); m.name = "Monitor"; for s: MeshInstance3D in m.find_children("schirm*", "MeshInstance3D", true, false): s.set_instance_shader_parameter("bild", 31.0)
+	var m := Ent.glb("monitor"); m.position = Vector3(0, 0, -9.0); add_child(m); m.name = "Monitor"; for s: MeshInstance3D in m.find_children("schirm*", "MeshInstance3D", true, false): s.set_instance_shader_parameter("an", 0.0)
 	_o = Ziffernschirm.schrift("", 110, Color(0.55, 0.8, 1.0)); _o.pixel_size = 0.0085; _o.position = Vector3(0, 9.3, -8.45); add_child(_o); _l = Ziffernschirm.schrift("", 300); _l.pixel_size = 0.0085; _l.position = Vector3(0, 6.3, -8.35); add_child(_l); _stand.call_deferred()
 func _taste(t: String, p: Vector3, m: String) -> void: var q := Taste.new(); q.zeichen = t; q.model = m; q.position = p; add_child(q); tasten.append(q)
 func _stand() -> void:

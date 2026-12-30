@@ -106,7 +106,7 @@ func _regen(dt: float, to: Vector3, p: Nilo) -> void:
 		_klotz(rand(z, 11.5)); if halt.is_empty(): _neu("wurf", 1.2, "idle")
 	for k in _kl.duplicate(): _klotz_faellt(k, dt, p)
 func _klotz(o: Vector3) -> void:
-	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("fluechtig"); var m := Ent.glb("klotz%d" % (randi() % 7)); b.add_child(m); Ent.box(b, Vector3.ONE * 1.98); get_parent().add_child(b); b.global_position = o + Vector3.UP * 13.0; b.reset_physics_interpolation()
+	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("duenn"); b.add_to_group("fluechtig"); var m := Ent.glb("klotz%d" % (randi() % 7)); b.add_child(m); Ent.box(b, Vector3.ONE * 1.98); get_parent().add_child(b); b.global_position = o + Vector3.UP * 13.0; b.reset_physics_interpolation()
 	var s := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(2.0, 0.05, 2.0); s.mesh = q; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(1.6, 0.25, 0.3, 0.5); s.material_override = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; get_parent().add_child(s); s.global_position = o + Vector3.UP * 0.04
 	var sb := Standbild.an(b, Vector3.ZERO, 2.2); sb.weit = 26.0; var k := {"n": b, "s": s, "sm": sm, "sb": sb, "o": o, "y": 13.0, "v": 0.0, "l": -1.0}; _kl.append(k); sb.los.connect(func() -> void: sb.rest = 7.5); Sfx.at("spiel_schuss", b.global_position, -2, 0.05, 0.6)
 func _klotz_faellt(k: Dictionary, dt: float, p: Nilo) -> void:
@@ -132,7 +132,7 @@ func _schlange_an() -> void:
 	_zu(K.SCHLANGE); _form.disabled = true; _m.visible = false; Fx.burst("pixel", global_position + Vector3.UP * 2.0, 3.0); Sfx.play("pixel"); global_position = _ort(Vector2i(0, -3)); _pfad = []; for i in GLIEDER + 6: _pfad.append(_ort(Vector2i(0, -3)) + Vector3(0, 0, -FELD * 0.52 * i))
 	_dir = Vector2i(0, 1); _u = 0.0; _fertig_n = 0; _schutz = 1.0
 	for i in GLIEDER:
-		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("fluechtig"); var h := _hoehe(i); get_parent().add_child(b); Ent.box(b, Vector3(2.2, h, 2.2), Vector3(0, h * 0.5, 0))
+		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("duenn"); b.add_to_group("fluechtig"); var h := _hoehe(i); get_parent().add_child(b); Ent.box(b, Vector3(2.2, h, 2.2), Vector3(0, h * 0.5, 0))
 		var w := Ent.glb("klotz%d" % (3 if i % 2 == 0 else 2)); w.scale = Vector3(1.1, h * 0.5, 1.1); w.position.y = h * 0.5; b.add_child(w); b.global_position = _pfad[0]; b.visible = false; _schl.append({"n": b, "h": h})
 		if i == 0: var ko := Ent.glb("kopirr"); ko.scale = Vector3.ONE * 0.62; ko.position = Vector3(0, h - 0.25, 0); b.add_child(ko); (ko.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("lach"); _kopf_sb = Standbild.an(b, Vector3.UP * 1.8, 2.4, func() -> bool: return _schutz > 0.0); _kopf_sb.weit = 32.0; _kopf_sb.los.connect(_kopf_steht)
 	_einmal("schlange", "Kopirr ist jetzt eine Schlange. Halt den Kopf mit {gadget} an\nund lauf vom Schwanz aus über den Rücken nach oben.", 7.0)

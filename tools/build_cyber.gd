@@ -41,7 +41,7 @@ func stadt() -> void:
 func passant(n: String, form: int, wer: String, rolle: String, x: float, z: float, yaw: float, gr := 1.0) -> void: volk(n, form, wer, rolle, x, z, yaw, gr)
 func einheit(ab_: int, x: float, z: float, yaw: float, geht := Vector3.ZERO, text := "Alles wieder in Ordnung.\nVielen Dank für die Reparatur!") -> void: ent(s(Einheit.new(), {"ab": ab_, "weg": geht, "wer": "Einheit %d" % (ab_ + 1), "rolle": "einheit", "text": text}), "Einheit%d" % ab_, g(x, z), yaw)
 func strasse() -> void:
-	for i in 7: var z := 42.0 - 13.4 * i; voll("strasse_laterne%d" % (i % 3), 54.7, z, 90); voll("strasse_laterne%d" % ((i + 1) % 3), 65.3, z - 6.0, -90); neonlicht(g(56.4, z, 4.4), [PINK, TUERKIS, ORANGE][i % 3], 8.0, 1.7) if i % 2 == 0 else null
+	for i in 7: var z := 42.0 - 13.4 * i; voll("strasse_laterne%d" % (i % 3), 54.7, z, 90); voll("strasse_laterne%d" % ((i + 1) % 3), 65.3, z - 6.0, -90); neonlicht(g(56.4, z, 4.4), [PINK, TUERKIS, ORANGE][i % 3], 10.0, 2.6); neonlicht(g(63.6, z - 6.0, 4.4), [PINK, TUERKIS, ORANGE][(i + 1) % 3], 10.0, 2.6)
 	for q: Array in [["auto0", 56.6, 30, 180], ["auto1", 63.6, 4, 0], ["auto2", 56.8, -12, 180], ["auto1", 38, 16.0, 90], ["auto0", 86, 18, -70], ["bank_cyber", 53.6, 23, 90], ["bank_cyber", 66.4, 17.6, -90], ["bank_cyber", 53.8, -30, 90], ["bank_cyber", 42, -15, 0], ["getraenke", 53.2, 27.4, 90], ["getraenke", 68.0, -20.2, 180], ["getraenke", 35.2, 11.6, 0], ["glasfaser0", 44.6, -11, 0], ["glasfaser1", 36, -12, 0], ["glasfaser2", 87.4, 6, 0], ["glasfaser0", 86.6, 14, 0], ["glasfaser1", 33, 24.6, 0], ["glasfaser2", 32.6, -44, 0], ["glasfaser1", 41, -46, 0], ["kabeltrommel", 88, -24, 40], ["kabeltrommel", 32, 47, 0], ["tafel_klein", 53.0, 14.6, 90], ["tafel_klein", 66.8, 21.6, -90], ["tafel_klein", 57.0, 48.4, 180], ["schild_pfeil", 53.6, 18.0, 90], ["schild_pfeil", 66.2, -17.4, 0]]: voll(q[0], q[1], q[2], q[3])
 	var t := 9; for n: Node in lvl.get_children(): if str(n.name).begins_with("tafel_klein"): n.set_meta("bilder", [[t, 0, 1]]); t += 1
 	for i in 5: voll("poller", 55.2 + 2.4 * i, 49.4); voll("poller", 31.2, 16.4 + 1.9 * i)
@@ -114,7 +114,17 @@ func turm() -> void:
 	antenne(Vector3(62.0, 60.0, -58.0))
 ## Vier Koerbe am Mast, fuer jeden Abschnitt ein anderer Aufsatz
 func antenne(o: Vector3) -> void:
-	glatt(glb("sendemast", o))
+	glatt(glb("sendemast", o)); var korb := {"a": Vector3(1.0, 10.4, -4.6), "b": Vector3(-4.6, 17.6, 2.2), "d": Vector3(5.2, 21.2, 3.4), "c": Vector3(4.4, 25.0, -3.6), "t": Vector3(-3.4, 32.4, -0.6)}
+	for k: String in korb: glatt(glb("mastkorb", o + korb[k], rad_to_deg(atan2(korb[k].x, korb[k].z)))); neonlicht(o + korb[k] + Vector3(0, 2.2, 0), PINK, 5.0, 1.0)
+	# 1: Klatschhand, zwei Ringe hinauf in den ersten Korb
+	var r1 := [o + Vector3(8.0, 0.1, 8.0), o + Vector3(6.6, 7.0, 1.6), o + Vector3(5.4, 12.2, -5.0), o + korb.a]; ringe["mast1"] = r1; for i in [1, 2]: ent(s(Griffring.new(), {"model": "griffring"}), "Mastring", r1[i]); seil(r1[i] + Vector3.UP * 0.96, o + Vector3(0.6, r1[i].y - o.y + 2.6, 0), 0.05, "y_schwarz")
+	# 2: Kugelspucker, die Scheibe faehrt drei Platten aus
+	ent(s(Windscheibe.new(), {"gruppe": "mast", "zeit": 8.5}), "Windscheibe_mast", o + Vector3(-9.0, 13.4, -6.6), 90.0 * 0.62); saeule(o + Vector3(-9.0, 13.4, -6.6))
+	for q: Array in [[-4.0, 12.2, -5.8], [-7.6, 13.9, -2.6], [-8.4, 15.7, 2.0]]: ent(s(Zeitkeks.new(), {"gruppe": "mast", "model": "windplatte", "masse": Vector3(3.4, 0.45, 3.4), "rest_fx": "pixel"}), "Mastplatte", o + Vector3(q[0], q[1], q[2]))
+	# 3: Zeitlupen-Knopf, zwei Kabinen ausser Kontrolle
+	ent(s(Rasekabine.new(), {"hub": 5.0, "periode": 3.0}), "Mastkabine0", o + Vector3(0.4, 16.8, 5.2)); ent(s(Rasekabine.new(), {"hub": 5.0, "periode": 2.6, "phase": 0.4}), "Mastkabine1", o + Vector3(8.6, 20.6, -0.6))
+	# 4: noch ein Ring bis ganz nach oben
+	var r2 := [o + korb.c, o + Vector3(-0.6, 34.4, -3.4), o + korb.t]; ringe["mast2"] = r2; ent(s(Griffring.new(), {"model": "griffring"}), "Mastring", r2[1]); licht("turm2", o + korb.t + Vector3(0, 1.4, 0)); lvl.set_meta("koerbe", korb)
 
 # ---------------------------------------------------------------- Bausteine fuer die Aufgaben
 func glatt(n: Node3D) -> Node3D: n.add_to_group("glatt", true); return n
@@ -140,7 +150,7 @@ func ladebucht() -> void:
 	line(Vector2(-90, 74), Vector2(-92, 66), 4); fremd("virling", g(-72, 82)); fremd("virling", g(-112, 80))
 	# 1: mit der Klatschhand am Kran hinauf auf den Kistenstapel
 	glatt(glb("kran", g(-61, 70), -90)); for i in 4: glatt(glb("container%d" % ((i + 1) % 3), g(-87.5, 70, 2.6 * i), 90)); ringe["kran"] = [Vector3(-66, 3.1, 78), Vector3(-70.5, 10.2, 72), Vector3(-77.0, 15.0, 70), Vector3(-87.5, 13.5, 70)]
-	for i in [1, 2]: var q: Vector3 = ringe.kran[i]; ent(s(Griffring.new(), {"model": "galgenring"}), "Kranring", q); seil(q + Vector3.UP * 0.4, Vector3(q.x, 18.8, 70 + (q.z - 70) * 0.2), 0.05, "y_schwarz")
+	for i in [1, 2]: var q: Vector3 = ringe.kran[i]; ent(s(Griffring.new(), {"model": "griffring"}), "Kranring", q); seil(q + Vector3.UP * 0.96, Vector3(q.x, 18.8, 70 + (q.z - 70) * 0.2), 0.05, "y_schwarz")
 	for q: Array in [[Vector3(-74.5, 9.6, 66.4), Vector3(0, 0, 6.4), 5.0, 0.0], [Vector3(-81.6, 11.8, 73.5), Vector3(0, 0, -7.0), 4.6, 0.4]]: ent(s(MovingPlatform.new(), {"travel": q[1], "period": q[2], "phase": q[3], "model": "haengekiste", "masse": Vector3(2.9, 1.6, 2.9), "runter": -0.8, "halt": true}), "Haengekiste", q[0])
 	licht("bucht1", Vector3(-87.5, 14.8, 70)); arc(Vector3(-77, 14, 70), Vector3(-87, 13, 70), 1.0, 3)
 	# 2: drei Foerderbaender hintereinander, jedes hoeher
@@ -246,7 +256,7 @@ func luefterpark() -> void:
 	glatt(glb("windplatte", Vector3(146, 32.6, 57.6))); saeule(Vector3(146, 31.4, 57.6)); licht("wind1", Vector3(146, 33.9, 57.6)); laterne("Aufwind", "Aufwind", g(120.0, 66.0), PI * 0.5)
 	# 2: zwei grosse Rotoren
 	ent(s(Rotor.new(), {"tempo": 0.55}), "Rotor", Vector3(124, 10.4, 12)); ent(s(Rotor.new(), {"tempo": -0.75}), "Rotor2", Vector3(126, 12.9, -3.6)); glatt(glb("bahn_pfeiler", Vector3(124, 9.8, 12))); glatt(glb("bahn_pfeiler", Vector3(126, 10.6, -3.6)))
-	weg("rotor", [[117, 5, 28.6], klotz("windplatte", Vector3(117.4, 7.0, 25), Vector3(3.4, 0.45, 3.4), -0.22), klotz("windplatte", Vector3(122.4, 9.0, 23.2), Vector3(3.4, 0.45, 3.4), -0.22)]); saeule(Vector3(117.4, 5.8, 25)); saeule(Vector3(122.4, 7.8, 23.2)); licht("wind2", Vector3(126, 14.7, -3.6)); laterne("Rotor", "Rotoren", g(115.6, 27.0), PI)
+	weg("rotor", [[117, 5, 28.6], klotz("windplatte", Vector3(117.4, 7.0, 25), Vector3(3.4, 0.45, 3.4), -0.22), klotz("windplatte", Vector3(121.8, 8.9, 23.6), Vector3(3.4, 0.45, 3.4), -0.22)]); saeule(Vector3(117.4, 5.8, 25)); saeule(Vector3(121.8, 7.7, 23.6)); licht("wind2", Vector3(126, 14.7, -3.6)); laterne("Rotor", "Rotoren", g(115.6, 27.0), PI)
 	# 3: das Eiland im Osten
 	for q: Array in [[Vector3(144, 7.4, -13), 0, "w1"], [Vector3(163, 12.4, -9.4), -40, "w2"], [Vector3(151.6, 19.0, -15.4), 0, "w3"]]: saeule(q[0]); ent(s(Windscheibe.new(), {"gruppe": q[2], "zeit": 7.5}), "Windscheibe_" + q[2], q[0], q[1])
 	for q: Array in [["w1", 141.6, 6.2, -5], ["w1", 146.0, 7.6, -4], ["w2", 160.4, 10.9, 1.0], ["w2", 164.6, 12.7, -2.6], ["w2", 168.6, 14.4, -6.4], ["w3", 166.4, 17.2, -13.4], ["w3", 161.6, 19.0, -16.6], ["w3", 156.4, 20.8, -14.0]]: ent(s(Zeitkeks.new(), {"gruppe": q[0], "model": "windplatte", "masse": Vector3(3.4, 0.45, 3.4), "rest_fx": "pixel"}), "Ausfahrplatte", Vector3(q[1], q[2], q[3]))

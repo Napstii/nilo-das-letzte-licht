@@ -1125,3 +1125,28 @@ func _k_vier(k: Kopirr) -> void:
 	await go(k.home.x, k.home.z, 0.8, 2.0); if k.st != Kopirr.K.VIER or k._n < 1: return
 	var z: Node3D = k if k._kop.is_empty() or randf() < 0.4 else k._kop[0]; await _zeit(z.global_position); await _f(10)
 	if k._sb.steht: var o := k.global_position; var d := (k.home - o).normalized(); await go(o.x + d.x * 3.4, o.z + d.z * 3.4, 0.5, 3.0); await _krone(func() -> Vector3: return k.global_position); print("    Runde 3: ", k.hp, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1))
+
+# ---------------------------------------------------------------- Antenne
+func cyber_mast1() -> void:
+	Game.aufsatz = "hand"; l.kopirr.zahm(); await _ringe("Ringe in den ersten Korb", l.get_meta("ringe")["mast1"]); await _ringe("Ring in den obersten Korb", l.get_meta("ringe")["mast2"]); await _hol("turm2")
+func cyber_mast2() -> void:
+	Game.aufsatz = "kugeln"; l.kopirr.zahm(); var o := Vector3(62, 60, -58); var ko: Dictionary = l.get_meta("koerbe"); var a: Vector3 = o + ko.a; var gut := false
+	for v in 3:
+		await put(a.x, a.y + 0.1, a.z, -PI / 2); var sch := l.get_node("Windscheibe_mast") as Windscheibe; while sch._rest > 0.0: await _f(5)
+		var n := await _anvisieren(sch, 1, 120); for i in 50: if sch._rest <= 0.0: await _f(1)
+		print("    getroffen ", n, " ", sch._rest); if sch._rest <= 0.0: continue
+		await _f(20); gut = true; for q: Array in [[-4.0, 12.2, -5.8], [-7.6, 13.9, -2.6], [-8.4, 15.7, 2.0], [-4.6, 17.6, 2.2]]:
+			await leap(o.x + q[0], o.z + q[2]); if absf(p.global_position.y - o.y - q[1]) > 0.8: gut = false; print("    Platte ", q, " daneben ", p.global_position - o); break
+		if gut: break
+	check("Scheibe und Platten bis in den zweiten Korb", gut)
+func cyber_mast3() -> void:
+	l.kopirr.zahm(); var o := Vector3(62, 60, -58); var ko: Dictionary = l.get_meta("koerbe"); await _mastkabine(0, o + ko.b, o + ko.d); await _mastkabine(1, o + ko.d, o + ko.c); await put(o.x + ko.c.x, o.y + ko.c.y + 0.1, o.z + ko.c.z); await _f(40); p.velocity = Vector3(12, 3, -8); await _f(100); check("Sturz von der Antenne endet im Korb", p.global_position.distance_to(o + ko.c) < 2.5, str(p.global_position - o - ko.c))
+func _mastkabine(i: int, von: Vector3, nach: Vector3) -> void:
+	var k := l.get_node("Mastkabine%d" % i) as Rasekabine; var gut := false; p.hp = 3
+	for v in 4:
+		await put(von.x, von.y + 0.1, von.z, 0.0); for t in 400: await _f(1); if k.position.y > von.y + 0.9 and k.position.y < von.y + 1.9: break
+		await _zeit(k.global_position + Vector3.UP * 0.3); if not k.sb.steht: print("    Kabine laeuft weiter, Hoehe ", k.position.y - von.y); await _f(60); continue
+		await leap(k.position.x, k.position.z); if absf(p.global_position.y - k.position.y) > 0.6: print("    nicht auf der Kabine ", p.global_position - k.position); await _f(90); continue
+		await leap(nach.x, nach.z); if absf(p.global_position.y - nach.y) < 0.6: gut = true; break
+		print("    neben dem Korb ", p.global_position - nach); await _f(90)
+	check("Kabine %d angehalten und weiter" % i, gut, "Versuche bis zum Erfolg")

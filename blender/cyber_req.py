@@ -51,7 +51,9 @@ def bahn():
     ein("bahn_wagen", wagen(False), False, ground=None); ein("bahn_kopf", wagen(True), False, ground=None)
     ein("bahnsteig", [q_((0, 0, -.4), (12, 5, .7), Y("grau"), .06), q_((0, -2.3, .28), (12, .35, .05), Y("gelb"), 0), neon([(-6, -2.52, .1), (6, -2.52, .1)], "pink", .06)] + [q_((x, 1.6, .3), (.25, .25, 3.2), Y("dunkel"), .04) for x in (-5, 0, 5)] + [q_((0, .9, 3.45), (12.4, 3.4, .18), Y("violett"), .05), neon([(-6.1, -.82, 3.55), (6.1, -.82, 3.55)], "tuerkis", .05), q_((0, 2.1, .3), (8, .12, 1.8), GLAS(), 0)], True, ground=None)
     a, s = schirm(2.6, 1.3, (0, 0, .65), dick=.14); aus("bahn_schild", a + [q_((0, .1, 1.35), (3.2, .3, .16), Y("dunkel"), .03)], [s], False, None)
-    ein("bahn_tunnel", [q_((0, s * 2.6, -.6), (14, .7, 7.2), Y("schwarz"), .08) for s in (-1, 1)] + [q_((0, 0, 6.2), (14, 5.9, .6), Y("schwarz"), .08)] + [neon([(x, -2.22, 0), (x, -2.22, 6.1), (x, 2.22, 6.1), (x, 2.22, 0)], c, .06) for x, c in ((-6.5, "pink"), (-3.2, "violett"), (0, "tuerkis"), (3.2, "violett"), (6.5, "pink"))], True, ground=None)
+    ein("bahn_tunnel", [q_((0, s * 2.6, -.6), (14, .7, 7.2), Y("schwarz"), .08) for s in (-1, 1)] + [q_((0, 0, 6.2), (14, 5.9, .6), Y("schwarz"), .08)] + [neon([(x, -2.22, 0), (x, -2.22, 6.1), (x, 2.22, 6.1), (x, 2.22, 0)], c, .06) for x, c in ((-6.5, "pink"), (-3.2, "violett"), (0, "tuerkis"), (3.2, "violett"), (6.5, "pink"))]
+        + [q_((x, s * 3.02, -.4), (.42, .22, 6.7), Y("grau"), .05) for s in (-1, 1) for x in (-6.6, -3.3, 0, 3.3, 6.6)] + [neon([(-6.9, s * 3.05, z), (6.9, s * 3.05, z)], c, .05) for s in (-1, 1) for z, c in ((6.35, "pink"), (-.2, "tuerkis"))]
+        + [neon([(x - .9 + k * .9 - .3, s * 2.99, 2.2), (x - .9 + k * .9 + .15, s * 2.99, 2.9), (x - .9 + k * .9 - .3, s * 2.99, 3.6)], "gelb", .045) for s in (-1, 1) for x in (-4.95, -1.65, 1.65, 4.95) for k in range(3)], True, ground=None)
 # ================================================================ Datenbank
 def datenbank():
     r = random.Random(6)

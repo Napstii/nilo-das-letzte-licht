@@ -151,5 +151,11 @@ def laden():
     ps = [M(lathe("ro", [(.0, -.62), (.055, -.62), (.075, -.60), (.075, -.54), (.055, -.52), (.055, -.30), (.070, -.29), (.070, -.24), (.075, -.22), (.075, .10), (.092, .11), (.092, .17), (.096, .19), (.096, .72), (.115, .74), (.120, .80), (.120, .90), (.108, .90), (.104, .82), (0, .82)], br, 36), K), M(lathe("le", [(.0975, .22), (.100, .24), (.100, .66), (.0975, .68)], mat("p_navy", (.04, .085, .19), 0, .36), 36), K), sphere("ge", (0, 0, 1.36), .075, br, 18, 12), lathe("ko", [(0, 1.10), (.09, 1.10), (.12, 1.14), (.10, 1.24), (.05, 1.30), (0, 1.32)], br, 24)]
     for i in range(3): w = math.tau * i / 3 + PI / 2; e = (math.cos(w) * .52, math.sin(w) * .52, .02); o = (math.cos(w) * .07, math.sin(w) * .07, 1.18); ps += [tube("be", [o, e], .030, ho, 10), tube("mu", [tuple(o[k] + (e[k] - o[k]) * t for k in range(3)) for t in (.46, .54)], .040, br, 12), sphere("fu", e, .036, st, 10, 8)]
     aus("fernrohr", ps, [], False)
+def griff():
+    """Haltering fuer die Klatschhand: Leuchtring mit Gummigriffen, oben eine Klemme fuers Kabel. Mitte = Griffpunkt"""
+    ps = [M(torus("t", (0, 0, 0), .46, .055, NE("orange"), 40, 12), Rx(PI / 2)), M(torus("t2", (0, 0, 0), .54, .035, Y("alu"), 40, 8), Rx(PI / 2))]
+    for i in range(6): w = math.tau * (i + .5) / 6; ps.append(M(lathe("g", [(0, -.11), (.085, -.11), (.10, -.09), (.10, .09), (.085, .11), (0, .11)], Y("schwarz"), 14), T(math.cos(w) * .48, 0, math.sin(w) * .48) @ Ry(-w)))
+    ps += [q_((0, 0, .54), (.24, .20, .20), Y("gelb"), .03), q_((0, 0, .72), (.12, .12, .16), Y("grau"), .02), M(torus("o", (0, 0, 0), .075, .026, Y("alu"), 18, 8), T(0, 0, .94) @ Rx(PI / 2))]
+    aus("griffring", ps, [], False)
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()
