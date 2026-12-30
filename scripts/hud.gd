@@ -31,6 +31,7 @@ var _einst: Einstellungen
 var blatt: Titelblatt
 var _back := false
 var zielzettel: Zielzettel
+var mini: Minikarte
 var _ziel_l: Label
 var laden: Ladenbild
 var _boss_ui: Control
@@ -69,6 +70,7 @@ func _ready() -> void:
 	var pb := Button.new(); pb.text = "II"; pb.flat = true; pb.focus_mode = Control.FOCUS_NONE; pb.add_theme_font_override("font", f_big); pb.add_theme_font_size_override("font_size", 44); pb.add_theme_color_override("font_color", PAPER); pb.add_theme_constant_override("outline_size", 10); pb.add_theme_color_override("font_outline_color", INK); pb.set_anchors_preset(Control.PRESET_TOP_RIGHT); pb.offset_left = -120; pb.offset_right = -30; pb.offset_top = 20; pb.offset_bottom = 90; pb.pressed.connect(toggle_pause); _play_ui.add_child(pb)
 	var kb := Button.new(); kb.name = "kartenknopf"; kb.flat = true; kb.focus_mode = Control.FOCUS_NONE; kb.set_anchors_preset(Control.PRESET_TOP_RIGHT); kb.offset_left = -214; kb.offset_right = -126; kb.offset_top = 18; kb.offset_bottom = 92; kb.pressed.connect(func() -> void: karte.oeffne()); kb.draw.connect(_draw_kartenknopf.bind(kb)); _play_ui.add_child(kb)
 	var zb := Button.new(); zb.name = "zielknopf"; zb.flat = true; zb.focus_mode = Control.FOCUS_NONE; zb.set_anchors_preset(Control.PRESET_TOP_RIGHT); zb.offset_left = -304; zb.offset_right = -220; zb.offset_top = 18; zb.offset_bottom = 92; zb.pressed.connect(Game.zeig_ziel); zb.draw.connect(_draw_zielknopf.bind(zb)); _play_ui.add_child(zb)
+	mini = Minikarte.new(); mini.bauen(self); _play_ui.add_child(mini)
 	zielzettel = Zielzettel.new(); zielzettel.bauen(self); _play_ui.add_child(zielzettel)
 	_zahl = _label("", f_big, 74, PAPER); _zahl.set_anchors_preset(Control.PRESET_CENTER_TOP); _zahl.offset_left = -300; _zahl.offset_right = 300; _zahl.offset_top = 128; _zahl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_zahl, 16); _zahl.modulate.a = 0.0; _play_ui.add_child(_zahl)
 	_uhr = _label("", f_big, 60, PAPER); _uhr.set_anchors_preset(Control.PRESET_CENTER_TOP); _uhr.offset_left = -200; _uhr.offset_right = 200; _uhr.offset_top = 36; _uhr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_uhr, 14); _uhr.visible = false; _play_ui.add_child(_uhr)
@@ -85,7 +87,7 @@ func _ready() -> void:
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
 	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); testmenue = Testmenue.new(); _make_title(); _make_pause(); root.add_child(testmenue); testmenue.bauen(self)
-	if Game.test: var tl := _label("Teststand", f_hand, 24, Color(PAPER, 0.75)); tl.set_anchors_preset(Control.PRESET_TOP_RIGHT); tl.offset_left = -180; tl.offset_right = -46; tl.offset_top = 92; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _outline(tl, 8); _play_ui.add_child(tl)
+	if Game.test: var tl := _label("Teststand", f_hand, 24, Color(PAPER, 0.75)); tl.set_anchors_preset(Control.PRESET_TOP_RIGHT); tl.offset_left = -180; tl.offset_right = -46; tl.offset_top = 314; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _outline(tl, 8); _play_ui.add_child(tl)
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
 ## Kleine Laterne mit "Gespeichert", oben links neben der Lichteranzeige

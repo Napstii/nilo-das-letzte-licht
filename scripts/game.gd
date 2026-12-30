@@ -40,6 +40,7 @@ var auto_quality := true
 var invert_y := false
 var sens := 1.0
 var haptics := true
+var mini := 0              ## Minimap: 0 dreht sich mit, 1 Norden oben, 2 aus
 var _fps_t := 0.0
 var _fps_n := 0
 var _scale := 1.0
@@ -53,7 +54,8 @@ var fullscreen := true
 var world := "insel"
 var intro_done := false
 var lights := {}            ## Welt -> gefundene Birnchen
-var tips := []              ## gekaufte Tipps
+var tips := []              ## gekaufte Tipps, "welt:licht"
+var gemerkt := []           ## Tipps, die auf der Minimap stehen sollen, "welt:licht"
 var flags := {}             ## erledigte Kleinigkeiten in der Geschichte
 var lamps := {}             ## Welt -> angezuendete Laternen
 var last_lamp := {}         ## Welt -> Laterne, an der es weitergeht
@@ -153,8 +155,15 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Zettel mit dem Ziel einblenden, Funke fliegt ein Stueck voraus
 func zeig_ziel() -> void:
 	if state != State.PLAY or player == null or player._dead: return
-	var z := Ziele.jetzt(); if z.is_empty(): return
-	hud.zielzettel.zeige(z.text, 4.5, z.get("wo", "")); if z.ort != Ziele.WEIT: player.funke.weise(z.ort)
+	var alle: Array[Dictionary] = []; var o := player.global_position                 # erst die gemerkten Tipps, der naechste zuerst, dann das Ziel der Geschichte; jeder weitere Druck geht eins weiter
+	for b: Licht in (level as Welt).lichter(): if gemerkt.has(world + ":" + b.id) and not has_light(world, b.id): var i := Lichter.info(world, b.id); alle.append({"text": i.tipp, "wo": i.g, "ort": b.global_position, "titel": "Gemerkter Tipp", "weit": o.distance_to(b.global_position)})
+	alle.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.weit < b.weit); var z := Ziele.jetzt(); if not z.is_empty(): alle.append(z)
+	if alle.is_empty(): return
+	var t := Time.get_ticks_msec(); _weiser = (_weiser + 1) % alle.size() if t - _weiser_t < 9000 else 0; _weiser_t = t; z = alle[_weiser]; var tipp := z.has("titel")
+	hud.zielzettel.zeige(z.text, 4.5, z.get("wo", ""), z.get("titel", "Nächstes Ziel")); if not tipp: hud.mini.hilfe(z.ort)
+	if z.ort != Ziele.WEIT: player.funke.weise(z.ort)
+var _weiser := 0
+var _weiser_t := -99999
 func wechsle(d: int) -> void:
 	if aufsaetze.size() < 2:
 		if hud: hud.gadget.ruckel(); hud.gadget.zeige(1.2)
@@ -237,14 +246,14 @@ func apply_quality() -> void:
 func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("s", "quality", quality); c.set_value("s", "auto", auto_quality); c.set_value("s", "invert", invert_y)
-	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics); c.set_value("s", "pad", pad_pick); c.set_value("s", "full", fullscreen)
+	c.set_value("s", "sens", sens); c.set_value("s", "haptics", haptics); c.set_value("s", "pad", pad_pick); c.set_value("s", "full", fullscreen); c.set_value("s", "mini", mini)
 	c.save("user://settings.cfg")
 
 func _load_settings() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://settings.cfg") != OK: return
 	quality = c.get_value("s", "quality", 2); auto_quality = c.get_value("s", "auto", true); invert_y = c.get_value("s", "invert", false)
-	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true); pad_pick = c.get_value("s", "pad", ""); fullscreen = c.get_value("s", "full", true)
+	sens = c.get_value("s", "sens", 1.0); haptics = c.get_value("s", "haptics", true); pad_pick = c.get_value("s", "pad", ""); fullscreen = c.get_value("s", "full", true); mini = clampi(int(c.get_value("s", "mini", 0)), 0, 2)
 
 func item_count() -> int: return items.count(true)
 
@@ -259,7 +268,7 @@ func buzz(ms: int, amp := 0.5) -> void:
 	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
-	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""; n0l1 = false; aufsaetze = []; aufsatz = ""; kalt = {}; vorrat = {}
+	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; gemerkt = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""; n0l1 = false; aufsaetze = []; aufsatz = ""; kalt = {}; vorrat = {}
 
 # ---------------------------------------------------------------- Lichter, Spielstand, Reise
 ## Alles auf Anfang, auch der gespeicherte Stand
@@ -294,7 +303,12 @@ func merke(w: String, id: String) -> void:
 func add_light(w: String, id: String) -> void:
 	if has_light(w, id): return
 	if not lights.has(w): lights[w] = []
-	lights[w].append(id); changed.emit(); save_game()
+	lights[w].append(id); gemerkt.erase(w + ":" + id); changed.emit(); save_game()
+func hat_tipp(w: String, id: String) -> bool: return w + ":" + id in tips
+## Tipp auf die Minimap setzen oder wieder herunternehmen
+func merk_tipp(w: String, id: String) -> bool:
+	var k := w + ":" + id; if k in gemerkt: gemerkt.erase(k); return false
+	gemerkt.append(k); return true
 ## Anziehsachen aus den Laeden: was ihm gehoert und was er gerade traegt
 var kleider: Array = []
 var hut := ""
@@ -313,7 +327,7 @@ func save_game() -> void:
 	if c.save(save_path) == OK: has_save = true; gespeichert.emit()
 ## Beim Schliessen und wenn das Handy die App weglegt, sind auch die Muenzen seit der letzten Laterne sicher
 func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and state in [State.PLAY, State.PAUSE] and intro_done: save_game()
-const SAVED := ["world", "intro_done", "lights", "tips", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
+const SAVED := ["world", "intro_done", "lights", "tips", "gemerkt", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
 func load_game() -> void:
 	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return
 	for k: String in SAVED:
@@ -321,6 +335,8 @@ func load_game() -> void:
 		if k == "items": items.assign(v)
 		else: set(k, v)
 	aufsaetze = aufsaetze.filter(func(a: Variant) -> bool: return Aufsaetze.LISTE.has(a)); if not aufsatz in aufsaetze: aufsatz = aufsaetze[0] if not aufsaetze.is_empty() else ""
+	var alt := tips.filter(func(t: Variant) -> bool: return not ":" in str(t)); tips = tips.filter(func(t: Variant) -> bool: return ":" in str(t))      # Stand von vor 1.2: ohne Welt davor
+	for t: Variant in alt: for w: String in Lichter.L: if Lichter.alle(w).any(func(i: Dictionary) -> bool: return i.id == str(t)) and not hat_tipp(w, str(t)): tips.append(w + ":" + str(t))
 	if flags.has("zehn") and not flags.has("hilferuf"): flags.erase("zehn"); flags["gezeigt"] = 0      # Stand von vor 0.8: Da hat noch niemand vom Zirkus erzaehlt
 	has_save = true; if not WELTEN.has(world): world = "insel"
 ## Testmenue: ohne Ueberfahrt gleich in eine andere Welt. wie leer = Titelbild

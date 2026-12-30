@@ -8,6 +8,7 @@ func bauen(hud: Hud) -> void:
 	_knopf(hud, func() -> String: return "Grafik: " + ("Automatisch" if Game.auto_quality else ["Niedrig", "Mittel", "Hoch", "Ultra"][Game.quality]), _grafik)
 	_knopf(hud, func() -> String: return "Kamera-Tempo: %d %%" % roundi(Game.sens * 100), func() -> void: Game.sens = 0.6 if Game.sens > 1.7 else Game.sens + 0.2)
 	_knopf(hud, func() -> String: return "Kamera hoch/runter: " + ("umgekehrt" if Game.invert_y else "normal"), func() -> void: Game.invert_y = not Game.invert_y)
+	_knopf(hud, func() -> String: return "Minimap: " + ["dreht sich mit", "Norden oben", "aus"][Game.mini], func() -> void: Game.mini = (Game.mini + 1) % 3)
 	if Game.desktop(): _knopf(hud, func() -> String: return "Vollbild: " + ("an" if Game.fullscreen else "aus"), func() -> void: Game.set_fullscreen(not Game.fullscreen))
 	_knopf(hud, func() -> String: return "Vibration: " + ("an" if Game.haptics else "aus"), func() -> void: Game.haptics = not Game.haptics)
 	_knopf(hud, hud._sym_text, _symbole, func() -> bool: return Game.device == "pad" or Input.get_connected_joypads().size() > 0)

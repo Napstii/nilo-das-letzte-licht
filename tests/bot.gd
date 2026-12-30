@@ -287,7 +287,7 @@ func suess_karte() -> void:
 	await frames(5); var k := Game.hud.karte; await _karte("suess"); await _taste(KEY_M); var n := Lichter.zahl("suess")
 	check("Zeigt, was noch fehlt", k._rest.text == "0 von %d gefunden" % n and "Schau dir die Maschine" in k._ziel_l.text, k._rest.text); check("Eine Zeile je Licht", _zeilen().size() == n, str(_zeilen().size()))
 	Game.buttons = 5; var b: Button = _zeilen()[0]; b.pressed.emit(); check("Zu wenig Knoepfe: kein Tipp", Game.tips.is_empty() and Game.buttons == 5 and "fehlen" in b.text, b.text)
-	Game.buttons = 25; b.pressed.emit(); check("Tipp gekauft", Game.tips.size() == 1 and Game.buttons == 15 and b.text == Lichter.alle("suess")[0].tipp, b.text); b.pressed.emit(); check("Zweimal zahlt niemand", Game.buttons == 15); await _taste(KEY_M)
+	Game.buttons = 25; b.pressed.emit(); check("Tipp gekauft", Game.tips.size() == 1 and Game.buttons == 15 and b.text == Lichter.alle("suess")[0].tipp + "\nSteht auf der Minimap" and Game.gemerkt.size() == 1, b.text); b.pressed.emit(); check("Zweimal zahlt niemand", Game.buttons == 15 and Game.gemerkt.is_empty() and b.text.ends_with("Auf der Minimap zeigen"), b.text); await _taste(KEY_M)
 	Game.add_light("suess", Lichter.alle("suess")[0].id); await _taste(KEY_M); check("Zaehlt herunter", k._rest.text == "1 von %d gefunden" % n, k._rest.text); check("Gefundenes ist abgehakt", (_zeilen()[0] as Button).text.begins_with("✓")); await _taste(KEY_E); check("E wechselt zu den Laternen", k._tab == "laternen")
 	var fern_: Checkpoint = l.get_node("LaterneTorte"); fern_.lit = true; await _taste(KEY_M); await _taste(KEY_M); await _taste(KEY_E) if k._tab != "laternen" else null; var z := _zeilen().filter(func(x: Button) -> bool: return x.text == fern_.ort); check("Laterne steht in der Liste", z.size() == 1)
 	if z.size() == 1: (z[0] as Button).pressed.emit(); await _f(90); check("Laterne bringt Nilo hin", p.global_position.distance_to(fern_.platz()) < 2.0 and not k.visible and not get_tree().paused, str(p.global_position))
@@ -354,6 +354,35 @@ func zirkus_ziele() -> void:
 	check("Acht verschiedene Lichter, nichts Gesperrtes", alle.size() == 8 and not alle.has("zelt3") and not alle.has("rad1"), str(alle.keys())); _ziel("Vorhang", "Quaste"); z.vorhang.auf(); _ziel("Kasimir", "großen Zelt", "Kasimir"); Game.add_light("zirkus", "zelt1"); _ziel("Noch drei", "Finde noch 3 Lichter für die große Vorstellung"); for i in 3: Game.add_light("zirkus", ids[i])
 	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Fernrohr", "Dachboden", "Abreise"); Game.flags["fernrohr"] = true; _ziel("Wolke", "dicke Wolke", "Abreise"); Game.flags["bin_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
 ## Der rote Faden von Mira zum Zirkus und zurueck, mit echten Szenen und echter Ueberfahrt
+## Warte-Bewegung je Bemalung: laeuft an, das passende Ding ist da, und beim Loslaufen, Umziehen oder Getroffenwerden verschwindet es wieder
+func warten() -> void:
+	Game.no_save = true; Game.intro_done = true; l.zuhause(); Game.state = Game.State.PLAY; await put(Level.HOF.x, Level.HOF.y + 0.5, Level.HOF.z); await _f(40); var wa: Warten = p.model.get_node("Warten")
+	for f: String in ["", "schoko", "clown", "pixel"]:
+		Game.farbe = f; p.anziehen("", f); p._idle_t = 13.9; await _f(60); var soll: String = Warten.ANIM[f]; var braucht: bool = soll in Warten.DING
+		check("Warten '%s'" % f, p.anim.current_animation == soll and (wa._ding != null) == braucht, str([p.anim.current_animation, wa._ding])); await _f(60 * 15); check("laeuft in der Schleife '%s'" % f, p.anim.current_animation == soll and p.is_on_floor() and Game.state == Game.State.PLAY)
+		if f == "pixel": p.hurt(p.global_position + Vector3(1, 0, 0))
+		else: await go(p.global_position.x + 0.8, p.global_position.z, 0.3, 2.0)
+		await _f(40); check("weg beim Loslaufen '%s'" % f, wa._ding == null and not p.anim.current_animation.begins_with("warte_"), str([p.anim.current_animation, wa._ding])); await _f(60)
+	Game.farbe = "clown"; p._idle_t = 14.0; await _f(90); Game.farbe = "pixel"; await _f(60); check("Umziehen tauscht das Ding", wa._ding != null and wa._ding.find_child("Spielgeraet", true, false) != null and p.anim.current_animation == "warte_pixel")
+## Minimap: liegt alles, wo es hingehoert, bleiben Tipps gemerkt, zeigt Funkes Hilfe erst die Tipps und dann das Ziel?
+func suess_minikarte() -> void:
+	await frames(5); var m := Game.hud.mini; Game.intro_done = true; await _f(60); check("Minimap da", m.visible and m.zu_sehen(), str([m.visible, m._da, Game.state]))
+	for w: String in Lichter.L.keys() + ["insel"]: check("Plan da: " + w, m._lage.has(w) and ResourceLoader.exists("res://assets/welt/mini_%s.webp" % w))
+	var vor := -Game.cam.global_basis.z; var weit := m.punkt(p.global_position + Vector3(vor.x, 0, vor.z).normalized() * 10.0); check("Vorn ist oben", weit.y < -20.0 and absf(weit.x) < 2.5, str(weit))
+	Game.mini = 1; await _f(4); var ost := m.punkt(p.global_position + Vector3(10, 0, 0)); check("Norden oben: Osten rechts", ost.x > 20.0 and absf(ost.y) < 2.5, str(ost)); Game.mini = 2; await _f(40); check("Aus ist aus", not m.visible); Game.mini = 0; await _f(40)
+	var bild := (load("res://assets/welt/mini_suess.webp") as Texture2D).get_image(); var la: Array = m._lage["suess"]; var falsch := 0; var zahl := 0; bild.decompress()                  # liegt der Plan richtig? Wo die Welt Land hat, darf er kein Meer zeigen, und umgekehrt
+	var meer := bild.get_pixel(12, 12); var daneben := {}
+	for v: Vector2 in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:                # richtig liegt er, wenn jedes Verschieben schlechter passt
+		var n := 0
+		for x in range(-120, 120, 8): for z in range(-120, 110, 8):
+			var u := Vector2((x + v.x - la[0]) / la[2], (z + v.y - la[1]) / la[3]).clamp(Vector2.ONE * 0.01, Vector2.ONE * 0.99); var c := bild.get_pixel(int(u.x * bild.get_width()), int(u.y * bild.get_height()))
+			var nass := absf(c.r - meer.r) + absf(c.g - meer.g) + absf(c.b - meer.b) < 0.24; var land: bool = l.boden.hoehe(x, z) > 0.3; zahl += 1; if nass == land: n += 1
+		daneben[v] = n
+	falsch = daneben[Vector2.ZERO]; check("Plan deckt sich mit der Welt", falsch < 100 and daneben.values().min() == falsch and daneben.values().count(falsch) == 1, str(daneben.values()))
+	Game.tips = ["suess:wald1", "suess:dorf2"]; check("Tipps gelten nur in ihrer Welt", Game.hat_tipp("suess", "wald1") and not Game.hat_tipp("cyber", "wald1")); Game.merk_tipp("suess", "wald1"); Game.merk_tipp("suess", "dorf2"); check("Beide gemerkt", Game.gemerkt.size() == 2)
+	var zz := Game.hud.zielzettel; Game._weiser_t = -99999; Game.zeig_ziel(); check("Erst der naechste Tipp", zz._ti.text == "Gemerkter Tipp" and m._hilfe == 0.0, zz._l.text); var a := zz._l.text; await _f(200); Game.zeig_ziel(); check("dann der andere", zz._ti.text == "Gemerkter Tipp" and zz._l.text != a, zz._l.text); await _f(200); Game.zeig_ziel(); check("dann das Ziel, mit Zeichen auf der Minimap", zz._ti.text == "Nächstes Ziel" and m._hilfe > 30.0 and zz._l.text.begins_with(Ziele.jetzt().text), zz._l.text); await _f(200); Game.zeig_ziel(); check("und wieder von vorn", zz._l.text == a, zz._l.text)
+	Game.add_light("suess", "dorf2"); check("Gefunden, also weg von der Minimap", Game.gemerkt == ["suess:wald1"], str(Game.gemerkt)); await _f(60 * 42); check("Funkes Zeichen verschwindet wieder", m._hilfe == 0.0)
+	Game.save_path = "user://test_mini.cfg"; Game.no_save = false; Game.tips = ["wald1", "berg1"]; Game.save_game(); Game.reset_run(); check("Neues Spiel ohne Tipps", Game.gemerkt.is_empty()); Game.load_game(); check("Alte Tipps bleiben", Game.hat_tipp("suess", "wald1") and Game.hat_tipp("cyber", "wald1") and Game.hat_tipp("suess", "berg1") and Game.tips.size() == 3 and Game.gemerkt == ["suess:wald1"], str([Game.tips, Game.gemerkt])); DirAccess.remove_absolute(Game.save_path); Game.no_save = true
 func altstand() -> void:
 	Game.save_path = "user://test_alt.cfg"; Game.no_save = false; Game.intro_done = true; Game.world = "insel"; for i in 12: Game.add_light("suess", Lichter.alle("suess")[i].id)
 	Game.flags = {"gezeigt": 12, "zehn": true}; Game.save_game(); Game.reset_run(); Game.load_game(); check("Alter Stand: Hilferuf steht noch aus", not Game.flags.has("zehn") and Game.light_count("suess") == 12); l.zuhause(); l.story.weiter()
@@ -415,7 +444,7 @@ func reise() -> void:
 	await _f(60); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Süßes Paradies")); check("Suesses Paradies steht zur Wahl", z.size() == 1); if z.is_empty(): return
 	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Suess: break
 	await _f(30); check("Angekommen im Suessen Paradies", l is Suess and Game.world == "suess" and Game.state == Game.State.PLAY); check("Knoepfe sind noch da", Game.buttons == 77)
-	Game.add_light("suess", "strand1"); Game.add_light("suess", "dorf1"); Game.lamps["suess"] = ["LaterneDorf"]; Game.last_lamp["suess"] = "LaterneDorf"; Game.tips.append("berg1"); Game.save_game(); var alt := {}; for q: String in Game.SAVED: alt[q] = var_to_str(Game.get(q))
+	Game.add_light("suess", "strand1"); Game.add_light("suess", "dorf1"); Game.lamps["suess"] = ["LaterneDorf"]; Game.last_lamp["suess"] = "LaterneDorf"; Game.tips.append("suess:berg1"); Game.save_game(); var alt := {}; for q: String in Game.SAVED: alt[q] = var_to_str(Game.get(q))
 	Game.reset_run(); check("Alles vergessen", Game.light_count("suess") == 0); Game.load_game(); var weg := []; for q: String in Game.SAVED: if var_to_str(Game.get(q)) != alt[q]: weg.append(q)
 	check("Spielstand kommt vollstaendig zurueck", weg.is_empty() and Game.has_save, str(weg)); await _neue_welt("suess"); await _f(10); check("Gefundenes haengt nicht noch mal da", l.lichter().filter(func(b: Licht) -> bool: return b.id == "strand1" and b._alt).size() == 1); check("Laterne brennt noch", (l.get_node("LaterneDorf") as Checkpoint).lit)
 	var b_: Node3D = l.get_node("Abreise"); await put(b_.global_position.x, b_.global_position.y + 0.8, b_.global_position.z); await _f(20); check("Boot oeffnet die Reisekarte", Game.hud.karte.visible); z = _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Miras Inseln")); if z.is_empty(): check("Heimweg", false); return

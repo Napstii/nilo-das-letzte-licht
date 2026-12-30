@@ -68,12 +68,16 @@ func _zeile(t: String, cb: Callable, an := true) -> Button:
 	for k in ["focus", "hover", "pressed"]: var h := s.duplicate() as StyleBoxFlat; h.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, h)
 	_liste.add_child(b); return b
 ## Kleine Bildchen rechts in der Zeile: diese Aufsaetze braucht man dafuer
-func _braucht(b: Button, mit: String, hat: bool) -> void:
-	if mit == "": return
-	var q: Array = ["kugeln", "hand", "zeit"] if mit == "alle" else [mit]
+## und ganz rechts bei gekauften Tipps das Fragezeichen: gefuellt = steht auf der Minimap
+func _braucht(b: Button, mit: String, hat: bool, id := "") -> void:
+	var pin := id != ""; if mit == "" and not pin: return
+	var q: Array = [] if mit == "" else (["kugeln", "hand", "zeit"] if mit == "alle" else [mit]); if pin: q.append("")
 	for k in ["normal", "hover", "pressed", "focus"]: (b.get_theme_stylebox(k) as StyleBoxFlat).content_margin_right = 14 + 36 * q.size()
 	b.draw.connect(func() -> void:
-		for i in q.size(): var o := Vector2(b.size.x - 24 - 36 * (q.size() - 1 - i), b.size.y / 2); b.draw_circle(o, 16.5, Color(Hud.INK, 0.35 if hat else 0.9), true, -1, true); b.draw_circle(o, 14.0, Color(0.16, 0.42, 0.42, 0.45 if hat else 1.0), true, -1, true); b.draw_texture_rect(Aufsaetze.bild(q[i]), Rect2(o - Vector2(13, 13), Vector2(26, 26)), false, Color(1, 1, 1, 0.45 if hat else 1.0)))
+		if pin:
+			var m := Vector2(b.size.x - 24, b.size.y / 2); var an: bool = Game.world + ":" + id in Game.gemerkt; b.draw_circle(m, 15.5, Hud.INK if an else Color(Hud.INK, 0.55), true, -1, true); b.draw_circle(m, 13.0, Color(0.90, 0.24, 0.12) if an else Color(0.93, 0.89, 0.79), true, -1, true)
+			var g := hud.f_big.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x; b.draw_string(hud.f_big, m + Vector2(-g / 2, 8.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Hud.PAPER if an else Color(Hud.INK, 0.55))
+		for i in q.size() - (1 if pin else 0): var o := Vector2(b.size.x - 24 - 36 * (q.size() - 1 - i), b.size.y / 2); b.draw_circle(o, 16.5, Color(Hud.INK, 0.35 if hat else 0.9), true, -1, true); b.draw_circle(o, 14.0, Color(0.16, 0.42, 0.42, 0.45 if hat else 1.0), true, -1, true); b.draw_texture_rect(Aufsaetze.bild(q[i]), Rect2(o - Vector2(13, 13), Vector2(26, 26)), false, Color(1, 1, 1, 0.45 if hat else 1.0)))
 func _gegend(t: String) -> void: var l := hud._label(t, hud.f_big, 26, Color(0.62, 0.20, 0.10)); _liste.add_child(l)
 const TIPP := 10
 func _fuelle(neu := false) -> void:
@@ -92,7 +96,7 @@ func _fuelle(neu := false) -> void:
 		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):
 			if i.g != g: g = i.g; _gegend("%s   %d/%d" % [g, _z(w, g, true), _z(w, g, false)])
-			var hat := Game.has_light(w, i.id); var tipp: bool = i.id in Game.tips; var b := _zeile(("✓  " if hat else "") + (i.name if hat else (i.tipp if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); _braucht(b, i.get("mit", ""), hat); var hin := func() -> void: _licht = i.id; _ziel = null
+			var hat := Game.has_light(w, i.id); var tipp: bool = Game.hat_tipp(w, i.id); var b := _zeile(("✓  " if hat else "") + (i.name if hat else (_tipptext(i) if tipp else "?   Tipp für %d Knöpfe" % TIPP)), _tipp.bind(i), not hat); b.set_meta("g", g); b.set_meta("id", i.id); _braucht(b, i.get("mit", ""), hat, i.id if tipp and not hat else ""); var hin := func() -> void: _licht = i.id; _ziel = null
 			b.focus_entered.connect(hin); b.mouse_entered.connect(hin)
 	else:
 		if n == 0: _rest.text = "%d von 5 Fundstücken" % Game.item_count()
@@ -126,11 +130,16 @@ func _texte() -> void:
 func _fokus() -> void:
 	if not visible or Game.device == "touch": return
 	for c in _liste.get_children(): if c is Button and c.focus_mode != FOCUS_NONE: c.grab_focus(); return
+func _tipptext(i: Dictionary) -> String: return i.tipp + ("\nSteht auf der Minimap" if Game.world + ":" + i.id in Game.gemerkt else "\nAuf der Minimap zeigen")
 func _tipp(b: Button, i: Dictionary) -> void:
 	if Game.has_light(Game.world, i.id): _frisch = i.id; return
-	if not i.id in Game.tips:
+	if Game.hat_tipp(Game.world, i.id):
+		var an := Game.merk_tipp(Game.world, i.id); Sfx.play("tick", -4, 0.0, 1.3 if an else 0.9); Game.save_game(); b.text = _tipptext(i); b.queue_redraw()
+	else:
 		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dir fehlt noch ein Knopf" if TIPP - Game.buttons == 1 else "?   Dir fehlen noch %d Knöpfe" % (TIPP - Game.buttons); return
-		Game.tips.append(i.id); Game.save_game(); b.text = i.tipp; Sfx.play("coin", -2, 0.0, 0.75); _texte()
+		Game.tips.append(Game.world + ":" + i.id); Game.merk_tipp(Game.world, i.id); Game.save_game(); b.text = _tipptext(i)
+		for c: Dictionary in b.draw.get_connections(): b.draw.disconnect(c.callable)
+		_braucht(b, i.get("mit", ""), false, i.id); b.queue_redraw(); Sfx.play("coin", -2, 0.0, 0.75); _texte()
 	_frisch = i.id; _marken.queue_redraw()
 func _zur(q: Checkpoint) -> void:
 	if _geht: return
@@ -190,9 +199,10 @@ func _male() -> void:
 		_marken.draw_line(p, p + Vector2(0, -16), Hud.INK, 4.0, true); _marken.draw_circle(p + Vector2(0, -21), 9, Hud.INK, true, -1, true); _marken.draw_circle(p + Vector2(0, -21), 6, Color(1.0, 0.70, 0.28), true, -1, true)
 	for b: Node in Game.level.lichter():
 		var l := b as Licht; var hat := Game.has_light(Game.world, l.id); var p := punkt(l.global_position); if hat: birne(_marken, p, 1.0, true)
-		elif l.id in Game.tips: var r := 20.0 + (4.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_arc(p, r, 0.3, TAU + 0.1, 40, Color(0.72, 0.12, 0.06), 4.0, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.72, 0.12, 0.06))
+		elif Game.world + ":" + l.id in Game.gemerkt: var r := 19.0 + (3.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_circle(p, r + 3.0, Hud.INK, true, -1, true); _marken.draw_circle(p, r, Color(0.90, 0.24, 0.12), true, -1, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Hud.PAPER)
+		elif Game.hat_tipp(Game.world, l.id): var r := 20.0 + (4.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_arc(p, r, 0.3, TAU + 0.1, 40, Color(0.72, 0.12, 0.06), 4.0, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.72, 0.12, 0.06))
 	if _licht != "" and _licht != _frisch:
-		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (_licht in Game.tips or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).global_position), 27.0, 1.0)
+		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (Game.hat_tipp(Game.world, _licht) or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).global_position), 27.0, 1.0)
 	for f: Vector3 in Game.level.fundorte: birne(_marken, punkt(f), 1.0, true)
 	var n := Game.player; if n == null: return
 	var ld := Game.level.get_node_or_null("Laden") as Node3D

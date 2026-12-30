@@ -24,7 +24,12 @@ func _process(dt: float) -> void:
 		_ding.visible = _gross > 0.01; _ding.scale = Vector3.ONE * maxf(_gross, 0.01)
 		if _gross <= 0.0 and a == "": _ding.queue_free(); _ding = null; _spiel = null; _bild = null
 		elif a in DING and _spiel: _spiel.seek(p.anim.current_animation_position, true); if _bild: _bild.set_instance_shader_parameter("zeit", p.anim.current_animation_position)
+	if a == "warte_clown" and _ding and Game.hut in ["lakritzhut", "clownshut"]: _um_den_hut()
 	if a != "": _klang(a, p.anim.current_animation_position)
+## Mit Hut fliegen die Baelle weiter vorn, sonst streifen sie die Krempe
+func _um_den_hut() -> void:
+	var sk := _ding.find_child("Skeleton3D", true, false) as Skeleton3D
+	for i in 3: var b := sk.find_bone("b%d" % i); var o := sk.get_bone_pose_position(b); o.z += 0.19 * smoothstep(0.72, 1.12, o.y); sk.set_bone_pose_position(b, o)
 func _hole(m: String) -> void:
 	if _ding: _ding.queue_free()
 	_ding = Ent.glb(m); add_child(_ding); _spiel = _ding.find_child("AnimationPlayer", true, false); _spiel.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; _spiel.play("lauf"); _bild = _ding.find_child("Spielgeraet", true, false); _gross = 0.0

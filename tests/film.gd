@@ -287,7 +287,7 @@ func ballonfahrt() -> void: _heimstand(); Game.flags["fernrohr"] = true; Game.mo
 ## Papier der Bin-Bin-Insel: Karte, Reisekarte, Ladebilder, Laden, neue Sachen an Nilo
 func cypapier(teil := 0) -> void:
 	Game.flags.merge({"suess_da": true, "zehn": true, "zirkus_da": true, "show": true, "zirkus_fertig": true, "fernrohr": true, "cyber_da": true}); Game.intro_done = true; for i in 8: Game.add_light("cyber", Lichter.alle("cyber")[i * 3].id)
-	Game.tips.assign(["bucht1", "turm2", "see4"]); await sec(0.3); Game.set_device("key")
+	Game.tips.assign(["cyber:bucht1", "cyber:turm2", "cyber:see4"]); await sec(0.3); Game.set_device("key")
 	var ui := func() -> void:
 		RenderingServer.render_loop_enabled = true; get_viewport().disable_3d = true
 		for i in 3: await RenderingServer.frame_post_draw
