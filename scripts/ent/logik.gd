@@ -20,7 +20,7 @@ func _ready() -> void:
 		for k in range(1, PLAN[i].size()): var hx := hebel_x(PLAN[i][k]); var ex := x + ((k - 1.5) * 1.1 if PLAN[i].size() > 2 else 0.0); var zz := 1.2 + 0.45 * int(PLAN[i][k]); _draht([Vector3(hx + (0.35 if ex > hx else -0.35), 0, 4.5), Vector3(hx + (0.35 if ex > hx else -0.35), 0, zz), Vector3(ex, 0, zz), Vector3(ex, 0, -0.4)], PLAN[i][k], -1)
 		var hin := -6.1 if PLAN[i][0] == 3 else -2.8; if PLAN[i][0] == 3: _draht([Vector3(x, 0, -2.7), Vector3(x, 0, -3.8)], -1, 100 + i)
 		_draht([Vector3(x, 0, hin), Vector3(x, 0, -7.4 - 0.4 * absf(i - 2.0)), Vector3((i - 2) * 0.5, 0, -7.4 - 0.4 * absf(i - 2.0)), Vector3((i - 2) * 0.5, 0, -9.4)], -1, i)
-	var l := Ent.glb("grosse_lampe"); l.position = Vector3(0, 0, -10.2); add_child(l); _lampe = l.get_node("lampen"); rechne()
+	var l := Ent.glb("grosse_lampe"); l.position = Vector3(0, 0, -10.2); add_child(l); var lk := StaticBody3D.new(); lk.collision_layer = 1; lk.add_to_group("glatt"); l.add_child(lk); Ent.cyl(lk, 0.8, 2.6, 1.3); _lampe = l.get_node("lampen"); rechne()
 func _draht(pts: Array, h: int, k: int) -> void: for i in pts.size() - 1: if (pts[i] as Vector3).distance_to(pts[i + 1]) > 0.05: var s := Strahl.neu(pts[i] + Vector3.UP * 0.09, pts[i + 1] + Vector3.UP * 0.09, 0.09, "gruen"); add_child(s); _dr.append([s, h, k])
 func rechne() -> void:
 	var w: Array = PLAN.map(func(q: Array) -> bool: return wert(q, an))

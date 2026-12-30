@@ -3,7 +3,7 @@ extends Node
 var sp: PhysicsDirectSpaceState3D
 var tri := {}
 func _ready() -> void:
-	Game.no_save = true; var w := OS.get_cmdline_user_args()[0]; Game.world = w; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; var l := (load(Game.WELTEN[w].scene) as PackedScene).instantiate() as Node3D; add_child(l); for i in 12: await get_tree().physics_frame
+	Game.no_save = true; var w := OS.get_cmdline_user_args()[0]; Game.world = w; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; var l := (load(Game.WELTEN[w].scene) as PackedScene).instantiate() as Node3D; add_child(l); for i in 12: await get_tree().physics_frame
 	sp = l.get_world_3d().direct_space_state; var erg := {}
 	for m: Node3D in l.find_children("*", "GeometryInstance3D", true, false):
 		if not m.is_visible_in_tree() or l.player.is_ancestor_of(m) or (m is GeometryInstance3D and m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial).shader.resource_path.contains("grass")): continue
