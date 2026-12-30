@@ -36,11 +36,18 @@ func _ready() -> void:
 	_setz()
 func _setz() -> void:
 	for i in _w.size(): var m := _s - i * LANG; var a := ort(m + 3.2); var b := ort(m - 3.2); var f := (a - b).normalized(); _w[i].global_transform = Transform3D(Basis(-f, Vector3.UP, (-f).cross(Vector3.UP)), (a + b) * 0.5)
+## Auf den Schienen ist Strom, da kommt man nur mit dem Zug weiter
+func _strom(dt: float) -> void:
+	_runde -= dt; var p := Game.player; if p == null or p._dead or _runde > 0.0 or not p.is_on_floor() or Game.state != Game.State.PLAY or absf(p.global_position.y - ecken[0].y) > 0.75: return
+	for i in range(0, _p.size(), 3):
+		var d := _p[i] - p.global_position; if Vector2(d.x, d.z).length() > 1.5: continue
+		_runde = 0.8; p.inv = 0.0; p.hurt(p.global_position - p.facing(), 3.0); Sfx.at("kurzschluss", p.global_position, 0); Fx.burst("funken", p.global_position + Vector3.UP * 0.3, 1.8); if not p._dead: p.velocity.y = 11.0
+		return
 func wagen_ort(i: int) -> Vector3: return _w[i].global_position
 func _physics_process(dt: float) -> void:
 	var l := lang(); if _steht > 0.0: _steht -= dt; if _steht <= 0.0: Sfx.at("pfeif", _w[0].global_position, -4, 0.0, 1.2)
-	if _steht > 0.0: return
+	if _steht > 0.0: _strom(dt); return
 	var bis := fposmod(halt - _s, l); var ziel := tempo; if bis < 14.0: ziel = clampf(bis * 0.75, 0.6, tempo)
 	_v = move_toward(_v, ziel, dt * 4.0); _s += _v * dt; if bis < 0.08 or (bis > l - 0.5 and _v < 1.2): _s = _s + 0.6; _v = 0.0; _steht = pause; Sfx.at("tuer", _w[0].global_position, -6)
-	_setz(); var p := Game.player; if p and not p._dead and Game.state == Game.State.PLAY and _v > 3.0:
+	_setz(); _strom(dt); var p := Game.player; if p and not p._dead and Game.state == Game.State.PLAY and _v > 3.0:
 		var d := _w[0].global_transform.affine_inverse() * p.global_position; if d.x < -4.4 and d.x > -7.2 and absf(d.z) < 1.6 and d.y > -0.8 and d.y < 2.6 and p.inv <= 0.0: p.hurt(_w[0].global_position, 12.0); Sfx.at("slam", p.global_position, -3)

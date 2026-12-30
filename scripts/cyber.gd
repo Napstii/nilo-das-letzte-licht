@@ -55,6 +55,7 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"ringe": _merk("Die Zeit ist um. Du hast %d von %d Ringen geschafft.\nStampf wieder auf den Knopf, dann geht es von vorne los." % [a, b], 5.0)
 		"kabel": _merk("Du bist runtergefallen. Stampf wieder auf den Knopf,\ndann fangen die Kabel von vorne an.", 5.0)
 		"sturm": _merk("Die Tasten sind alle wieder da. Du kannst es gleich\nnoch mal versuchen.", 4.0)
+		"spiel": _merk("Das waren alle drei Versuche. Stell dich einfach wieder\nvor den Automaten, wenn du noch mal willst.", 4.5)
 		"wischer": if not Game.flags.has("wischer_text"): Game.flags["wischer_text"] = true; _merk("@Einheit@Neustart fertig. Oh, hallo!\nEntschuldigung, ich habe eben komplett gesponnen.", 4.5)
 
 # ---------------------------------------------------------------- Gespraeche

@@ -6,12 +6,14 @@ var ok := 0
 var bad := 0
 
 func _ready() -> void:
+	if has_meta("nur_helfer"): return
 	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
 	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part == "aufsatz": Game.world = "suess"; Game.entry = "test"
 	if part.begins_with("zirkus"): Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
+	if part.begins_with("cyber"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
-	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
+	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame
 func check(n: String, c: bool, info := "") -> void:
@@ -962,3 +964,82 @@ func zirkus_blick() -> void:
 	for n: String in w:
 		var a: Vector3 = w[n][0]; var z: Vector3 = w[n][1]; await put(a.x, a.y + 0.2, a.z, atan2(z.x - a.x, z.z - a.z)); await _f(110); var c: Camera3D = Game.cam; var s := c.unproject_position(z) / c.get_viewport().get_visible_rect().size
 		check("Ring im Bild: " + n, not c.is_position_behind(z) and Rect2(0.04, 0.06, 0.92, 0.88).has_point(s) and p.hand.vor != null, "%s pitch %.2f gefasst %s, weit %.1f" % [s.snapped(Vector2.ONE * 0.01), c.pitch, "nichts" if p.hand.vor == null else str(p.hand.vor.name, p.hand.vor.global_position.snapped(Vector3.ONE * 0.1)), z.distance_to(p.global_position)])
+
+# ---------------------------------------------------------------- Bin-Bin-Insel: Spielhalle
+func cyber_spiel1() -> void: await _spiel(1)
+func cyber_spiel2() -> void: await _spiel(2)
+func cyber_spiel3() -> void: await _spiel(3)
+func cyber_spiel4() -> void: await _spiel(4)
+func _spiel(nr: int) -> void:
+	var a: Automat = l.get_node("Automat%d" % (nr - 1)); var o := a.matte(); await put(o.x, o.y + 0.1, o.z - 4.0, 0.0); await go(o.x, o.z, 0.3); var ar := a.arena()
+	for i in 90: if not ar.laeuft: await _f(1)
+	await _f(60); check("Automat %d zieht hinein" % nr, ar.laeuft); var runden := 0
+	while not ar.laeuft or runden < 4:
+		runden += 1; var t0 := Game.play_time; await spiel_ki(ar); print("    Runde %d: %.0f s, %d Versuche uebrig  %s" % [runden, Game.play_time - t0, ar.versuche, "%d Punkte" % ar._hat if ar is Labyrinth else ("Hoehe %d" % ar._n if ar is Kloetzchenregen else "")]); await _f(120); if ar.versuche > 0: break
+		await go(o.x, o.z - 3.0, 0.4); await _f(20); await go(o.x, o.z, 0.3); await _f(120)
+	check("Spiel %d geschafft" % nr, _leuchte("spiel%d" % nr) and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
+func spiel_ki(ar: Arena) -> void:
+	while not ar.laeuft: await _f(1)
+	while ar.laeuft:
+		if Game.state == Game.State.PLAY and p.st != Nilo.S.HURT and not ar._zu:
+			if ar is Labyrinth: _ki_punkte(ar)
+			elif ar is Kloetzchenregen: _ki_kloetze(ar)
+			elif ar is Plattenwerfer: _ki_platten(ar)
+			else: _ki_alarm(ar)
+		await _f(1)
+	stop(); rel("jump"); rel("gadget"); rel("aim")
+var _ki_z := Vector2i(-1, -1)
+var _ki_t := 0
+## Breitensuche zum naechsten Punkt; Felder nahe an wachen Virenkindern sind gesperrt
+func _ki_punkte(ar: Labyrinth) -> void:
+	var lo := ar.to_local(p.global_position); var c := ar.zelle(lo); var mitte := ar.ort(c); _ki_t -= 1
+	if _ki_t <= 0 or (Vector2(lo.x - ar.ort(_ki_z).x, lo.z - ar.ort(_ki_z).z).length() < 0.35):
+		_ki_t = 14; var abstand := {}; var rand: Array[Vector2i] = []; for k in ar._k: if not k.blass and k.warte <= 0.0: abstand[k.z] = 0; rand.append(k.z)
+		while not rand.is_empty():
+			var q: Vector2i = rand.pop_front()
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: if ar.frei(q + d) and not abstand.has(q + d) and abstand[q] < 9: abstand[q + d] = abstand[q] + 1; rand.append(q + d)
+		var von := {c: c}; var weit := {c: 0}; rand = [c]; var best := c; var wert := -1e9
+		while not rand.is_empty():
+			var q: Vector2i = rand.pop_front(); var gef: int = abstand.get(q, 9); var w: float = -weit[q] + (30.0 if ar._da.has(q) else 0.0) + (22.0 if ar._gross.has(q) and (ar._gross[q] as Node3D).visible and abstand.get(c, 9) < 6 else 0.0) + minf(gef, 6.0) * 1.5
+			if w > wert and q != c: wert = w; best = q
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: var z := q + d; if ar.frei(z) and not von.has(z) and int(abstand.get(z, 9)) > weit[q] + 2: von[z] = q; weit[z] = weit[q] + 1; rand.append(z)
+		while von[best] != c and best != c: best = von[best]
+		_ki_z = best
+	var o := ar.to_global(ar.ort(_ki_z)); if absf(lo.x - mitte.x) > 0.3 and _ki_z.x == c.x: o.x = ar.to_global(mitte).x; o.z = lerpf(p.global_position.z, o.z, 0.3)
+	if absf(lo.z - mitte.z) > 0.3 and _ki_z.y == c.y: o.z = ar.to_global(mitte).z; o.x = lerpf(p.global_position.x, o.x, 0.3)
+	steer(o.x, o.z)
+var _ki_s := 0.0
+func _ki_kloetze(ar: Kloetzchenregen) -> void:
+	var lo := ar.to_local(p.global_position); var x := clampi(roundi(lo.x / 2.0 + 3.5), 0, 7); var ziel := x; var wert := -1e9; var gefahr := {}; if ar._st: for q: Vector2i in ar._teile: gefahr[ar._x + q.x] = true
+	var hier := ar._hoch(x)
+	for i in 8:
+		var h := ar._hoch(i); var steig := h; if i != x: for k in range(mini(i, x), maxi(i, x) + 1): steig = maxi(steig, ar._hoch(k))
+		if steig - hier > 1 and absi(i - x) > 0: continue
+		var w := h * 3.0 - absi(i - x) * 0.6 - (40.0 if gefahr.has(i) and ar._y - ar._hoch(i) < 9.0 else 0.0); if w > wert: wert = w; ziel = i
+	var zx := (ziel - 3.5) * 2.0; var vor := clampi(x + signi(ziel - x), 0, 7); if absf(zx - lo.x) > 0.2: var g_ := ar.to_global(Vector3(zx, 0, 0)); steer(g_.x, p.global_position.z, 1.0 if absf(zx - lo.x) > 0.8 else 0.5)
+	else: stop()
+	if p.is_on_floor(): _ki_s = 1.0 if ar._hoch(vor) > hier and vor != x else 0.0
+	_ki_t -= 1
+	if _ki_s > 0.0 and p.is_on_floor() and _ki_t < -4: press("jump"); _ki_t = 22
+	elif _ki_t <= 0: rel("jump")
+func _ki_platten(ar: Plattenwerfer) -> void:
+	var lo := ar.to_local(p.global_position); if ar._kl >= 0: Game.move_touch = Vector2(0, -1); rel("jump"); return
+	var i := ar.stock(lo); var zx := ar.leiter(i) if i < ar.LETZTER else ar.seite(i) * 6.0; var d := zx - lo.x; var nah := false; var warte := false
+	for q in ar._pl:
+		var dx: float = q.x - lo.x; var s := ar.seite(i); if q.lt < 0 and q.i == i and dx * s > 0.0 and absf(dx) < 3.1 and absf(q.y - lo.y) < 2.0: nah = true
+		if q.lt >= 0 and q.lt == i and absf(dx) < 3.0: warte = true
+		if q.i == i and dx * s > 0.0 and absf(dx) < 7.0 and absf(d) < 2.0: warte = true
+	for k in ar._kinder: if k.i == i and absf(k.x - lo.x) < 2.4 and (k.x - lo.x) * d > 0.0: nah = true
+	if nah and p.is_on_floor(): press("jump"); _ki_s = 1.0
+	elif p.is_on_floor() and _ki_s <= 0.0: rel("jump")
+	_ki_s -= 1.0 / 20.0; if warte and not nah: stop(); return
+	if absf(d) < 0.5 and i < ar.LETZTER: Game.move_touch = Vector2(0, -1); return
+	Game.move_touch = Vector2(signf(d) * (1.0 if absf(d) > 1.0 else 0.5), 0)
+func _ki_alarm(ar: Pixelalarm) -> void:
+	var lo := ar.to_local(p.global_position); if ar._v.is_empty(): return
+	var z: Pixelvirus = ar._v[0]; for q in ar._v: if q.position.y < z.position.y - 0.1 or (absf(q.position.y - z.position.y) < 0.1 and absf(q.position.x - lo.x) < absf(z.position.x - lo.x)): z = q
+	press("aim"); if p.zielt: var w := Game.cam._winkel(z.mitte()); Game.cam.yaw += clampf(wrapf(w.x - Game.cam.yaw, -PI, PI), -0.05, 0.05); Game.cam.pitch += clampf(w.y - Game.cam.pitch, -0.05, 0.05)
+	if p.visier_ziel and Engine.get_physics_frames() % 14 == 0: press("gadget")
+	elif Engine.get_physics_frames() % 14 == 7: rel("gadget")
+	var aus := 0.0; for b in ar._bolz: var n: Node3D = b.n; var t := (lo.z - n.position.z) / maxf(0.1, (b.v as Vector3).z); if t > 0.0 and t < 0.7: var bx: float = n.position.x + (b.v as Vector3).x * t; if absf(bx - lo.x) < 1.1: aus = signf(lo.x - bx) if absf(lo.x) < 9.0 else -signf(lo.x)
+	Game.move_touch = Vector2(aus if aus != 0.0 else 0.0, 0)

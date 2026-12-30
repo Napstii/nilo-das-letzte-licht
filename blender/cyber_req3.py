@@ -82,9 +82,10 @@ def voxel(muster, g, farben, tief=1):
             if c == ".": i += 1; continue
             ps.append(q_(((i + .5 - n / 2) * g, 0, j * g), (g * .97, g * tief, g * .97), farben[c], g * .07)); i += 1
     return ps
-PV = (("..#.....#..", "...#...#...", "..#######..", ".##o###o##.", "###########", "#.#######.#", "#.#.....#.#", "...##.##..."),
-      ("....###....", "..#######..", ".#########.", "##oo###oo##", "###########", "...##.##...", "..##.#.##..", "##.......##"),
-      ("...#####...", ".#########.", "##o#####o##", "###########", ".#.#.#.#.#.", ".#.#.#.#.#.", "#..#...#..#", "..........."))
+# Eigene Pixelfiguren: Stachelkugel mit einem Auge, Stecker mit Kabelschwanz, Diskette auf Beinen
+PV = (("#...###...#", ".#.#####.#.", "..#######..", "###ooo#####", "###o.oo###.", "..#ooo###..", ".#.#####.#.", "#...###...#"),
+      ("...#...#...", "...#...#...", ".#########.", ".#oo###oo#.", ".#########.", "..#ooooo#..", "...#####...", ".....#.###."),
+      ("#########..", "##ooooo###.", "##ooooo####", "###########", "#o##o#o##o#", "###########", ".#...#...#.", "##..##..##."))
 def spiel():
     for i, (m, c) in enumerate(zip(PV, ("gruen", "pink", "orange"))): ein("pixelvirus%d" % i, voxel(m, .17, {"#": NE(c), "o": Y("schwarz")}, 1.4), False, ground=None)
     for i, c in enumerate(("tuerkis", "gelb", "violett", "gruen", "rot", "blau", "orange")): ein("klotz%d" % i, [q_((0, 0, -1.), (1.96, 1.96, 1.96), Y(c), .12)] + [M(q_((0, 0, .965), (1.35, 1.35, .04), Y(c), .02), m) for m in (Matrix(), Rx(PI / 2), Rx(-PI / 2), Ry(PI / 2), Ry(-PI / 2))], False, ground=None)
@@ -96,5 +97,59 @@ def spiel():
     # Labyrinthwand: 2 m Kasten mit Leuchtkante oben
     ein("irrwand", [q_((0, 0, 0), (2., 2., 1.7), Y("tief"), 0), q_((0, 0, 1.7), (1.5, 1.5, .02), HO("blau"), 0)], False, ground=None)
     ein("spielrahmen", [q_((s * 5.4, 0, 0), (.8, 1.6, 9.), Y("violett"), .12) for s in (-1, 1)] + [q_((0, 0, 8.4), (11.6, 1.6, 2.2), Y("violett"), .16)], False, ground=None)
+def laden():
+    """Musikladen als Riesen-Kassettenrekorder, drehende Werbeschilder, Kopfhoerer und Pixelteile fuer Nilo, Kopirrs Automat, Miras Fernrohr"""
+    la = []; ps = [q_((0, .1, 0), (6.4, 3.4, .22), Y("dunkel"), .05), rahmen(3.16, 1.66, .20, "pink", .035, 0, .1), q_((0, 1.35, .2), (3.6, .3, 3.5), Y("tief"), .06), q_((0, -.62, .2), (3.5, .8, .86), Y("schwarz"), .06), q_((0, -.62, 1.06), (3.7, .95, .09), Y("holz" if "holz" in YC else "braun"), .03), neon([(-1.7, -1.05, .30), (1.7, -1.05, .30)], "tuerkis", .03)]
+    for s in (-1, 1):                                                                            # Lautsprechertuerme
+        x = s * 2.42; ps += [q_((x, .1, .2), (1.45, 2.6, 3.7), Y("violett"), .14), q_((x, -1.22, .34), (1.25, .10, 3.4), Y("schwarz"), .10)]
+        for z, r in ((1.15, .52), (2.35, .40), (3.20, .22)): ps += [M(p, T(x, -1.27, z) @ Rx(PI / 2)) for p in (lathe("w", [(r, -.02), (r, .07), (r * .90, .10), (r * .86, .04), (r * .5, -.05), (r * .34, .0), (r * .22, .04), (0, .055)], Y("schwarz"), 36), torus("r", (0, 0, .075), r * .97, .025, Y("alu"), 36, 8), lathe("k", [(r * .30, .012), (r * .24, .05), (0, .075)], Y("alu"), 24))]; la.append(M(torus("l", (0, 0, .03), r * .72, .022, NE("pink" if s < 0 else "tuerkis"), 36, 6), T(x, -1.27, z) @ Rx(PI / 2)))
+        ps += [M(lathe("s", [(0, 0), (.05, 0), (.05, .03), (0, .04)], Y("alu"), 8), T(x + a * .54, -1.27, z) @ Rx(PI / 2)) for a in (-1, 1) for z in (.45, 3.62)]
+    ps += [q_((0, .1, 3.9), (6.5, 2.7, 1.35), Y("violett"), .16), q_((0, -1.22, 4.0), (6.2, .12, 1.16), Y("alu"), .08), q_((-.95, -1.28, 4.10), (2.5, .10, .92), Y("schwarz"), .06), q_((-.95, -1.33, 4.20), (2.1, .05, .66), Y("creme"), .03), q_((-.95, -1.36, 4.32), (1.5, .04, .36), Y("orange"), .03)]
+    for s in (-1, 1): ps += [M(p, T(-.95 + s * .45, -1.38, 4.50) @ Rx(PI / 2)) for p in [lathe("sp", [(.13, 0), (.13, .04), (.07, .05), (.07, 0)], Y("weiss"), 24)] + [M(q_((.095, 0, 0), (.05, .035, .05), Y("weiss"), 0), Rz(math.tau * i / 6)) for i in range(6)]]
+    ps += [q_((.75 + .34 * i, -1.30, 4.12), (.28, .12, .30), Y(("rot", "hell", "hell", "hell", "gelb")[i]), .035) for i in range(5)] + [M(lathe("kn", [(0, .10), (.15, .10), (.17, .06), (.17, 0)], Y("schwarz"), 20), T(2.72, -1.28, 4.66) @ Rx(PI / 2)), q_((1.42, -1.29, 4.62), (1.7, .06, .34), Y("schwarz"), .03)] + [q_((.72 + .10 * i, -1.33, 4.65), (.07, .03, .06 + .20 * abs(math.sin(i * 1.7 + .4))), NE("gruen" if i < 11 else "rot"), 0) for i in range(15)]
+    ps += [tube("gr", [(-2.9, .1, 5.2), (-2.9, .1, 5.95), (-2.6, .1, 6.2), (2.6, .1, 6.2), (2.9, .1, 5.95), (2.9, .1, 5.2)], .16, Y("alu"), 14), streben([(3.0, .8, 5.2), (4.1, .8, 8.0)], .05, Y("alu"), 8), sphere("ak", (4.1, .8, 8.03), .10, NE("rot"), 10, 8)]
+    ps += [M(schrift("KLANGKISTE", .82, NE("gelb"), .05), T(0, -.10, 6.42)), q_((0, .05, 6.26), (4.9, .16, .10), Y("schwarz"), .02)]
+    r = random.Random(4)
+    for j in range(3):                                                                           # Regal mit Kassetten
+        ps.append(q_((0, 1.10, 1.32 + .74 * j), (3.3, .42, .06), Y("hell"), .02)); x = -1.55
+        while x < 1.5: b = r.uniform(.09, .15); h = r.uniform(.42, .52); ps.append(M(q_((0, 0, 0), (b * .92, .32, h), Y(r.choice(("pink", "tuerkis", "gelb", "creme", "rot", "blau", "gruen", "weiss"))), .012), T(x, 1.06, 1.38 + .74 * j) @ Ry(r.choice((0, 0, 0, .10))))); x += b + .012
+    aus("musikladen", ps, [], lampen=la)
+    # Werbeschild, das sich um seine Laengsachse dreht; Mitte im Ursprung
+    a, s1 = schirm(4.1, 2.7, (0, -.10, 0), dick=.10); b, s2 = schirm(4.1, 2.7, (0, .10, 0), PI, dick=.10)
+    aus("werbeschild", a + b + [q_((0, 0, -1.5), (4.5, .30, .12), Y("dunkel"), .03), q_((0, 0, 1.38), (4.5, .30, .12), Y("dunkel"), .03)] + [q_((s * 2.2, 0, -1.5), (.12, .30, 3.0), Y("dunkel"), .03) for s in (-1, 1)] + [M(lathe("ax", [(0, 0), (.16, 0), (.16, .5), (.10, .55), (0, .55)], Y("alu"), 14), T(s * 2.2, 0, 0) @ Ry(s * PI / 2)) for s in (-1, 1)] + [neon([(-2.18, y, -1.42), (2.18, y, -1.42), (2.18, y, 1.42), (-2.18, y, 1.42), (-2.18, y, -1.42)], c, .035) for y, c in ((-.17, "pink"), (.17, "tuerkis"))], [s1, s2], False, None)
+    aus("schildmast", [q_((0, 0, -30), (.34, .34, 29.9), Y("dunkel"), .05), q_((0, 0, -.3), (.6, .6, .62), Y("schwarz"), .06), neon([(0, -.19, -8), (0, -.19, -.4)], "pink", .03)], [], False, None)
+    # Kopfhoerer in Nilos Koerpermassen: Buegel ueber dem Dach der Laterne, Muscheln an den Seiten mit Leuchtringen
+    hz = .945; R = .325; bo = [(math.cos(w) * R, .11 * math.sin(w), hz + .03 + math.sin(w) * (R + .02)) for w in np.linspace(.10, PI - .10, 40)]
+    ps = [tube("b", bo, .026, Y("schwarz"), 12), tube("p", [(x * .945, y, hz + .03 + (z - hz - .03) * .945) for x, y, z in bo[9:31]], .030, Y("gummi"), 12), tube("n", [(x, y - .026, z + .006) for x, y, z in bo[4:36]], .0075, NE("tuerkis"), 6)]; ln = []
+    for s in (-1, 1):
+        K = T(s * .272, 0, hz) @ Ry(s * PI / 2); ps += [M(p, K) for p in (lathe("po", [(.055, -.015), (.105, -.018), (.128, .004), (.128, .030), (.108, .046)], Y("gummi"), 36), lathe("ka", [(.112, .040), (.120, .050), (.120, .082), (.100, .100), (.060, .106), (0, .106)], Y("weiss"), 40), torus("al", (0, 0, .083), .112, .010, Y("alu"), 40, 8))]
+        ps.append(q_((s * .335, 0, hz + .055), (.05, .06, .11), Y("alu"), .012)); ln += [M(torus("lr", (0, 0, .103), .078, .010, NE("pink"), 40, 6), K), M(lathe("lp", [(.030, .106), (.026, .113), (0, .114)], NE("tuerkis"), 20), K)]
+    aus("kopfhoerer", ps + ln, [], False, None, .12)
+    # Pixel-Bemalung: Herz auf der Brust, Pixelkragen und Pixelkante unten am Rock
+    R_ = lambda z: float(np.interp(z, [.32, .345, .43, .52, .60, .648, .67], [.228, .222, .208, .192, .174, .160, .150])); ps = []; g = .026
+    def px(a, z, c, tief=.018, k=.94): w = a; ps.append(M(q_((0, 0, -g * k / 2), (g * k, tief, g * k), c, .003), T(math.sin(w) * (R_(z) + .004), -math.cos(w) * (R_(z) + .004), z) @ Rz(w)))
+    for j, l in enumerate((".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#...")):
+        for i, c in enumerate(l): z = .592 - j * g; px((i - 3) * g / R_(z), z, NE("pink") if c == "#" else Y("weiss")) if c != "." else None
+    n = 48; r = random.Random(8)
+    for i in range(n):
+        w = math.tau * i / n
+        for j in range(3):
+            if j < r.choice((1, 2, 2, 3)): z = .358 + j * .027; px(w, z, Y(("tuerkis", "blau", "violett")[j]) if r.random() < .8 else NE("tuerkis"), .014, .97)
+    n = 36
+    for i in range(n): w = math.tau * i / n; z = .640; px(w, z, Y("gelb" if i % 2 else "schwarz"), .020, .97)
+    aus("pixelteile", ps, [], False, None, .10)
+    # Kopirrs eigener Automat
+    pr = [(-.75, 0), (.85, 0), (.85, 3.0), (.55, 3.3), (-.55, 3.3), (-.80, 2.9), (-.30, 1.55), (-1.10, 1.25), (-1.05, 1.0), (-.75, .9)]
+    def seite(x, d, m): return obj("se", [(x + e * d, y, z) for e in (-.5, .5) for y, z in pr], [list(range(10)), list(range(19, 9, -1))] + [[i, i + 10, (i + 1) % 10 + 10, (i + 1) % 10] for i in range(10)], m, False)
+    a, s1 = schirm(1.7, 1.35, (0, -.34, 2.2), 0, -.28, "schwarz", .1); ps = [seite(s * 1.05, .14, mat("virus_a", (.30, .02, .62), 0, .4)) for s in (-1, 1)] + [q_((0, .10, .05), (2.0, 1.4, 1.1), Y("schwarz"), .03), q_((0, .35, 1.1), (2.0, .9, 2.1), Y("schwarz"), .03), M(q_((0, 0, 0), (2.0, .85, .10), Y("tief"), .02), T(0, -.72, 1.30) @ Rx(.36)), q_((0, -.02, 2.98), (2.24, 1.25, .62), mat("virus_b", (.75, .02, .45), 0, .4), .08)] + a
+    ps += [M(schrift("KOPIRR", .52, NE("gelb"), .05), T(0, -.68, 3.12)), lathe("st", [(0, 0), (.09, 0), (.06, .05), (.03, .07), (.03, .24), (0, .24)], Y("alu"), 14, (-.55, -.78, 1.40)), sphere("ku", (-.55, -.78, 1.70), .095, Y("rot"), 16, 12)] + [lathe("kn", [(0, .06), (.075, .06), (.085, .03), (.085, 0)], NE(c), 16, (.15 + .26 * i, -.80 - .05 * (i % 2), 1.36)) for i, c in enumerate(("pink", "gelb", "tuerkis"))]
+    for s in (-1, 1): ps += [q_((s * 1.13, y, z), (.04, .24, .24), NE("pink") if (i + j) % 3 else Y("gelb"), .01) for i, y in enumerate((-.45, -.19, .07, .33)) for j, z in enumerate((.35, .61, .87, 1.13)) if (i * 3 + j * 5) % 4 != 1]
+    for x, h in ((-.75, .32), (0, .5), (.75, .32)): ps += [q_((x, .0, 3.58), (.34, .34, h), Y("gelb"), .03)]
+    ps.append(q_((0, .0, 3.52), (1.9, .40, .16), Y("gelb"), .03)); aus("kopirr_automat", ps, [s1], True)
+    # Fernrohr vom Dachboden: Messing, drei Auszuege, Holzstativ
+    br, ho, st = mat("n_brass", (.8, .52, .2), 1., .3), mat("p_wood", (.7, .46, .25), 0, .42), mat("t_black", (.03, .03, .04), 0, .5); K = T(0, 0, 1.42) @ Rx(PI / 2 - .30)
+    ps = [M(lathe("ro", [(.0, -.62), (.055, -.62), (.075, -.60), (.075, -.54), (.055, -.52), (.055, -.30), (.070, -.29), (.070, -.24), (.075, -.22), (.075, .10), (.092, .11), (.092, .17), (.096, .19), (.096, .72), (.115, .74), (.120, .80), (.120, .90), (.108, .90), (.104, .82), (0, .82)], br, 36), K), M(lathe("le", [(.0975, .22), (.100, .24), (.100, .66), (.0975, .68)], mat("p_navy", (.04, .085, .19), 0, .36), 36), K), sphere("ge", (0, 0, 1.36), .075, br, 18, 12), lathe("ko", [(0, 1.10), (.09, 1.10), (.12, 1.14), (.10, 1.24), (.05, 1.30), (0, 1.32)], br, 24)]
+    for i in range(3): w = math.tau * i / 3 + PI / 2; e = (math.cos(w) * .52, math.sin(w) * .52, .02); o = (math.cos(w) * .07, math.sin(w) * .07, 1.18); ps += [tube("be", [o, e], .030, ho, 10), tube("mu", [tuple(o[k] + (e[k] - o[k]) * t for k in range(3)) for t in (.46, .54)], .040, br, 12), sphere("fu", e, .036, st, 10, 8)]
+    aus("fernrohr", ps, [], False)
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

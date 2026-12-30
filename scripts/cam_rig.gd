@@ -20,6 +20,8 @@ var near_k := 0.0        ## 1 = ganz nah dran (Feder laeuft ab)
 func _ready() -> void:
 	Game.cam = self; fov = 52; near = 0.1; far = 900; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 10
 
+## Feste Kamera (Spielhalle): liefert [Ort, Blickpunkt, Oeffnung]
+var fest := Callable()
 var ziel_k := 0.0        ## 1 = Zielen: nah ueber der rechten Schulter
 var _zs := 0.0           ## Rest des Schwenks beim Anlegen
 var _zv := Vector2.ZERO
@@ -62,6 +64,8 @@ func snap(y: float) -> void:
 func _process(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 1.0 if current else 0.0))
 	if target == null or not (current or live): return
+	if fest.is_valid():
+		var f: Array = fest.call(); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma * 0.4; var t := Time.get_ticks_msec() * 0.001; fov = f[2]; look_at_from_position(f[0] + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s, f[1]); var v := (f[1] as Vector3) - (f[0] as Vector3); yaw = atan2(-v.x, -v.z); _focus = target.global_position; return
 	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(c * pow(minf(c.length(), 1.0), 0.7) * dt * 700.0)      # fein in der Mitte, schnell am Rand
 	_manual = maxf(0.0, _manual - dt); _zielen(dt); var zk := smoothstep(0.0, 1.0, ziel_k)
@@ -107,5 +111,5 @@ func _place(dt: float) -> void:
 	# Wand dicht im Ruecken: nicht hindurch, sondern ueber Nilos Kopf steigen und nach vorn unten schauen (ausser man schaut gerade hinauf)
 	var heb := clampf(2.4 - _d, 0.0, 2.1) * 0.85 * (1.0 - near_k) * (1.0 - zk) * (1.0 - smoothstep(-0.05, 0.30, pitch)); if heb > 0.05: heb *= _weit(_focus + b.z * _d, _focus + b.z * _d + Vector3.UP * heb)
 	_heb = heb if dt == 0.0 else lerpf(_heb, heb, 1.0 - exp(-dt * 7.0)); b = Basis.from_euler(Vector3(maxf(b.get_euler().x - _heb * 0.43, -1.3), b.get_euler().y, 0)); var zur := Basis.from_euler(Vector3(b.get_euler().x + _heb * 0.43, b.get_euler().y, 0)).z
-	var o := _focus + zur * _d + Vector3.UP * _heb; o = _focus.lerp(o, _weit(_focus, o, 0.2)); o.y = maxf(o.y, 0.5); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
+	var o := _focus + zur * _d + Vector3.UP * _heb; o = _focus.lerp(o, _weit(_focus, o, 0.2)); o.y = maxf(o.y, 0.5) if _focus.y > -20.0 else o.y; _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
 	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)

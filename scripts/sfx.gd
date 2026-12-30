@@ -61,6 +61,7 @@ func hover(on: bool) -> void:
 
 func music(n: String, fade := 1.2) -> void:
 	if n == _cur: return
+	if n != "" and not _sync.has(n) and not _s.has("mus_" + n): push_warning("Musik fehlt: " + n); return
 	_cur = n
 	if _music:
 		var old := _music; var t := create_tween(); t.tween_property(old, "volume_db", -50.0, fade); t.tween_callback(old.queue_free)

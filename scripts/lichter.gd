@@ -92,7 +92,7 @@ const L := {"insel": [], "suess": [
 	{"id": "tafel1", "g": "Electri*CITY", "name": "Rein in die Werbung", "tipp": "Spring auf der Hauptstraße in die große Werbetafel. Du läufst dann flach auf dem Haus weiter."},
 	{"id": "tafel2", "g": "Electri*CITY", "name": "Einmal ums Hochhaus", "tipp": "Noch eine Werbetafel, diesmal oben auf dem Dach. Die Strecke geht um drei Hausecken."},
 	{"id": "bahn1", "g": "Electri*CITY", "name": "Schwarzfahrer", "tipp": "Fahr auf dem Dach der Hochbahn mit und spring über die Schilder. Hinten im letzten Tunnel hängt das Licht."},
-	{"id": "dach1", "g": "Electri*CITY", "name": "Über die Dächer", "mit": "zeit", "tipp": "Von der Feuerleiter aus geht es über sieben Dächer. Halt die Werbeschilder an, wenn sie im Weg sind."},
+	{"id": "dach1", "g": "Electri*CITY", "name": "Über die Dächer", "mit": "zeit", "tipp": "Von der Feuerleiter im Südwesten aus geht es über die Dächer. Halt die Werbeschilder an, solange sie flach liegen, dann kannst du draufspringen."},
 	{"id": "lift1", "g": "Electri*CITY", "name": "Der Fahrstuhlschacht", "mit": "zeit", "tipp": "Im Hochhaus an der Ostseite sind die Fahrstühle außer Kontrolle. Halt sie mit dem Zeitlupen-Knopf an und kletter nach oben."},
 	{"id": "turm1", "g": "Serverturm", "name": "Kopirr", "mit": "zeit", "tipp": "Besiege Kopirr oben auf dem Serverturm. Die Firewall geht auf, sobald zehn Lichter eingesammelt sind."},
 	{"id": "turm2", "g": "Serverturm", "name": "Die Antennenspitze", "mit": "alle", "tipp": "Noch höher als die Arena. An der Antenne vom Serverturm brauchst du alle drei Aufsätze."},
