@@ -190,6 +190,32 @@ def zirkus():
     save("applaus", raum(app, .9, .16))
     save("wirbel", raum(q("orch", "Snare2-rollSN_v3_rr1_Sum", 2.6, 1., an=.3, aus=.04) * np.linspace(.35, 1, int(2.6 * SR))[:int(2.6 * SR)][:len(q("orch", "Snare2-rollSN_v3_rr1_Sum", 2.6, 1., an=.3, aus=.04))], .5, .10))
     reihe("klapper", lambda i: mix(q("karte", f"dieThrow{[1, 2, 1][i]}", .06, 1.1, .8), q("orch", "Claves1_Hit_v3_rr1_Sum", .08, .75 + .05 * i, .7), q("imp", f"impactPlate_light_00{i}", .08, 1.2, .4), q("orch", "Claves1_Hit_v3_rr2_Sum", .07, .7, .45, .07)))
+# ---------------------------------------------------------------- Bin-Bin-Insel
+def grob(x, halt=9, stufen=22):
+    """wie aus einem alten Spielgeraet: Aufnahme grob abgetastet und gerundet"""
+    y = np.repeat(x[::halt], halt)[:len(x)]; return filt(np.round(y * stufen) / stufen, 9000)
+def cyber():
+    for i in range(3):
+        save(f"step_blech{i}", mix(q("imp", f"footstep_concrete_00{i}", r=1.25, g=.8), q("imp", f"impactMetal_light_00{i}", .14, .95, .42), q("imp", f"impactTin_medium_00{i}", .10, .8, .22)), wie="step_stone0")
+        save(f"step_plastik{i}", mix(q("imp", f"footstep_wood_00{i}", r=1.35, g=.6), q("laden", f"Plastic Thump {[9, 10, 3][i]}", .09, 1.5, .8)), wie="step_stone0")
+    r = np.random.default_rng(5); strom = lambda ab, d, rr=1.: q("strom", "NazdyNate -Computer Tower 1", d, rr, 1., ab=ab, lo=500, aus=.4)
+    reihe("pixel", lambda i: raum(mix(grob(strom(.4 + .3 * i, .5, 1.1), 11, 9) * .5, *[dly(grob(q("mech", f"Click Button {1 + k % 4}", .05, 1.5 - .07 * k, .7 * .93 ** k), 7, 14), .02 + .032 * k ** 1.12) for k in range(13)], *[dly(grob(q("imp", "impactGlass_light_00%d" % (k % 3), .12, 1.3 - .09 * k, .4), 10, 10), .05 + .07 * k) for k in range(6)]), .4, .08), n=3, wie="crate")
+    save("zeit_an", raum(mix(*[q("mech", f"Ratchet Muted {[1, 3, 4, 5][k % 4]}", .05, 1.5 - .11 * k, .9 - .06 * k, .02 + .035 * k ** 1.35) for k in range(9)], q("imp", "impactBell_heavy_001", 1.1, (1.35, .8), .5), q("orch", "BellTree_Stroke2_v1_Sum", 1.0, (1.1, .55), .5, .03), q("m", "WHSH_WhooshMedium_OS_02", None, (1., .4), .7)), .8, .14), wie="aufsatz")
+    save("zeit_weiter", raum(mix(*[q("mech", f"Ratchet Muted {[1, 3, 4, 5][k % 4]}", .05, .8 + .1 * k, .5 + .05 * k, .30 - .30 * (1 - k / 8) ** .6) for k in range(9)], q("m", "WHSH_WhooshMedium_OS_01", None, (.7, 1.4), .6), q("imp", "impactBell_heavy_001", .4, 1.6, .3, .28)), .5, .10), wie="wechsel")
+    save("tippen", mix(q("mech", "Click Button 3", .05, .75, .9), q("laden", "Plastic Thump 9", .12, 1.1, .8), q("mech", "Click Button 1", .04, .9, .5, .07)), wie="switch")
+    save("abschuss", raum(mix(q("knall", "cracker1", .4, .8, .7), q("m", BOING + "3", .5, .8, .5), q("m", "WHSH_WhooshMedium_OS_03", None, .8, .8), grob(strom(.4, .3), 8, 12) * .4), .5, .10), wie="spring")
+    save("presse", raum(mix(q("a", "slam_03", .5, .8, .9), q("imp", "impactMetal_medium_002", .5, .7, .7), q("imp", "impactPunch_heavy_001", .3, .8, .8)), .7, .12), wie="slam")
+    save("laser", raum(mix(grob(strom(.5, .35, 1.3), 5, 16) * .8, q("imp", "impactGlass_light_001", .2, (1.8, .8), .4), q("swish", "Swish 3", None, 1.4, .6)), .4, .08), wie="throw")
+    save("bahn", raum(mix(*[q("imp", f"impactMetal_medium_00{1 + k % 2}", .16, .75, .7, .19 * (k // 2) * 2 + .11 * (k % 2)) for k in range(6)], q("loop", "rolling", 1.3, .7, .5, hi=2500, an=.2, aus=.4)), .6, .12), wie="kegel")
+    save("spiel_an", raum(mix(grob(spiel(80, [(i * .075, .07, m, 100) for i, m in enumerate((60, 64, 67, 72, 76, 79, 84, 88))], aus=.35), 3, 40), q("m", "WHSH_WhooshMedium_OS_01", None, (.6, 1.5), .6), q("rpg", "metalClick", .06, 1., .5)), .5, .08), wie="bereit")
+    save("spiel_aus", raum(mix(grob(spiel(80, [(i * .11, .10, m, 100) for i, m in enumerate((72, 69, 66, 62, 57))], aus=.4), 3, 40), q("floete", "Fast Drop", .6, .9, .3)), .5, .08), wie="daneben")
+    save("spiel_punkt", grob(spiel(80, [(0, .04, 84, 96), (.045, .05, 91, 96)], aus=.08), 2, 50), wie="tick", dazu=-2)
+    save("spiel_reihe", raum(mix(grob(spiel(80, [(i * .05, .05, m, 100) for i, m in enumerate((72, 76, 79, 84, 88, 91))], aus=.3), 2, 50), *[q("imp", f"impactGlass_light_00{k % 3}", .1, 1.2 + .1 * k, .35, .04 * k) for k in range(5)]), .4, .08), wie="bereit")
+    save("spiel_schuss", mix(grob(q("floete", "Quick Rise", .22, (2.2, .9), .8), 4, 20), q("mech", "Click Button 2", .04, 1.2, .6)), wie="throw", dazu=-3)
+    lk = lambda i: raum(mix(grob(q("m", "VOXLaff_EvilLaugh_OS_02", 1.6, [1.75, 1.95, 1.6][i], .9, ab=[0.02, .3, .6][i]), 5, 26), q("m", BOING + str(1 + i), .4, 1.6, .2)), .4, .08)
+    reihe("kopirr_lach", lk, n=3, wie="lach"); save("kopirr_autsch", raum(mix(grob(q("tier", "hurt_04", None, 1.5, .9), 5, 22), grob(q("imp", "impactGlass_medium_001", .4, .8, .6), 8, 12), q("m", BOING + "2", .5, 1.2, .4)), .5, .1), wie="roar"); save("kopirr_ruf", raum(grob(q("tier", "cute_04", None, .9, .9), 5, 26), .5, .1), wie="roar")
+    save("firewall", raum(mix(*[dly(grob(q("imp", "impactGlass_light_00%d" % (k % 3), .16, 1.4 - .05 * k, .7), 6, 16), .06 * k) for k in range(16)], q("a", "machine_01", 1.2, (1.2, .3), .5, hi=3000), q("imp", "impactPunch_heavy_000", .4, .7, .8, 1.0)), .9, .15), wie="tuer", dazu=3)
+
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")
     if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
@@ -200,7 +226,7 @@ def kulisse():
     y = _stereo("WINDVege_LightWindTreesBirds_LOOP_01", 8, 31)[:int(30.5 * SR)]; r = np.random.default_rng(5); y = y / np.abs(y).max() * .6
     for t, n, g, w in ((3.5, 1, .5, .25), (12.5, 2, .45, .75), (21.5, 3, .5, .4)): h = q("m", f"AMBForst_ForestBirds_OS_0{n}", None, 1., g, an=.1); i = int(t * SR); y[i:i + len(h), 0] += h * (1 - w); y[i:i + len(h), 1] += h * w
     save("amb_birds", y, 27, 3)
-TEILE = [kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
+TEILE = [cyber, kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
 def lauf(f): f(); return f.__name__
 if __name__ == "__main__":
     nur = [globals()[n] for n in sys.argv[1:]]

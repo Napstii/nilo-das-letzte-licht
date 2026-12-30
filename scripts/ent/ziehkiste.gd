@@ -3,9 +3,11 @@ extends AnimatableBody3D
 ## Schwere Kiste mit Griff. Die Klatschhand zieht sie jedes Mal ein Feld weit heran.
 @export var feld := Rect2(-6, -6, 12, 12)       ## hier darf sie stehen (Welt, x und z)
 @export var schritt := 2.0
+@export var model := "ziehkiste"
+@export var art := ""                           ## passt nur auf die Platte mit derselben Angabe
 var _o: Vector3
 var _rutscht := false
-func _ready() -> void: sync_to_physics = false; collision_layer = 1; add_to_group("ziehkisten"); add_to_group("greifbar"); add_child(Ent.glb("ziehkiste")); Ent.box(self, Vector3(1.66, 1.62, 1.66), Vector3(0, 0.81, 0)); _o = position
+func _ready() -> void: sync_to_physics = false; collision_layer = 1; add_to_group("ziehkisten"); add_to_group("greifbar"); add_child(Ent.glb(model)); Ent.box(self, Vector3(1.66, 1.62, 1.66), Vector3(0, 0.81, 0)); _o = position
 func griff() -> Vector3: return global_position + Vector3.UP * 0.95
 func art_griff() -> String: return "ziehen"
 func greif_bereit() -> bool:

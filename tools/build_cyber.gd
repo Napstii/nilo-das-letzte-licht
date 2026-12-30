@@ -13,7 +13,7 @@ func build() -> void:
 	bo = Boden.aus(ms, -160, -132, 172, 124); plan(); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_cyber.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_cyber.res"))
 	var see := glb("glitchsee", Vector3(0, 0.9, 0)); see.name = "Meer"; for m: MeshInstance3D in see.find_children("*", "MeshInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 2.0
 	ent(Nilo.new(), "Nilo", g(-90.0, 88.0, 0.05)); glb("boat", Vector3(-86, 0.3, 101), -90, 1.6).name = "Boot"
-	stadt()
+	ladebucht(); datenbank(); see(); bauteilwald(); luefterpark(); tastenfeld(); stadt()
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/cyber.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
 # ---------------------------------------------------------------- Helfer
@@ -35,3 +35,152 @@ func stadt() -> void:
 	haus("haus_chip", 40.6, 2.4, 90, [[15, 0.4, 5]]); haus("haus_turm2", 48.4, -39.0, 90); haus("laden_1", 33.4, -33.0, 90); haus("haus_turm0", 81.0, -42.6, 0, [[5, 0, 1], [1, 6.0, 3]]); haus("laden_2", 81.0, -30.8, 0)
 	haus("haus_turm1", 74.0, 2.4, -90, [[2, 8.0, 2]]); haus("haus_spielhalle", 79.0, 35.4, 180, [[24, 3.0, 4], [4, 0, 1]]); haus("haus_stecker", 48.6, -22.0, 0)
 	neonlicht(Vector3(79, 8, 20), PINK, 14, 3.0); neonlicht(Vector3(52, 9, 33), ORANGE, 11, 2.4); neonlicht(Vector3(52, 10, 2), GRUEN, 12, 2.0); neonlicht(Vector3(66, 10, 2), PINK, 12, 2.4); neonlicht(Vector3(60, 9, -20), TUERKIS, 16, 2.6); neonlicht(Vector3(40, 8, -33), VIOLETT, 12, 2.4); neonlicht(Vector3(80, 8, -26), GRUEN, 11, 2.0)
+
+# ---------------------------------------------------------------- Bausteine fuer die Aufgaben
+func glatt(n: Node3D) -> Node3D: n.add_to_group("glatt", true); return n
+## Modell mit einfachem Kasten als Koerper
+func klotz(m: String, p: Vector3, masse: Vector3, runter: float, yaw := 0.0, sc := 1.0) -> Array:
+	var n := glb(m, p, yaw, sc); var b := StaticBody3D.new(); b.name = "Klotz"; b.add_to_group("glatt", true); own(b, n); kasten(b, masse, Vector3(0, runter, 0)); return [p.x, p.y, p.z]
+func platte(x: float, yy: float, z: float) -> Array: return klotz("glitchwuerfel", Vector3(x, yy, z), Vector3(2.6, 1.3, 2.6), -0.65)
+func fl(x: float, yy: float, z: float, phase: float, periode := 4.0, da := 0.62) -> Array: ent(s(Flackerblock.new(), {"phase": phase, "periode": periode, "da": da}), "Flacker", Vector3(x, yy, z)); return [x, yy, z]
+func bit(x: float, yy: float, z: float, b: int) -> Array: ent(s(ButtonPlatform.new(), {"beat": b, "model": "platte_null" if b == 0 else "platte_eins", "masse": Vector3(2.8, 0.4, 2.8)}), "Bit", Vector3(x, yy, z)); return [x, yy, z]
+func fremd(art: String, p: Vector3, extra := {}) -> void: ent(s({"virling": Virling, "wischer": Wischer, "popup": Popup_}[art].new(), extra), "Gegner_" + art, p + Vector3.UP * 0.1)
+func auge(p: Vector3, yaw: float, bogen := 1.1) -> void: ent(s(Laserauge.new(), {"bogen": bogen}), "Laserauge", p, yaw)
+func voll(m: String, x: float, z: float, yaw := 0.0, sc := 1.0) -> Node3D: return glatt(glb(m, g(x, z), yaw, sc))
+func saeule(p: Vector3) -> void: glatt(glb("windsaeule", p))
+
+# ---------------------------------------------------------------- Ladebucht: der Fuss der Eins
+func ladebucht() -> void:
+	glb("anleger", Vector3(-88, 3.0, 101.6)); laterne("Bucht", "Anlegeplatz", g(-82.0, 86.0), PI); ent(s(Abreise.new(), {"raus": Vector3(1.8, 2.7, -4.5), "radius": 2.6, "hoch": 3.4}), "Abreise", Vector3(-86, 0.3, 101))
+	volk("Blinkert", 9, "Wachtmeister Blinkert", "blinkert", -90.0, 78.0, 180, 1.05); volk("Klaus", 15, "Kabel-Klaus", "klaus", -98.0, 72.0, 120)
+	# Container und Kram
+	for q: Array in [[0, -106, 70, 0, 0], [1, -106, 72.7, 0, 0], [2, -105.6, 71.3, 0, 2.6], [1, -68, 88.6, 90, 0], [2, -65.2, 88.6, 90, 0], [0, -56, 88, 0, 0], [1, -56.4, 88.1, 4, 2.6], [2, -128, 88.6, 0, 0], [0, -110, 88.4, 10, 0]]: glatt(glb("container%d" % q[0], g(q[1], q[2], q[4]), q[3]))
+	voll("gabelstapler", -76, 74, 40); for q: Array in [[-79, 71, 20], [-73.6, 77.4, 70], [-101, 86, 5]]: glb("palette", g(q[0], q[1]), q[2])
+	klotz("paket0", g(-79, 71, 0.95), Vector3(1.3, 1.3, 1.3), 0.0, 20); klotz("paket1", g(-73.6, 77.4, 0.8), Vector3(1, 1, 1), 0.0, 60); klotz("paket2", g(-101, 86, 1.1), Vector3(1.6, 1.6, 1.6), 0.0, 12)
+	line(Vector2(-90, 74), Vector2(-92, 66), 4); fremd("virling", g(-72, 82)); fremd("virling", g(-112, 80))
+	# 1: mit der Klatschhand am Kran hinauf auf den Kistenstapel
+	glatt(glb("kran", g(-61, 70), -90)); for i in 4: glatt(glb("container%d" % ((i + 1) % 3), g(-87.5, 70, 2.6 * i), 90)); ringe["kran"] = [Vector3(-66, 3.1, 78), Vector3(-70.5, 10.2, 72), Vector3(-77.0, 15.0, 70), Vector3(-87.5, 13.5, 70)]
+	for i in [1, 2]: var q: Vector3 = ringe.kran[i]; ent(s(Griffring.new(), {"model": "galgenring"}), "Kranring", q); seil(q + Vector3.UP * 0.4, Vector3(q.x, 18.8, 70 + (q.z - 70) * 0.2), 0.05, "y_schwarz")
+	for q: Array in [[Vector3(-74.5, 9.6, 66.4), Vector3(0, 0, 6.4), 5.0, 0.0], [Vector3(-81.6, 11.8, 73.5), Vector3(0, 0, -7.0), 4.6, 0.4]]: ent(s(MovingPlatform.new(), {"travel": q[1], "period": q[2], "phase": q[3], "model": "haengekiste", "masse": Vector3(2.9, 1.6, 2.9), "runter": -0.8, "halt": true}), "Haengekiste", q[0])
+	licht("bucht1", Vector3(-87.5, 14.8, 70)); arc(Vector3(-77, 14, 70), Vector3(-87, 13, 70), 1.0, 3)
+	# 2: drei Foerderbaender hintereinander, jedes hoeher
+	var fb := [Vector3(-122, 4.5, 80.5), Vector3(-122, 6.5, 71.2), Vector3(-122, 8.5, 61.9)]; for i in 3: ent(s(Foerderband.new(), {"tempo": [3.6, 4.2, 4.6][i], "pakete": [0.0, 3.6, 2.9][i], "phase": 0.4 * i}), "Band", fb[i]); saeule(fb[i] - Vector3.UP * 0.6) if i == 2 else null
+	glatt(glb("container1", Vector3(-122, 7.6, 55.4), 0)); saeule(Vector3(-122, 7.6, 55.4)); licht("bucht2", Vector3(-122, 11.5, 55.4)); laterne("Band", "Förderbänder", g(-116.5, 86.6), PI); weg("band", [[-122, 3, 87.5], [-122, 4.5, 82.5], [-122, 6.5, 73.5, "takt"], [-122, 8.5, 64.5, "takt"], [-122, 10.2, 55.6, "takt"]])
+	# 3: Eins und Null im Wechsel, um den Turm auf dem Eiland herum
+	var w: Array = [[-131, 3, 90]]; w.append(bit(-134.4, 3.6, 94.6, 0)); w.append(bit(-138.0, 4.0, 98.6, 1)); w.append([-139, 4, 104]); weg("bits1", w); laterne("Eiland", "Insel im Südwesten", g(-137.0, 104.4), 0.0)
+	for i in 3: glatt(glb("container%d" % i, Vector3(-142, 6.0 + 2.6 * i, 109), 90 * (i % 2)))
+	w = [[-148.0, 4, 104.0]]; var n := 0; for q: Array in [[-148.2, 5.7, 108.0], [-146.8, 7.2, 112.6], [-142.0, 8.7, 114.4], [-137.2, 10.2, 112.4], [-135.8, 11.7, 107.6], [-139.0, 13.1, 103.6]]: w.append(bit(q[0], q[1], q[2], n % 2)); n += 1
+	w.append([-142, 13.8, 108.4]); weg("bits2", w); licht("bucht3", Vector3(-142, 15.1, 109))
+
+# ---------------------------------------------------------------- Datenbank: der Stamm der Eins
+func regal(a: Vector2, b: Vector2, arten: Array) -> void:
+	var d := b - a; var n := int(d.length() / 4.15); for i in n: var q := a + d.normalized() * (2.1 + 4.15 * i); glatt(glb("rack%d" % arten[i % arten.size()], g(q.x, q.y), rad_to_deg(atan2(-d.y, d.x))))
+func ziffer(n: int, x: float, z: float, yaw: float) -> void: ent(s(Ziffernschirm.new(), {"stelle": n}), "Ziffer%d" % n, g(x, z), yaw); kasten(ent(StaticBody3D.new(), "Schirmkoerper", g(x, z), yaw), Vector3(1.8, 3.1, 0.6), Vector3(0, 1.55, 0))
+func datenbank() -> void:
+	laterne("Archiv", "Datenbank", g(-95.5, 57.0), PI); volk("Register", 10, "Frau Register", "register", -98.5, 51.0, 60, 1.1); fund_zeit(g(-90.0, 47.0, 0.5))
+	# 1: Lasergang
+	regal(Vector2(-83.9, 57.5), Vector2(-83.9, 32.2), [1]); regal(Vector2(-76.1, 57.5), Vector2(-76.1, 32.2), [1]); regal(Vector2(-84.0, 31.2), Vector2(-75.5, 31.2), [1])
+	for i in 3: ent(s(Lasertor.new(), {"breit": 5.6, "phase": 0.3 * i, "takt": [1.15, 1.0, 0.85][i]}), "Lasertor%d" % i, g(-80.0, [53.0, 46.0, 39.0][i]))
+	licht("db1", g(-80.0, 34.0, 1.2)); laterne("Laser", "Lasergang", g(-86.6, 60.0), PI * 0.5); line(Vector2(-80, 50), Vector2(-80, 48.8), 2); line(Vector2(-80, 43.2), Vector2(-80, 42), 2)
+	# 6: falsch einsortiert. Regale stehen im Weg, gezogen wird immer genau ein Feld
+	var feld := Rect2(-107, 25, 14, 16); for q: Array in [[-101, 37, 0], [-97, 31, 90]]: glatt(glb("rack2", g(q[0], q[1]), q[2]))
+	for q: Array in [["a", -105, 27, -95, 39], ["m", -99, 29, -105, 35], ["z", -95, 25, -101, 33]]: ent(s(Ziehkiste.new(), {"feld": feld, "model": "kartei_" + q[0], "art": q[0]}), "Kartei_" + q[0], g(q[1], q[2])); ent(s(Druckplatte.new(), {"gruppe": "kartei", "model": "feld_" + q[0], "art": q[0]}), "Feld_" + q[0], g(q[3], q[4]))
+	licht("db6", g(-108.4, 44.0, 1.2), "kartei")
+	# 2: das grosse Karteiregal
+	glatt(glb("karteiregal", g(-88.0, -20.0), 0)); var fuss := g(-88.0, -20.0); var bahn := [0, 1, 2, 3, 2, 1, 0, 1]; var w: Array = [[-93, 8, -13.0]]
+	for k in 8:
+		for c in 4:
+			var h: bool = bahn[k] == c; if not h and (k + c * 3) % 4 != 1: continue
+			ent(s(Schublade.new(), {"periode": 5.6, "offen": 2.9 if h else 1.4, "phase": fmod(1.0 - k * 0.16, 1.0) if h else fmod(k * 0.37 + c * 0.21, 1.0), "weit": 2.9}), "Schublade", fuss + Vector3(-4.95 + 3.3 * c, 0.35 + 2.1 * k, 0))
+			if h: w.append([-88.0 - 4.95 + 3.3 * c, 8 + 0.35 + 2.1 * k + 1.66, -16.6, "takt"])
+	w.append([-89.6, 25.1, -20, "takt"]); weg("schubladen", w); licht("db2", fuss + Vector3(4.0, 18.3, 0)); laterne("Regal", "Karteiregal", g(-82.5, -8.0), PI)
+	# 4: Tresor und die vier Bildschirme
+	ent(Zahlenschloss.new(), "Tresor", g(-105.5, 4.0), 90); licht("db4", g(-105.7, 4.0, 1.3), "schloss"); ziffer(0, -76.2, 12.0, -90); ziffer(1, -108.6, 58.0, 90); ziffer(2, -75.6, -62.0, -90); ziffer(3, -131.6, -80.0, 90)
+	regal(Vector2(-86, 17), Vector2(-86, 0), [0, 2, 0, 1]); regal(Vector2(-80, 17), Vector2(-80, 4), [1, 0, 2]); fremd("popup", g(-83, 8)); fremd("popup", g(-92, -4)); auge(g(-77.5, 2.0, 5.0), -60)
+	# 3: der Ausreisser rennt oben seine Runden
+	var pf: Array[Vector3] = []; for q: Array in [[-106, -40], [-106, -62], [-96, -62], [-96, -86], [-106, -86], [-106, -89.4], [-78, -89.4], [-78, -66], [-88, -66], [-88, -40], [-78, -40], [-78, -34], [-104, -34]]: pf.append(g(q[0], q[1], 0.02))
+	ent(s(Ausreisser.new(), {"pfad": pf}), "Ausreisser", pf[0]); licht("db3", g(-92.0, -76.0, 1.3), "ausreisser"); laterne("Oben", "Oberes Archiv", g(-99.0, -31.6), PI)
+	for q: Array in [[-102, -44, -102, -57], [-92, -44, -92, -57], [-84, -44, -84, -61], [-101, -66, -101, -82], [-84, -70, -84, -86], [-92.5, -70, -92.5, -72]]: regal(Vector2(q[0], q[1]), Vector2(q[2], q[3]), [0, 1, 2, 1])
+	volk("Bote", 12, "Diskette Ulla", "ulla", -98.0, -64.5, 90, 0.9); fremd("wischer", g(-97, -50)); fremd("popup", g(-88, -80))
+	# 5: fuenf Datenkaefer
+	for q: Array in [[-78, 25], [-103, 14], [-79, -26], [-90, -54], [-119, -72]]: ent(Kaefer.new(), "Kaefer", g(q[0], q[1]))
+	licht("db5", g(-94.0, 45.0, 1.2), "kaefer")
+	# 7: Pressen, ganz im Nordwesten
+	laterne("Pressen", "Pressen", g(-143.0, -52.0), PI); w = [[-140, 9, -70]]
+	for i in 5: var p := Vector3(-140, 10.4 + 1.7 * i, -76.4 - 5.7 * i); glatt(glb("pressbett", p)); saeule(p - Vector3.UP * 0.6); ent(s(Presse.new(), {"takt": [2.1, 1.9, 1.75, 1.6, 1.5][i], "phase": 0.33 * i}), "Presse%d" % i, p); w.append([p.x, p.y, p.z, "takt"])
+	var ziel := Vector3(-140, 18.9, -105.2); glatt(glb("pressbett", ziel)); saeule(ziel - Vector3.UP * 0.6); w.append([ziel.x, ziel.y, ziel.z, "takt"]); weg("pressen", w); licht("db7", ziel + Vector3.UP * 1.2)
+	for q: Array in [[-107.6, 53.4, 0], [-86.5, 23.0, 1], [-76.0, 20.6, 2], [-108, -12, 1], [-126, -60, 0], [-114.5, -80, 2]]: voll("rack%d" % q[2], q[0], q[1], 90 * (q[2] % 2))
+	line(Vector2(-92, 32), Vector2(-92, 20), 6); line(Vector2(-104, -18), Vector2(-104, -30), 5); line(Vector2(-131, -52), Vector2(-131, -62), 4)
+func fund_zeit(p: Vector3) -> void: ent(s(AufsatzFund.new(), {"id": "zeit"}), "Zeitfund", p)
+
+# ---------------------------------------------------------------- Glitch-Ecksee
+func see() -> void:
+	var w: Array = [[-76, 8, -8]]; var i := 0
+	for q: Array in [[-70.6, 8.3, -10.0], [-66.0, 9.0, -13.4], [-62.0, 9.8, -17.6], [-62.6, 10.7, -23.0], [-66.8, 11.6, -26.6], [-66.0, 12.6, -32.0], [-61.4, 13.6, -35.4]]: w.append(fl(q[0], q[1], q[2], fmod(1.0 - i * 0.19, 1.0), 4.4, 0.6)); i += 1
+	w.append(platte(-57.0, 14.4, -39.0)); weg("flacker", w); licht("see1", Vector3(-57, 15.7, -39)); laterne("Seewest", "Westufer", g(-77.6, -4.0), PI * 0.5)
+	# Trittsteine zur Seeinsel
+	w = [[-45, 4, 23]]; for q: Array in [[-45, 3.6, 18.4], [-42.4, 3.2, 13.4], [-45.4, 3.0, 8.4], [-44, 3.0, 3.2], [-44, 3.2, -2.4]]: w.append(platte(q[0], q[1], q[2]))
+	w.append([-44, 3, -8.6]); weg("seeinsel", w); laterne("Seeinsel", "Seeinsel", g(-36.0, -10.4), PI)
+	for q: Array in [[-51, -12], [-37, -22], [-46, -18], [-51, -23.6], [-39, -13]]: fremd("virling", g(q[0], q[1]), {"bande": "kinder"})
+	licht("see3", g(-45.0, -18.0, 1.3), "kinder"); fremd("wischer", g(-6, 40)); fremd("virling", g(4, 30)); auge(Vector3(-32.0, 7.2, 25.0), 180, 0.8)
+	# 4: Wuerfelfall hinter der Insel
+	w = [[-46, 3, -24.6]]; for q: Array in [[-46, 3.0, -30.4], [-46, 3.2, -36.0]]: w.append(platte(q[0], q[1], q[2]))
+	weg("fall0", w); ent(s(Wuerfelfall.new(), {"spalten": [Vector3(-2.5, 0, 0), Vector3(2.5, 0, 0), Vector3(0, 0, -4.4)] as Array[Vector3], "hoch": 23.0, "tempo": 1.7, "abstand": 5.0}), "Wuerfelfall", Vector3(-46, 0.9, -42.0)); platte(-46, 23.4, -51.6); platte(-43.4, 23.4, -51.6); platte(-46, 23.4, -54.2); platte(-43.4, 23.4, -54.2); licht("see4", Vector3(-44.6, 24.8, -53.4))
+	# 2: Pixelfloss
+	ent(Pixelfloss.new(), "Floss", Vector3(-35.0, 1.25, 18.4)); laterne("Floss", "Floßanleger", g(-35.0, 25.4), PI)
+	for q: Array in [[Vector3(-30, 0.7, 6), Vector3(12, 0, 0), 5.0], [Vector3(-18, 0.7, -8), Vector3(-12, 0, 0), 4.4], [Vector3(-30, 0.7, -22), Vector3(13, 0, 0), 3.8], [Vector3(-22, 0.7, -38), Vector3(0, 0, 12), 4.8], [Vector3(-33, 0.7, -36), Vector3(14, 0, 0), 4.2]]: ent(s(Saegeblock.new(), {"travel": q[1], "period": q[2]}), "Saege", q[0])
+	platte(-24, 2.0, -51); platte(-21.4, 2.0, -51); platte(-24, 2.0, -53.6); licht("see2", Vector3(-22.7, 3.3, -51.6)); feder_neon(Vector3(-24, 2.0, -53.6), 9.0)
+	# 5: der unsichtbare Weg
+	var pl: Array[Vector3] = [Vector3(-46, 3.9, 32.0), Vector3(-43.0, 4.0, 36.6), Vector3(-46.6, 4.2, 41.0), Vector3(-44.6, 4.5, 46.2), Vector3(-39.6, 4.8, 48.6), Vector3(-34.8, 5.1, 51.4), Vector3(-29.8, 5.4, 53.6)]; w = [[-45, 4, 26.6]]; for q in pl: w.append([q.x, q.y, q.z])
+	var bl: Array[Vector3] = [Vector3(-45, 4, 27)]; bl.append_array(pl); ent(s(Suchlicht.new(), {"platten": pl, "bahn": bl}), "Suchlicht", g(-55.0, 39.0)); w.append(platte(-24.6, 5.8, 55.4)); weg("unsichtbar", w); licht("see5", Vector3(-24.6, 7.1, 55.4))
+func feder_neon(p: Vector3, h: float) -> void: ent(s(SpringPad.new(), {"height": h, "model": "spring"}), "Feder", p)
+
+# ---------------------------------------------------------------- Bauteilwald: der Norden der Null
+func bauteilwald() -> void:
+	laterne("Wald", "Bauteilwald", g(12.0, -70.0), PI); volk("Volta", 14, "Volta", "volta", 12.6, -78.0, -40)
+	# 1: Leitungen
+	ent(s(Leitungsfeld.new(), {"plan": "egeeteegggeteeeg", "dreh": "0120310213021302", "ein": 0, "raus": 3}), "Leitungen", g(1.0, -90.0)); voll("akku", -6.6, -90.0, 90); glatt(glb("grosse_lampe", g(8.6, -81.0))); licht("wald1", g(8.6, -84.6, 1.3), "strom")
+	# 2: Kondensatoren schiessen ihn hoch, von Baustein zu Baustein
+	var ps := [Vector3(60, 6, -70), Vector3(66, 13.0, -75), Vector3(60, 20.0, -80), Vector3(66, 27.0, -85)]
+	for i in 4:
+		if i > 0: glatt(glb("chip1", ps[i] + Vector3(0.0, -1.6, 0), 90 * (i % 2))); saeule(ps[i] - Vector3.UP * 1.7)
+		ent(s(Abschuss.new(), {"height": 8.2, "laden": 1.4 - 0.15 * i}), "Abschuss", ps[i] + (Vector3(-1.0, 0, 0) if i > 0 else Vector3.ZERO))
+	glatt(glb("chip1", Vector3(60, 32.4, -90))); saeule(Vector3(60, 32.3, -90)); licht("wald2", Vector3(60, 35.3, -90)); laterne("Kondensator", "Kondensatoren", g(55.0, -68.0), PI)
+	# 3: Und, oder, nicht
+	ent(Logikplatine.new(), "Logik", g(116, -80)); licht("wald3", g(116, -88.4, 1.3), "logik"); laterne("Logik", "Logikplatine", g(103.0, -72.0), PI)
+	# 4: vier durchgedrehte Einheiten
+	for q: Array in [[8, -66.6 - 8], [36, -70], [74, -72], [94, -70]]: fremd("wischer", g(q[0], q[1]), {"gruppe": "einheiten", "roam": 5.0})
+	licht("wald4", g(48.0, -69.0, 1.3), "einheiten")
+	# 5: Kabeltanz auf dem Eiland im Norden
+	ent(s(Kabeltanz.new(), {"radius": 7.0}), "Kabeltanz", g(60, -119)); licht("wald5", g(60, -124.6, 1.3), "kabel"); weg("nordinsel", [[60, 6, -98.5], platte(60, 7.0, -103.0), platte(61, 8.0, -107.8), [60, 9, -113.4]]); laterne("Nord", "Insel im Norden", g(54.0, -113.4), PI)
+	# Baeume und Bauteile
+	for q: Array in [["led_baum1", -6, -72], ["led_baum0", 20, -68], ["led_baum3", 28, -94], ["led_baum2", 52, -94], ["led_baum1", 74, -92], ["led_baum0", 84, -70], ["led_baum3", 106, -92], ["led_baum1", 130, -70], ["led_baum2", 132, -92], ["elko_klein0", 26, -71], ["elko_klein1", 30, -88], ["elko_klein2", 24.6, -73.4], ["elko_klein1", 90, -88], ["elko_klein0", 94, -82], ["spule", 72, -80], ["transistor", 44, -72.4], ["transistor", 47.6, -94], ["quarz", 18, -92], ["quarz", 80, -66], ["stiftleiste", 100, -94], ["stiftleiste", 88, -65], ["smd0", 14, -86], ["smd2", 56, -78], ["smd1", 40, -66], ["chip2", 34, -78], ["chip0", 40, -86], ["glasfaser0", -10, -80], ["glasfaser1", 68, -66], ["glasfaser2", 98, -66], ["glasfaser0", 122, -66]]: voll(q[0], q[1], q[2], rng.randf_range(0, 360) if not str(q[0]).begins_with("chip") else 90.0)
+	glatt(glb("widerstand0", g(46.6, -83, -2.0), 90)); glatt(glb("widerstand1", g(92, -70.5), 20)); fremd("virling", g(30, -80)); fremd("popup", g(76, -86)); fremd("virling", g(110, -66)); auge(g(38, -87, 4.0), 90); line(Vector2(48, -84), Vector2(58, -84), 5); line(Vector2(38, -84), Vector2(34, -90), 4)
+
+# ---------------------------------------------------------------- Luefterpark: der Osten der Null
+func luefterpark() -> void:
+	laterne("Wind", "Lüfterpark", g(108.0, -16.0), PI * 0.5); volk("Wendel", 16, "Wendel", "wendel", 110.0, -10.0, -60)
+	# 1: von Aufwind zu Aufwind, ueber den Wolken
+	var au := [[g(128, 74), 8.0, "luefter0", 0.0], [Vector3(141.0, 8.5, 74), 9.0, "luefter0", 0.0], [Vector3(151.6, 15.5, 76), 9.0, "luefter1", 0.0], [Vector3(154.0, 23.0, 65.4), 9.0, "luefter0", 0.0]]
+	for i in 4: ent(s(Aufwind.new(), {"gross": 6.0 if au[i][2] == "luefter0" else 4.0, "hoch": au[i][1], "model": au[i][2]}), "Aufwind", au[i][0]); saeule(au[i][0]) if i > 0 else null
+	glatt(glb("windplatte", Vector3(146, 32.6, 57.6))); saeule(Vector3(146, 31.4, 57.6)); licht("wind1", Vector3(146, 33.9, 57.6)); laterne("Aufwind", "Aufwind", g(120.0, 66.0), PI * 0.5)
+	# 2: zwei grosse Rotoren
+	ent(s(Rotor.new(), {"tempo": 0.55}), "Rotor", Vector3(119, 10.4, 12)); ent(s(Rotor.new(), {"tempo": -0.75}), "Rotor2", Vector3(122, 14.2, -3)); glatt(glb("bahn_pfeiler", Vector3(119, 9.8, 12))); glatt(glb("bahn_pfeiler", Vector3(122, 13.6, -3)))
+	weg("rotor", [[109, 5, 22], klotz("windplatte", Vector3(109, 7.0, 18), Vector3(3.4, 0.45, 3.4), -0.22), klotz("windplatte", Vector3(108.4, 9.0, 13), Vector3(3.4, 0.45, 3.4), -0.22)]); licht("wind2", Vector3(122, 16.0, -3)); laterne("Rotor", "Rotoren", g(106.0, 24.0), PI)
+	# 3: das Eiland im Osten
+	for q: Array in [[Vector3(144, 7.4, -13), 0, "w1"], [Vector3(163, 12.4, -9.4), -40, "w2"], [Vector3(151.6, 19.0, -15.4), 0, "w3"]]: saeule(q[0]); ent(s(Windscheibe.new(), {"gruppe": q[2], "zeit": 7.5}), "Windscheibe_" + q[2], q[0], q[1])
+	for q: Array in [["w1", 141.6, 6.2, -5], ["w1", 146.0, 7.6, -4], ["w2", 160.4, 10.9, 1.0], ["w2", 164.6, 12.7, -2.6], ["w2", 168.6, 14.4, -6.4], ["w3", 166.4, 17.2, -13.4], ["w3", 161.6, 19.0, -16.6], ["w3", 156.4, 20.8, -14.0]]: ent(s(Zeitkeks.new(), {"gruppe": q[0], "model": "windplatte", "masse": Vector3(3.4, 0.45, 3.4), "rest_fx": "pixel"}), "Ausfahrplatte", Vector3(q[1], q[2], q[3]))
+	klotz("windplatte", Vector3(168.0, 15.6, -9.6), Vector3(3.4, 0.45, 3.4), -0.22); saeule(Vector3(168, 14.4, -9.6)); klotz("windplatte", Vector3(152.6, 22.2, -10.0), Vector3(3.4, 0.45, 3.4), -0.22); saeule(Vector3(152.6, 21.0, -10.0)); licht("wind3", Vector3(152.6, 23.5, -10.0)); laterne("Osten", "Insel im Osten", g(151.0, 0.0), PI)
+	# 4: Ringe auf Zeit
+	var ri: Array[Vector3] = [g(112, 84, 1.9), g(119.5, 88, 2.4), g(127, 84, 3.4), Vector3(120.0, 9.2, 80.0), Vector3(113, 13.6, 76.0), Vector3(108, 11.4, 69.5), Vector3(106.4, 8.4, 63.0), g(109.0, 56.0, 1.9)]
+	ent(s(Ringlauf.new(), {"ringe": ri, "drehung": [90.0, 75.0, 110.0, 120.0, 0.0, 40.0, 10.0, -20.0] as Array[float], "liegend": [4] as Array[int], "zeit": 30.0}), "Ringlauf", g(105.5, 80.0)); ent(s(Aufwind.new(), {"gross": 6.0, "hoch": 10.0, "model": "luefter0"}), "Aufwind", g(113, 76)); licht("wind4", g(105.5, 84.0, 1.3), "windringe"); laterne("Ringe", "Ringstrecke", g(103.4, 88.0), PI)
+	for q: Array in [["luefter2", 126, -48], ["luefter1", 108, -50], ["luefter0", 130, 44]]: glb(q[0], g(q[1], q[2]))
+	for q: Array in [["windsack", 105, -28], ["windsack", 131, 24], ["windsack", 133, 92], ["heizrohr", 104, -44], ["heizrohr", 124, 50], ["heizrohr", 104, 32], ["glasfaser1", 131, -8], ["glasfaser2", 106, 50], ["kabeltrommel", 112, -28], ["kabeltrommel", 125, 28]]: voll(q[0], q[1], q[2], rng.randf_range(0, 360))
+	fremd("popup", g(112, 0)); fremd("wischer", g(126, 20)); fremd("virling", g(118, -20)); fremd("virling", g(110, 46)); fremd("wischer", g(124, 90)); auge(g(120, 34, 4.4), 200); line(Vector2(108, -26), Vector2(108, -46), 5); line(Vector2(122, -18), Vector2(122, -30), 4)
+
+# ---------------------------------------------------------------- Tastenfeld: der Sueden der Null
+func tastenfeld() -> void:
+	laterne("Tasten", "Tastenfeld", g(36.0, 89.0), PI); volk("Tippi", 13, "Tippi", "tippi", 27.0, 87.4, 160); ent(Tastatur.new(), "Tastatur", g(36.0, 74.0)); licht("taste1", g(36.0, 86.4, 1.3), "wort"); licht("taste2", g(30.0, 91.0, 1.3), "raetsel")
+	ent(s(Tastensturm.new(), {"plan": ["opo.opo", "poo.oop", "ooopooo", "opo.opo", "p.ooo.p", "oopopoo"] as Array[String]}), "Tastensturm", Vector3(50, 3.4, 103.6)); licht("taste3", g(50.0, 97.4, 1.3), "sturm"); laterne("Sturm", "Tastensturm", g(42.0, 95.6), 0.0)
+	voll("riesenmaus", 86, 82, 200); voll("riesenmaus", 0, 88, 40, 0.8); for q: Array in [["taste", 72, 90], ["taste_dunkel", 76, 72], ["taste", 4, 72], ["taste_mittel", 66, 68], ["taste_dunkel", 96, 90], ["taste", 90, 68]]: klotz(q[0], g(q[1], q[2]), Vector3(4.6 if q[0] == "taste_mittel" else 2.8, 0.9, 2.8), 0.45, rng.randf_range(-20, 20))
+	fremd("virling", g(80, 76)); fremd("popup", g(70, 84)); fremd("virling", g(8, 80)); line(Vector2(60, 66), Vector2(60, 78), 5); voll("glasfaser1", 98, 64, 0); voll("glasfaser2", -8, 90, 0); voll("kabeltrommel", 78, 92, 30)

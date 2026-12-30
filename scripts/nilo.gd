@@ -347,19 +347,21 @@ func hurt(from: Vector3, force := 7.0) -> void:
 func heal(n: int) -> void: hp = mini(HP_MAX, hp + n); Game.changed.emit()
 
 func _drown() -> void:
-	Fx.burst(Game.level.nass(global_position), Vector3(global_position.x, 0.1, global_position.z), 1.6); Fx.ring(Vector3(global_position.x, 0.05, global_position.z), 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash"); Game.buzz(60, 0.7); Sfx.hover(false)
+	var wo := global_position; wo.y = Game.level.spiegel(wo); var pix: bool = Game.level.pixelig(wo); Fx.burst(Game.level.nass(global_position), wo, 1.6 if not pix else 2.2); if pix: Fx.burst("pixel", wo + Vector3.UP * 0.7, 2.0); Fx.ring(wo, 2.4, 0.5, Color(1.0, 0.1, 0.7, 0.9)); Sfx.play("pixel")
+	else: Fx.ring(wo - Vector3.UP * 0.05, 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash" if Game.level.welt != "cyber" else "whoosh")
+	Game.buzz(60, 0.7); Sfx.hover(false)
 	hp -= 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
 	var nah := _sicher; var nah_yaw := _sicher_yaw; await _w(0.45); await Game.hud.iris_out(0.35)
 	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
 	if nah != Vector3.INF: visual.visible = true; teleport(nah + Vector3.UP * 0.05, nah_yaw); Game.changed.emit(); Game.cam.snap(Game.cam.yaw)
 	else: _home(); Game.cam.snap(checkpoint_yaw + PI)
 	play("shake", 0.0); _anim_hold = 0.95; st = S.LOCK; await _w(0.10); Game.hud.iris_in(0.4); Sfx.play("shake", -5); await _w(0.12)
-	for i in 3: Fx.burst("drops", global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
+	for i in 3: Fx.burst("pixel" if pix else "drops", global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
 	st = S.NORMAL; inv = 1.2; _dead = false
 ## Fester Boden rundherum, der bleibt, wo er ist? Dann ist das die Stelle fuer die Rueckkehr aus dem Wasser
 func _merken() -> void:
 	if not _ray.is_colliding() or global_position.y < 0.15: return
-	var c := _ray.get_collider(); if not c is StaticBody3D or c is AnimatableBody3D or c is SpringPad or c is Zeitkeks: return
+	var c := _ray.get_collider(); if not c is StaticBody3D or c is AnimatableBody3D or c is SpringPad or c is Zeitkeks or c.is_in_group("fluechtig"): return
 	var sp := get_world_3d().direct_space_state
 	for i in 4:
 		var o := global_position + Vector3(0.62, 0, 0).rotated(Vector3.UP, i * PI / 2); var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.5, o + Vector3.DOWN * 0.45, 1)); if not h or h.collider is AnimatableBody3D: return
@@ -455,7 +457,8 @@ func _wo() -> String:
 	return (str(c.name) + str(c.get_parent().name) + str(c.get_parent().get_parent().name)).to_lower()
 func _ground() -> String:
 	var n := _wo()
-	if "island" in n or "gelaende" in n: return ["stone", "grass", "sand", "sand" if Game.level.welt == "insel" else "keks", "sand", "guss"][Game.level.bodenart(global_position)]
+	if "island" in n or "gelaende" in n: return ["stone", "grass", "sand", "sand" if Game.level.welt == "insel" else "keks", "sand", "guss", "plastik", "stone", "blech", "plastik", "plastik", "blech", "plastik"][Game.level.bodenart(global_position)]
+	if Game.level.welt == "cyber": return "blech" if ["container", "bahn", "wind", "press", "kabine", "etage", "rotor", "schublade"].any(func(k: String) -> bool: return k in n) else "plastik"
 	for k: String in ["torte", "makrone", "marsh", "donut", "sahne", "gelee", "cupcake"]: if k in n: return "guss"
 	for k: String in ["keks", "waffel", "riegel", "haus", "tunnel", "brezel", "dreher"]: if k in n: return "keks"
 	for k: String in ["plat", "block", "pencil", "crate", "spool", "steg", "buecher", "wood"]: if k in n: return "wood"

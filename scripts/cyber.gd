@@ -4,15 +4,35 @@ extends Welt
 
 const FIREWALL := 10              ## so viele Lichter braucht der Serverturm
 const NOETIG := 16
+const NAMEN := {"zwei": "Einheit 2", "vier": "Einheit 4", "sieben": "Einheit 7"}
 
 func _ready() -> void:
-	lied = "cyber"; tagzeit = "cyber"; grund("cyber"); start_yaw = PI; _boat_y = 0.3; boat_at(Vector3(-86, 0.3, 101.0), -PI / 2); look.mood("cyber"); _bilder()
+	lied = "cyber"; tagzeit = "cyber"; grund("cyber"); start_yaw = PI; _boat_y = 0.3; boat_at(Vector3(-86, 0.3, 101.0), -PI / 2); look.mood("cyber"); _bilder(); stand(Game.light_count(welt), 0.0)
 	set_quality(Game.quality); story = Regie.new(); add_child(story); story.setup(self)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
 func _process(dt: float) -> void: beat_time += dt; schaukeln(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
+
+# ---------------------------------------------------------------- See und Wolken
 func im_see(p: Vector3) -> bool: return boden.art(p.x, p.z) == Boden.GLITCH
 func tief(p: Vector3) -> float: return -99999.0 if p.y < -60.0 else (1.0 if im_see(p) else -2.6)
+func pixelig(p: Vector3) -> bool: return im_see(p)
+func nass(p: Vector3) -> String: return "pixel" if im_see(p) else "wolke"
+func spiegel(p: Vector3) -> float: return 1.0 if im_see(p) else -1.6
+
+# ---------------------------------------------------------------- Mit jedem Licht wird es ruhiger
+func stand(n: int, sek: float) -> void:
+	var k := clampf(1.0 - 0.75 * n / float(NOETIG), 0.18, 1.0); var alt: float = get_meta("glitch_k", 1.0); set_meta("glitch_k", k)
+	if sek <= 0.0: RenderingServer.global_shader_parameter_set("glitch_k", k)
+	else: create_tween().tween_method(func(v: float) -> void: RenderingServer.global_shader_parameter_set("glitch_k", v), alt, k, sek)
+	for e: Einheit in get_tree().get_nodes_in_group("einheiten"): e.stand(n, sek > 0.0)
+	Sfx.wach(lied, clampf((n - 2) / 10.0, 0.0, 1.0))
+func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
+func licht_zahl() -> String:
+	var n := Game.light_count(welt); if n < FIREWALL: return "%d von %d für die Firewall" % [n, FIREWALL]
+	return "%d von %d" % [n, NOETIG if n < NOETIG else Lichter.zahl(welt)]
+func firewall_auf() -> bool: return Game.light_count(welt) >= FIREWALL
+
 ## Was auf den Bildschirmen laeuft, steht als Angabe am Haus: je Bildschirm [Feld, Takt, Anzahl]
 func _bilder() -> void:
 	for m: MeshInstance3D in find_children("schirm*", "MeshInstance3D", true, false):
@@ -20,3 +40,60 @@ func _bilder() -> void:
 		while q != self and not q.has_meta("bilder"): q = q.get_parent()
 		if q == self: continue
 		var b: Array = q.get_meta("bilder"); var i := int(str(m.name).trim_prefix("schirm")); if i < b.size(): m.set_instance_shader_parameter("bild", float(b[i][0])); m.set_instance_shader_parameter("takt", float(b[i][1])); m.set_instance_shader_parameter("zahl", float(b[i][2]))
+
+# ---------------------------------------------------------------- Aufgaben
+func zeitlauf(gruppe: String, zeit: float) -> void:
+	Game.hud.uhr(zeit); var n := get_tree().get_nodes_in_group("z_" + gruppe); for i in n.size(): (n[i] as Zeitkeks).an(zeit, 0.15 + i * 0.12)
+func _merk(t: String, sek := 4.0) -> void:
+	if t == "": return
+	Game.hint.emit(t); await get_tree().create_timer(sek).timeout; if Game.hud._note_raw == t: Game.hint.emit("")
+func merk_text(was: String, a := 0, b := 0) -> void:
+	match was:
+		"schloss": _merk("Falsche Zahl. Jeder Bildschirm in der Datenbank zeigt\neine Ziffer und darunter, an welcher Stelle sie kommt.", 5.0)
+		"bot": _merk("Du hast den Paketroboter erwischt!")
+		"kinder": Game.hud.zaehler(0, 0); _merk("Noch %s." % ("ein Virenkind" if a == 1 else "%d Virenkinder" % a), 2.0)
+		"ringe": _merk("Die Zeit ist um. Du hast %d von %d Ringen geschafft.\nStampf wieder auf den Knopf, dann geht es von vorne los." % [a, b], 5.0)
+		"kabel": _merk("Du bist runtergefallen. Stampf wieder auf den Knopf,\ndann fangen die Kabel von vorne an.", 5.0)
+		"sturm": _merk("Die Tasten sind alle wieder da. Du kannst es gleich\nnoch mal versuchen.", 4.0)
+		"wischer": if not Game.flags.has("wischer_text"): Game.flags["wischer_text"] = true; _merk("@Einheit@Neustart fertig. Oh, hallo!\nEntschuldigung, ich habe eben komplett gesponnen.", 4.5)
+
+# ---------------------------------------------------------------- Gespraeche
+func _hat(id: String) -> bool: return Game.has_light(welt, id)
+func _fehlt(k: int) -> String: return "ein Licht" if k <= 1 else "%d Lichter" % k
+func rede(v: Volk) -> String:
+	var n := Game.light_count(welt); var ruhig := _hat("turm1"); var fest := Game.flags.has("bin_fest")
+	match v.rolle:
+		"blinkert":
+			if fest: return "Guten Abend, Nilo! Alle Einheiten laufen, keine Störung.\nIch habe heute zum ersten Mal seit Wochen frei."
+			if ruhig: return "Der Virus ist geschnappt! Fehlen nur noch %s,\ndann laufen alle Einheiten wieder." % _fehlt(NOETIG - n) if n < NOETIG else "Komm in die Stadt, vor der Spielhalle wartet alles auf dich!"
+			if not "zeit" in Game.aufsaetze: return "Geh bitte zuerst zu Frau Register in die Datenbank,\nimmer geradeaus nach Norden.\nSie hat etwas für deinen kleinen Roboter."
+			if n >= FIREWALL: return "Wir sind wieder genug Einheiten!\nDie Firewall am Serverturm ist offen.\nDu findest ihn mitten in Electri*CITY."
+			return "Bitte sammel die Lichter weiter ein!\nMit noch %s bekommen wir die Firewall\nam Serverturm auf." % _fehlt(FIREWALL - n)
+		"klaus": return "Hast du irgendwo ein Kabel gesehen? Zwei Meter, grau?\nIch bin gestern nur kurz einkaufen gewesen,\nund jetzt ist es weg." if not ruhig else "Mein Kabel ist wieder da! Dieser Kopirr hat es\nals Springseil benutzt. Kannst du dir das vorstellen?"
+		"register":
+			if fest: return "Unter V steht jetzt nur noch, was mit V anfängt.\nIch habe alles zweimal nachgesehen."
+			if not "zeit" in Game.aufsaetze: return "Nicht anfassen! Ach so, du bist wegen der Lichter hier.\nDann nimm den Knopf da vorne. Damit bleiben Sachen\nfünf Sekunden lang stehen. Hier rennt ja sonst alles weg."
+			if not _hat("db1"): return "Der Lasergang da drüben sollte eigentlich nur Diebe\nabhalten. Jetzt komme ich selbst nicht mehr durch.\nHalt die Laser mit dem Knopf an."
+			if not _hat("db6"): return "Hinter mir stehen drei Kisten falsch herum im Gang.\nA gehört auf A, M auf M und Z auf Z.\nDas kann doch nicht so schwer sein!"
+			if not _hat("db5"): return "Mir sind fünf Datenkäfer weggekrabbelt.\nDie fressen Löcher in die Akten!\nSammelst du sie bitte ein?"
+			return "Hier ist es endlich wieder ordentlich.\nTritt dir bitte die Füße ab, wenn du reinkommst." if n >= FIREWALL else "Weiter hinten ist noch mehr durcheinander.\nSchau mal beim Tresor und oben im Archiv."
+		"ulla": return "Halt mal den Roboter an! Der rennt seit gestern mit\nmeinem Paket im Kreis und hört überhaupt nicht zu." if not _hat("db3") else "Danke, das Paket ist angekommen.\nEs waren Socken drin. Ich habe gar keine Füße."
+		"volta":
+			if not _hat("wald1"): return "Hi, ich bin Volta! Ich will die große Lampe zum Laufen\nbringen. Stampf auf die Kacheln, dann drehen sie sich.\nDer Strom muss vom Akku bis zur Lampe kommen."
+			if not _hat("wald3"): return "Im Osten steht noch meine Logikplatine.\nBei UND müssen beide an sein, bei ODER reicht einer,\nund NICHT macht aus an einfach aus."
+			if not _hat("wald4"): return "Hier rennen vier Antivirus-Einheiten rum und spinnen.\nHüpf ihnen auf den Kopf, da sitzt der Knopf\nzum Neustarten."
+			return "Zieh mich mal hinten auf, wenn du Zeit hast.\nIch bastel gerade an einem Toaster, der Musik macht."
+		"wendel": return "Früher hab ich hier das Wetter gezeigt. Jetzt zeig ich\nnur noch Wind, Wind und Wind. Spring in den Luftstrom\nund halt {jump} gedrückt, dann schwebst du weit." if not _hat("wind1") else "Morgen wird es windig. Übermorgen auch.\nEigentlich immer, wir haben halt sehr viele Lüfter."
+		"tippi":
+			if not _hat("taste1"): return "Willkommen auf dem Tastenfeld! Spring auf die Buchstaben,\ndann stehen sie oben auf dem Bildschirm.\nAber bitte ohne Tippfehler, da bin ich empfindlich."
+			if not _hat("taste2"): (($Tastatur) as Tastatur).fragen(); return "Prima, alles richtig geschrieben!\nDann habe ich jetzt drei Rätsel für dich.\nDie erste Frage steht schon oben, spring einfach die Antwort."
+			return "Du kannst ja richtig gut buchstabieren!\nTipp ruhig weiter, was dir einfällt."
+		"laden": return "Du hast den ganzen Laden leer gekauft!\nKomm trotzdem gern vorbei, ich spiel dir was vor." if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider) else "Hör mal, die Kopfhörer hier leuchten im Takt!\nStell dich auf die Matte und probier sie auf.\nIch hab früher auch mal in einer Band gespielt."
+		"jojo":
+			if ruhig: return "Kopirr wohnt jetzt bei uns! Der kann ALLE Spiele,\naber er schummelt. Ich hab ihn schon dreimal erwischt!"
+			if ["spiel1", "spiel2", "spiel3", "spiel4"].all(func(q: String) -> bool: return _hat(q)): return "Du hast alle vier geschafft! ALLE!\nDas muss ich sofort Tippi erzählen!"
+			return "Hallo hallo hallo! Willst du spielen? Stell dich vor einen\nAutomaten, dann saugt der dich rein. Ist gar nicht\nschlimm, mir passiert das jeden Tag!"
+		"tv": return "Ich habe neunundneunzig Programme, und auf allen\nkommt nur noch dieser Virus." if not ruhig else "Endlich läuft wieder was anderes!\nGleich kommt eine Sendung über Schnecken."
+		"roller": return "Die Hochbahn fährt immer im Kreis.\nWenn du auf dem Dach mitfährst, zieh bei den Schildern\nden Kopf ein. Von mir hast du das aber nicht."
+		"kopirr": return "Noch eine Runde, noch eine Runde!\nDiesmal schummel ich auch nur ein bisschen. Versprochen!"
+	return v.text

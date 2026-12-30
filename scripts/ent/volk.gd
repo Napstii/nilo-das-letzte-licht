@@ -7,6 +7,7 @@ extends StaticBody3D
 @export var rolle := ""
 @export_multiline var text := ""
 @export var laune := "idle"
+const TON := [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92, 0.78, 0.88, 1.45, 0.62, 1.30, 1.12, 1.00, 0.86]
 var _m: Node3D
 var _a: AnimationPlayer
 var _cur := ""
@@ -25,7 +26,7 @@ func _an() -> void:
 func sag(t: String) -> void:
 	if t == "": return
 	Game.hint.emit("@%s@%s" % [wer, t]); _rede = clampf(t.length() * 0.05, 1.2, 4.0)
-	for i in clampi(t.length() / 9, 2, 8): get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: Sfx.at("blip", global_position, -9, 0.14, [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92][form] / clampf(scale.x, 0.6, 1.2)))
+	for i in clampi(t.length() / 9, 2, 8): get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: Sfx.at("blip", global_position, -9, 0.14, TON[form % TON.size()] / clampf(scale.x, 0.6, 1.2)))
 func _ab() -> void: if _nah: _nah = false; _rede = 0.0; Game.hint.emit("")
 func _process(dt: float) -> void:
 	var p := Game.player; if p == null or global_position.distance_to(p.global_position) > 40.0: return
