@@ -1288,3 +1288,177 @@ func _leitung(lf: Leitungsfeld) -> Array:
 	if not geh.call(geh, lf.ein * lf.breite, 2, {}): return []
 	for i: int in best[0]: st[i] = best[0][i]
 	return st
+
+func cyber_auf5() -> void:      # Floss quer ueber den See
+	var f := l.get_node("Floss") as Pixelfloss; var tr := 0; await put(-35, 1.4, 18.4); var saeg: Array = l.get_children().filter(func(n: Node) -> bool: return n is Saegeblock); var gut := true
+	for w: Vector2 in [Vector2(-31, 14), Vector2(-31, -1), Vector2(-31, -14), Vector2(-28, -29), Vector2(-24, -46.4)]:
+		for t in 2400:
+			var ab := w - Vector2(f.position.x, f.position.z); if ab.length() < 1.4: break
+			var d := ab.normalized() * 1.5; var halt := false; if t == 2399: gut = false
+			for s: Saegeblock in saeg:
+				var fern := Vector2(s.global_position.x - f.position.x, s.global_position.z - f.position.z); if fern.length() < 11.0 and fern.length() > 5.0 and fern.normalized().dot(ab.normalized()) > 0.55: halt = true
+			if halt and t < 240: d = Vector2.ZERO
+			var z := Vector2(f.position.x + d.x, f.position.z + d.y); steer(z.x + f.v.x * 0.1, z.y + f.v.z * 0.1, 0.7); if Vector2(p.global_position.x - z.x, p.global_position.z - z.y).length() < 0.35: stop()
+			for s: Node3D in saeg: var a: Vector3 = s.global_position - p.global_position; if Vector2(a.x, a.z).length() < 3.2 and p.is_on_floor(): press("jump"); await _f(14); rel("jump")
+			await _f(1); if p.hp < 3: tr += 1; p.hp = 3
+			if p.global_position.distance_to(f.global_position) > 9.0 or p._dead: print("    Vom Floss gefallen bei ", f.position); gut = false; break
+		if not gut: break
+		print("    Wegpunkt ", w, " erreicht, Treffer ", tr)
+	stop(); check("Floss kommt drueben an", gut, "%d Treffer, %s" % [tr, f.position]); if gut: await leap(-24, -51); check("Sprung auf den Block", p.global_position.y > 1.6, str(p.global_position)); await _hol("see2")
+func _jage(gruppe: String, licht: String) -> void:
+	for v in 40:
+		var q: Array = get_tree().get_nodes_in_group("hittable").filter(func(n: Node) -> bool: return n is Grummel and n.st != Grummel.G.DEAD and (n.gruppe == gruppe or n.get("bande") == gruppe)); if q.is_empty(): break
+		p.hp = 3; await put(q[0].global_position.x, q[0].global_position.y + 4.0, q[0].global_position.z); await put(q[0].global_position.x, q[0].global_position.y + 2.2, q[0].global_position.z); p.st = Nilo.S.NORMAL; press("pound"); await _f(2); rel("pound"); await _f(40)
+	await _f(60); await _hol(licht)
+func cyber_auf6() -> void: await _jage("kinder", "see3"); await _jage("einheiten", "wald4")
+func cyber_fall() -> void:      # gegen die fallenden Wuerfel nach oben
+	var wf := l.get_node("Wuerfelfall") as Wuerfelfall; var best := 0.0; var oben := false; await put(-46, 3.4, -36.0, PI); var spr := 0; var t0 := Game.play_time
+	for v in 260:
+		var y := p.global_position.y; var z: Node3D = null; var wert := 1e9; if p.is_on_floor(): best = maxf(best, y)
+		if y > 20.6: await leap(-46, -51.6, true); if p.global_position.y > 22.6: oben = true; break
+		for b in wf._w: var d: Vector3 = b.global_position - p.global_position; var fl := Vector2(d.x, d.z).length(); if b.collision_layer == 1 and fl > 1.5 and fl < 7.4 and d.y > -0.5 and d.y < 2.6 and absf(d.y - 1.9) < wert and b.global_position.y < 23.0: wert = absf(d.y - 1.9); z = b
+		if z == null: await _f(2); if p.global_position.y < 2.2 or p._dead: await _f(60); await put(-46, 3.4, -36.0, PI)
+		if z == null: continue
+		spr += 1; await leap(z.global_position.x, z.global_position.z, false, false, z)
+	check("Wuerfelfall bis oben", oben, "%d Spruenge, %.0f s, hoechstens %.1f" % [spr, Game.play_time - t0, best]); await _hol("see4")
+func cyber_auf7() -> void:      # Kondensatoren
+	var ps := [Vector3(60, 6, -70), Vector3(65, 13.0, -75), Vector3(59, 20.0, -80), Vector3(65, 27.0, -85), Vector3(60, 32.4, -90)]; var gut := false
+	for v in 3:
+		await put(60, 7.8, -70, PI); gut = true
+		for i in 4:
+			await _bis(func() -> bool: return p.velocity.y > 12.0, 200); if p.velocity.y < 12.0: print("    Abschuss %d zuendet nicht " % i, p.global_position); gut = false; break
+			await _f(8)
+			for t in 260:
+				var d := steer(ps[i + 1].x, ps[i + 1].z, 0.5 if Vector2(ps[i + 1].x - p.global_position.x, ps[i + 1].z - p.global_position.z).length() < 1.4 else 1.0); if d < 0.4: stop()
+				await _f(1); if t > 20 and p.is_on_floor() or p._dead: break
+			stop()
+			if p.global_position.distance_to(ps[i + 1]) > 3.4: print("    nach Abschuss %d daneben " % i, p.global_position); gut = false; break
+		if gut: break
+	check("Von Kondensator zu Kondensator", gut); await _hol("wald2")
+func cyber_kabel() -> void:
+	var k := l.get_node("Kabeltanz") as Kabeltanz; var o := k.global_position; await _stampf(o.x, o.y + 0.4, o.z + k.radius * 0.62); await go(o.x + 4.6, o.z, 0.4, 2.0); check("Kabel laufen", k.laeuft); var tr := 0
+	for t in 3000:
+		if not k.laeuft: break
+		var nah := false; for q in k._a: if q.visible: var x := q.to_local(p.global_position); var tempo := 2.4 if q == k._a[0] else 1.6; if x.x > 0.0 and absf(x.z) < tempo * 4.6 * 0.24 + 0.2 and absf(x.z) > 0.3: nah = true
+		if nah and p.is_on_floor(): press("jump"); await _f(10); rel("jump")
+		steer(o.x + 4.6, o.z, 0.6); if Vector2(p.global_position.x - o.x - 4.6, p.global_position.z - o.z).length() < 0.4: stop()
+		await _f(1); if p.hp < 3: tr += 1; p.hp = 3
+	check("Vierzig Sekunden durchgehalten", not k.laeuft and tr < 4, "%d Treffer" % tr); await _hol("wald5")
+func cyber_wind() -> void:
+	var au: Array = l.get_children().filter(func(n: Node) -> bool: return n is Aufwind and n.position.z < 78.0 and n.position.x > 120.0 and n.position.z > 60.0); au.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.y < b.position.y); var ziele: Array = au.map(func(a: Node3D) -> Vector3: return a.global_position); ziele.append(Vector3(146, 32.6, 57.6)); var gut := false
+	for v in 3:
+		await put(ziele[0].x, ziele[0].y + 1.0, ziele[0].z, PI / 2); gut = true
+		for i in range(1, 5):
+			var hoch := -99.0
+			for t in 400:
+				await _f(1); steer(ziele[i - 1].x, ziele[i - 1].z, 0.3); if t > 60 and p.global_position.y < hoch + 0.02 and t % 20 == 0: break
+				if t % 20 == 0: hoch = p.global_position.y
+			press("jump"); for t in 300: var d := steer(ziele[i].x, ziele[i].z); await _f(1); if d < 1.0 or p._dead or p.global_position.y < ziele[i].y - 3.0: break
+			rel("jump"); stop(); if Vector2(p.global_position.x - ziele[i].x, p.global_position.z - ziele[i].z).length() > 2.5: print("    Wind %d daneben " % i, p.global_position, " wollte ", ziele[i], " Abflug ", hoch); gut = false; break
+		if gut: break
+	await _f(30); check("Von Wind zu Wind", gut, str(p.global_position)); await _hol("wind1")
+func cyber_rotor() -> void:
+	var r1 := l.get_node("Rotor") as Rotor; var r2 := l.get_node("Rotor2") as Rotor; var gut := false
+	for v in 6:
+		await put(121.8, 9.6, 23.4, PI); if not await _blatt(r1): continue
+		if not await _blatt(r2): continue
+		for t in 300: steer(126, -3.6, 0.8); await _f(1); if Vector2(p.global_position.x - 126, p.global_position.z + 3.6).length() < 1.0: break
+		stop(); gut = p.global_position.y > 12.8; print("    Nabe 2: ", p.global_position); if gut: break
+	check("Ueber beide Rotoren", gut); await _hol("wind2")
+## Wartet, bis ein Blattende in Reichweite kommt, und springt drauf. Auf einem Rotor laesst sich der Bot so lange mittragen
+func _blatt(r: Rotor) -> bool:
+	var i := -1; var wo := func(k: int, dt: float) -> Vector3: var a := r.rotation.y + r.tempo * dt + k * PI / 2; return r.global_position + Vector3(cos(a), 0, -sin(a)) * 6.6
+	for t in 2400:
+		for k in 4: var z: Vector3 = wo.call(k, 0.75); if Vector2(z.x - p.global_position.x, z.z - p.global_position.z).length() < 5.4: i = k
+		if i >= 0: break
+		await _f(1)
+	if i < 0: print("    kein Blatt kommt nah genug ", p.global_position); return false
+	press("jump"); await _f(2)
+	for t in 200:
+		var z: Vector3 = wo.call(i, 0.12); var d := steer(z.x, z.z); if OS.has_environment("SPUR") and t % 6 == 0: print("      Blatt ", t, " ", p.global_position.snapped(Vector3.ONE * 0.1), " ", z.snapped(Vector3.ONE * 0.1), " st", p.st)
+		if p.velocity.y < 1.2 and d < 0.7: rel("jump")
+		await _f(1); if t > 8 and p.is_on_floor() or p._dead: break
+	rel("jump"); stop(); var gut := absf(p.global_position.y - r.global_position.y) < 1.0 and not p._dead; if not gut: print("    Blatt verfehlt ", p.global_position, " Rotor ", r.global_position); await _f(40)
+	return gut
+func cyber_osten() -> void:
+	Game.aufsatz = "kugeln"; var gut := true
+	await put(137.4, 5.2, -4, PI / 2); await leap(143.6, -5.0, true); await leap(149.6, -4.0, true); check("Hinueber auf die Insel", p.global_position.y > 8.8, str(p.global_position))
+	for q: Array in [["w2", Vector3(157.0, 9.0, 1.0), [[160.4, 10.9, 1.0], [164.6, 12.7, -2.6], [168.6, 14.4, -6.4], [168.0, 15.6, -9.6]]], ["w3", Vector3(168.0, 15.7, -9.6), [[166.4, 17.2, -13.4], [161.6, 19.0, -16.6], [156.4, 20.8, -14.0], [152.6, 22.2, -10.0]]]]:
+		await put(q[1].x, q[1].y + 0.2, q[1].z, PI); gut = await _scheibe(q[0], q[2]); check("Scheibe " + q[0], gut)
+	await _hol("wind3")
+func _scheibe(n: String, weg: Array) -> bool:
+	var s := l.get_node("Windscheibe_" + n) as Windscheibe; var o := p.global_position
+	for v in 3:
+		await put(o.x, o.y + 0.1, o.z, PI); while s._rest > 0.0: await _f(5)
+		await _anvisieren(s, 1, 120); for i in 50: if s._rest <= 0.0: await _f(1)
+		if s._rest <= 0.0: print("    Scheibe ", n, " nicht getroffen"); continue
+		await _f(20); var gut := true; for q: Array in weg: await leap(q[0], q[2], true); if absf(p.global_position.y - q[1]) > 0.8: gut = false; print("    ", n, " ", q, " daneben ", p.global_position); break
+		if gut: return true
+	return false
+func cyber_ringlauf() -> void:
+	var r := l.get_node("Ringlauf") as Ringlauf; var gut := false
+	for v in 4:
+		await _stampf(r.global_position.x, r.global_position.y + 0.4, r.global_position.z); if not r.laeuft: continue
+		for t in 1900:
+			if not r.laeuft: break
+			var i := r.dran; var z := r._r[i].global_position; var n := r._r[i].global_basis.z.normalized(); var h := p.global_position + Vector3.UP * 0.55
+			if i in r.liegend: n = Vector3.ZERO
+			elif signf((h - z).dot(n)) > 0.0: n = -n
+			if OS.has_environment("SPUR") and i == 5 and t % 8 == 0: print("      R5 ", p.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " ", p._hovering, " ", n.snapped(Vector3.ONE * 0.1))
+			var d := steer(z.x + n.x * 1.2, z.z + n.z * 1.2); if p.is_on_floor() and d < 6.5 and z.y - h.y > 0.6: press("jump")
+			if p.is_on_floor() and z.y - h.y < 0.6: rel("jump")
+			if not p.is_on_floor() and d / 7.0 < sqrt(maxf(0.0, h.y - z.y) / 13.0): rel("jump")
+			elif not p.is_on_floor(): press("jump")
+			if p.is_on_floor() and z.y - h.y > 3.0 and i in [4, 5]: steer(113, 76)
+			await _f(1)
+			if p.is_on_floor() and t % 40 == 0: rel("jump"); await _f(2)
+		rel("jump"); stop(); gut = r.geschafft; print("    Ringe ", r.dran, " Rest %.1f" % r._rest, " ", p.global_position); if gut: break
+	check("Alle Ringe in der Zeit", gut); await _hol("wind4")
+func cyber_tasten() -> void:
+	var t := l.get_node("Tastatur") as Tastatur; await _tippe(t, "LICHT"); await _f(150); await _hol("taste1"); t.fragen(); for w in ["TISCH", "SCHIRM", "LOCH"]: await _tippe(t, w); await _f(150)
+	await _hol("taste2")
+func _tippe(t: Tastatur, wort: String) -> void:
+	for v in 3:
+		await put(t.global_position.x, t.global_position.y + 1.3, t.global_position.z, 0.0); await _f(80); check("Wort gefragt", t.wort == wort, t.wort)
+		for i in wort.length():
+			for q in t.tasten: if q.zeichen == wort[i]: await go(q.global_position.x, q.global_position.z, 0.35, 6.0)
+			press("jump"); await _f(4); rel("jump"); await _bis(func() -> bool: return p.is_on_floor(), 90); await _f(6); print("      ", wort[i], " -> ", t.getippt, " bei ", t.to_local(p.global_position).snapped(Vector3.ONE * 0.1), " sperre %.1f" % t._sperre)
+		if t.getippt == wort or t._sperre > 1.0: check("Getippt " + wort, true, "Versuch %d" % (v + 1)); return
+		print("    getippt: ", t.getippt)
+	check("Getippt " + wort, false, t.getippt)
+func cyber_sturm() -> void:
+	var s := l.get_node("Tastensturm") as Tastensturm; var pkt := {}; var alle := {}
+	for z in s.plan.size(): for x in s.plan[z].length(): if s.plan[z][x] != ".": alle[Vector2i(x, z)] = true; if s.plan[z][x] == "p": pkt[Vector2i(x, z)] = true
+	var weg := _rundgang(alle, pkt); check("Rundgang ohne Wiederholung", not weg.is_empty(), "%d Tasten" % weg.size()); var gut := false
+	for v in 3:
+		var a: Vector2i = weg[0]; var o := s.global_position; var br := s.plan[0].length(); var wo := func(q: Vector2i) -> Vector2: return Vector2(o.x + (q.x - (br - 1) * 0.5) * 3.4, o.z + q.y * 3.4)
+		var st: Vector2 = wo.call(a); await put(st.x, o.y + 1.6, st.y, 0.0)
+		for i in range(1, weg.size()):
+			var q: Vector2 = wo.call(weg[i]); var d: Vector2i = weg[i] - weg[i - 1]; if absi(d.x) + absi(d.y) > 1: await leap(q.x, q.y, d.length() > 1.5)
+			else: await go(q.x, q.y, 1.25, 1.0)
+			if p._dead or p.global_position.y < o.y: print("    gefallen von ", weg[i - 1], " nach ", weg[i], " Punkte ", s._hat, " ", p.global_position, " sollte ", q, " st ", p.st); break
+		stop(); await _f(20); gut = s._hat >= s._soll or s.geschafft; if gut: break
+		await _f(120)
+	check("Alle Punkte", gut, "%d von %d" % [s._hat, s._soll]); await _hol("taste3")
+func _rundgang(alle: Dictionary, pkt: Dictionary) -> Array:
+	var schritte := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]; var n := [0]
+	var geh := func(ich: Callable, weg: Array, war: Dictionary, offen: int) -> Array:
+		if offen == 0: return weg
+		n[0] += 1; if n[0] > 60000: return []
+		var a: Vector2i = weg.back(); var ziele: Array = schritte.map(func(q: Vector2i) -> Vector2i: return a + q).filter(func(q: Vector2i) -> bool: return alle.has(q) and not war.has(q)); ziele.sort_custom(func(q: Vector2i, w: Vector2i) -> bool: return int(pkt.has(q)) * 2 - absi(q.x - a.x) - absi(q.y - a.y) > int(pkt.has(w)) * 2 - absi(w.x - a.x) - absi(w.y - a.y))
+		for q: Vector2i in ziele: war[q] = true; var e: Array = ich.call(ich, weg + [q], war, offen - int(pkt.has(q))); war.erase(q); if not e.is_empty(): return e
+		return []
+	for a: Vector2i in alle: if a.y == 0: n[0] = 0; var e: Array = geh.call(geh, [a], {a: true}, pkt.size() - int(pkt.has(a))); if not e.is_empty(): return e
+	return []
+func cyber_bahn() -> void:
+	var b := l.get_node("Hochbahn") as Hochbahn; var gut := false; var schilder: Array = l.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_meta("bilder") and int(n.get_meta("bilder")[0][0]) in [14, 15] and n is Node3D); print("    Schilder ", schilder.size())
+	for v in 3:
+		await _bis(func() -> bool: return b._steht > 4.0, 6000); var w := b._w[1]; await put(w.global_position.x, w.global_position.y + 3.1, w.global_position.z); p.hp = 3; gut = true; print("    auf dem Dach ", p.global_position)
+		for t in 2400:
+			w = b._w[1]; if OS.has_environment("SPUR") and p.global_position.z > 34 and p.global_position.x > 100 and t % 8 == 0: print("      Dach ", w.to_local(p.global_position).snapped(Vector3.ONE * 0.1), " ", w.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " pv", p.get_platform_velocity().snapped(Vector3.ONE * 0.1), p.is_on_floor(), " st", p.st)
+			var d := steer(w.global_position.x, w.global_position.z, 0.6); if d < 0.5: stop()
+			if p.is_on_floor(): for s: Node3D in schilder: if int(s.get_meta("bilder")[0][0]) == 14 and Vector2(s.global_position.x - p.global_position.x, s.global_position.z - p.global_position.z).length() < 2.6 and b.ort(0.0) != Vector3.ZERO: press("jump"); await _f(12); rel("jump"); break
+			await _f(1); if p._dead or p.global_position.y < w.global_position.y + 2.0: print("    runter vom Dach bei ", p.global_position, " Zug ", w.global_position); gut = false; break
+			if w.global_position.x < 82.0 and w.global_position.z > 54.0: break
+		if gut: break
+	print("    im Tunnel ", p.global_position); check("Auf dem Dach bis in den Tunnel", gut); press("jump"); await _f(40); rel("jump"); var li := _leuchte("bahn1"); print("    Licht ", li.global_position if li else "weg"); await _hol("bahn1")

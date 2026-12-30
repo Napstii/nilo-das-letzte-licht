@@ -12,7 +12,7 @@ var geschafft := false
 func _ready() -> void:
 	for z in plan.size(): for x in plan[z].length():
 		var c := plan[z][x]; if c == ".": continue
-		var b := StaticBody3D.new(); b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("fluechtig"); b.position = Vector3((x - (plan[z].length() - 1) * 0.5) * MASS, 0, z * MASS); add_child(b); var m := Ent.glb("taste_dunkel"); b.add_child(m); var k := Ent.box(b, Vector3(2.75, 0.9, 2.75), Vector3(0, 0.45, 0)); var q: Node3D = null; if c == "p": q = Ent.glb("punkt_gross"); q.position = Vector3(0, 1.35, 0); q.scale = Vector3.ONE * 0.8; b.add_child(q); _soll += 1
+		var b := StaticBody3D.new(); b.collision_layer = 1; b.add_to_group("glatt"); b.add_to_group("fluechtig"); b.position = Vector3((x - (plan[z].length() - 1) * 0.5) * MASS, 0, z * MASS); add_child(b); var m := Ent.glb("taste_dunkel"); b.add_child(m); var k := Ent.box(b, Vector3(3.36, 0.9, 3.36), Vector3(0, 0.45, 0)); var q: Node3D = null; if c == "p": q = Ent.glb("punkt_gross"); q.position = Vector3(0, 1.35, 0); q.scale = Vector3.ONE * 0.8; b.add_child(q); _soll += 1
 		_t.append([b, k, m, q, 0, 0.0, c == "p"])
 func _neu() -> void:
 	_los = false; _hat = 0

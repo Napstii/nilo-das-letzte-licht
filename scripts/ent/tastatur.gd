@@ -56,7 +56,7 @@ class Taste extends StaticBody3D:
 	var _m: Node3D
 	var _b := 3.3
 	func _ready() -> void:
-		collision_layer = 1; _m = Ent.glb(model); add_child(_m); _b = {"taste_breit": 10.5, "taste_mittel": 5.1}.get(model, 3.3); Ent.box(self, Vector3(_b - 0.5, 0.9, 2.8), Vector3(0, 0.45, 0)); var b := Ent.glb("buchst_" + {"Ä": "AE", "Ö": "OE", "Ü": "UE"}.get(zeichen, zeichen)); b.position.y = 0.905; _m.add_child(b)
+		collision_layer = 1; _m = Ent.glb(model); add_child(_m); _b = {"taste_breit": 10.5, "taste_mittel": 5.1}.get(model, 3.3); Ent.box(self, Vector3(_b + 0.12, 0.9, 3.42), Vector3(0, 0.45, 0)); var b := Ent.glb("buchst_" + {"Ä": "AE", "Ö": "OE", "Ü": "UE"}.get(zeichen, zeichen)); b.position.y = 0.905; _m.add_child(b)
 	func drauf(p: Vector3) -> bool: var d := p - global_position; return absf(d.x) < _b * 0.5 - 0.05 and absf(d.z) < 1.6 and absf(d.y - 0.9) < 0.4
 	func druck() -> void: var t := create_tween(); t.tween_property(_m, "position:y", -0.28, 0.06); t.tween_property(_m, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); Fx.burst("dust", global_position + Vector3.UP * 0.9, 0.6)
 	func leuchte(gut: bool) -> void: Fx.ring(global_position + Vector3.UP * 0.95, 2.2, 0.5, Color(0.2, 1.0, 0.5) if gut else Color(1.0, 0.15, 0.1))

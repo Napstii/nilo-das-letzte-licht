@@ -18,7 +18,7 @@ func los() -> void: if not laeuft: laeuft = true; _rest = zeit; _t = 0.0; Game.h
 func _setz(k: float) -> void: _a[1].visible = laeuft and _t > zeit * 0.38; _a[0].rotation.y = _w[0]; _a[1].rotation.y = _w[1]; if k > 0.0 and Engine.get_physics_frames() % 9 == 0: for q in _a: if q.visible: Fx.burst("funken", q.to_global(Vector3(radius * 0.98, 0, 0)), 0.5)
 func _physics_process(dt: float) -> void:
 	if not laeuft: _w[0] += dt * 0.35; _setz(0.0); return
-	_t += dt; var v := _rest; _rest -= dt; var f := _t / zeit; _w[0] += dt * (1.55 + 1.15 * f); if _t > zeit * 0.38: _w[1] -= dt * (1.05 + 0.75 * f)
+	_t += dt; var v := _rest; _rest -= dt; var f := _t / zeit; _w[0] += dt * (1.5 + 0.95 * f); if _t > zeit * 0.38: _w[1] -= dt * (1.0 + 0.6 * f)
 	_setz(1.0); if fmod(v, 1.0 if _rest > 5.0 else 0.5) < dt: Sfx.play("tick", -9 if _rest > 5.0 else -4, 0.0, 1.0 if _rest > 5.0 else 1.25)
 	var p := Game.player; var l := to_local(p.global_position)
 	for q in _a:

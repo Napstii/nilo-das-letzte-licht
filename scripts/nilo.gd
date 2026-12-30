@@ -200,9 +200,15 @@ func _physics_process(dt: float) -> void:
 	if global_position.y < Game.level.tief(global_position) and not _dead: _drown()
 	_visuals(dt, dir)
 
+## Von etwas Schnellem abgesprungen (Hochbahn): dessen Tempo bleibt in der Luft erhalten
+var _mit := Vector3.ZERO
+var _mit_luft := false
 func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 	var on := is_on_floor()
 	var hv := Vector3(velocity.x, 0, velocity.z)
+	if not on and _mit != Vector3.ZERO: _mit_luft = true
+	if _mit_luft: hv -= _mit                                       # vom fahrenden Zug aus gerechnet
+	if on: var pv := get_platform_velocity(); _mit_luft = false; _mit = Vector3(pv.x, 0, pv.z) if Vector2(pv.x, pv.z).length() > 5.0 else Vector3.ZERO
 	var goal := dir * (ZIEL_V if zielt and on else RUN)
 	if on:
 		var a := ACC if dir != Vector3.ZERO else DEC
@@ -213,6 +219,7 @@ func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 		if hv.length() > RUN + 0.5 and dir.dot(hv.normalized()) > 0.2: goal = dir.normalized() * hv.length(); a = AIR_ACC * 0.5   # Schwung behalten
 		elif dir == Vector3.ZERO: a = AIR_ACC * 0.55
 		hv = hv.move_toward(goal, a * dt)
+	if _mit_luft: hv += _mit
 	velocity.x = hv.x; velocity.z = hv.z
 	if _buf > 0.0 and _coy > 0.0:
 		if on and _chain_t < CHAIN and hv.length() > 4.0: _chain = (_chain + 1) % 3
@@ -402,7 +409,7 @@ func hold(m: Node3D, i := 0) -> void:
 	var sk := _held.get_parent() as Skeleton3D; m.reparent(_held, false); m.transform = sk.get_bone_global_rest(sk.find_bone("spine")).affine_inverse() * Transform3D(Basis.from_euler([Vector3(0.0, 0.0, 1.95), Vector3(-0.35, 0, 0.10), Vector3(-0.45, 0, 0.06), Vector3(-0.45, 0, -0.05), Vector3(-0.15, 0.4, 0.10)][i]).scaled(Vector3.ONE * 0.44), Vector3(0, 0.575, 0.355))
 
 func teleport(p: Vector3, y: float) -> void:
-	global_position = p; velocity = Vector3.ZERO; _sicher = Vector3.INF; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
+	_mit = Vector3.ZERO; _mit_luft = false; global_position = p; velocity = Vector3.ZERO; _sicher = Vector3.INF; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
 
 # ---------------------------------------------------------------- Darstellung
 func play(a: String, blend := 0.12, speed := 1.0) -> void:
