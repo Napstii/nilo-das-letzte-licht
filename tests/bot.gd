@@ -108,7 +108,7 @@ func werte() -> void:
 
 	# Energie alle: Feder laeuft ab, Funke zieht ihn an der letzten Laterne wieder auf
 	await put(0, 1.9, 6.0); p.hp = 1; p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD); await _f(100); check("Feder laeuft ab", p._dead and p._anim == "rundown" and l.look.env.adjustment_saturation < 0.5, "%s %.2f" % [p._anim, l.look.env.adjustment_saturation]); await _f(300)
-	check("Funke zieht Nilo wieder auf", p.hp == 3 and not p._dead and p.st == Nilo.S.NORMAL and p.glow_k > 0.99 and absf(l.look.env.adjustment_saturation - 0.98) < 0.01 and Game.cam.near_k < 0.01 and Game.hud._black.modulate.a < 0.01 and Engine.time_scale == 1.0 and p.global_position.distance_to(p.checkpoint) < 1.5, "hp %d glow %.2f nah %.2f" % [p.hp, p.glow_k, Game.cam.near_k])
+	check("Funke zieht Nilo wieder auf", p.hp == 3 and not p._dead and p.st == Nilo.S.NORMAL and p.glow_k > 0.99 and absf(l.look.env.adjustment_saturation - l.look._sat) < 0.01 and Game.cam.near_k < 0.01 and Game.hud._black.modulate.a < 0.01 and Engine.time_scale == 1.0 and p.global_position.distance_to(p.checkpoint) < 1.5, "hp %d glow %.2f nah %.2f" % [p.hp, p.glow_k, Game.cam.near_k])
 	p.hp = 1; p.teleport(Vector3(0, 3, 40), PI); await _f(420); check("Ertrinken mit letzter Energie", p.hp == 3 and not p._dead and p.global_position.y > 1.0 and Game.hud._black.modulate.a < 0.01)
 	Game.device = "key"; check("Schildtexte je Eingabegeraet", Game.tx("a|Drück {throw}.") == "Drück die linke Maustaste."); Game.device = "pad"
 
@@ -1105,10 +1105,17 @@ func _spiel(nr: int) -> void:
 	var a: Automat = l.get_node("Automat%d" % (nr - 1)); var o := a.matte(); await put(o.x, o.y + 0.1, o.z - 4.0, 0.0); await go(o.x, o.z, 0.3); var ar := a.arena()
 	for i in 90: if not ar.laeuft: await _f(1)
 	await _f(60); check("Automat %d zieht hinein" % nr, ar.laeuft); var runden := 0
-	while runden < 6:
-		runden += 1; var t0 := Game.play_time; await spiel_ki(ar); print("    Runde %d: %.0f s, %d Versuche uebrig  %s" % [runden, Game.play_time - t0, ar.versuche, "%d Punkte" % ar._hat if ar is Labyrinth else ("Hoehe %d" % ar._n if ar is Kloetzchenregen else "")]); await _f(120); if ar.versuche > 0: break
+	var gut := false; while runden < 6:
+		runden += 1; var t0 := Game.play_time; await spiel_ki(ar); print("    Runde %d: %.0f s, %d Versuche uebrig  %s" % [runden, Game.play_time - t0, ar.versuche, "%d Punkte" % ar._hat if ar is Labyrinth else ("Hoehe %d" % ar._n if ar is Kloetzchenregen else "")]); gut = ar.versuche > 0; await _f(120); if gut: break
 		await go(o.x, o.z - 3.0, 0.4); await _f(20); await go(o.x, o.z, 0.3); await _f(120)
-	check("Spiel %d geschafft (Runde %d)" % [nr, runden], _leuchte("spiel%d" % nr) != null and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
+	check("Spiel %d geschafft (Runde %d)" % [nr, runden], gut and _leuchte("spiel%d" % nr) != null); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
+## Jeden Automaten verlieren, den letzten Versuch im Plattenwerfer auf der Leiter: danach muss Nilo laufen und wieder hinein koennen
+func cyber_trick7() -> void:
+	for nr in 4:
+		var a: Automat = l.get_node("Automat%d" % nr); var o := a.matte(); await put(o.x, o.y + 0.1, o.z - 4.0, 0.0); await go(o.x, o.z, 0.3); var ar := a.arena(); await _bis(func() -> bool: return ar.laeuft, 200); check("Automat %d startet" % (nr + 1), ar.laeuft); await _bis(func() -> bool: return not ar._zu and ar.wartet <= 0.0, 300)
+		if ar is Plattenwerfer: p.teleport(ar.to_global(Vector3(ar.leiter(0), 0.05, 0)), 0.0); await _f(10); Game.move_touch = Vector2(0, -1); await _f(30); stop(); check("Haengt an der Leiter", ar._kl == 0 and p._still)
+		ar.versuche = 1; ar._zu = false; ar.treffer(); await _bis(func() -> bool: return not ar.laeuft, 300); await _f(120); check("Automat %d: verloren, steht wieder davor" % (nr + 1), p.global_position.distance_to(o) < 1.0 and p.visual.visible and not p._still and not p.kein_sprung, str(p.global_position))
+		check("Automat %d: kann weglaufen" % (nr + 1), await go(o.x, o.z - 3.0, 0.4, 4.0)); await _f(20); await go(o.x, o.z, 0.3); await _bis(func() -> bool: return ar.laeuft, 200); check("Automat %d: und noch mal spielen" % (nr + 1), ar.laeuft and ar.versuche == 3); await _bis(func() -> bool: return not ar._zu, 300); ar._weg(); a.frei = false; await put(o.x, o.y + 0.1, o.z - 4.0, 0.0)
 func spiel_ki(ar: Arena) -> void:
 	while not ar.laeuft: await _f(1)
 	while ar.laeuft:
@@ -1121,6 +1128,7 @@ func spiel_ki(ar: Arena) -> void:
 	stop(); rel("jump"); rel("gadget"); rel("aim")
 var _ki_z := Vector2i(-1, -1)
 var _ki_t := 0
+func _rum(z: Vector2i) -> Vector2i: return Vector2i(posmod(z.x, Labyrinth.B), z.y)      # der Tunnel kommt drueben heraus
 ## Breitensuche zum naechsten Punkt; Felder nahe an wachen Virenkindern sind gesperrt
 func _ki_punkte(ar: Labyrinth) -> void:
 	var lo := ar.to_local(p.global_position); var c := ar.zelle(lo); var mitte := ar.ort(c); _ki_t -= 1
@@ -1128,14 +1136,15 @@ func _ki_punkte(ar: Labyrinth) -> void:
 		_ki_t = 14; var abstand := {}; var rand: Array[Vector2i] = []; for k in ar._k: if not k.blass and k.warte <= 0.0: abstand[k.z] = 0; rand.append(k.z)
 		while not rand.is_empty():
 			var q: Vector2i = rand.pop_front()
-			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: if ar.frei(q + d) and not abstand.has(q + d) and abstand[q] < 9: abstand[q + d] = abstand[q] + 1; rand.append(q + d)
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: var z := _rum(q + d); if ar.frei(z) and not abstand.has(z) and abstand[q] < 9: abstand[z] = abstand[q] + 1; rand.append(z)
 		var von := {c: c}; var weit := {c: 0}; rand = [c]; var best := c; var wert := -1e9
 		while not rand.is_empty():
 			var q: Vector2i = rand.pop_front(); var gef: int = abstand.get(q, 9); var w: float = -weit[q] + (30.0 if ar._da.has(q) else 0.0) + (22.0 if ar._gross.has(q) and (ar._gross[q] as Node3D).visible and abstand.get(c, 9) < 6 else 0.0) + minf(gef, 6.0) * 1.5
 			if w > wert and q != c: wert = w; best = q
-			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: var z := q + d; if ar.frei(z) and not von.has(z) and int(abstand.get(z, 9)) > weit[q] + 2: von[z] = q; weit[z] = weit[q] + 1; rand.append(z)
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]: var z := _rum(q + d); if ar.frei(z) and not von.has(z) and int(abstand.get(z, 9)) > weit[q] + 2: von[z] = q; weit[z] = weit[q] + 1; rand.append(z)
 		while von[best] != c and best != c: best = von[best]
 		_ki_z = best
+	if absi(_ki_z.x - c.x) > 1: var tz := ar.to_global(Vector3(-22.0 if c.x == 0 else 22.0, 0, mitte.z)); steer(tz.x, tz.z); return          # durch den Tunnel
 	var o := ar.to_global(ar.ort(_ki_z)); if absf(lo.x - mitte.x) > 0.3 and _ki_z.x == c.x: o.x = ar.to_global(mitte).x; o.z = lerpf(p.global_position.z, o.z, 0.3)
 	if absf(lo.z - mitte.z) > 0.3 and _ki_z.y == c.y: o.z = ar.to_global(mitte).z; o.x = lerpf(p.global_position.x, o.x, 0.3)
 	steer(o.x, o.z)
@@ -1210,7 +1219,12 @@ func _tafel(n: String, id: String) -> void:
 	check("nachgespielt bis ans Ziel", w.am_ziel(w._st)); w._fertig(); await _f(120); check("steht draussen auf festem Boden", p.is_on_floor() and p.visual.visible, str(p.global_position.snapped(Vector3.ONE * 0.1))); check("Licht ist da", _leuchte(id) != null)
 
 # ---------------------------------------------------------------- Kopirr
-func _zeit(ziel: Vector3) -> void: Game.kalt["zeit"] = 0.0; var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
+func _zeit_frei() -> void:                                             # erst das alte loslassen, dann warten, bis der Knopf wieder geht
+	if p.zeit.haelt(): press("gadget"); await _f(2); rel("gadget"); await _f(2)
+	for i in 200: if Aufsaetze.bereit("zeit") < 1.0: await _f(1)
+func _zeit(ziel: Vector3) -> void:
+	await _zeit_frei()
+	var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
 func cyber_boss1() -> void: await _kopirr(6, 4)
 func cyber_boss2() -> void: await _kopirr(4, 2)
 func cyber_boss3() -> void: await _kopirr(2, 0)
@@ -1323,8 +1337,8 @@ func cyber_weg1() -> void: await _cweg("bits1"); await _cweg("bits2", "bucht3");
 func cyber_weg2() -> void: await _cweg("schubladen", "db2"); await _cweg("pressen", "db7")
 func cyber_weg3() -> void: await _cweg("flacker", "see1"); await _cweg("seeinsel"); await _cweg("fall0"); await _cweg("unsichtbar", "see5"); await _cweg("nordinsel")
 func cyber_weg6() -> void: await _cweg("rotor")
-func cyber_weg4() -> void: await _cweg("dach_a", "", true); await _cweg("dach_b", "", true); await _cweg("dach_c", "", true)
-func cyber_weg5() -> void: await _cweg("dach_d", "", true); await _cweg("dach_e", "dach1")
+func cyber_weg4() -> void: await _cweg("dach_a"); await _cweg("dach_b"); await _cweg("dach_c")
+func cyber_weg5() -> void: await _cweg("dach_d"); await _cweg("dach_e", "dach1")
 
 # ---------------------------------------------------------------- Bin-Bin-Insel: Aufgaben
 func cyber_liste() -> void:
@@ -1353,13 +1367,17 @@ func cyber_lift() -> void:
 	for k in 5: await _etage(k, kab[k], et[k], et[k + 1])
 	await _hol("lift1")
 func _etage(i: int, k: Rasekabine, von: Vector3, nach: Vector3) -> void:
-	var gut := false; p.hp = 3
+	var gut := false; p.hp = 3; await _zeit_frei()
 	for v in 5:
-		await put(von.x, von.y + 0.1, von.z, 0.0); for t in 500: await _f(1); if k.position.y > nach.y - 2.0 and k.position.y < von.y + 2.0 or k.position.y > von.y + 1.2 and k.position.y < von.y + 1.9: break
+		await _zeit_frei()
+		await put(von.x, von.y + 0.1, von.z, 0.0); p.yaw = atan2(k.position.x - von.x, k.position.z - von.z); Game.cam.yaw = p.yaw + PI      # der Kreis muss auf der richtigen Kabine liegen
+		for t in 900: await _f(1); if k.position.y > von.y + 1.7 and k.position.y < von.y + 2.6 and p.zeit.suche() == k.sb: break
+		await _f(v * 2)                      # sonst haelt er jedes Mal auf derselben Hoehe an
 		await _zeit(k.global_position + Vector3.UP * 0.3); if not k.sb.steht: await _f(60); continue
+		if k.position.y < von.y + 1.5: await _f(30); continue                  # zu tief erwischt: loslassen, noch mal
 		await leap(k.position.x, k.position.z, true); if absf(p.global_position.y - k.position.y) > 0.6: print("    nicht auf der Kabine %d: " % i, p.global_position - k.position, " Kabine ueber Etage ", k.position.y - von.y); await _f(90); continue
 		await leap(nach.x, nach.z, true); if absf(p.global_position.y - nach.y) < 0.6: gut = true; break
-		print("    neben Etage %d " % (i + 1), p.global_position - nach); await _f(90)
+		print("    neben Etage %d " % (i + 1), p.global_position - nach, " Kabine ", k.position.y - von.y); await _f(90)
 	check("Etage %d" % (i + 1), gut)
 func cyber_auf1() -> void:
 	var ts := l.get_node("Tresor") as Zahlenschloss; for n: Variant in Zahlenschloss.zahl(): for t in ts.get_children(): if t is Zahlenschloss.Zifferntaste and t.zahl == int(n): await _stampf(t.global_position.x, t.global_position.y, t.global_position.z)

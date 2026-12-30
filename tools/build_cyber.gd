@@ -77,15 +77,17 @@ func hochbahn() -> void:
 func stange(a: Vector3, b: Vector3) -> void: seil(a, b, 0.09, "y_dunkel")
 
 # ---------------------------------------------------------------- Ueber die Daecher
+## Die Schilder drehen sich nacheinander wie eine Welle: Wer im Takt weiterspringt, kommt immer auf ein flaches.
+## Flach liegen sie nur bei jeder zweiten Drehung (Umlauf = 2 x takt), der naechste Sprung landet 1,4 bis 1,6 s spaeter: Versatz rund 0,6 Umlaeufe
 func klapp(x: float, yy: float, z: float, yaw := 0.0, phase := 0.0, takt := 1.7, bild := 0) -> Array: ent(s(Klappschild.new(), {"phase": phase, "takt": takt, "bild": bild}), "Klappschild", Vector3(x, yy, z), yaw); return [x, yy + 0.18, z, "takt"]
 func daecher() -> void:
 	var w: Array = [[51.4, 5, 41]]
 	for q: Array in [[51.0, 7.0, 44.6], [51.0, 9.0, 48.8], [48.4, 11.0, 52.0], [46.0, 13.0, 53.6]]: w.append(klotz("etage", Vector3(q[0], q[1], q[2]), Vector3(3.4, 0.4, 3.4), -0.2)); saeule(Vector3(q[0], q[1] - 0.4, q[2]))
 	w.append([46, 15, 49.6]); w.append(klapp(44.0, 16.9, 52.4, 90, 0.0, 1.9, 2)); w.append([42, 19, 49.4]); w.append(klapp(40.0, 20.9, 52.4, 90, 0.3, 1.9, 4)); w.append([38, 23, 49.4]); weg("dach_a", w)
 	laterne("DachSued", "Dach am Südrand", Vector3(47.4, 22.0, 31.0), 0.0)
-	w = [[46.6, 22, 29.6], klapp(46.0, 22.2, 24.0, 0, 0.0, 1.6, 6), klapp(44.2, 21.8, 18.2, 0, 0.35, 1.6, 8), klapp(43.0, 21.6, 12.4, 0, 0.7, 1.6, 10), [42, 21, 5.8]]; weg("dach_b", w); laterne("DachWest", "Dach vom Chiphaus", Vector3(38.6, 21.0, 5.6), PI)
-	w = [[42, 21, 0], klapp(42.6, 22.0, -5.0, 0, 0.2, 1.5, 12), klapp(44.8, 23.2, -10.2, 0, 0.55, 1.5, 14), klapp(46.4, 24.3, -15.2, 0, 0.9, 1.5, 24), [47, 25, -20.6]]; weg("dach_c", w)
-	w = [[54.6, 25, -20.6], klapp(59.4, 26.4, -17.4, 30, 0.0, 1.45, 16), klapp(62.4, 28.2, -12.4, 60, 0.4, 1.45, 18), klapp(61.6, 30.0, -6.8, 90, 0.8, 1.45, 20), klapp(62.4, 31.8, -1.2, 70, 0.2, 1.45, 22), [64.0, 33.6, 1.0, "Fassadenlift"], [69.4, 35, 1.6, "takt"]]; ent(s(MovingPlatform.new(), {"travel": Vector3(0, 0, 6.4), "period": 3.6, "model": "kabine", "masse": Vector3(3.2, 0.3, 3.2), "runter": -0.15, "halt": true}), "Fassadenlift", Vector3(64.0, 33.6, 1.0)+ Vector3(0, 0, -2.0)); weg("dach_d", w)
+	w = [[46.6, 22, 29.6], klapp(46.0, 22.2, 24.0, 0, 0.0, 1.9, 6), klapp(44.2, 21.8, 18.4, 0, 0.6, 1.9, 8), klapp(43.0, 21.6, 12.6, 0, 0.2, 1.9, 10), [42, 21, 5.8]]; weg("dach_b", w); laterne("DachWest", "Dach vom Chiphaus", Vector3(38.6, 21.0, 5.6), PI)
+	w = [[42, 21, 0], klapp(42.6, 22.0, -5.0, 0, 0.2, 1.7, 12), klapp(44.8, 23.2, -10.2, 0, 0.8, 1.7, 14), klapp(46.4, 24.3, -15.2, 0, 0.4, 1.7, 24), [47, 25, -20.6]]; weg("dach_c", w)
+	w = [[54.6, 25, -20.6], klapp(59.4, 26.4, -17.4, 30, 0.0, 1.6, 16), klapp(62.4, 28.2, -12.4, 60, 0.57, 1.6, 18), klapp(61.6, 30.0, -6.8, 90, 0.14, 1.6, 20), klapp(62.4, 31.8, -1.2, 70, 0.71, 1.6, 22), [64.0, 33.6, 1.0, "Fassadenlift"], [69.4, 35, 1.6, "takt"]]; ent(s(MovingPlatform.new(), {"travel": Vector3(0, 0, 6.4), "period": 3.6, "model": "kabine", "masse": Vector3(3.2, 0.3, 3.2), "runter": -0.15, "halt": true}), "Fassadenlift", Vector3(64.0, 33.6, 1.0)+ Vector3(0, 0, -2.0)); weg("dach_d", w)
 	laterne("DachOst", "Dach vom Hochhaus", Vector3(69.0, 35.0, 5.4), PI * 0.5); licht("dach1", Vector3(89.6, 36.8, -13.0)); weg("dach_e", [[78.6, 35, -1.0], [81.6, 35, -4.2], [88.8, 36.5, -5.4, "takt"], [89.6, 35.4, -11.6, "takt"]])
 
 # ---------------------------------------------------------------- Fahrstuhlschacht. Vorn ist Westen

@@ -143,7 +143,7 @@ func _tipp(b: Button, i: Dictionary) -> void:
 	_frisch = i.id; _marken.queue_redraw()
 func _zur(q: Checkpoint) -> void:
 	if _geht: return
-	_geht = true; await hud.iris_out(0.3); _geht = false; schliesse(); var p := Game.player; p.checkpoint = q.platz(); p.checkpoint_yaw = q.face; Game.last_lamp[Game.world] = str(q.name); p.teleport(q.platz() + Vector3.UP * 0.05, q.face); p.schutz = q.platz(); p.st = Nilo.S.NORMAL; Game.cam.snap(q.face + PI); hud.iris_in(0.5); Sfx.play("checkpoint", -8)
+	_geht = true; await hud.iris_out(0.3); _geht = false; schliesse(); var p := Game.player; p.checkpoint = q.platz(); p.checkpoint_yaw = q.face; Game.last_lamp[Game.world] = str(q.name); p.teleport(q.platz() + Vector3.UP * 0.05, q.face); p.schutz = q.platz(); p.st = Nilo.S.NORMAL; p._still = false; Game.cam.snap(q.face + PI); hud.iris_in(0.5); Sfx.play("checkpoint", -8)
 func _reise(w: String) -> void:
 	if _geht: return
 	_geht = true; visible = false; get_viewport().disable_3d = false; get_tree().paused = false; Game.state = Game.State.CUTSCENE; zu.emit(); Game.level.story.abfahrt(w)

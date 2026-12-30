@@ -44,6 +44,8 @@ Ausdrücklicher, mehrfach betonter Wunsch: **Dieses Spiel soll sich mit Astro Bo
 - In jeder Welt findet sich ein neuer Aufsatz für N0L1. Ausgerüstet ist immer nur einer, und der neue wird für den Bosskampf gebraucht.
 - Je später die Welt, desto schwerer darf sie sein, gemischt aus leichten und kniffligen Aufgaben. Was für die Geschichte nötig ist, bleibt gut machbar.
 - Es ist immer klar, was als Nächstes zu tun ist (Zielzeile, Funke, Karte).
+- Jede Welt hat **100 rote Münzen** (`python3 tools/rote.py <welt>`, danach mit `tests/knips.gd` und `ROT=1` jede Gruppe ansehen) und in ihrem Laden einmal ein **Extra-Leben** für 100 Stück (`Ladenbild.LEBEN_SAGT`, `Laden.GLAS`). Die Nummer einer Münze steht im Spielstand: Listen nie umsortieren. Wer eine Welt umbaut, lässt danach `tools/test.sh rote suess_rote zirkus_rote cyber_rote` laufen.
+- Jede Welt hat einen Plan für die **Minimap** (`tools/minikarte.tscn`, dann `blender/minikarte.py`), nach Umbauten neu erzeugen. Jede neue Bemalung bekommt eine eigene Warte-Bewegung (`blender/nilo_warten.py`).
 - Kosmetik gehört in den Kleiderschrank, der über die Karte aufgeht.
 - Nach jedem Licht und jeder Laterne wird gespeichert. Es gibt drei Spielstände (`Game.waehle_stand`, Auswahl in `scripts/titelblatt.gd`); „Weiterspielen“ nimmt den zuletzt gespielten und führt in die Welt, in der man aufgehört hat. Neue Einstellungen kommen in `scripts/einstellungen.gd`, dann stehen sie auf dem Titelbild und in der Pause.
 - Kein Gras durch Böden und Bauten, alles Feste hat Kollision, in Büsche kann man hineingehen.

@@ -17,6 +17,8 @@ func _rein(b: Node3D) -> void:
 	Sfx.play("knall"); Game.cam.shake(0.8); Game.buzz(140, 1.0); Fx.burst("konfetti", global_position + Vector3.UP * 3.4, 1.6); Fx.burst("land", global_position + Vector3.UP * 3.0, 1.6); p.yaw = yaw; p.play("jump3", 0.05); p.inv = 0.0
 	var dauer := sqrt(8.0 * hoch / 22.0); var k := 0.0; var alt := bahn(0.0)
 	while k < 1.0:
-		await get_tree().physics_frame; var dt := 1.0 / Engine.physics_ticks_per_second; k += dt / dauer; if k > 0.96: break
+		await get_tree().physics_frame; var dt := 1.0 / Engine.physics_ticks_per_second; k += dt / dauer
+		if p.st != Nilo.S.LOCK: _t = -1.0; _r.rotation = Vector3.ZERO; return          # mitten im Flug ueber die Karte weggereist
+		if k > 0.96: break
 		alt = p.global_position; p.global_position = bahn(k); p.velocity = (p.global_position - alt) / dt; if k > 0.45: p.play("hover", 0.3)
 	p._still = false; p.st = Nilo.S.NORMAL; p._hover = Nilo.HOVER; p.velocity = Vector3(d.x, 0, d.z).normalized() * 3.0 + Vector3.DOWN * 8.0; create_tween().tween_property(_r, "rotation", Vector3.ZERO, 0.8).set_trans(Tween.TRANS_SINE); await get_tree().create_timer(0.8).timeout; _t = -1.0

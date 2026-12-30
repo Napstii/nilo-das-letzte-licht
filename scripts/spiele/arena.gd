@@ -33,7 +33,9 @@ func rein(q: Automat) -> void:
 	versuche = VERSUCHE; _neu(); laeuft = true; _hin(); _kamera(1.0); if kam_z != Vector3.ZERO: Game.cam.fest = kamera
 	else: Game.cam.snap(start_yaw() + PI)
 	_schirm(1.0); Sfx.music("spiel"); Game.hud.boss(true, versuche, titel, VERSUCHE); Game.hud.iris_in(0.45); Game.hint.emit(regel); wartet = 1.6; _zu = false; await get_tree().create_timer(5.0, false).timeout; if Game.hud._note_raw == regel: Game.hint.emit("")
-func _hin() -> void: var p := Game.player; p.teleport(start_ort(), start_yaw()); p.st = Nilo.S.NORMAL; p._sicher = Vector3.INF; p.kein_sprung = not springt(); Game.changed.emit()
+## Wer auf einer Leiter erwischt wird, haengt fest: vor jedem Neubeginn und beim Rauswurf wieder loslassen
+func _los() -> void: var p := Game.player; p._still = false; p._anim_hold = 0.0; p.visual.rotation.z = 0.0; p.visual.visible = true
+func _hin() -> void: _los(); var p := Game.player; p.teleport(start_ort(), start_yaw()); p.st = Nilo.S.NORMAL; p._sicher = Vector3.INF; p.kein_sprung = not springt(); Game.changed.emit()
 func kamera() -> Array: return [kam_o, kam_z, kam_fov]
 func _kamera(_dt: float) -> void: pass
 func _physics_process(dt: float) -> void:
@@ -53,10 +55,10 @@ func gewonnen() -> void:
 	if _zu or not laeuft: return
 	_zu = true; _pech = 0; var p := Game.player; Sfx.play("spiel_reihe"); Fx.burst("konfetti", p.global_position + Vector3.UP, 2.0); p.stop_all(); p.st = Nilo.S.LOCK; p.play("win", 0.1); Game.hud.flash(Color(0.3, 1.0, 0.8), 0.5); await get_tree().create_timer(1.5, false).timeout; await _raus(true)
 func _raus(gut: bool) -> void:
-	await Game.hud.iris_out(0.4); var p := Game.player; _weg(); p.visual.visible = true; a.frei = false; p.teleport(a.matte() + Vector3.UP * 0.05, a.global_rotation.y); p.st = Nilo.S.NORMAL; Game.cam.snap(a.global_rotation.y); Game.hud.iris_in(0.4); _zu = false
+	await Game.hud.iris_out(0.4); var p := Game.player; _weg(); a.frei = false; p.teleport(a.matte() + Vector3.UP * 0.05, a.global_rotation.y); p.st = Nilo.S.NORMAL; Game.cam.snap(a.global_rotation.y); Game.hud.iris_in(0.4); _zu = false
 	if gut and not Game.has_light(Game.world, gruppe): Game.level.fertig(gruppe)
 	elif not gut: Game.level.merk_text("spiel")
-func _weg() -> void: laeuft = false; Game.player.kein_sprung = false; Game.changed.emit(); Game.cam.fest = Callable(); _schirm(0.0); Game.hud.boss(false, 0); Game.hud.uhr(0.0); Sfx.music(Game.level.lied); _aufraeumen()
+func _weg() -> void: laeuft = false; _los(); Game.player.kein_sprung = false; Game.changed.emit(); Game.cam.fest = Callable(); _schirm(0.0); Game.hud.boss(false, 0); Game.hud.uhr(0.0); Sfx.music(Game.level.lied); _aufraeumen()
 func _schirm(k: float) -> void:
 	if not is_instance_valid(roehre): roehre = ColorRect.new(); roehre.set_anchors_preset(Control.PRESET_FULL_RECT); roehre.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/roehre.gdshader"); roehre.material = m; Game.hud.root.add_child(roehre); Game.hud.root.move_child(roehre, 0)
 	(roehre.material as ShaderMaterial).set_shader_parameter("an", k); roehre.visible = k > 0.0
