@@ -87,6 +87,7 @@ static func _cyber(l: Welt) -> Dictionary:
 	if not "zeit" in Game.aufsaetze: return _z("Geh nach Norden in die Datenbank zu Frau Register. Sie hat etwas für N0L1.", _bei(l, "Zeitfund"))
 	if not ruhig:
 		if n < Cyber.FIREWALL: return _z("Finde noch %s, dann geht die Firewall am Serverturm auf." % _fehlt(Cyber.FIREWALL - n), licht(l, zu, schwer))
+		var ko := l.get_node_or_null("Kopirr") as Kopirr; if ko and ko.freund: return _z("Nimm das Licht oben auf dem Serverturm mit.", licht(l, l.lichter().map(func(b: Licht) -> String: return b.id).filter(func(i: String) -> bool: return i != "turm1")) if l.player.global_position.y > 50.0 else _bei(l, "AufzugHoch"))
 		if not turm: return _z("Geh zum Serverturm mitten in Electri*CITY. Die Einheiten machen dir die Firewall auf.", _bei(l, "Turmtuer"))
 		return _z("Fang Kopirr oben auf dem Serverturm.", _bei(l, "Kopirr") if l.player.global_position.y > 50.0 else _bei(l, "AufzugHoch"))
 	if n < Lichter.noetig("cyber"): return _z("Finde noch %s, dann laufen alle Einheiten wieder." % _fehlt(Lichter.noetig("cyber") - n), licht(l, zu, schwer))

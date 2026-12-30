@@ -129,7 +129,7 @@ func _fokus() -> void:
 func _tipp(b: Button, i: Dictionary) -> void:
 	if Game.has_light(Game.world, i.id): _frisch = i.id; return
 	if not i.id in Game.tips:
-		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dir fehlen noch %d Knöpfe" % (TIPP - Game.buttons); return
+		if not Game.pay(TIPP): Sfx.play("tick", 0, 0.0, 0.7); b.text = "?   Dir fehlt noch ein Knopf" if TIPP - Game.buttons == 1 else "?   Dir fehlen noch %d Knöpfe" % (TIPP - Game.buttons); return
 		Game.tips.append(i.id); Game.save_game(); b.text = i.tipp; Sfx.play("coin", -2, 0.0, 0.75); _texte()
 	_frisch = i.id; _marken.queue_redraw()
 func _zur(q: Checkpoint) -> void:

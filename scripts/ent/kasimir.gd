@@ -42,7 +42,7 @@ func _ready() -> void:
 	nase.gepackt.connect(_nase_fest); nase.gezogen.connect(_nase_los); _am("nase_2", Vector3(0, 1.72, 0.44), nase)
 	kurbel = Griffstelle.new(0.5); kurbel.frei = func() -> bool: return (st == K.MATT and _t > 0.2) or (st == K.WAHL and _t > 0.15)
 	kurbel.gepackt.connect(_kurbel_fest); kurbel.gezogen.connect(_kurbel_los); _am("kurbel", Vector3(0.86, 0.62, 0.10), kurbel)
-	if Game.has_light(Game.world, "zelt1"): zahm()
+	if Game.erledigt(Game.world, "zelt1"): zahm()
 	else: add_to_group("hittable")
 func zahm() -> void: _raeum(); freund = true; st = K.DEAD; remove_from_group("hittable"); global_position = home; _cur = ""; _play("froh", 0.8)
 func _am(knochen: String, ort: Vector3, n: Node3D) -> void: var sk := _m.find_child("Skeleton3D", true, false) as Skeleton3D; var b := BoneAttachment3D.new(); b.bone_name = knochen; sk.add_child(b); b.add_child(n); n.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * Transform3D(Basis.IDENTITY, ort)

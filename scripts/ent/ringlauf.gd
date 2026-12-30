@@ -33,6 +33,7 @@ func _physics_process(dt: float) -> void:
 		if dran >= _r.size(): laeuft = false; Game.hud.uhr(0.0); Sfx.play("bereit"); Fx.burst("konfetti", p.global_position + Vector3.UP, 1.6); if not geschafft: Game.level.fertig(gruppe)
 		if dran >= _r.size(): geschafft = true; dran = 0; _zeig(); _knopf(); return
 		_zeig(); return
-	_alt = l.z; if _rest > 0.0: return
+	_alt = l.z; if p.global_position.distance_to(_r[dran].global_position) > 110.0: laeuft = false; Game.hud.uhr(0.0); _zeig(); _knopf(); return      # ueber die Karte weggereist
+	if _rest > 0.0: return
 	laeuft = false; Game.hud.uhr(0.0); Sfx.play("daneben", -4); Game.level.merk_text("ringe", dran, _r.size()); _zeig(); _knopf()
 func _knopf() -> void: _k.loese()

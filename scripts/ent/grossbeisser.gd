@@ -39,7 +39,7 @@ var _daneben := 0
 func _ready() -> void:
 	collision_layer = 4 | 1; collision_mask = 1; home = global_position; _m = Ent.glb("beisser"); _m.scale = Vector3.ONE * SC; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 1.45; s.height = 2.4; c.shape = s; c.position.y = 1.2; add_child(c); set_meta("pound_r", 0.0); set_meta("dash_r", 0.0); _play("idle", 0.7); _mach_wind(); _mach_stellen()
-	if Game.has_light(Game.world, "torte2"): zahm()
+	if Game.erledigt(Game.world, "torte2"): zahm()
 	else: add_to_group("hittable")
 func zahm() -> void: _raeum(); freund = true; st = B.DEAD; remove_from_group("hittable"); _cur = ""; _play("happy", 0.8)
 func _play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.12, sp)

@@ -5,6 +5,8 @@ var _dir := Vector3.FORWARD
 var heil := false
 func _init() -> void: model = "wischer"; tempo = 3.0; sieht = 11.0; roam = 4.0; benommen = 1.6
 func _ready() -> void: super(); set_meta("pound_r", 1.2)
+func _laengst() -> void: st = G.DEAD; heil = true; remove_from_group("hittable"); collision_layer = 1; collision_mask = 0; _tausch(0.0); _a.play("idle")
+func _tausch(yaw: float) -> void: var h := Ent.glb("volk9"); h.rotation.y = yaw; add_child(h); _m.queue_free(); _m = h; _a = h.find_child("AnimationPlayer", true, false)
 func _will(d: float, to: Vector3) -> bool: return d < 8.5 and absf(to.y) < 2.2 and _t > 0.35
 func _los(to: Vector3) -> void: _cur = ""; _play("anlauf"); _dir = Vector3(to.x, 0, to.z).normalized(); Sfx.at("servo", global_position, -2, 0.05, 1.2)
 func _angriff(dt: float, to: Vector3, _d: float) -> Vector3:
@@ -19,4 +21,4 @@ func _die() -> void:
 	if st == G.DEAD: return
 	stop.frei(); st = G.DEAD; heil = true; remove_from_group("hittable"); collision_layer = 1; collision_mask = 0; _cur = ""; _play("neustart"); Sfx.at("stomp", global_position); Sfx.at("n0l1_an", global_position, -2, 0.0, 1.1); Game.cam.shake(0.22); Fx.burst("funken", global_position + Vector3.UP * 1.8, 1.4); Fx.hitstop(0.045); await get_tree().create_timer(0.6, false).timeout
 	if gruppe != "": Game.level.zaehl(gruppe)
-	Coin.spill(get_parent(), global_position + Vector3.UP * 1.2, 4, global_position.y); var h := Ent.glb("volk9"); h.rotation.y = _m.rotation.y; add_child(h); _m.queue_free(); _m = h; _a = h.find_child("AnimationPlayer", true, false); _a.play("wave"); Fx.burst("glow", global_position + Vector3.UP, 1.2); Game.level.merk_text("wischer"); await get_tree().create_timer(2.6, false).timeout; if is_instance_valid(_a): _a.play("idle", 0.3)
+	Coin.spill(get_parent(), global_position + Vector3.UP * 1.2, 4, global_position.y); _tausch(_m.rotation.y); _a.play("wave"); Fx.burst("glow", global_position + Vector3.UP, 1.2); Game.level.merk_text("wischer"); await get_tree().create_timer(2.6, false).timeout; if is_instance_valid(_a): _a.play("idle", 0.3)

@@ -28,7 +28,16 @@ func _ready() -> void:
 	for i in 12:
 		var c := MeshInstance3D.new(); var y := CylinderMesh.new(); y.top_radius = 0.13; y.bottom_radius = 0.13; y.height = 1.0; y.radial_segments = 14; y.cap_top = false; y.cap_bottom = false; c.mesh = y; c.material_override = _mt; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visible = false; add_child(c); _bal.append(c)
 		var g := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.5, 1.5); g.mesh = qm; var gm: StandardMaterial3D = Fx._mat("p_glow", true); gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; gm.albedo_color = Color(1.0, 0.78, 0.40, 0.8); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visible = false; add_child(g); _punkte.append(g)
+	if Game.geloest(gruppe): _stelle_ein()
 	rechne()
+## Schon geschafft: Spiegel gleich in die Loesung drehen, die Kugel leuchtet
+func _stelle_ein() -> void:
+	fertig = true; _glanz.light_energy = 5.0
+	for n in 256:
+		var s := []; for m: Spiegel in _s: s.append((m.stellung + (n >> (2 * m.farbe)) % 4) % 4)
+		if not bahn(s)[1]: continue
+		for i in _s.size(): _s[i].stelle(s[i])
+		return
 ## Punkte des Strahls in der Ebene und ob die Kugel getroffen ist
 func bahn(stell: Array) -> Array:
 	var o := quelle; var d := Vector2(1, 0); var pts := [o]; var letzter := -1
@@ -67,6 +76,7 @@ class Spiegel extends Node3D:
 	var dreht := false
 	var _sp: Node3D
 	func _ready() -> void: add_to_group("greifbar"); var m := Ent.glb("spiegel_" + FARBEN[farbe]); add_child(m); _sp = m.get_node("spiegel"); _sp.rotation.y = PI / 4.0 + stellung * PI / 2.0; var b := StaticBody3D.new(); b.collision_layer = 1; b.add_to_group("duenn"); add_child(b); Ent.cyl(b, 1.10, 0.30, 0.15); Ent.cyl(b, 0.70, 2.9, 1.75)
+	func stelle(s: int) -> void: stellung = s; _sp.rotation.y = PI / 4.0 + s * PI / 2.0
 	func griff() -> Vector3: var d := Game.player.global_position - global_position if Game.player else Vector3.BACK; d.y = 0.0; return global_position + Vector3.UP * 1.9 + d.normalized() * 0.66      # vorn am Rahmen, da wo er steht
 	func art_griff() -> String: return "ziehen"
 	func greif_bereit() -> bool: return not dreht and not wer.fertig

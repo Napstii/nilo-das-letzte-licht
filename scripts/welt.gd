@@ -56,10 +56,20 @@ func licht_zahl() -> String: var n := Game.light_count(welt); var soll := Lichte
 func nach_licht(_n: int) -> void: pass
 ## Eine Aufgabe zaehlt weiter; ist sie voll, erscheint das Licht, das daran haengt
 func zaehl(gruppe: String) -> void:
+	if Game.geloest(gruppe): return                 # laengst geschafft, da gibt es nichts mehr zu zaehlen
 	if not _soll.has(gruppe): _soll[gruppe] = get_tree().get_nodes_in_group("g_" + gruppe).size()
-	var soll: int = _soll[gruppe]; _zahl[gruppe] = _zahl.get(gruppe, 0) + 1; if soll > 1: Game.hud.zaehler(_zahl[gruppe], soll)
+	var soll: int = _soll[gruppe]; if _zahl.get(gruppe, 0) >= soll: return
+	_zahl[gruppe] = _zahl.get(gruppe, 0) + 1; if soll > 1: Game.hud.zaehler(_zahl[gruppe], soll)
 	if _zahl[gruppe] >= soll: fertig(gruppe)
-func fertig(gruppe: String) -> void: for b: Licht in lichter(): if b.quelle == gruppe: b.erscheine()
+func fertig(gruppe: String) -> void: for b: Licht in lichter(): if b.quelle == gruppe: Game.merke(welt, b.id); b.erscheine()
+## Zwischenstand, wenn eine Aufgabe selbst weiss, wie viel noch fehlt (Virenkinder teilen sich)
+func rest(gruppe: String, noch: int, weg: int) -> void:
+	if Game.geloest(gruppe): return
+	if not _soll.has(gruppe): _soll[gruppe] = noch + weg
+	_zahl[gruppe] = int(_soll[gruppe]) - noch; Game.hud.zaehler(_zahl[gruppe], _soll[gruppe]); if noch <= 0: fertig(gruppe)
+## Wie viele Teile einer Aufgabe noch fehlen, fuer die Gespraeche
+func offen(gruppe: String) -> int: return (int(_soll[gruppe]) if _soll.has(gruppe) else get_tree().get_nodes_in_group("g_" + gruppe).size()) - int(_zahl.get(gruppe, 0))
+static func wort(n: int) -> String: return ["null", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"][n] if n >= 0 and n <= 12 else str(n)
 
 # ---------------------------------------------------------------- Boot und Kleinkram
 func _setup_boat() -> void:

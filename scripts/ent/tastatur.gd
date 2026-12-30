@@ -21,9 +21,9 @@ func _ready() -> void:
 	_o = Ziffernschirm.schrift("", 110, Color(0.55, 0.8, 1.0)); _o.pixel_size = 0.0085; _o.position = Vector3(0, 9.3, -8.45); add_child(_o); _l = Ziffernschirm.schrift("", 300); _l.pixel_size = 0.0085; _l.position = Vector3(0, 6.3, -8.35); add_child(_l); _stand.call_deferred()
 func _taste(t: String, p: Vector3, m: String) -> void: var q := Taste.new(); q.zeichen = t; q.model = m; q.position = p; add_child(q); tasten.append(q)
 func _stand() -> void:
-	stufe = 0 if not Game.has_light(Game.world, "taste1") else (4 if Game.has_light(Game.world, "taste2") else maxi(1, stufe)); if stufe == 1 and not Game.flags.has("tippi_da"): stufe = 4
+	stufe = 0 if not Game.erledigt(Game.world, "taste1") else (4 if Game.erledigt(Game.world, "taste2") else maxi(1, stufe)); if stufe == 1 and not Game.flags.has("tippi_da"): stufe = 4
 	_aufgabe()
-func fragen() -> void: Game.flags["tippi_da"] = true; if stufe == 4 and not Game.has_light(Game.world, "taste2"): stufe = 1; _aufgabe()
+func fragen() -> void: Game.flags["tippi_da"] = true; if stufe == 4 and not Game.erledigt(Game.world, "taste2"): stufe = 1; _aufgabe()
 func _aufgabe() -> void:
 	getippt = ""; if stufe == 0: wort = WOERTER[0]; _o.text = "Schreib das hier:  " + wort
 	elif stufe < 4: wort = FRAGEN[stufe - 1][1]; _o.text = "Frage %d von 3:  %s" % [stufe, FRAGEN[stufe - 1][0]]
@@ -44,7 +44,7 @@ func tippt(t: Taste) -> void:
 func _voll() -> void:
 	_sperre = 2.4; Sfx.play("bereit"); Fx.burst("konfetti", Game.player.global_position + Vector3.UP, 1.4); if stufe == 0: Game.level.fertig("wort")
 	elif stufe == 3: Game.level.fertig("raetsel")
-	await get_tree().create_timer(2.2, false).timeout; stufe = 4 if stufe in [0, 3] else stufe + 1; if stufe == 4 and Game.flags.has("tippi_da") and not Game.has_light(Game.world, "taste2") and wort != FRAGEN[2][1]: stufe = 1
+	await get_tree().create_timer(2.2, false).timeout; stufe = 4 if stufe in [0, 3] else stufe + 1; if stufe == 4 and Game.flags.has("tippi_da") and not Game.erledigt(Game.world, "taste2") and wort != FRAGEN[2][1]: stufe = 1
 	_aufgabe()
 func _physics_process(dt: float) -> void:
 	_sperre -= dt; var p := Game.player; if p == null or global_position.distance_to(p.global_position) > 45.0: return

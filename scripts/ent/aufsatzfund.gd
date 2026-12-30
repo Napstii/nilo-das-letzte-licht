@@ -7,7 +7,7 @@ var _i: Node3D                 ## das Modell selbst, zum Drehen in die Mitte ger
 var _t := 0.0
 var _weg := false
 func _ready() -> void:
-	if id in Game.aufsaetze: queue_free(); return
+	if id in Game.aufsaetze: Ent.weg(self); return
 	add_to_group("aufsatzfund"); collision_layer = 0; collision_mask = 2; Ent.sphere(self, 0.95, 0.6); _m = Node3D.new(); _i = Aufsaetze.modell(id); _i.position = Aufsaetze.LISTE[id].get("mitte", Vector3.ZERO); _m.add_child(_i); _m.scale = Vector3.ONE * 1.7; add_child(_m)
 	var o := OmniLight3D.new(); o.position.y = 0.8; o.omni_range = 4.0; o.light_color = Color(0.45, 1.0, 0.9); o.light_energy = 1.1; add_child(o); body_entered.connect(func(b: Node3D) -> void: if b is Nilo: _nimm())
 func _process(dt: float) -> void:

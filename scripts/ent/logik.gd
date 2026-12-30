@@ -13,7 +13,7 @@ var _lampe: MeshInstance3D
 static func wert(plan: Array, s: Array) -> bool: var a: bool = s[plan[1]]; var b: bool = s[plan[2]] if plan.size() > 2 else false; return [a and b, a or b, not a, not (a and b)][plan[0]]
 func hebel_x(i: int) -> float: return (i - 2.5) * 4.4
 func _ready() -> void:
-	if Game.has_light(Game.world, "wald3"): fertig = true; an = [true, true, false, true, false, true]
+	if Game.erledigt(Game.world, "wald3"): fertig = true; an = [true, true, false, true, false, true]
 	for i in 6: var h := Umlegehebel.new(); h.i = i; h.brett = self; h.an = an[i]; h.position = Vector3(hebel_x(i), 0, 5.0); add_child(h); _h.append(h)
 	for i in 5:
 		var x := (i - 2) * 5.0; var m := Ent.glb("logik%d" % [0, 1, 2, 0][PLAN[i][0]]); m.position = Vector3(x, 0, -1.6); add_child(m); if PLAN[i][0] == 3: var n := Ent.glb("logik2"); n.position = Vector3(x, 0, -4.9); add_child(n)

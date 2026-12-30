@@ -7,7 +7,7 @@ const PAARE := 6
 var _k: Array = []
 var _auf: Array = []
 var _paare := 0
-func _ready() -> void: for i in 12: var k := Blatt.new(); k.wer = self; k.bild = LAGE[i]; k.position = Vector3((i % 4 - 1.5) * 2.45, 0.0, (i / 4 - 1) * 2.95); add_child(k); _k.append(k)
+func _ready() -> void: for i in 12: var k := Blatt.new(); k.wer = self; k.bild = LAGE[i]; k.position = Vector3((i % 4 - 1.5) * 2.45, 0.0, (i / 4 - 1) * 2.95); add_child(k); _k.append(k); if Game.geloest(gruppe): k.liegt_offen(); _paare = PAARE
 func gedreht(k: Blatt) -> void:
 	_auf.append(k); if _auf.size() < 2: return
 	var a: Blatt = _auf[0]; var b: Blatt = _auf[1]; _auf = []
@@ -32,6 +32,7 @@ class Blatt extends StaticBody3D:
 	var _off := false
 	var _m: Node3D
 	func _ready() -> void: collision_layer = 1; add_to_group("hittable"); set_meta("pound_r", 1.18); set_meta("dash_r", 0.0); set_meta("kein_ziel", true); Ent.box(self, Vector3(1.9, 0.16, 2.5), Vector3(0, 0.08, 0)); _m = Node3D.new(); _m.position.y = 0.10; add_child(_m); var g := Ent.glb("memo%d" % bild); g.position.y = 0.06; _m.add_child(g); _m.rotation.z = PI
+	func liegt_offen() -> void: fest = true; _off = true; _m.rotation.z = 0.0
 	func hit(kind: String, _by: Node3D) -> void:
 		if kind != "pound" or _off or fest or warten: return
 		dreh(true); wer.gedreht(self)

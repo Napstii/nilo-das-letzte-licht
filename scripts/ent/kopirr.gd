@@ -47,7 +47,7 @@ var _schutz := 0.0
 func _ready() -> void:
 	collision_layer = 1 | 4; sync_to_physics = false; add_to_group("glatt"); add_to_group("fluechtig"); home = global_position; _m = Ent.glb("kopirr"); _m.scale = Vector3.ONE * GR; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); _zyl = CylinderShape3D.new(); _form = CollisionShape3D.new(); _form.shape = _zyl; add_child(_form); _groesse(GR)
 	set_meta("pound_r", 9.0); set_meta("dash_r", 0.0); set_meta("kein_ziel", true); set_meta("kopf", 3.2); _sb = Standbild.an(self, Vector3.UP * 1.4, 2.0, func() -> bool: return st != K.VIER or _n < 1); _sb.weit = 30.0; _sb.los.connect(_echt_steht); _play("idle")
-	if Game.has_light(Game.world, "turm1"): zahm()
+	if Game.erledigt(Game.world, "turm1"): zahm()
 	else: add_to_group("hittable")
 func zahm() -> void: _raeum(); freund = true; st = K.DEAD; remove_from_group("hittable"); visible = false; _form.disabled = true; global_position = home + Vector3.DOWN * 300.0
 func _groesse(k: float) -> void: _m.scale = Vector3.ONE * k; _zyl.radius = 1.15 * k; _zyl.height = 3.4 * k; _form.position.y = 1.7 * k; _oben = 3.4 * k

@@ -2,6 +2,18 @@
 
 Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository ist öffentlich: keine persönlichen Daten, keine Schlüssel, kein `build/`.
 
+## Fehlerfreiheit geht vor allem anderen
+**Bugs und Logikfehler dürfen unter keinen Umständen im Spiel landen.** Sie müssen beim Bauen auffallen, nicht erst beim Spielen. Anlass waren eine Lampe, die am Ende des Stromrätsels dunkel blieb, und ein Zähler, der „0 von 0“ zeigte. Für jede Aufgabe, jedes Rätsel und jede Anzeige wird deshalb vor der Abgabe geprüft:
+- **Einmal ganz durchspielen**, vom ersten Hinweis bis zum Licht, und jeden Zwischenstand ansehen, nicht nur das Ergebnis im Test.
+- **Das Ziel reagiert sichtbar.** Wer Strom zur Lampe führt, sieht sie angehen; wer eine Tür löst, sieht sie aufgehen. Bilder vom ungelösten und vom gelösten Zustand anschauen.
+- **Jede Zahl und jeder Satz stimmt** beim ersten, beim vorletzten und beim letzten Teil: nie „0 von 0“, nie „noch 0“, Einzahl und Mehrzahl richtig, keine Zahl, die rückwärts läuft. Gespräche nennen, was wirklich noch fehlt.
+- **Geschafft, aber Licht noch nicht eingesammelt**, und danach neu geladen: Alles sieht gelöst aus, das Licht liegt bereit, niemand tut, als wäre nichts gewesen. (`Game.geloest`, `Game.erledigt`; eingesammelt ist `Game.has_light`.)
+- **Mittendrin** sterben, herunterfallen, weglaufen, über die Karte reisen, beenden: Die Aufgabe lässt sich danach immer noch schaffen, nichts läuft weiter, nichts wird doppelt bezahlt.
+- **Nichts Nötiges kann verloren gehen.** Gegner und Kisten, an denen eine Aufgabe hängt, kommen zurück, wenn sie in den Abgrund fallen.
+- **Wo ein Fehler war, sind meistens mehr:** Danach alle Welten nach derselben Art von Fehler durchsuchen und einen Test schreiben, der ihn künftig findet.
+
+Neue Aufgaben kommen in `Lichter.QUELLE` und in den Test `aufgaben_<welt>`, der jede Aufgabe Schritt für Schritt durchgeht und danach neu lädt. Der Wächter in `tests/bot.gd` liest in jedem Test mit und meldet unsinnige Zähler, Uhren und Texte. Eine Version geht erst raus, wenn alle Tests ohne `FEHLER` und ohne `SCRIPT ERROR` durchlaufen.
+
 ## Umgangston
 - Auf Deutsch antworten, kurz und verständlich, ohne Fachwörter, die man nachschlagen muss.
 - Direkt bauen, statt sich jeden Schritt bestätigen zu lassen. Gewählte Annahmen am Ende nennen.

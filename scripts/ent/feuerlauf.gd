@@ -21,7 +21,7 @@ func _ready() -> void:
 func _brenn(n: Node3D, an: bool) -> void: (n.find_child("flammen", true, false) as Node3D).visible = an
 func mitte(i: int) -> Vector3: return _r[i].global_position + Vector3.UP * 2.6 * GROSS
 func los() -> void:
-	if laeuft or geschafft: return
+	if laeuft: return
 	laeuft = true; dran = 0; _rest = zeit; Game.hud.uhr(zeit); Game.hud.zaehler(0, _r.size()); _naechster()
 func _naechster() -> void:
 	for i in _r.size(): _brenn(_r[i], i == dran)
@@ -36,8 +36,8 @@ func _physics_process(dt: float) -> void:
 		if dran >= _r.size(): laeuft = false; geschafft = true; _licht.visible = false; Game.hud.uhr(0.0); Sfx.play("bereit"); Fx.burst("konfetti", p.global_position + Vector3.UP, 1.6); Game.level.fertig(gruppe); return
 		_naechster(); return
 	_alt = l.z
-	if _rest <= 0.0: laeuft = false; _licht.visible = false; Game.hud.uhr(0.0); for n in _r: _brenn(n, false)
-	if not laeuft and not geschafft: Sfx.play("daneben", -4); Game.level.feuer_text(dran, _r.size())
+	if _rest <= 0.0 or p.global_position.distance_to(mitte(dran)) > 90.0: laeuft = false; _licht.visible = false; Game.hud.uhr(0.0); for n in _r: _brenn(n, false)
+	if not laeuft and _rest <= 0.0: Sfx.play("daneben", -4); Game.level.feuer_text(dran, _r.size())
 class Gong extends StaticBody3D:
 	var wer: Feuerlauf
 	var _g: Node3D

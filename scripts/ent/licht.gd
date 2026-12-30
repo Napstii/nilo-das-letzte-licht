@@ -18,7 +18,7 @@ func _ready() -> void:
 	else:
 		_glow = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(3.4, 3.4); _glow.mesh = q; var mt: StandardMaterial3D = Fx._mat("p_glow", true); mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.albedo_color = Color(1.0, 0.70, 0.28, 0.62); _glow.material_override = mt; _glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_glow)
 		if Look.plus(): var o := OmniLight3D.new(); o.light_color = Color(1.0, 0.72, 0.36); o.light_energy = 1.5; o.omni_range = 5.0; o.distance_fade_enabled = true; o.distance_fade_begin = 30.0; add_child(o)
-	if quelle != "" and not _alt: da = false; visible = false; set_deferred("monitoring", false)
+	if quelle != "" and not Game.erledigt(Game.world, id): da = false; visible = false; set_deferred("monitoring", false)
 
 func _process(dt: float) -> void:
 	if not visible or Game.player == null: return

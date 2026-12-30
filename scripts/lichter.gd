@@ -97,6 +97,12 @@ const L := {"insel": [], "suess": [
 	{"id": "turm1", "g": "Serverturm", "name": "Kopirr", "mit": "zeit", "tipp": "Besiege Kopirr oben auf dem Serverturm. Die Firewall geht auf, sobald zehn Lichter eingesammelt sind."},
 	{"id": "turm2", "g": "Serverturm", "name": "Die Antennenspitze", "mit": "alle", "tipp": "Noch höher als die Arena. An der Antenne vom Serverturm brauchst du alle drei Aufsätze."},
 ]}
+## Aufgabe (Angabe quelle am Licht) -> Licht, das daran haengt. Der Test aufgaben_… vergleicht das mit den Szenen
+const QUELLE := {
+	"suess": {"buddel": "strand2", "zimt": "dorf2", "kinder": "dorf3", "kirschen": "wald2", "vier": "wald3", "ringe": "gelee2", "kerzen": "torte1", "beisser_gross": "torte2"},
+	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
+	"cyber": {"tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
+}
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)
 ## Erst zaehlt nur, was man zum Weiterkommen braucht, danach alles

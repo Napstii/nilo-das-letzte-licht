@@ -27,8 +27,8 @@ func _ready() -> void:
 	halme = Halme.new(); halme.boden = boden; halme.mesh = _first_mesh(Ent.glb("tuft")); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/grass.gdshader"); gm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); gm.set_shader_parameter("root", Color(0.07, 0.17, 0.16)); gm.set_shader_parameter("tip_a", Color(0.18, 0.46, 0.40)); gm.set_shader_parameter("tip_b", Color(0.52, 0.62, 0.36)); halme.mat = gm; var ld := get_node_or_null("Laden") as Laden
 	if ld: halme.kahl = [Vector3(ld.global_position.x, 3.2, ld.global_position.z), Vector3(ld.matte().x, 1.35, ld.matte().z)]
 	add_child(halme); set_quality(Game.quality); _sammle(); var n := Game.light_count(welt); stand(n, 0.0)
-	story = StoryZirkus.new(); add_child(story); story.setup(self); kasimir.beaten.connect(_geschafft); quaste.gezogen.connect(_vorhang); for i in 4: if Game.has_light(welt, "platz6"): karussell.pferd()
-	if Game.has_light(welt, "zelt1"): vorhang.auf(0.0); quaste.zu = true
+	story = StoryZirkus.new(); add_child(story); story.setup(self); kasimir.beaten.connect(_geschafft); quaste.gezogen.connect(_vorhang); for i in 4: if _hat("platz6"): karussell.pferd()
+	if _hat("zelt1"): vorhang.auf(0.0); quaste.zu = true
 	fest_da = Game.flags.has("show")
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame
@@ -78,7 +78,7 @@ func nach_licht(n: int) -> void:
 		Game.flags["wach%d" % n] = true; Game.save_game(); await get_tree().create_timer(0.7).timeout; if Game.state != Game.State.PLAY: return
 		await s.erwacht(get_node(STUFEN[n][0] as String) as Node3D, n, STUFEN[n][1])
 	elif n >= NOETIG and bereit_fuer_show(): await get_tree().create_timer(1.2).timeout; if Game.state == Game.State.PLAY: s.show()
-	elif n == NOETIG: await get_tree().create_timer(0.9).timeout; Game.hint.emit("Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt muss nur noch Kasimir aus der Manege." if vorhang.offen else "Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt musst du nur noch ins große Zelt."); await get_tree().create_timer(6.5).timeout; if Game.hud._note_raw.begins_with("Zwölf Lichter"): Game.hint.emit("")
+	elif n == NOETIG: await get_tree().create_timer(0.9).timeout; Game.hint.emit("Zwölf Lichter! Das reicht für die Vorstellung.\nHol jetzt nur noch das Licht aus der Manege." if kasimir.freund else "Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt muss nur noch Kasimir aus der Manege." if vorhang.offen else "Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt musst du nur noch ins große Zelt."); await get_tree().create_timer(6.5).timeout; if Game.hud._note_raw.begins_with("Zwölf Lichter"): Game.hint.emit("")
 func bereit_fuer_show() -> bool: return not Game.flags.has("show") and Game.has_light(welt, "zelt1") and Game.light_count(welt) >= NOETIG
 func licht_zahl() -> String: var n := Game.light_count(welt); return "%d von %d für die Vorstellung" % [n, NOETIG] if n <= NOETIG else "%d von %d" % [n, Lichter.zahl(welt)]
 
@@ -110,7 +110,8 @@ func _geschafft() -> void:
 func nass(_p: Vector3) -> String: return "splash"
 
 # ---------------------------------------------------------------- Gespraeche
-func _hat(id: String) -> bool: return Game.has_light(welt, id)
+## Aufgabe erledigt; das Licht darf noch daliegen
+func _hat(id: String) -> bool: return Game.erledigt(welt, id)
 func rede(v: Volk) -> String:
 	var n := Game.light_count(welt); var da := Game.flags.has("show")
 	match v.rolle:
@@ -118,6 +119,8 @@ func rede(v: Volk) -> String:
 			if da and not Game.flags.has("zirkus_fertig"): return "Vergiss die Karten nicht!\nDein Boot liegt noch am Strand."
 			if da: return "Die Leute reden immer noch von gestern Abend!\nKomm wieder, wann du willst. Für dich ist der Eintritt frei."
 			if not "hand" in Game.aufsaetze: return "Das Ding liegt da vorne auf dem Podest.\nNimm es ruhig, ich kann damit nichts anfangen."
+			if bereit_fuer_show(): (story as StoryZirkus).show(); return ""
+			if _hat("zelt1") and not Game.has_light(welt, "zelt1"): return "Kasimir ist wieder friedlich, toll gemacht!\nIn der Manege liegt noch ein Licht. Nimm es ruhig mit."
 			if _hat("zelt1"): return "Kasimir übt schon für heute Abend!\nJetzt brauchen wir nur noch %s." % _fehlt(NOETIG - n)
 			if n >= VORHANG: return "Am Zelt ist wieder Licht!\nZieh an der Quaste neben dem Vorhang, dann geht er auf.\nIch bleibe lieber hier draußen."
 			if n == 0: return "Schau dich ruhig überall um.\nBei den Buden und am Kartenberg habe ich neulich\netwas leuchten sehen."
@@ -134,7 +137,9 @@ func rede(v: Volk) -> String:
 		"laden":
 			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Du hast mir alles abgekauft!\nJetzt muss ich erst mal wieder nähen."
 			return "Hallo, mein Lieber! Ich nähe hier die Kostüme.\nStell dich auf die Matte, dann suchen wir dir was aus."
-		"pferdejunge": return "Mir sind vier Pferde vom Karussell weggelaufen!\nWenn du eins siehst, tipp es an,\ndann läuft es von allein zurück." if not _hat("platz6") else "Alle sechs Pferde sind wieder da. Danke!\nJetzt binde ich sie besser fest."
+		"pferdejunge":
+			var k := offen("pferde"); if not _hat("platz6") and k < 4: return "Danke, das ging ja schnell!\nJetzt %s." % ("fehlt nur noch ein Pferd" if k == 1 else "fehlen noch %s Pferde" % wort(k))
+			return "Mir sind vier Pferde vom Karussell weggelaufen!\nWenn du eins siehst, tipp es an,\ndann läuft es von allein zurück." if not _hat("platz6") else "Alle sechs Pferde sind wieder da. Danke!\nJetzt binde ich sie besser fest."
 		"kasimir": return "Na, bist du gekommen, um mir zuzugucken?\nIch jongliere jetzt mit vier Bällen!"
 	return v.text
 func _fehlt(k: int) -> String: return "ein Licht" if k <= 1 else "%d Lichter" % k

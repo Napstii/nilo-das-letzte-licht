@@ -4,7 +4,6 @@ extends Welt
 
 const PREIS := 50
 var halme: Halme
-var _zimt_an := false
 
 func _ready() -> void:
 	lied = "suess"; tagzeit = "suess"; grund("suess"); start_yaw = PI; look.mood("suess"); _boat_y = -0.12; boat_at(Vector3(8.6, -0.12, 108.4), -PI / 2)
@@ -35,15 +34,16 @@ func zeitlauf(gruppe: String, zeit: float) -> void:
 	Game.hud.uhr(zeit); var n := get_tree().get_nodes_in_group("z_" + gruppe); for i in n.size(): (n[i] as Zeitkeks).an(zeit, 0.15 + i * 0.12)
 func _kauf() -> void:
 	var s := $Kasse as Schalter
-	if Game.has_light(welt, "dorf2") or _zimt_an: ($Zimt as Volk).sag("Das war leider meine einzige Birne.\nMehr habe ich nicht."); return
-	if Game.pay(PREIS): _zimt_an = true; Sfx.play("coin", 0, 0.0, 0.6); ($Zimt as Volk).sag("Vielen Dank! Hier ist deine Birne."); ($Zimt as Volk).jubel(); await get_tree().create_timer(1.4).timeout; fertig("zimt")
+	if _hat("dorf2"): ($Zimt as Volk).sag("Das war leider meine einzige Birne.\nMehr habe ich nicht."); return
+	if Game.pay(PREIS): Game.merke(welt, "dorf2"); Sfx.play("coin", 0, 0.0, 0.6); ($Zimt as Volk).sag("Vielen Dank! Hier ist deine Birne."); ($Zimt as Volk).jubel(); await get_tree().create_timer(1.4).timeout; fertig("zimt")
 	else: ($Zimt as Volk).sag("Dir fehlt noch ein Knopf.\nKomm wieder, wenn du genug hast." if PREIS - Game.buttons == 1 else "Dir fehlen noch %d Knöpfe.\nKomm wieder, wenn du genug hast." % (PREIS - Game.buttons)); await get_tree().create_timer(0.8).timeout; s.an = false; create_tween().tween_property(s._s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_BACK)
 func _geschafft() -> void:
 	if fast: fertig("beisser_gross"); ($Beisser as Grossbeisser).zahm(); Sfx.music(lied)
 	else: story.boss_down($Beisser)
 
 # ---------------------------------------------------------------- Gespraeche
-func _hat(id: String) -> bool: return Game.has_light(welt, id)
+## Aufgabe erledigt; das Licht darf noch daliegen
+func _hat(id: String) -> bool: return Game.erledigt(welt, id)
 func rede(v: Volk) -> String:
 	match v.rolle:
 		"kruemel":
@@ -56,10 +56,12 @@ func rede(v: Volk) -> String:
 			if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider): return "Im Moment habe ich leider nichts Neues.\nSchau doch später noch mal vorbei."
 			return "Guten Tag! Ich bin Herr Süßholz und verkaufe Hüte und Farben.\nStell dich auf die Matte, wenn du etwas anprobieren möchtest."
 		"zimt": return "Die Birne ist mir durchs Dach gefallen!\nFür %d Knöpfe gebe ich sie dir, dann kann ich es reparieren.\nStampf einfach auf den roten Bonbon." % PREIS if not _hat("dorf2") else "Danke noch mal für die Knöpfe!\nMein Dach ist schon repariert."
-		"opa": return "Ich spiele mit meinen drei Enkeln Verstecken,\naber ich finde sie einfach nicht.\nKannst du mir beim Suchen helfen?" if not _hat("dorf3") else "Danke, dass du die Kinder gefunden hast!\nIch habe mir schon Sorgen gemacht."
+		"opa":
+			var k := offen("kinder"); if not _hat("dorf3") and k < 3: return "Da ist ja schon jemand! Vielen Dank.\nJetzt %s." % ("fehlt nur noch eins" if k == 1 else "fehlen noch %s" % wort(k))
+			return "Ich spiele mit meinen drei Enkeln Verstecken,\naber ich finde sie einfach nicht.\nKannst du mir beim Suchen helfen?" if not _hat("dorf3") else "Danke, dass du die Kinder gefunden hast!\nIch habe mir schon Sorgen gemacht."
 		"anis":
 			if _hat("wald2"): return "Danke für die Kirschen!\nDer Kuchen ist schon im Ofen."
-			var m := 5 - int(_zahl.get("kirschen", 0)); return "Ich möchte einen Kirschkuchen backen,\naber mir fehlen fünf Kirschen.\nIm Wald liegen welche. Bringst du sie mir?" if m == 5 else "Danke! Jetzt brauche ich nur noch %s." % ("eine Kirsche" if m == 1 else "%d Kirschen" % m)
+			var m := offen("kirschen"); return "Ich möchte einen Kirschkuchen backen,\naber mir fehlen fünf Kirschen.\nIm Wald liegen welche. Bringst du sie mir?" if m == 5 else "Danke! Jetzt brauche ich nur noch %s." % ("eine Kirsche" if m == 1 else "%d Kirschen" % m)
 		"nelke": return "Ich kriege die Brauseflasche nicht mehr zu!\nAber wenn du in den Strahl springst,\nträgt er dich ganz weit nach oben." if not _hat("gelee3") else "Da oben war eine Glühbirne?\nDie habe ich von hier unten gar nicht gesehen!"
 		"muskat": return "Willkommen im Waffelwerk!\nOben über den Waffeln hängt eine Glühbirne.\nAber pass auf, die Waffeln drehen sich ziemlich schnell." if not _hat("werk1") else "Du hast es bis nach oben geschafft? Respekt!\nMir wird da immer schwindelig."
 		"ingwer": return "Vorsicht, der Kakao oben im Krater ist richtig heiß!\nUnd bleib nicht zu lange auf den Keksen stehen,\ndie gehen unter." if not _hat("berg1") else "Du warst wirklich oben im Krater?\nDas würde ich mich nie trauen!"

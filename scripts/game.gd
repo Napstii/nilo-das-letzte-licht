@@ -6,7 +6,7 @@ signal hint(text: String)
 signal gespeichert
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "1.1.1"
+const VERSION := "1.1.2"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -283,6 +283,14 @@ func loesche_stand(i: int) -> void:
 	if not no_save and FileAccess.file_exists(stand_pfad(i)): DirAccess.remove_absolute(stand_pfad(i))
 func light_count(w: String) -> int: return (lights.get(w, []) as Array).size()
 func has_light(w: String, id: String) -> bool: return id in lights.get(w, [])
+## Aufgabe geschafft, auch wenn das Licht dafuer noch nicht eingesammelt ist. Daran haengt alles, was geloest aussehen soll (Lampe an, Tuer offen, Gespraeche)
+func erledigt(w: String, id: String) -> bool: return has_light(w, id) or (w + ":" + id) in flags.get("geloest", [])
+## Dasselbe ueber die Angabe quelle am Licht, fuer die Welt, in der er gerade ist
+func geloest(gruppe: String) -> bool: var id: String = Lichter.QUELLE.get(world, {}).get(gruppe, ""); return id != "" and erledigt(world, id)
+func merke(w: String, id: String) -> void:
+	if erledigt(w, id): return
+	if not flags.has("geloest"): flags["geloest"] = []
+	flags.geloest.append(w + ":" + id); save_game()
 func add_light(w: String, id: String) -> void:
 	if has_light(w, id): return
 	if not lights.has(w): lights[w] = []

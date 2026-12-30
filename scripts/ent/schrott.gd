@@ -5,7 +5,7 @@ var n: N0l1
 var _t := 1.0
 var _los := false
 func _ready() -> void:
-	if Game.n0l1: queue_free(); return
+	if Game.n0l1: Ent.weg(self); return
 	var k := Ent.glb("krater"); add_child(k); _neigen.call_deferred(k); n = N0l1.new(); add_child(n); n.auge_an = 0.0; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; add_child(a); Ent.cyl(a, 2.7, 3.0, 1.2); a.body_entered.connect(func(b: Node3D) -> void: if b is Nilo: _find())
 ## Der Zucker schmiegt sich an den Hang

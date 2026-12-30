@@ -8,7 +8,9 @@ var _t := 0.0
 var _o := Vector3.ZERO
 var _weg := false
 var _v := Vector3.ZERO
-func _ready() -> void: collision_layer = 0; collision_mask = 2; add_to_group("g_" + gruppe); _m = Ent.glb("datenkaefer"); _m.scale = Vector3.ONE * 1.25; add_child(_m); Ent.sphere(self, 0.85, 0.3); _o = position; _t = position.x; body_entered.connect(_nimm)
+func _ready() -> void:
+	if Game.geloest(gruppe): Ent.weg(self); return
+	collision_layer = 0; collision_mask = 2; add_to_group("g_" + gruppe); _m = Ent.glb("datenkaefer"); _m.scale = Vector3.ONE * 1.25; add_child(_m); Ent.sphere(self, 0.85, 0.3); _o = position; _t = position.x; body_entered.connect(_nimm)
 func _nimm(b: Node3D) -> void:
 	if _weg or not b is Nilo or Game.state != Game.State.PLAY: return
 	_weg = true; Game.level.zaehl(gruppe); Sfx.play("plopp", 0, 0.05, 1.5); Sfx.play("coin", -4, 0.0, 0.7); Fx.burst("spark", global_position + Vector3.UP * 0.4, 1.2); var t := create_tween(); t.tween_property(_m, "scale", Vector3.ZERO, 0.2); t.tween_callback(queue_free)

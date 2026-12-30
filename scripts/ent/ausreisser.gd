@@ -12,7 +12,7 @@ var _t := 0.0
 var _wut := 0.0
 func _ready() -> void:
 	var m := Ent.glb("paketbot"); _k = Node3D.new(); add_child(_k); m.rotation.y = 0.0; _k.add_child(m); sb = Standbild.an(self, Vector3.UP * 0.8, 1.0, func() -> bool: return gefangen); if not pfad.is_empty(): position = pfad[0]
-	if Game.has_light(Game.world, "db3"): gefangen = true; _k.rotation.y = 0.6
+	if Game.erledigt(Game.world, "db3"): gefangen = true; _k.rotation.y = 0.6
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null or pfad.size() < 2: return
 	var d := p.global_position - global_position; if gefangen: _k.position.y = absf(sin(_t * 3.0)) * 0.05; _t += dt; return

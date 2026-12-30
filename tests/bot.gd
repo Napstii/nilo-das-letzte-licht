@@ -9,14 +9,30 @@ func _ready() -> void:
 	if has_meta("nur_helfer"): return
 	RenderingServer.render_loop_enabled = false      # nur Logik, kein Bild; braucht --fixed-fps
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
-	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part == "aufsatz": Game.world = "suess"; Game.entry = "test"
-	if part.begins_with("zirkus"): Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
-	if part.begins_with("cyber"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
+	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part in ["aufsatz", "aufgaben_suess"]: Game.world = "suess"; Game.entry = "test"
+	if part.begins_with("zirkus") or part == "aufgaben_zirkus": Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
+	if part.begins_with("cyber") or part == "aufgaben_cyber": Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
 	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	if part.begins_with("cyber_weg"): for g in l.get_children(): if g is Laserauge: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
-func _f(n: int) -> void: for i in n: await get_tree().physics_frame
+func _f(n: int) -> void: for i in n: await get_tree().physics_frame; _wache()
+# ---------------------------------------------------------------- Waechter: liest in jedem Test mit, was auf dem Bildschirm steht
+const UNSINN := "\\b0 von 0\\b|[Nn]och (0|null)\\b|fehlen (dir )?(noch )?0\\b|(noch|nur) (-\\d|1 [A-ZÄÖÜ]\\w+(er|en|e)\\b)|%[ds]|<null>|\\bnan\\b|\\binf\\b|\\{[a-z_]*\\s|fehlen (dir )?(nur )?noch ein\\b"
+var _re: RegEx
+var _gemeldet := {}
+var _stand: Array[String] = []         ## alle Zwischenstaende der Reihe nach
+var _uhr_seit := 0
+func _unsinn(t: String) -> bool:
+	if _re == null: _re = RegEx.create_from_string(UNSINN)
+	return _re.search(t) != null
+func _melde(t: String) -> void: if not _gemeldet.has(t): _gemeldet[t] = true; check("Waechter: " + t.replace("\n", " / "), false)
+func _wache() -> void:
+	var h := Game.hud; if h == null or not is_instance_valid(h) or h._zahl == null: return
+	for q: String in h.unsinn: _melde("Zaehler " + q)
+	h.unsinn.clear(); for q: String in [h._note_raw, h._sub.text, h._zahl.text]: if q != "" and _unsinn(q): _melde("Text: " + q)
+	if h._zahl.text != "" and (_stand.is_empty() or _stand[-1] != h._zahl.text): _stand.append(h._zahl.text)
+	_uhr_seit = _uhr_seit + 1 if h._uhr.visible else 0; if h._uhr_t > 180.0 or _uhr_seit > 12000: _melde("Uhr zeigt %.0f" % h._uhr_t)
 func check(n: String, c: bool, info := "") -> void:
 	info += "  [%.1fs]" % (Time.get_ticks_msec() / 1000.0)
 	if c: ok += 1
@@ -1302,7 +1318,7 @@ func cyber_auf4() -> void:
 	for i in n:
 		if loes.is_empty(): break
 		for t in posmod(loes[i] - lf._k[i].dreh, 4): if not lf.fertig: await _stampf(lf._k[i].global_position.x, lf._k[i].global_position.y + 0.4, lf._k[i].global_position.z)
-	await _f(40); await _hol("wald1"); var lo := l.get_node("Logik") as Logikplatine; var viele := 0
+	await _f(40); check("Lampe geht an, wenn der Strom ankommt", lf.fertig and _an(lf._lampe) and lf._schein.visible and lf._schein.light_energy > 1.0, "%.1f" % lf._schein.light_energy); await _hol("wald1"); var lo := l.get_node("Logik") as Logikplatine; var viele := 0
 	for m in 64: var s: Array = range(6).map(func(i: int) -> bool: return (m >> i) & 1 == 1); if Logikplatine.PLAN.all(func(q: Array) -> bool: return Logikplatine.wert(q, s)): viele += 1
 	check("Logik hat eine Loesung", viele == 1, "%d" % viele); var soll := [true, true, false, true, false, true]
 	for i in 6: if lo.an[i] != soll[i]: await _stampf(lo._h[i].global_position.x, lo._h[i].global_position.y + 0.8, lo._h[i].global_position.z)
@@ -1346,7 +1362,61 @@ func _jage(gruppe: String, licht: String) -> void:
 		var q: Array = get_tree().get_nodes_in_group("hittable").filter(func(n: Node) -> bool: return n is Grummel and n.st != Grummel.G.DEAD and (n.gruppe == gruppe or n.get("bande") == gruppe)); if q.is_empty(): break
 		p.hp = 3; await put(q[0].global_position.x, q[0].global_position.y + 4.0, q[0].global_position.z); await put(q[0].global_position.x, q[0].global_position.y + 2.2, q[0].global_position.z); p.st = Nilo.S.NORMAL; press("pound"); await _f(2); rel("pound"); await _f(40)
 	await _f(60); await _hol(licht)
-func cyber_auf6() -> void: await _jage("kinder", "see3"); await _jage("einheiten", "wald4")
+func cyber_auf6() -> void:
+	var v: Virling = get_tree().get_nodes_in_group("b_kinder")[0]; await put(v.home.x + 6.0, v.home.y + 1.0, v.home.z); v.global_position = Vector3(-30.0, -3.0, -4.0); await _f(4); check("Reingefallenes Virenkind kommt zurueck", is_instance_valid(v) and v.global_position.distance_to(v.home) < 1.5, str(v.global_position))
+	_stand.clear(); await _jage("kinder", "see3"); var z: Array = _stand.map(func(t: String) -> int: return int(t.get_slice(" ", 0)) if t.ends_with(" von 15") else -1); var gut: bool = z.size() > 5 and z[0] == 1 and z[-1] == 15; for i in range(1, z.size()): gut = gut and z[i] > z[i - 1]      # zwei im selben Augenblick sind erlaubt
+	check("Virenkinder zaehlen von 1 bis 15", gut, str(_stand)); await _jage("einheiten", "wald4")
+# ---------------------------------------------------------------- Jede Aufgabe: Zwischenstaende, Gespraeche, geloest und noch einmal geladen
+func aufgaben_suess() -> void: await _aufgaben()
+func aufgaben_zirkus() -> void: await _aufgaben()
+func aufgaben_cyber() -> void: await _aufgaben()
+func _reden(wann: String) -> void:
+	for v: Node in l.get_children():
+		if not v is Volk or v.rolle == "firlefanz" and l.bereit_fuer_show(): continue
+		var t: String = l.rede(v); if _unsinn(t): check("Text von %s, %s" % [v.wer, wann], false, t)
+func _neu_laden() -> void:
+	l.queue_free(); await get_tree().process_frame; Game.entry = "test"; l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; await _f(20)
+## Alle Gespraeche und Ziele bei jedem Lichterstand, mit und ohne das Licht vom Boss
+func _staende(wann: String) -> void:
+	var w := Game.world; var war: Array = (Game.lights.get(w, []) as Array).duplicate(); var boss: String = {"suess": "torte2", "zirkus": "zelt1", "cyber": "turm1"}[w]; var gesehen := {}; var am := Game.aufsaetze.duplicate(); var nl := Game.n0l1; Game.n0l1 = true; for a: String in ["kugeln", "hand", "zeit"]: if not a in Game.aufsaetze: Game.aufsaetze.append(a)
+	for mit: bool in [false, true]:
+		for n in Lichter.zahl(w) + 1:
+			Game.lights[w] = Testmenue.lichter(w, n, [boss] if mit and n > 0 else []); if not mit: (Game.lights[w] as Array).erase(boss)
+			var tx: Array = [["Ziel", Ziele.jetzt().get("text", "")]]
+			for v: Node in l.get_children(): if v is Volk and not (l.has_method("bereit_fuer_show") and l.bereit_fuer_show() and v.rolle == "firlefanz") and not (l.has_method("bereit") and l.bereit() and v.rolle == "jojo"): tx.append([v.wer, l.rede(v)])
+			for q: Array in tx:
+				if gesehen.has(q[0] + q[1]): continue
+				gesehen[q[0] + q[1]] = true; if q[1] == "" or _unsinn(q[1]): check("%s bei %d Lichtern, %s" % [q[0], n, wann], false, q[1])
+				if OS.has_environment("TEXTE"): print("TEXT %s|%s|%d|%s|%s" % [wann, "Boss" if mit else "-", n, q[0], q[1].replace("\n", " / ")])
+	Game.lights[w] = war; Game.n0l1 = nl; Game.aufsaetze.assign(am)
+func _an(m: MeshInstance3D) -> bool: return float(m.get_instance_shader_parameter("an")) > 0.9
+func _aufgaben() -> void:
+	var w := Game.world; var q := {}; for b: Licht in l.lichter(): if b.quelle != "": q[b.quelle] = b.id
+	var soll: Dictionary = Lichter.QUELLE[w]; check("Aufgabenliste passt zur Welt", q.hash() == soll.hash() or q.keys().all(func(k: String) -> bool: return soll.get(k, "") == q[k]) and q.size() == soll.size(), str(q.keys().filter(func(k: String) -> bool: return not soll.has(k))) + str(soll.keys().filter(func(k: String) -> bool: return not q.has(k))))
+	_reden("am Anfang"); _staende("am Anfang")
+	for g: String in soll:                                               # Teil fuer Teil: Zaehler und Gespraeche nach jedem Schritt
+		var n := get_tree().get_nodes_in_group("g_" + g).size(); _stand.clear()
+		for i in n: l.zaehl(g); await _f(2); _reden("%s %d von %d" % [g, i + 1, n])
+		if n > 1: check("Zaehler %s bis %d" % [g, n], _stand.size() == n and _stand[-1] == "%d von %d" % [n, n], str(_stand))
+		if n > 0: check("%s ist damit geschafft" % g, Game.geloest(g))
+		l.fertig(g); await _f(2); _reden(g + " geschafft"); var b := _leuchte(soll[g]); if not (b and b.da and b.visible): check("Licht zu %s erscheint" % g, false)
+		var z := Ziele.jetzt(); if z.is_empty() or z.text == "" or _unsinn(z.text): check("Ziel nach " + g, false, str(z))
+	await _f(60); check("Alles geschafft, kein Licht eingesammelt", Game.light_count(w) == 0, str(Game.light_count(w)))
+	await _neu_laden()                                                   # weg und wieder da: alles muss geloest aussehen, die Lichter liegen noch bereit
+	for g: String in soll: var b := _leuchte(soll[g]); check("Nach dem Laden: Licht zu %s ist da" % g, b != null and b.da and b.visible); _stand.clear()
+	_reden("nach dem Laden"); _staende("alles geloest")
+	match w:
+		"suess":
+			check("Kerzen brennen noch", l.find_children("*", "Sammel", true, false).filter(func(s: Sammel) -> bool: return s.gruppe == "kerzen" and s._fl.visible).size() == 3); check("Beisser bleibt friedlich", l.get_node("Beisser").freund); check("Kirschen, Kinder und Beisserchen sind weg", get_tree().get_nodes_in_group("g_kirschen").is_empty() and get_tree().get_nodes_in_group("g_kinder").is_empty() and get_tree().get_nodes_in_group("g_vier").is_empty())
+			var k: Schalter = l.get_node("Kasse"); Game.buttons = 90; await _stampf(k.global_position.x, k.global_position.y, k.global_position.z); await _f(90); check("Nicht zweimal bezahlen", Game.buttons >= 90, str(Game.buttons))
+		"zirkus":
+			check("Strahl trifft die Kugel", l.find_children("*", "Spiegelstrahl", true, false).all(func(s: Spiegelstrahl) -> bool: return s.fertig and s.bahn(s.stellungen())[1])); check("Karten liegen offen", l.find_children("*", "Memory", true, false).all(func(m: Memory) -> bool: return m._k.all(func(b: Node) -> bool: return b.fest))); check("Kisten stehen auf den Platten", get_tree().get_nodes_in_group("pl_kisten").all(func(d: Druckplatte) -> bool: return d.an) and get_tree().get_nodes_in_group("pl_kisten").size() == 2)
+			check("Richtige Tuer steht offen", l.find_children("*", "Quiztuer", true, false).all(func(t: Quiztuer) -> bool: return t._offen == t.richtig)); check("Kasimir bleibt friedlich, Vorhang offen", l.kasimir.freund and l.vorhang.offen); check("Alle Pferde sind zurueck", l.karussell.da == 6 and get_tree().get_nodes_in_group("g_pferde").is_empty())
+			Game.lights["zirkus"] = Testmenue.lichter("zirkus", 12, ["zelt1"]); Game.state = Game.State.PLAY; check("Firlefanz startet die Vorstellung", l.rede(l.get_node("Firlefanz")) == "" and Game.state == Game.State.CUTSCENE)
+		"cyber":
+			var lf := l.get_node("Leitungen") as Leitungsfeld; check("Lampe brennt noch", lf.fertig and _an(lf._lampe) and lf._schein.visible and _an(lf._k[15]._b)); check("Logik leuchtet noch", _an((l.get_node("Logik") as Logikplatine)._lampe)); check("Kisten im Archiv stehen richtig", get_tree().get_nodes_in_group("pl_kartei").all(func(d: Druckplatte) -> bool: return d.an) and get_tree().get_nodes_in_group("pl_kartei").size() == 3)
+			check("Tresor offen", l.find_children("*", "Zahlenschloss", true, false).all(func(z: Zahlenschloss) -> bool: return z.offen)); check("Kopirr bleibt weg", l.kopirr.freund); check("Virenkinder und Kaefer sind weg", get_tree().get_nodes_in_group("b_kinder").is_empty() and get_tree().get_nodes_in_group("g_kaefer").is_empty()); check("Einheiten bleiben heil", get_tree().get_nodes_in_group("g_einheiten").size() == 4 and get_tree().get_nodes_in_group("g_einheiten").all(func(e: Wischer) -> bool: return e.heil))
+	await _f(60); check("Kein Zaehler nach dem Laden", _stand.is_empty(), str(_stand))
 func cyber_fall() -> void:      # gegen die fallenden Wuerfel nach oben
 	var wf := l.get_node("Wuerfelfall") as Wuerfelfall; var best := 0.0; var oben := false; await put(-46, 3.4, -36.0, PI); var spr := 0; var t0 := Game.play_time
 	for v in 260:

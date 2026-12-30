@@ -13,7 +13,7 @@ static func zahl() -> Array:
 func _ready() -> void:
 	add_child(Ent.glb("tresor")); _tuer = Ent.glb("tresor_tuer"); _tuer.position.z = 1.35; add_child(_tuer); _l = Ziffernschirm.schrift("_ _ _ _", 150); _l.position = Vector3(0, 5.6, 1.6); add_child(_l)
 	for i in 9: var t := Zifferntaste.new(); t.zahl = i + 1; t.schloss = self; t.position = Vector3((i % 3 - 1) * 2.9, 0, 5.0 + (i / 3) * 2.9); add_child(t)
-	if Game.has_light(Game.world, "db4"): _auf(0.0)
+	if Game.erledigt(Game.world, "db4"): _auf(0.0)
 func druck(n: int) -> void:
 	if offen or _z > 0.0: return
 	ein.append(n); _l.text = " ".join(range(4).map(func(i: int) -> String: return str(ein[i]) if i < ein.size() else "_"))

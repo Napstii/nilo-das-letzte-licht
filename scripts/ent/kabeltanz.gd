@@ -24,6 +24,7 @@ func _physics_process(dt: float) -> void:
 	for q in _a:
 		if not q.visible: continue
 		var x := q.to_local(p.global_position); if x.x > 0.4 and x.x < radius + 0.3 and absf(x.z) < 0.36 and x.y < 0.12 and x.y > -1.0 and p.inv <= 0.0 and not p._dead: Sfx.at("kurzschluss", p.global_position, -1); Fx.burst("funken", p.global_position + Vector3.UP * 0.5, 1.6); p.hurt(q.to_global(Vector3(x.x, 0, -signf(x.z) if x.z != 0.0 else 1.0)), 5.0)
-	if l.y < -1.0 or Vector2(l.x, l.z).length() > radius + 3.0 or p._dead: _aus(); Sfx.play("daneben", -4); Game.level.merk_text("kabel"); return
+	if l.y < -1.0 or Vector2(l.x, l.z).length() > radius + 3.0 or p._dead: _aus(); if l.length() > 40.0: return      # ueber die Karte weggereist
+	if not laeuft: Sfx.play("daneben", -4); Game.level.merk_text("kabel"); return
 	if _rest <= 0.0: _aus(); Sfx.play("bereit"); Fx.burst("konfetti", p.global_position + Vector3.UP, 1.6); Game.level.fertig(gruppe)
 func _aus() -> void: laeuft = false; Game.hud.uhr(0.0); _k.loese(); create_tween().tween_property(_k, "position:y", 0.0, 0.4)

@@ -239,7 +239,7 @@ func feder_neon(p: Vector3, h: float) -> void: ent(s(SpringPad.new(), {"height":
 func bauteilwald() -> void:
 	laterne("Wald", "Bauteilwald", g(12.0, -70.0), PI); volk("Volta", 14, "Volta", "volta", 12.6, -78.0, -40)
 	# 1: Leitungen
-	ent(s(Leitungsfeld.new(), {"plan": "egeeteegggeteeeg", "dreh": "0120310213021302", "ein": 0, "raus": 3}), "Leitungen", g(1.0, -90.0)); voll("akku", -6.6, -90.0, 90); glatt(glb("grosse_lampe", g(8.6, -81.0))); kasten(glatt(ent(StaticBody3D.new(), "Lampenkoerper", g(8.6, -81.0))), Vector3(1.4, 2.6, 1.4), Vector3(0, 1.3, 0)); licht("wald1", g(8.6, -84.6, 1.3), "strom")
+	ent(s(Leitungsfeld.new(), {"plan": "egeeteegggeteeeg", "dreh": "0120310213021302", "ein": 0, "raus": 3, "akku": g(-6.6, -90.0) - g(1.0, -90.0), "lampe": g(8.6, -81.0) - g(1.0, -90.0)}), "Leitungen", g(1.0, -90.0)); voll("akku", -6.6, -90.0, 90); licht("wald1", g(8.6, -84.6, 1.3), "strom")
 	# 2: Kondensatoren schiessen ihn hoch, von Baustein zu Baustein
 	var ps := [Vector3(60, 6, -70), Vector3(66, 13.0, -75), Vector3(60, 20.0, -80), Vector3(66, 27.0, -85)]
 	for i in 4:

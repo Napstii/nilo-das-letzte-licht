@@ -33,7 +33,7 @@ func _stell() -> void: for i in 6: _f[i].position = Vector3(0, hoch - _tief[i], 
 func feld(i: int) -> Vector3: return to_global(_f[i].position + Basis(Vector3.UP, _w + i * PI / 3.0) * Vector3(4.2, 0, 0))
 func wo(p: Vector3) -> int: var q := to_local(p); return posmod(roundi((atan2(-q.z, q.x) - _w) / (PI / 3.0)), 6)
 func los() -> void:
-	if st != F.RUHE or geschafft: return
+	if st != F.RUHE: return
 	runde = 0; Sfx.at("trommel", global_position, 2, 0.0, 0.7); Game.cam.shake(0.2); _naechste()
 func _naechste() -> void:
 	st = F.WUERFELT; _t = 0.0; var alt := ziel; var da := wo(Game.player.global_position); while ziel == alt or ziel == da or (runde >= 4 and mini(posmod(ziel - da, 6), posmod(da - ziel, 6)) > 2): ziel = randi() % 6
@@ -64,7 +64,7 @@ func _physics_process(dt: float) -> void:
 func _ende(gut: bool) -> void:
 	st = F.RUHE; _wv = 0.0; for i in 6: if _tief[i] > 0.0: create_tween().tween_method(func(x: float) -> void: _tief[i] = x, _tief[i], 0.0, 0.8).set_delay(0.9)
 	if gut: geschafft = true; Fx.burst("konfetti", global_position + Vector3.UP * (hoch + 3.0), 2.0); Sfx.play("bereit"); Game.level.fertig(gruppe)
-	else: Sfx.play("daneben", -4); Game.level.farben_text(runde)
+	elif to_local(Game.player.global_position).length() < 40.0: Sfx.play("daneben", -4); Game.level.farben_text(runde)
 class Mitte extends StaticBody3D:
 	var wer: Farbenrad
 	func _ready() -> void: collision_layer = 1; add_to_group("hittable"); add_to_group("duenn"); set_meta("pound_r", 2.9); set_meta("dash_r", 2.2); Ent.cyl(self, 1.50, 6.5, 2.75)

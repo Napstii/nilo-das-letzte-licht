@@ -163,7 +163,9 @@ func _draw_zielknopf(b: Button) -> void:
 	var o := b.size / 2 + Vector2(-4, 0); var k := Color(1.0, 0.86, 0.6) if b.is_hovered() else PAPER; b.draw_line(o + Vector2(-13, -22), o + Vector2(-13, 23), Color(INK, 0.85), 14.0, true); var f := PackedVector2Array([o + Vector2(-11, -21), o + Vector2(22, -9), o + Vector2(-11, 4)]); var z := f.duplicate(); z.append(f[0]); z.append(f[1]); b.draw_polyline(z, Color(INK, 0.85), 11.0, true)
 	b.draw_line(o + Vector2(-13, -20), o + Vector2(-13, 21), k, 6.0, true); b.draw_colored_polygon(f, Color(0.90, 0.36, 0.20) if not b.is_hovered() else Color(1.0, 0.55, 0.3))
 ## Zwischenstand einer Aufgabe, z. B. "3 von 5"
+var unsinn: Array[String] = []        ## abgewiesene Zwischenstaende, der Test meldet jeden als Fehler
 func zaehler(n: int, soll: int) -> void:
+	if soll <= 0 or n < 0 or n > soll: unsinn.append("%d von %d" % [n, soll]); push_error("Zaehler mit sinnlosen Zahlen: %d von %d" % [n, soll]); return
 	if _zt: _zt.kill()
 	_zahl.text = "%d von %d" % [n, soll]; _zahl.modulate.a = 1.0; _zahl.pivot_offset = Vector2(300, 40); _zahl.scale = Vector2.ONE * 1.35; _zt = create_tween(); _zt.tween_property(_zahl, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _zt.tween_interval(1.1); _zt.tween_property(_zahl, "modulate:a", 0.0, 0.4)
 func uhr(sek: float) -> void: _uhr_t = sek; _uhr.visible = sek > 0.0

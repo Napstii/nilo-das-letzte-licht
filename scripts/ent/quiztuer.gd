@@ -12,6 +12,7 @@ func _ready() -> void:
 	add_child(Ent.glb("tuerrahmen")); _t = Ent.glb("tuer%d" % farbe); _t.position = Vector3(-1.12, 0, 0); add_child(_t); var b := StaticBody3D.new(); add_child(b); for s: float in [-1.35, 1.35]: Ent.box(b, Vector3(0.36, 3.5, 0.7), Vector3(s, 1.75, 0))
 	Ent.box(b, Vector3(3.0, 0.5, 0.7), Vector3(0, 3.45, 0)); Ent.box(b, Vector3(2.4, 3.2, 0.12), Vector3(0, 1.6, -0.22))
 	add_to_group("greifbar"); var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; add_child(a); Ent.box(a, Vector3(2.6, 2.2, 3.4), Vector3(0, 1.1, 1.9)); a.body_entered.connect(func(q: Node3D) -> void: if q is Nilo and not _offen: Game.hint.emit(schild)); a.body_exited.connect(func(q: Node3D) -> void: if q is Nilo and Game.hud._note_raw == schild: Game.hint.emit(""))
+	if richtig and Game.geloest(gruppe): _offen = true; _t.rotation.y = -1.9
 	_f = Ent.glb("klatschhand"); _f.scale = Vector3.ONE * 3.2; _f.position = Vector3(0, 1.2, -0.5); _f.visible = false; add_child(_f)
 func griff() -> Vector3: return to_global(Vector3(0.75, 1.5, 0.15))
 func art_griff() -> String: return "ziehen"

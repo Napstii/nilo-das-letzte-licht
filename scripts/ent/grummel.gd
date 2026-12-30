@@ -25,7 +25,7 @@ var stop: Standbild       ## der Zeitlupen-Knopf haelt ihn an
 func _ready() -> void:
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb(model); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); set_meta("pound_r", 0.8); _play("idle"); _t = randf() * 2.0
-	if gruppe != "": add_to_group("g_" + gruppe)
+	if gruppe != "": add_to_group("g_" + gruppe); if Game.geloest(gruppe): _laengst()
 	stop = Standbild.an(self, Vector3.UP * 0.6, 0.6, func() -> bool: return st == G.DEAD); stop.weit = 16.0; stop.los.connect(func() -> void: _a.speed_scale = 0.0); stop.weiter.connect(func() -> void: _a.speed_scale = 1.0)
 
 func calm() -> void:
@@ -61,13 +61,19 @@ func _physics_process(dt: float) -> void:
 		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(f + Vector3.UP * 0.6, f + Vector3.DOWN * 1.2, 1)).is_empty(): v = Vector3.ZERO; if st == G.WALK: _goal = home
 		_face(v, dt)
 	velocity.x = lerpf(velocity.x, v.x, minf(1.0, dt * zaeh)); velocity.z = lerpf(velocity.z, v.z, minf(1.0, dt * zaeh)); velocity.y = velocity.y - 40.0 * dt if not is_on_floor() else -1.0
-	move_and_slide(); if global_position.y < -2: queue_free()
+	move_and_slide(); if global_position.y < -2 and not _zaehlt(): queue_free()
+	if _zaehlt(): var b := float(Game.level.tief(global_position)) + 0.2; if global_position.y < b and home.y > b or global_position.y < home.y - 30.0: _zurueck()      # im Turmkampf gilt eine andere Tiefe, die ihn nichts angeht
 	if not active or p._dead: return
 	var flat := Vector2(to.x, to.z).length(); var dy := p.global_position.y - global_position.y
 	if flat < 0.95 and dy > 0.45 and dy < 1.25 and p.velocity.y < 0.5 and not p.is_on_floor():
 		_tritt(p)
 	elif flat < 0.74 and dy > -0.9 and dy < 0.7 and st != G.DIZZY: _beruehrt(p)
 
+## Haengt eine Aufgabe an ihm? Dann darf er nie einfach verschwinden, sonst wird sie unloesbar
+func _zaehlt() -> bool: return gruppe != ""
+func _zurueck() -> void: Fx.burst(rest_fx, global_position + Vector3.UP * 0.6, 1.2); global_position = home + Vector3.UP * 0.2; velocity = Vector3.ZERO; st = G.WALK; _t = 0.0; rest = 1.5; _goal = home; reset_physics_interpolation(); Fx.burst(rest_fx, home + Vector3.UP * 0.6, 1.2)
+## Seine Aufgabe ist schon geschafft, wenn die Welt geladen wird
+func _laengst() -> void: Ent.weg(self)
 func _lauf(_dt: float) -> float: return tempo
 ## Fuer die Unterarten: eigener Angriff, eigene Reaktion auf einen Tritt oder eine Beruehrung
 func _will(_d: float, _to: Vector3) -> bool: return false
