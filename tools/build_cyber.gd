@@ -36,7 +36,7 @@ func stadt() -> void:
 	haus("haus_turm1", 74.0, 2.4, -90, [[2, 8.0, 2]]); haus("haus_spielhalle", 79.0, 35.4, 180, [[24, 3.0, 4], [4, 0, 1]]); haus("haus_stecker", 48.6, -22.0, 0)
 	haus("haus_serverturm", 62.0, -39.0, 0, [[8, 5.0, 3], [3, 0, 1], [11, 6.0, 2]]); haus("lifthaus", 84.0, -9.5, -90)
 	neonlicht(Vector3(79, 8, 20), PINK, 14, 3.0); neonlicht(Vector3(52, 9, 33), ORANGE, 11, 2.4); neonlicht(Vector3(52, 10, 2), GRUEN, 12, 2.0); neonlicht(Vector3(66, 10, 2), PINK, 12, 2.4); neonlicht(Vector3(60, 9, -22), TUERKIS, 16, 2.6); neonlicht(Vector3(40, 8, -33), VIOLETT, 12, 2.4); neonlicht(Vector3(80, 8, -25), GRUEN, 11, 2.0); neonlicht(Vector3(44, 8, 21), VIOLETT, 11, 2.2); neonlicht(Vector3(80, 12, -9), TUERKIS, 10, 2.0)
-	strasse(); hochbahn(); daecher(); fahrstuhl(); spielhalle()
+	strasse(); hochbahn(); daecher(); fahrstuhl(); spielhalle(); tafeln()
 	laterne("CitySued", "Electri*CITY, Südbrücke", g(63.4, 46.0), PI); laterne("CityMitte", "Electri*CITY, Hauptstraße", g(63.6, 15.4), -PI * 0.5); laterne("CityNord", "Serverturm", g(56.4, -21.0), 0.0); laterne("CityWest", "Electri*CITY, Westbrücke", g(33.6, 14.6), PI * 0.5)
 func passant(n: String, form: int, wer: String, rolle: String, x: float, z: float, yaw: float, gr := 1.0) -> void: volk(n, form, wer, rolle, x, z, yaw, gr)
 func einheit(ab_: int, x: float, z: float, yaw: float, geht := Vector3.ZERO, text := "Alles wieder in Ordnung.\nVielen Dank für die Reparatur!") -> void: ent(s(Einheit.new(), {"ab": ab_, "weg": geht, "wer": "Einheit %d" % (ab_ + 1), "rolle": "einheit", "text": text}), "Einheit%d" % ab_, g(x, z), yaw)
@@ -98,6 +98,13 @@ func spielhalle() -> void:
 		var n := "Spiel%d" % (i + 1); ent(s(sp[i][0].new(), {"gruppe": "spiel%d" % (i + 1), "titel": sp[i][1], "regel": sp[i][2]}), n, Vector3(200.0 * i, -200, 0)); var x := 71.8 + 4.8 * i; ent(s(Automat.new(), {"nr": i, "spiel": n}), "Automat%d" % i, g(x, 43.6), 180)
 		licht("spiel%d" % (i + 1), g(x, 38.4, 1.1), "spiel%d" % (i + 1)); neonlicht(g(x, 41.4, 3.6), [ORANGE, TUERKIS, PINK, GRUEN][i], 6.5, 1.8)
 	laterne("Spielhalle", "Spielhalle", g(69.6, 27.0), PI)
+
+# ---------------------------------------------------------------- Werbetafeln, in die man hineinspringt
+func tafeln() -> void:
+	var e1: Array[Vector3] = [Vector3(68.60, 5.45, 24.0), Vector3(68.60, 5.45, 47.85), Vector3(89.40, 5.45, 47.85), Vector3(89.40, 5.45, 23.6)]
+	ent(s(Pixelwand.new(), {"gruppe": "tafel1", "ecken": e1, "karte": Tafeln.T1, "wagen": [[60.0, 4.0, 2, 4.0, 0.0, 3.6]], "ausgang": Vector3(86.4, 14.6, 27.0), "ausgang_yaw": -PI * 0.5}), "Tafel1", Vector3.ZERO); licht("tafel1", Vector3(82.5, 15.5, 27.0), "tafel1")
+	var e2: Array[Vector3] = [Vector3(74.1, 10.6, -35.7), Vector3(87.9, 10.6, -35.7), Vector3(87.9, 10.6, -49.5), Vector3(74.1, 10.6, -49.5)]
+	ent(s(Pixelwand.new(), {"gruppe": "tafel2", "ecken": e2, "karte": Tafeln.T2, "wagen": [[36.0, 14.2, 2, 3.0, 0.0, 3.4]], "ausgang": Vector3(79.0, 29.2, -47.9), "ausgang_yaw": 0.0}), "Tafel2", Vector3.ZERO); licht("tafel2", Vector3(76.6, 30.2, -47.6), "tafel2"); feder_neon(g(83.6, -24.6), 9.0)
 
 # ---------------------------------------------------------------- Bausteine fuer die Aufgaben
 func glatt(n: Node3D) -> Node3D: n.add_to_group("glatt", true); return n
@@ -228,7 +235,7 @@ func luefterpark() -> void:
 	for i in 4: ent(s(Aufwind.new(), {"gross": 6.0 if au[i][2] == "luefter0" else 4.0, "hoch": au[i][1], "model": au[i][2]}), "Aufwind", au[i][0]); saeule(au[i][0]) if i > 0 else null
 	glatt(glb("windplatte", Vector3(146, 32.6, 57.6))); saeule(Vector3(146, 31.4, 57.6)); licht("wind1", Vector3(146, 33.9, 57.6)); laterne("Aufwind", "Aufwind", g(120.0, 66.0), PI * 0.5)
 	# 2: zwei grosse Rotoren
-	ent(s(Rotor.new(), {"tempo": 0.55}), "Rotor", Vector3(124, 10.4, 12)); ent(s(Rotor.new(), {"tempo": -0.75}), "Rotor2", Vector3(126, 12.9, -3.6)); glatt(glb("bahn_pfeiler", Vector3(124, 9.8, 12))); glatt(glb("bahn_pfeiler", Vector3(126, 12.3, -3.6)))
+	ent(s(Rotor.new(), {"tempo": 0.55}), "Rotor", Vector3(124, 10.4, 12)); ent(s(Rotor.new(), {"tempo": -0.75}), "Rotor2", Vector3(126, 12.9, -3.6)); glatt(glb("bahn_pfeiler", Vector3(124, 9.8, 12))); glatt(glb("bahn_pfeiler", Vector3(126, 10.6, -3.6)))
 	weg("rotor", [[117, 5, 28.6], klotz("windplatte", Vector3(117.4, 7.0, 25), Vector3(3.4, 0.45, 3.4), -0.22), klotz("windplatte", Vector3(122.4, 9.0, 23.2), Vector3(3.4, 0.45, 3.4), -0.22)]); saeule(Vector3(117.4, 5.8, 25)); saeule(Vector3(122.4, 7.8, 23.2)); licht("wind2", Vector3(126, 14.7, -3.6)); laterne("Rotor", "Rotoren", g(115.6, 27.0), PI)
 	# 3: das Eiland im Osten
 	for q: Array in [[Vector3(144, 7.4, -13), 0, "w1"], [Vector3(163, 12.4, -9.4), -40, "w2"], [Vector3(151.6, 19.0, -15.4), 0, "w3"]]: saeule(q[0]); ent(s(Windscheibe.new(), {"gruppe": q[2], "zeit": 7.5}), "Windscheibe_" + q[2], q[0], q[1])

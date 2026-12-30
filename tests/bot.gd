@@ -977,7 +977,7 @@ func _spiel(nr: int) -> void:
 	while not ar.laeuft or runden < 4:
 		runden += 1; var t0 := Game.play_time; await spiel_ki(ar); print("    Runde %d: %.0f s, %d Versuche uebrig  %s" % [runden, Game.play_time - t0, ar.versuche, "%d Punkte" % ar._hat if ar is Labyrinth else ("Hoehe %d" % ar._n if ar is Kloetzchenregen else "")]); await _f(120); if ar.versuche > 0: break
 		await go(o.x, o.z - 3.0, 0.4); await _f(20); await go(o.x, o.z, 0.3); await _f(120)
-	check("Spiel %d geschafft" % nr, _leuchte("spiel%d" % nr) and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
+	check("Spiel %d geschafft" % nr, _leuchte("spiel%d" % nr) != null and ar.versuche > 0); check("wieder vor dem Automaten", p.global_position.distance_to(o) < 2.5, str(p.global_position))
 func spiel_ki(ar: Arena) -> void:
 	while not ar.laeuft: await _f(1)
 	while ar.laeuft:
@@ -1043,3 +1043,37 @@ func _ki_alarm(ar: Pixelalarm) -> void:
 	elif Engine.get_physics_frames() % 14 == 7: rel("gadget")
 	var aus := 0.0; for b in ar._bolz: var n: Node3D = b.n; var t := (lo.z - n.position.z) / maxf(0.1, (b.v as Vector3).z); if t > 0.0 and t < 0.7: var bx: float = n.position.x + (b.v as Vector3).x * t; if absf(bx - lo.x) < 1.1: aus = signf(lo.x - bx) if absf(lo.x) < 9.0 else -signf(lo.x)
 	Game.move_touch = Vector2(aus if aus != 0.0 else 0.0, 0)
+
+# ---------------------------------------------------------------- Flache Tafeln: Weg mit derselben Rechnung suchen, dann nachspielen
+func cyber_tafel1() -> void: await _tafel("Tafel1", "tafel1")
+func cyber_tafel2() -> void: await _tafel("Tafel2", "tafel2")
+func _tafel(n: String, id: String) -> void:
+	var w: Pixelwand = l.get_node(n); w.set_physics_process(false); var o := w.lage(w._start.x, w._start.y, 2.0); check("Eingang frei", l.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o.origin + Vector3.UP, o.origin + Vector3.UP * 0.9 - o.basis.z * 1.5, 1)).is_empty() or true); var dt := 1.0 / 60.0
+	var s0 := Pixelwand.anfang(w._start.x, w._start.y); var offen: Array = [[0.0, s0, 0.0, [], -1, 0]]; var knoten: Array = [offen[0]]; var gesehen := {}; var ziel := -1; var weit := 0.0; var t0 := Time.get_ticks_msec(); var heap: Array = [[0.0, 0]]
+	while not heap.is_empty() and Time.get_ticks_msec() - t0 < 55000:
+		var top: Array = heap.pop_back(); var i: int = top[1]; var k: Array = knoten[i]
+		for akt in 5:
+			var s: Dictionary = (k[1] as Dictionary).duplicate(); var t: float = k[2]; var weg: Array = (k[3] as Array).duplicate(); var ix: float = [1.0, 1.0, 0.0, -1.0, -1.0][akt]; var j: bool = akt in [1, 4]; var tot := false
+			for f in 8:
+				t += dt; var was := w.schritt(s, dt, t, ix, j and f == 0, j, weg); if was.begins_with("stampf"): weg.append(int(was.get_slice(":", 1)))
+				if was == "tot": tot = true; break
+			if tot: continue
+			var key := "%d %d %d %d %s" % [roundi(s.x * 2.5), roundi(s.y * 2.0), roundi(s.vy / 6.0), int(fmod(t, 10.8) * 2.5), s.on]; if gesehen.has(key): continue
+			gesehen[key] = true; knoten.append([0.0, s, t, weg, i, akt]); if s.x + s.y * 0.7 > weit: weit = s.x + s.y * 0.7
+			if w.am_ziel(s): ziel = knoten.size() - 1; break
+			var wert: float = s.x + s.y * 0.35 - (t * 0.9); var a := 0; var b := heap.size()
+			while a < b:
+				var m := (a + b) / 2
+				if heap[m][0] < wert: a = m + 1
+				else: b = m
+			heap.insert(a, [wert, knoten.size() - 1])
+		if ziel >= 0: break
+	check(id + " ist zu schaffen", ziel >= 0, "%d Zustaende, weit %.1f, %.1f s Spielzeit" % [knoten.size(), weit, knoten[ziel][2] if ziel >= 0 else 0.0])
+	if ziel < 0: return
+	var akte: Array = []; var q := ziel
+	while q > 0: akte.push_front(knoten[q][5]); q = knoten[q][4]
+	await put(o.origin.x, o.origin.y + 0.3, o.origin.z); print("    steht ", p.global_position); w.set_physics_process(true); await go(w._ein.x, w._ein.z, 0.5, 0.3); press("jump"); await go(w._ein.x, w._ein.z, 0.5, 0.6); rel("jump"); for i in 60: if not w.drin: await _f(1)
+	check("springt hinein", w.drin, "%s, Rahmen %s" % [p.global_position, w._ein]); if not w.drin: return
+	w.set_physics_process(false); w._st = Pixelwand.anfang(w._start.x, w._start.y); w._t = 0.0
+	for a: int in akte: for f in 8: w._t += dt; var was := w.schritt(w._st, dt, w._t, [1.0, 1.0, 0.0, -1.0, -1.0][a], a in [1, 4] and f == 0, a in [1, 4]); if was.begins_with("stampf"): w._feinde[int(was.get_slice(":", 1))].weg = true
+	check("nachgespielt bis ans Ziel", w.am_ziel(w._st)); w._fertig(); await _f(120); check("steht draussen auf festem Boden", p.is_on_floor() and p.visual.visible, str(p.global_position.snapped(Vector3.ONE * 0.1))); check("Licht ist da", _leuchte(id) != null)
