@@ -13,7 +13,7 @@ func _ready() -> void:
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "post", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -242,3 +242,16 @@ func _cykampf(k: Kopirr) -> void:
 			Kopirr.K.SCHLANGE: await _k_schlange(k)
 			Kopirr.K.VIER: await _k_vier(k)
 			_: await _f(1)
+## Zwischensequenzen der Bin-Bin-Insel, teil = Abschnitt
+func _cylicht(k: int) -> void: Game.lights["cyber"] = Lichter.alle("cyber").slice(0, k).map(func(i: Dictionary) -> String: return i.id); l.stand(k, 0.0)
+func cyankunft(teil := 0) -> void: Game.flags.erase("cyber_da"); l.story.ankunft(); await rolle(1.4 + teil * 30.0, 2.45, 12)
+func cynach() -> void: _cylicht(5); await put(-90, 4.4, 40, 0.0); await sec(0.4); l.story.nachmacher(); await rolle(0.8, 2.2, 12)
+func cydurch() -> void: _cylicht(10); await put(-20, 4.4, 60, 0.0); await sec(0.3); l.story.durchsage(); await rolle(0.8, 1.7, 9)
+func cyfire() -> void: _cylicht(10); await put(62, 5.2, -23, PI); await sec(0.3); l.story.firewall(l.get_node("Turmtuer")); await rolle(0.6, 2.2, 12)
+func cyintro(teil := 0) -> void: l.kopirr._seen = true; await put(62, 60.2, -32, PI); Game.state = Game.State.CUTSCENE; l.story.boss_intro(l.kopirr); await rolle(0.8 + teil * 22.0, 1.75, 12)
+func cydown(teil := 0) -> void: _cylicht(12); l.kopirr._seen = true; await put(62, 60.2, -32, PI); Game.state = Game.State.CUTSCENE; l.kopirr.st = Kopirr.K.DEAD; l.story.boss_down(l.kopirr); await rolle(0.8 + teil * 30.0, 2.5, 12)
+func cyfest(teil := 0) -> void: _cylicht(17); Game.lights.cyber.append("turm1"); l.kopirr.zahm(); await put(66, 5.2, 14, PI); l.story.eroeffnung(); await rolle(1.4 + teil * 30.0, 2.5, 12)
+func _heimstand() -> void: Game.flags.merge({"zehn": true, "hilferuf": true, "show": true, "gezeigt": 12, "zirkus_da": true, "gezeigt_zirkus": 12, "zirkus_fertig": true}); Game.lights["suess"] = Lichter.alle("suess").slice(0, 12).map(func(i: Dictionary) -> String: return i.id); Game.lights["zirkus"] = Lichter.alle("zirkus").slice(0, 12).map(func(i: Dictionary) -> String: return i.id); Game.intro_done = true; l.zuhause(); l.kette2_an(true); l.kette3_an(true)
+func rohr(teil := 0) -> void: _heimstand(); l.story.begin(); l.story.fernrohr(l.boden_an(Level.HOF)); await rolle(0.8 + teil * 30.0, 2.5, 12)
+func post(teil := 0) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.kam_von = "cyber"; l.story.heimkehr(); await rolle(0.8 + teil * 30.0, 2.5, 12)
+func ballonfahrt() -> void: _heimstand(); Game.flags["fernrohr"] = true; Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("cyber"); await rolle(0.6, 0.8, 9)

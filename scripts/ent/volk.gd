@@ -3,11 +3,13 @@ extends StaticBody3D
 ## Lebkuchenleute. Reden, wenn Nilo stehen bleibt; was sie sagen, entscheidet die Welt ueber rolle.
 
 @export var form := 0
+@export var modell := ""              ## sonst volk<form>
+@export var gross := 1.0
 @export var wer := ""
 @export var rolle := ""
 @export_multiline var text := ""
 @export var laune := "idle"
-const TON := [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92, 0.78, 0.88, 1.45, 0.62, 1.30, 1.12, 1.00, 0.86]
+const TON := [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92, 0.78, 0.88, 1.45, 0.62, 1.30, 1.12, 1.00, 0.86, 1.26]
 var _m: Node3D
 var _a: AnimationPlayer
 var _cur := ""
@@ -17,7 +19,7 @@ var _nah := false
 var _rede := 0.0
 
 func _ready() -> void:
-	collision_layer = 1; _m = Ent.glb("volk%d" % form); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); Ent.cyl(self, 0.42, 1.6, 0.8); _heim = rotation.y; rotation.y = 0.0; _yaw = _heim; _m.rotation.y = _yaw; play(laune); _a.advance(fmod(absf(position.x) * 1.37, 1.0))
+	collision_layer = 1; _m = Ent.glb(modell if modell != "" else "volk%d" % form); _m.scale = Vector3.ONE * gross; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); Ent.cyl(self, 0.42, 1.6, 0.8); _heim = rotation.y; rotation.y = 0.0; _yaw = _heim; _m.rotation.y = _yaw; play(laune); _a.advance(fmod(absf(position.x) * 1.37, 1.0))
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; add_child(a); Ent.sphere(a, 3.3 / maxf(scale.x, 0.5), 0.6); a.body_entered.connect(func(b: Node3D) -> void: if b is Nilo: _an()); a.body_exited.connect(func(b: Node3D) -> void: if b is Nilo: _ab())
 func play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.2, sp)
 func _an() -> void:

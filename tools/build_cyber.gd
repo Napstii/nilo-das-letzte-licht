@@ -191,7 +191,7 @@ func datenbank() -> void:
 	var pf: Array[Vector3] = []; for q: Array in [[-106, -40], [-106, -62], [-96, -62], [-96, -86], [-106, -86], [-106, -89.4], [-78, -89.4], [-78, -66], [-88, -66], [-88, -40], [-78, -40], [-78, -34], [-104, -34]]: pf.append(g(q[0], q[1], 0.02))
 	ent(s(Ausreisser.new(), {"pfad": pf}), "Ausreisser", pf[0]); licht("db3", g(-92.0, -76.0, 1.3), "ausreisser"); laterne("Oben", "Oberes Archiv", g(-99.0, -31.6), PI)
 	for q: Array in [[-102, -44, -102, -57], [-92, -44, -92, -57], [-84, -44, -84, -61], [-101, -66, -101, -82], [-84, -70, -84, -86], [-92.5, -70, -92.5, -72]]: regal(Vector2(q[0], q[1]), Vector2(q[2], q[3]), [0, 1, 2, 1])
-	volk("Bote", 12, "Diskette Ulla", "ulla", -98.0, -64.5, 90, 0.9); fremd("wischer", g(-97, -50)); fremd("popup", g(-88, -80))
+	volk("Bote", 17, "Diskette Ulla", "ulla", -98.0, -64.5, 90, 0.9); fremd("wischer", g(-97, -50)); fremd("popup", g(-88, -80))
 	# 5: fuenf Datenkaefer
 	for q: Array in [[-78, 25], [-103, 14], [-79, -26], [-90, -54], [-119, -72]]: ent(Kaefer.new(), "Kaefer", g(q[0], q[1]))
 	licht("db5", g(-94.0, 45.0, 1.2), "kaefer")

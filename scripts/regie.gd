@@ -86,8 +86,11 @@ func im_boot(a: Vector3, b: Vector3, sek: float) -> Tween:
 	var d := b - a; var yaw := atan2(d.x, d.z); l.lantern(0.8, 0.10); p.stage(a, yaw); p.act("sit"); var t := create_tween()
 	t.tween_method(func(k: float) -> void: l.boat_at(a.lerp(b, k), yaw); l.schaukeln(); p.global_position = l.boat.to_global(Vector3(0, 0.52, -0.35)), 0.0, 1.0, sek); return t
 func abfahrt(w_: String) -> void:
-	begin(); p.funke.visible = true; var a := l.boat.position; a.y = -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); var t := im_boot(a + f * 5.0, a + f * 16.0, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7, 4.0, true)
-	var s := f.cross(Vector3.UP); c.shot(a + f * 11.0 + s * 3.6 + Vector3.UP * 1.3, a + f * 6.0 + Vector3.UP * 1.1, a + f * 10.0 + s * 4.4 + Vector3.UP * 1.9, a + f * 12.0 + Vector3.UP * 1.3, 3.4, 42, {"blur": 0.05, "hand": 1.4}); snd("splash", -14, 0.8); await w(2.9); Game.hud.say(""); Sfx.music("", 0.6); await dip(1.0, 0.45); t.kill(); Game.travel(w_, "reise")
+	begin(); p.funke.visible = true; var flug := w_ == "cyber" or l.welt == "cyber"; var a := l.boat.position; a.y = l._boat_y if flug else -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); l.ballons(flug); var hoch := Vector3.UP * (9.0 if flug else 0.0); var t := im_boot(a + f * 5.0, a + f * 16.0 + hoch, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7 + hoch * 0.2, 4.0, true)
+	var s := f.cross(Vector3.UP)
+	if flug: c.shot(a + f * 13.0 + s * 6.0 + Vector3.UP * 2.6, a + f * 6.0 + Vector3.UP * 2.4, a + f * 11.5 + s * 7.4 + Vector3.UP * 3.0, a + f * 11.0 + Vector3.UP * 6.8, 3.4, 48, {"blur": 0.03, "hand": 1.4}); snd("whoosh", -8, 0.6)
+	else: c.shot(a + f * 11.0 + s * 3.6 + Vector3.UP * 1.3, a + f * 6.0 + Vector3.UP * 1.1, a + f * 10.0 + s * 4.4 + Vector3.UP * 1.9, a + f * 12.0 + Vector3.UP * 1.3, 3.4, 42, {"blur": 0.05, "hand": 1.4}); snd("splash", -14, 0.8)
+	await w(2.9); Game.hud.say(""); Sfx.music("", 0.6); await dip(1.0, 0.45); t.kill(); Game.travel(w_, "reise")
 
 ## Weiterspielen oder zum zweiten Mal hier: kurz, ohne grosse Szene
 func landen(stimmung: String, musik: String) -> void:
@@ -134,4 +137,10 @@ func karten() -> Node3D:
 	var sk := p.model.find_child("Skeleton3D", true, false) as Skeleton3D; var n := BoneAttachment3D.new(); n.bone_name = "hand.R"; sk.add_child(n)
 	for i in 2:
 		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.30, 0.15, 0.006); m.mesh = b; m.material_override = load("res://assets/materials/c_%s.tres" % ["gelb", "rot"][i]); m.position = Vector3(0.02 * i, 0.19, 0.012 * i); m.rotation.z = PI / 2 - 0.15 + 0.3 * i; n.add_child(m); var st := MeshInstance3D.new(); var b2 := BoxMesh.new(); b2.size = Vector3(0.21, 0.09, 0.009); st.mesh = b2; st.material_override = load("res://assets/materials/c_creme.tres"); m.add_child(st)
+	return n
+## Idas Postkarte in Nilos rechter Hand
+func _postkarte() -> Node3D:
+	var sk := p.model.find_child("Skeleton3D", true, false) as Skeleton3D; var n := BoneAttachment3D.new(); n.bone_name = "hand.R"; sk.add_child(n); var k := karte_ida(0.34); k.position = Vector3(0.02, 0.20, 0); k.rotation.z = PI / 2 - 0.1; n.add_child(k); return n
+func karte_ida(breit: float) -> Node3D:
+	var n := Node3D.new(); for i in 2: var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(breit, breit * 0.664); m.mesh = q; var mt := StandardMaterial3D.new(); mt.albedo_texture = load("res://assets/welt/postkarte_%s.webp" % ["vorn", "hinten"][i]); mt.roughness = 0.85; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.material_override = mt; m.rotation.y = PI * i; m.position.z = 0.002 - 0.004 * i; n.add_child(m)
 	return n

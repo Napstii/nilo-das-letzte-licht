@@ -24,6 +24,7 @@ const ITEM_TEXTS: Array = [
 ]
 
 var state: State = State.TITLE
+var kam_von := ""                 ## Welt, aus der die letzte Reise kam
 var buttons := 0
 var buttons_total := 0
 var items: Array[bool] = [false, false, false, false, false]
@@ -291,7 +292,7 @@ func load_game() -> void:
 	has_save = true; if not WELTEN.has(world): world = "insel"
 ## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
 func travel(w: String, how := "") -> void:
-	var von := world; entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return
+	var von := world; kam_von = von; entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return
 	var path: String = WELTEN[w].scene; var bild := hud._fahrt; bild.zeige(von, w); ResourceLoader.load_threaded_request(path); var t := Time.get_ticks_msec(); var k := []
 	while true:
 		var st := ResourceLoader.load_threaded_get_status(path, k); bild.fortschritt((k[0] if not k.is_empty() else 0.0) * 0.9 if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS else 1.0)

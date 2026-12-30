@@ -7,10 +7,14 @@ const NOETIG := 16
 var kopirr: Kopirr
 
 func _ready() -> void:
-	lied = "cyber"; tagzeit = "cyber"; grund("cyber"); start_yaw = PI; _boat_y = 0.3; boat_at(Vector3(-86, 0.3, 101.0), -PI / 2); look.mood("cyber"); _bilder(); stand(Game.light_count(welt), 0.0)
-	set_quality(Game.quality); story = Regie.new(); add_child(story); story.setup(self); kopirr = get_node_or_null("Kopirr") as Kopirr; if kopirr: kopirr.beaten.connect(_geschafft)
+	lied = "cyber"; tagzeit = "cyber"; grund("cyber"); start_yaw = PI; _boat_y = 0.3; boat_at(Vector3(-86, 0.3, 101.0), -PI / 2); look.mood("cyber"); _bilder(); ballons(true); if Game.flags.has("bin_fest"): fest_da()
+	stand(Game.light_count(welt), 0.0)
+	set_quality(Game.quality); story = StoryCyber.new(); add_child(story); story.setup(self); kopirr = get_node_or_null("Kopirr") as Kopirr; if kopirr: kopirr.beaten.connect(_geschafft)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
-	Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
+	Game.hud.black(1.0, 0.0); await get_tree().process_frame
+	if Game.entry in ["reise", "weiter"] and not Game.flags.has("cyber_da"): story.ankunft()
+	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
+	else: story.landen("", lied)
 func _process(dt: float) -> void: beat_time += dt; schaukeln(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
 # ---------------------------------------------------------------- See und Wolken
@@ -53,6 +57,20 @@ func firewall(t: Turmtuer) -> void:
 	if not firewall_auf(): _merk("Die Firewall lässt dich noch nicht durch.\nDie Einheiten brauchen erst noch %s." % _fehlt(FIREWALL - Game.light_count(welt)), 4.5); return
 	Game.flags["firewall"] = true; Game.save_game(); if fast or not story.has_method("firewall"): t.auf()
 	else: story.firewall(t)
+## Kurze Szenen bei 5 und 10 Lichtern, bei 16 die Eroeffnung
+func nach_licht(n: int) -> void:
+	var s: StoryCyber = story; if Game.flags.has("bin_fest"): return
+	if bereit(): await get_tree().create_timer(1.2).timeout; if Game.state == Game.State.PLAY: s.eroeffnung()
+	if bereit(): return
+	if n >= FIREWALL and not Game.flags.has("bin10"): Game.flags["bin10"] = true; Game.save_game(); await get_tree().create_timer(0.8).timeout; if Game.state == Game.State.PLAY and not _hat("turm1"): s.durchsage(); return
+	if n >= 5 and n < FIREWALL and not Game.flags.has("bin5"): await get_tree().create_timer(1.6).timeout; if Game.state == Game.State.PLAY and player.is_on_floor() and Game.cam.boss_focus == null: Game.flags["bin5"] = true; Game.save_game(); s.nachmacher()
+func bereit() -> bool: return not Game.flags.has("bin_fest") and Game.light_count(welt) >= NOETIG and _hat("turm1")
+## Nach der Eroeffnung steht Kopirrs Automat vor der Spielhalle, und er gleich daneben
+func fest_da() -> void:
+	if has_node("Automat"): return
+	var o := StoryCyber.PLATZ + Vector3(0, 0, 2.6); var b := StaticBody3D.new(); b.name = "Automat"; b.add_to_group("glatt"); add_child(b); b.position = o; b.rotation.y = PI; b.add_child(StoryCyber.automat()); Ent.box(b, Vector3(2.3, 3.9, 2.0), Vector3(0, 1.95, 0))
+	var k := Volk.new(); k.modell = "kopirr"; k.gross = 0.55; k.form = 11; k.wer = "Kopirr"; k.rolle = "kopirr"; k.name = "KopirrDa"; k.position = o + Vector3(2.4, 0, -0.6); k.rotation.y = PI - 0.3; add_child(k)
+	for n in find_children("Gegner_*", "", false, false) + find_children("Laserauge*", "", false, false): if (n as Node3D).global_position.distance_to(StoryCyber.PLATZ) < 20.0 and str(n.get("gruppe")) in ["", "<null>"]: n.queue_free()
 func _geschafft() -> void:
 	if fast: fertig("kopirr"); kopirr.zahm(); Sfx.music(lied)
 	else: story.boss_down(kopirr)
@@ -107,6 +125,7 @@ func rede(v: Volk) -> String:
 			return "Du kannst ja richtig gut buchstabieren!\nTipp ruhig weiter, was dir einfällt."
 		"laden": return "Du hast den ganzen Laden leer gekauft!\nKomm trotzdem gern vorbei, ich spiel dir was vor." if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider) else "Hör mal, die Kopfhörer hier leuchten im Takt!\nStell dich auf die Matte und probier sie auf.\nIch hab früher auch mal in einer Band gespielt."
 		"jojo":
+			if bereit(): (story as StoryCyber).eroeffnung(); return ""
 			if ruhig: return "Kopirr wohnt jetzt bei uns! Der kann ALLE Spiele,\naber er schummelt. Ich hab ihn schon dreimal erwischt!"
 			if ["spiel1", "spiel2", "spiel3", "spiel4"].all(func(q: String) -> bool: return _hat(q)): return "Du hast alle vier geschafft! ALLE!\nDas muss ich sofort Tippi erzählen!"
 			return "Hallo hallo hallo! Willst du spielen? Stell dich vor einen\nAutomaten, dann saugt der dich rein. Ist gar nicht\nschlimm, mir passiert das jeden Tag!"

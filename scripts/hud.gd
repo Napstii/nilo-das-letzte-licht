@@ -194,9 +194,9 @@ func say(t: String, who := "nilo") -> void:
 	if _st: _st.kill()
 	_st = create_tween()
 	if t == "": _st.tween_property(_sub, "modulate:a", 0.0, 0.22); return
-	_sub.text = t; _sub.modulate.a = 0.0; _sub.add_theme_color_override("font_color", Color(1.0, 0.80, 0.50) if who == "titel" else (Color(0.80, 0.90, 1.0) if who == "mira" else ({"kruemel": Color(1.0, 0.76, 0.74), "n0l1": Color(0.62, 0.96, 0.88), "firlefanz": Color(1.0, 0.86, 0.46), "kasimir": Color(1.0, 0.66, 0.50), "mimi": Color(1.0, 0.78, 0.94)}.get(who, PAPER) as Color))); _st.tween_property(_sub, "modulate:a", 1.0, 0.25)
+	_sub.text = t; _sub.modulate.a = 0.0; _sub.add_theme_color_override("font_color", Color(1.0, 0.80, 0.50) if who == "titel" else (Color(0.80, 0.90, 1.0) if who == "mira" else ({"kruemel": Color(1.0, 0.76, 0.74), "n0l1": Color(0.62, 0.96, 0.88), "firlefanz": Color(1.0, 0.86, 0.46), "kasimir": Color(1.0, 0.66, 0.50), "mimi": Color(1.0, 0.78, 0.94), "blinkert": Color(0.74, 0.92, 1.0), "kopirr": Color(1.0, 0.60, 0.92), "register": Color(0.80, 0.95, 0.72), "jojo": Color(1.0, 0.78, 0.50), "ulla": Color(0.84, 0.80, 1.0)}.get(who, PAPER) as Color))); _st.tween_property(_sub, "modulate:a", 1.0, 0.25)
 	if who == "titel": return
-	for i in clampi(t.length() / 7, 1, 7): get_tree().create_timer(i * 0.105 + randf() * 0.03).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip2" if who == "n0l1" else "blip", -11 if who == "n0l1" else -13, 0.16, {"mira": 0.62, "kruemel": 1.45, "firlefanz": 0.80, "kasimir": 0.50, "mimi": 1.35}.get(who, 1.15)))
+	for i in clampi(t.length() / 7, 1, 7): get_tree().create_timer(i * 0.105 + randf() * 0.03).timeout.connect(func() -> void: if _sub.text == t: Sfx.play("blip2" if who == "n0l1" else "blip", -11 if who == "n0l1" else -13, 0.16, {"mira": 0.62, "kruemel": 1.45, "firlefanz": 0.80, "kasimir": 0.50, "mimi": 1.35, "blinkert": 0.72, "kopirr": 1.60, "register": 0.95, "jojo": 1.70, "ulla": 1.30}.get(who, 1.15)))
 func black(k: float, sec: float) -> void:
 	if _bt: _bt.kill()
 	if sec <= 0.0: _black.modulate.a = k; return

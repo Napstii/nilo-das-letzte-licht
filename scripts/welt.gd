@@ -65,6 +65,11 @@ func fertig(gruppe: String) -> void: for b: Licht in lichter(): if b.quelle == g
 func _setup_boat() -> void:
 	_boat_l = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(8, 8); _boat_l.mesh = q; var m: StandardMaterial3D = Fx._mat("p_glow", true); m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.albedo_color = Color(0, 0, 0); m.disable_fog = true; m.no_depth_test = true; _boat_l.material_override = m; _boat_l.position = Vector3(0, 2.05, 0.86); boat.add_child(_boat_l); _boat_o = OmniLight3D.new(); _boat_o.position = Vector3(0, 1.9, 0.6); _boat_o.omni_range = 5.0; _boat_o.light_color = Color(1.0, 0.62, 0.30); _boat_o.light_energy = 0.0; boat.add_child(_boat_o)
 
+## Ballons vom Zirkusdirektor: Damit fliegt das Boot
+func ballons(an: bool) -> void:
+	var b := boat.get_node_or_null("Ballons") as Node3D; if b: b.visible = an; return
+	if not an: return
+	b = Node3D.new(); b.name = "Ballons"; boat.add_child(b); for i in 3: var q := Ent.glb("ballons%d" % [1, 0, 1][i]); q.position = [Vector3(0.0, 0.26, -1.30), Vector3(0.12, 0.34, 1.25), Vector3(-0.12, 0.34, 0.75)][i]; q.rotation = Vector3([0.10, -0.06, -0.08][i], i * 2.1, [0.0, -0.14, 0.14][i]); q.scale = Vector3.ONE * [1.15, 0.8, 0.75][i]; b.add_child(q)
 func boat_at(pos: Vector3, yaw: float) -> void: _boat_y = pos.y; boat.position = pos; boat.rotation.y = yaw
 func lantern(k: float, glow := 1.0) -> void: (_boat_l.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.54, 0.19) * k * glow; _boat_o.light_energy = k * 1.6
 func _first_mesh(s: Node) -> Mesh: var m: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return m
