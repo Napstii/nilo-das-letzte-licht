@@ -24,6 +24,8 @@ Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository
 - Kein Gras durch Böden und Bauten, alles Feste hat Kollision, in Büsche kann man hineingehen.
 - Rätsel dürfen sich nicht durch Schweben, Wandsprünge oder andere Abkürzungen aushebeln lassen.
 
+- **Übersicht geht vor Effekt:** Wasser und Abgründe sind dunkel und ruhig, Begehbares ist heller, Plattformen heben sich vom Hintergrund ab. Keine kleinteiligen grellen Muster auf großen Flächen, nichts blinkt schneller als zweimal pro Sekunde.
+
 ## Plattformen
 - **Windows (Forward+) ist die Hauptfassung.** Android wird bei jeder Version auf denselben Stand mitgebaut.
 - Steuerung: Touch, Tastatur und Maus, Controller von PlayStation, Xbox und Nintendo. Texte und Symbole passen sich dem Gerät an.

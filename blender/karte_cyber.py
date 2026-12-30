@@ -23,6 +23,7 @@ def soften():
         if k in PROP and k[:2] in ("sc", "fa", "le", "la"): m["ok"] = 1; [m.node_tree.links.remove(l) for l in list(q.inputs["Base Color"].links)]; q.inputs["Base Color"].default_value = (*PROP[k], 1); q.inputs["Roughness"].default_value = .5; q.inputs["Emission Color"].default_value = (*PROP[k], 1); q.inputs["Emission Strength"].default_value = 1.4 if k in ("schirm", "led", "lampe_warm") else 0
         elif k.startswith("neon"): m["ok"] = 1; q.inputs["Emission Strength"].default_value = min(q.inputs["Emission Strength"].default_value, 2.2) or 2.
         elif k in PROP and k.startswith("y_"): m["ok"] = 1; [m.node_tree.links.remove(l) for l in list(q.inputs["Base Color"].links)]; q.inputs["Base Color"].default_value = (*PROP[k], 1); q.inputs["Roughness"].default_value = .35
+        elif k == "glitch_fest": m["ok"] = 1; [m.node_tree.links.remove(l) for l in list(q.inputs["Base Color"].links)]; q.inputs["Base Color"].default_value = (.72, .80, .95, 1); q.inputs["Emission Strength"].default_value = 0.; q.inputs["Roughness"].default_value = .5
         elif k == "y_glas": m["ok"] = 1; q.inputs["Alpha"].default_value = .25
 def mini(name, loc, yaw=0., sc_=1., tilt=0.):
     if name not in cache:

@@ -9,7 +9,7 @@ const MOODS := {
 	"nacht": {"sky": 0.26, "tint": Color(0.34, 0.52, 0.92, 1.0), "amb": 1.25, "fog": Color(0.055, 0.090, 0.165), "dens": 0.0030, "sun": 0.55, "sunc": Color(0.52, 0.68, 1.0), "dir": Vector3(0.55, 0.62, 0.45), "exp": 1.20, "beam": 0.24},
 	"zirkus_dunkel": {"sky": 0.34, "tint": Color(0.50, 0.42, 0.86, 0.85), "amb": 1.25, "fog": Color(0.115, 0.105, 0.20), "sat": 0.86, "dens": 0.0032, "sun": 0.70, "sunc": Color(0.60, 0.64, 1.0), "dir": Vector3(-0.52, 0.55, 0.50), "exp": 1.18, "beam": 0.0},
 	"manege": {"sky": 0.10, "tint": Color(0.50, 0.42, 0.86, 0.85), "amb": 0.42, "fog": Color(0.05, 0.035, 0.07), "sat": 1.05, "dens": 0.0010, "sun": 0.0, "sunc": Color(0.60, 0.64, 1.0), "dir": Vector3(-0.52, 0.55, 0.50), "exp": 1.18, "beam": 0.0},
-	"cyber": {"sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 1.15, "fog": Color(0.036, 0.022, 0.085), "sat": 1.18, "dens": 0.0030, "sun": 0.85, "sunc": Color(0.62, 0.66, 1.0), "dir": Vector3(0.45, 0.70, 0.42), "exp": 1.20, "beam": 0.0},
+	"cyber": {"sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 1.28, "fog": Color(0.034, 0.028, 0.090), "sat": 1.10, "dens": 0.0030, "sun": 0.85, "sunc": Color(0.62, 0.66, 1.0), "dir": Vector3(0.45, 0.70, 0.42), "exp": 1.20, "beam": 0.0},
 	"zirkus": {"sky": 0.62, "tint": Color(1.10, 0.60, 0.66, 0.35), "amb": 1.12, "fog": Color(0.48, 0.28, 0.34), "sat": 1.10, "dens": 0.0020, "sun": 1.55, "sunc": Color(1.0, 0.62, 0.38), "dir": Vector3(-0.66, 0.34, 0.50), "exp": 1.14, "beam": 0.0},
 }
 var env: Environment

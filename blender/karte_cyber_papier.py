@@ -28,10 +28,9 @@ def main(out):
     zu = r2.random((nz, nx)); w1 = leer & (zu < np.clip(1.15 - d / 9, 0, 1)); w2 = leer & (r2.random((nz, nx)) < np.clip(.8 - d / 5, 0, 1)); im = mix(im, (150, 164, 214), up(w1) * .62); im = mix(im, (112, 98, 186), up(w2) * .45); w3 = leer & (r2.random((nz, nx)) < np.clip(.16 - d / 160, 0, .1)); im = mix(im, (214, 130, 190), up(w3) * .5)
     # Land nach Gegend, hoeher ist heller
     f = ZF[Zo] * (.80 + np.clip(G, 0, 14) / 34)[..., None]; fl = np.stack([up(f[..., q]) for q in range(3)], -1); a = up(fest); im = im * (1 - a[..., None]) + np.clip(fl, 0, 255) * (1 + (n3 - .5) * .10)[..., None] * a[..., None]
-    # See: verrutschte Streifen
-    pal = np.array([(226, 50, 160), (40, 200, 214), (44, 30, 84), (120, 60, 200), (240, 240, 250)], np.float32); wahl = r2.choice(5, (nz * 2, nx * 2), p=(.30, .26, .24, .15, .05)); lang = r2.integers(1, 6, nz * 2)
-    for j in range(nz * 2): wahl[j] = np.repeat(wahl[j, ::lang[j]], lang[j])[:nx * 2]
-    sf = np.repeat(np.repeat(pal[wahl], S, 0), S, 1)[:H, :W]; s_ = up(see); im = im * (1 - s_[..., None] * .92) + sf * s_[..., None] * .92
+    # See: ruhiges Blau aus grossen Kaestchen, am Ufer etwas heller
+    pal = np.array([(58, 104, 176), (68, 118, 190), (82, 136, 204), (126, 178, 224)], np.float32); w_ = ni.gaussian_filter(r2.random((nz, nx)), 3.0); w_ = (w_ - w_.min()) / (w_.max() - w_.min()); wahl = np.clip((w_ * 3 + (r2.random((nz, nx)) - .5) * .5).astype(int), 0, 2); wahl[ni.distance_transform_edt(see) < 1.5] = 3
+    sf = np.repeat(np.repeat(pal[wahl], 2 * S, 0), 2 * S, 1)[:H, :W]; s_ = up(see); im = im * (1 - s_[..., None] * .92) + sf * s_[..., None] * .92
     # Nadeldruck: jede Zeile hat eine Spur Weiss zwischen den Nadeln
     druck = np.maximum(np.maximum(a, s_), up(w1)); im = mix(im, (250, 248, 240), druck * ((yy % 6) == 0) * .30); im = mix(im, (250, 248, 240), druck * (n2 > .70) * .10)
     lab = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(lab)
