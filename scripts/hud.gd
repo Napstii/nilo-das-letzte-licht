@@ -83,7 +83,8 @@ func _ready() -> void:
 	_fund = _full(); _fund.visible = false; root.add_child(_fund); karte = Karte.new(); root.add_child(karte); karte.bauen(self)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
-	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); _make_title(); _make_pause()
+	laden = Ladenbild.new(); root.add_child(laden); laden.bauen(self); _make_fahrt(); testmenue = Testmenue.new(); _make_title(); _make_pause(); root.add_child(testmenue); testmenue.bauen(self)
+	if Game.test: var tl := _label("Teststand", f_hand, 24, Color(PAPER, 0.75)); tl.set_anchors_preset(Control.PRESET_TOP_RIGHT); tl.offset_left = -180; tl.offset_right = -46; tl.offset_top = 92; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _outline(tl, 8); _play_ui.add_child(tl)
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
 ## Kleine Laterne mit "Gespeichert", links unter der Energie
@@ -126,6 +127,7 @@ func _process(dt: float) -> void:
 	for m: ShaderMaterial in [_iris.material, _lens]: m.set_shader_parameter("aspect", root.size.x / maxf(root.size.y, 1.0))
 	if _title.visible: (_title.get_node("tap") as PadText).modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)
 func _unhandled_input(e: InputEvent) -> void:
+	if testmenue.visible or (e is InputEventScreenTouch and _title.visible and (_title.get_node("version") as Control).get_global_rect().has_point(e.position)): return
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and Game.desktop()) or ((e.is_action_pressed("jump") or e.is_action_pressed("ui_accept")) and not e.is_echo()): tapped.emit()
 	if e.is_action_pressed("pause") and Game.state in [Game.State.PLAY, Game.State.PAUSE]: toggle_pause()
 	elif (get_tree().paused or _title.visible) and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")): _grab()
@@ -225,7 +227,12 @@ func _make_title() -> void:
 	_wahl = VBoxContainer.new(); _wahl.position = Vector2(114, 490); _wahl.add_theme_constant_override("separation", 10); _wahl.visible = false; _title.add_child(_wahl); _wahl.add_child(_btn("Weiterspielen", func(_b: Button) -> void: gewaehlt.emit("weiter")))
 	_wahl.add_child(_btn("Neues Spiel", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", gewaehlt.emit.bind("neu"))))
 	for wb: Button in _wahl.get_children(): wb.custom_minimum_size.x = 440
-	var v := _label("Version " + Game.VERSION, f_hand, 24, Color(PAPER, 0.7)); v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); v.offset_left = -190; v.offset_top = -52; _outline(v, 8); _title.add_child(v); _title.visible = false
+	_title.add_child(_version()); _title.visible = false
+## Versionsnummer unten rechts. Wer oft genug darauf tippt, kommt ins Testmenue
+func _version() -> Button:
+	var b := Button.new(); b.name = "version"; b.text = "Version " + Game.VERSION; b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_theme_font_override("font", f_hand); b.add_theme_font_size_override("font_size", 24); for k: String in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, Color(PAPER, 0.7))
+	for k: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	_outline(b, 8); b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); b.offset_left = -250; b.offset_right = -36; b.offset_top = -76; b.offset_bottom = -10; b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS; b.pressed.connect(func() -> void: testmenue.tipp()); return b
 func _nochmal(b: Button, frage: String, cb: Callable) -> void:
 	if b.has_meta("ja"): b.remove_meta("ja"); cb.call(); return
 	var alt := b.text; b.set_meta("ja", true); b.text = frage; await get_tree().create_timer(4.0).timeout
@@ -258,11 +265,12 @@ func _make_pause() -> void:
 	_legend = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(24); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 9; sb.shadow_offset = Vector2(3, 5); _legend.add_theme_stylebox_override("panel", sb); _legend.set_anchors_preset(Control.PRESET_CENTER); _legend.offset_left = 282; _legend.grow_vertical = Control.GROW_DIRECTION_BOTH; _legend.rotation = 0.012; _pause.add_child(_legend)
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 12); _legend.add_child(g)
 	for w: Array in LEGEND: var k := PadText.new().setup(f_hand, 30, Color(0.62, 0.20, 0.10), HORIZONTAL_ALIGNMENT_CENTER); k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _legend_l.append(k); g.add_child(k); var x := _label(w[1], f_hand, 28, INK); g.add_child(x)
-	_foot = PadText.new().setup(f_hand, 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER); _foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _foot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _foot.grow_vertical = Control.GROW_DIRECTION_BEGIN; _foot.offset_right = -40; _foot.offset_bottom = -26; _foot.offset_left = -40; _foot.offset_top = -26; _outline(_foot, 10); _pause.add_child(_foot)
+	_foot = PadText.new().setup(f_hand, 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER); _foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _foot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _foot.grow_vertical = Control.GROW_DIRECTION_BEGIN; _foot.offset_right = -40; _foot.offset_bottom = -26; _foot.offset_left = -40; _foot.offset_top = -26; _outline(_foot, 10); _pause.add_child(_foot); var ve := _version(); ve.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); ve.offset_left = 36; ve.offset_right = 250; ve.offset_top = -76; ve.offset_bottom = -10; ve.alignment = HORIZONTAL_ALIGNMENT_LEFT; _pause.add_child(ve)
 func toggle_pause() -> void:
 	var on := not get_tree().paused; if on: pad.release_all(); _ziel_l.text = Ziele.lang(); _ziel_l.visible = _ziel_l.text != ""
 	_lost.visible = false; get_tree().paused = on; _pause.visible = on; Game.state = Game.State.PAUSE if on else Game.State.PLAY; Sfx.hover(false); Game.entprelle(); if on: refresh_texts()
 	_back = false; if Game.device == "pad": _first.grab_focus()
 var _first: Button
+var testmenue: Testmenue
 func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.neu(); Game.state = Game.State.TITLE; Game.player = null; get_tree().change_scene_to_file(Game.WELTEN.insel.scene)
 func _make_fahrt() -> void: _fahrt = Ladebild.new(); _fahrt.visible = false; root.add_child(_fahrt)

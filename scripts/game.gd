@@ -6,7 +6,7 @@ signal hint(text: String)
 signal gespeichert
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "1.0.0"
+const VERSION := "1.0.1"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -65,7 +65,13 @@ var kalt := {}              ## Aufsatz -> Sekunden, bis er wieder geht (jeder fu
 var entry := ""             ## wie die naechste Welt beginnt: "", neu, weiter, reise, heim
 var has_save := false
 var no_save := false        ## Tests und Filme ruehren den Spielstand nicht an
-var save_path := "user://spielstand.cfg"
+var eigener := "user://spielstand.cfg"
+var teststand := "user://teststand.cfg"
+var save_path := eigener
+var test := false           ## Testmenue: gespielt wird auf dem Teststand
+var alle_lampen := false
+var alle_aufsaetze := false
+var unverwundbar := false
 var mover := Callable()     ## Tests haengen die Welt selbst um
 
 func _ready() -> void:
@@ -290,6 +296,12 @@ func load_game() -> void:
 	aufsaetze = aufsaetze.filter(func(a: Variant) -> bool: return Aufsaetze.LISTE.has(a)); if not aufsatz in aufsaetze: aufsatz = aufsaetze[0] if not aufsaetze.is_empty() else ""
 	if flags.has("zehn") and not flags.has("hilferuf"): flags.erase("zehn"); flags["gezeigt"] = 0      # Stand von vor 0.8: Da hat noch niemand vom Zirkus erzaehlt
 	has_save = true; if not WELTEN.has(world): world = "insel"
+## Testmenue: ohne Ueberfahrt gleich in eine andere Welt. wie leer = Titelbild
+func sprung(w: String, wie: String) -> void:
+	entry = wie; if wie != "": world = w
+	state = State.CUTSCENE if wie != "" else State.TITLE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); Sfx.music("", 0.3); player = null; move_touch = Vector2.ZERO
+	if mover.is_valid(): mover.call(w); return
+	get_tree().change_scene_to_file(WELTEN[w].scene)
 ## Laedt eine andere Welt. Laeuft im Hintergrund, solange die Anzeige die Ueberfahrt zeigt
 func travel(w: String, how := "") -> void:
 	var von := world; kam_von = von; entry = how; world = w; state = State.CUTSCENE; get_tree().paused = false; Engine.time_scale = 1.0; Sfx.hover(false); save_game(); if mover.is_valid(): mover.call(w); return

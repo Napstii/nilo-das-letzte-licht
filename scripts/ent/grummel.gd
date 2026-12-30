@@ -41,7 +41,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_t += dt; rest -= dt
 	if d > 55.0: return
-	var v := Vector3.ZERO; var active := Game.state == Game.State.PLAY
+	var v := Vector3.ZERO; var active := Game.state == Game.State.PLAY and p.schutz == Vector3.INF      # wer eben erst an einer Laterne ankommt, wird noch in Ruhe gelassen
 	match st:
 		G.WALK:
 			var g := _goal - global_position; g.y = 0

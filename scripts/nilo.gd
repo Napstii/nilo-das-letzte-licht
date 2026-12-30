@@ -154,6 +154,7 @@ func _setup_material(n: Node) -> void:
 
 # ---------------------------------------------------------------- Ablauf
 func _physics_process(dt: float) -> void:
+	if schutz != Vector3.INF and global_position.distance_to(schutz) > 1.8: schutz = Vector3.INF
 	RenderingServer.global_shader_parameter_set("player_pos", global_position)
 	_t += dt; inv = maxf(0.0, inv - dt); _anim_hold -= dt; _lock_air -= dt
 	var ctl := st != S.LOCK and st != S.HURT and Game.state == Game.State.PLAY and not _dead
@@ -342,9 +343,14 @@ func bounce(h: float, snd := "bounce", a := "jump2") -> void:
 func facing() -> Vector3: return Vector3(sin(yaw), 0, cos(yaw))
 
 # ---------------------------------------------------------------- Schaden
+## Wer gerade an einer Laterne angekommen ist, wird dort nicht gleich getroffen. Der Schutz endet mit dem ersten Treffer weiter weg
+var schutz := Vector3.INF
 func hurt(from: Vector3, force := 7.0) -> void:
 	if inv > 0 or _dead or st in [S.LOCK, S.LIFT] or Game.state != Game.State.PLAY: return
-	hp -= 1; inv = 1.7; st = S.HURT; _t = 0; _hovering = false; Sfx.hover(false)
+	if schutz != Vector3.INF:
+		if global_position.distance_to(schutz) < 1.8: return
+		schutz = Vector3.INF
+	hp -= 0 if Game.unverwundbar else 1; inv = 1.7; st = S.HURT; _t = 0; _hovering = false; Sfx.hover(false)
 	var d := global_position - from; d.y = 0; d = d.normalized() if d.length() > 0.05 else -facing()
 	velocity = d * force + Vector3.UP * 8.0; yaw = atan2(-d.x, -d.z); play("hurt", 0.03); Sfx.play("hurt"); Game.cam.shake(0.55); Game.buzz(90, 1.0); Fx.burst("spark", global_position + Vector3.UP * 0.9); Game.changed.emit()
 	Fx.hitstop(0.07)
@@ -357,7 +363,7 @@ func _drown() -> void:
 	var wo := global_position; wo.y = Game.level.spiegel(wo); var pix: bool = Game.level.pixelig(wo); Fx.burst(Game.level.nass(global_position), wo, 1.6 if not pix else 2.2); if pix: Fx.burst("pixel", wo + Vector3.UP * 0.7, 2.0); Fx.ring(wo, 2.4, 0.5, Color(1.0, 0.1, 0.7, 0.9)); Sfx.play("pixel")
 	else: Fx.ring(wo - Vector3.UP * 0.05, 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash" if Game.level.welt != "cyber" else "whoosh")
 	Game.buzz(60, 0.7); Sfx.hover(false)
-	hp -= 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
+	hp -= 0 if Game.unverwundbar else 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
 	var nah := _sicher; var nah_yaw := _sicher_yaw; await _w(0.45); await Game.hud.iris_out(0.35)
 	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
 	if nah != Vector3.INF: visual.visible = true; teleport(nah + Vector3.UP * 0.05, nah_yaw); Game.changed.emit(); Game.cam.snap(Game.cam.yaw)
@@ -373,7 +379,7 @@ func _merken() -> void:
 	for i in 4:
 		var o := global_position + Vector3(0.62, 0, 0).rotated(Vector3.UP, i * PI / 2); var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.5, o + Vector3.DOWN * 0.45, 1)); if not h or h.collider is AnimatableBody3D: return
 	_sicher = global_position; _sicher_yaw = yaw
-func _home() -> void: visual.visible = true; teleport(checkpoint + Vector3.UP * 0.05, checkpoint_yaw); Game.changed.emit()
+func _home() -> void: visual.visible = true; teleport(checkpoint + Vector3.UP * 0.05, checkpoint_yaw); schutz = checkpoint; Game.changed.emit()
 func _w(s: float) -> void: await get_tree().create_timer(s, false, false, true).timeout
 
 ## Energie alle: Die Feder laeuft ab. Er wird ruckelig, sinkt zusammen, die Laterne geht aus. An der letzten Laterne zieht Funke ihn wieder auf.

@@ -28,6 +28,10 @@ Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository
 - **Windows (Forward+) ist die Hauptfassung.** Android wird bei jeder Version auf denselben Stand mitgebaut.
 - Steuerung: Touch, Tastatur und Maus, Controller von PlayStation, Xbox und Nintendo. Texte und Symbole passen sich dem Gerät an.
 
+## Testmenü
+- `scripts/testmenue.gd`: springt an jede Stelle der Geschichte (siebenmal auf die Versionsnummer tippen, F9, am Controller L1 + R1 + linker Stick). Es spielt auf einem eigenen Teststand, der richtige Spielstand darf davon nie berührt werden.
+- **Neue Welt, neuer Aufsatz oder neuer Merker: immer auch in `ETAPPEN` und `_bis` eintragen.** `tools/test.sh spruenge_…` prüft jede Etappe.
+
 ## Neue Version herausgeben
 1. Versionsnummer in `export_presets.cfg`, `project.godot`, `scripts/game.gd` und `README.md` erhöhen, `version/code` um eins.
 2. `tools/test.sh` (alle Teile fehlerfrei), dann `tools/build.sh`.

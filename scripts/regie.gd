@@ -98,7 +98,7 @@ func landen(stimmung: String, musik: String) -> void:
 	var h := l.start; var y := l.start_yaw
 	if Game.entry in ["weiter", ""]:
 		for q: Checkpoint in l.laternen(): if str(q.name) == Game.last_lamp.get(l.welt, ""): h = q.platz(); y = q.face
-	Game.entry = ""; p.release(); p.glow_k = 1.0; p.funke.visible = true; p.funke.release(); p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music(musik, 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
+	Game.entry = ""; p.release(); p.glow_k = 1.0; p.funke.visible = true; p.funke.release(); p.checkpoint = h; p.checkpoint_yaw = y; p.teleport(h + Vector3.UP * 0.1, y); p.schutz = h; Game.cam.make_current(); Game.cam.snap(y + PI); Sfx.music(musik, 0.8); await get_tree().create_timer(0.35).timeout; Game.hud.black(0.0, 0.8); Game.state = Game.State.PLAY
 
 # ---------------------------------------------------------------- N0L1
 ## Neuer Aufsatz: Nilo hebt ihn hoch, N0L1 schnappt ihn sich und steckt ihn auf

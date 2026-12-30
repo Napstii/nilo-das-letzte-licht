@@ -1498,3 +1498,46 @@ func cyber_bahn() -> void:
 			if w.global_position.x < 82.0 and w.global_position.z > 54.0: break
 		if gut: break
 	print("    im Tunnel ", p.global_position); check("Auf dem Dach bis in den Tunnel", gut); press("jump"); await _f(40); rel("jump"); var li := _leuchte("bahn1"); print("    Licht ", li.global_position if li else "weg"); await _hol("bahn1")
+
+# ---------------------------------------------------------------- Testmenue
+## Jede Etappe einer Welt anspringen. Ohne --fast laufen auch die Szenen, und Nilo muss am Ende an der richtigen Stelle stehen
+func _etappen(w: String) -> void:
+	Game.eigener = "user://test_eigen_%s.cfg" % w; Game.teststand = "user://test_probe_%s.cfg" % w; Game.save_path = Game.eigener; DirAccess.remove_absolute(Game.teststand); Game.no_save = false
+	Game.reset_run(); Game.world = "insel"; Game.intro_done = true; Game.buttons = 41; Game.add_light("suess", "dorf1"); Game.save_game(); var alt := FileAccess.get_file_as_string(Game.eigener); Game.state = Game.State.PLAY; Game.mover = func(x: String) -> void: _neue_welt.call_deferred(x)
+	for i in (Testmenue.ETAPPEN[w] as Array).size():
+		var e: Dictionary = Testmenue.ETAPPEN[w][i]; var m: Testmenue = Game.hud.testmenue; m._zeig_welt(w); m._waehle(i); var vor := l; m._springe(); for k in 600: await _f(1); if not is_instance_valid(vor) and is_instance_valid(l) and l.is_inside_tree(): break
+		await _f(20); for k in 60 * 260: await _f(1); if Game.state == Game.State.PLAY: break
+		await _f(60); var z: Dictionary = Ziele.jetzt(); check("%s: %s" % [w, e.t], Game.state == Game.State.PLAY and Game.world == w and l.name != "" and z.get("text", "") != "", str(z.get("text", "")).replace("\n", " ")); if Game.state != Game.State.PLAY: continue
+		if Lichter.zahl(w) > 0: check("   Lichter stimmen", Game.light_count(w) >= e.licht, str(Game.light_count(w)))
+		if not l.fast and e.has("lampe"):
+			var q: Checkpoint = null
+			for x: Checkpoint in l.laternen(): if str(x.name) == e.lampe: q = x
+			check("   steht an der Laterne", q != null and p.global_position.distance_to(q.platz()) < 1.2, str(p.global_position))
+		if e.get("lampe", "") != "": check("   Laterne gibt es", l.laternen().any(func(x: Checkpoint) -> bool: return str(x.name) == e.lampe))
+	check("Eigener Spielstand unveraendert", FileAccess.get_file_as_string(Game.eigener) == alt and Game.save_path == Game.teststand); Game.hud.testmenue._heim(); await _f(40)
+	check("Zurueck zum eigenen Stand", not Game.test and Game.buttons == 41 and Game.light_count("suess") == 1 and Game.world == "insel" and l is Level, str(Game.buttons)); DirAccess.remove_absolute(Game.eigener); DirAccess.remove_absolute(Game.teststand); Game.no_save = true
+func spruenge_insel() -> void: await _etappen("insel")
+func spruenge_suess() -> void: await _etappen("suess")
+func spruenge_zirkus() -> void: await _etappen("zirkus")
+func spruenge_cyber() -> void: await _etappen("cyber")
+func _klick(q: Vector2) -> void: for an: bool in [true, false]: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = an; e.position = q; e.global_position = q; get_viewport().push_input(e, true); await frames(2)
+func testmenue() -> void:
+	await frames(5); var m: Testmenue = Game.hud.testmenue; await _taste(KEY_F9); check("F9 oeffnet und haelt an", m.visible and get_tree().paused and not Game.hud._pause.is_ancestor_of(m)); await _taste(KEY_F9); check("F9 schliesst, es geht weiter", not m.visible and not get_tree().paused and Game.state == Game.State.PLAY)
+	await _taste(KEY_ESCAPE); check("Pause offen", Game.hud._pause.visible); var v: Button = Game.hud._pause.get_node("version"); var o := v.get_global_rect().get_center(); for i in 6: await _klick(o)
+	check("Sechsmal reicht nicht", not m.visible); await _klick(o); check("Siebenmal auf die Version", m.visible); await _taste(KEY_ESCAPE); check("Esc: zurueck in die Pause", not m.visible and Game.hud._pause.visible); await _taste(KEY_ESCAPE); check("und weiter", not get_tree().paused)
+	for b: int in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_STICK]: var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = true; Input.parse_input_event(e); await frames(2)
+	check("Controller: L1, R1 und Stick", m.visible); for b: int in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_STICK]: var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = false; Input.parse_input_event(e); await frames(2)
+	m._zeig_welt("cyber"); m._waehle(5); for i in 30: m._lichter_um(1)
+	check("Lichter hoch", m._n == 38); for i in 60: m._lichter_um(-1)
+	check("Lichter runter, Boss bleibt", m._n == 1); Testmenue.stelle("cyber", 5, 38); check("Alle Lichter", Game.light_count("cyber") == 38); Testmenue.stelle("cyber", 3, 36); check("Boss zuletzt", not Game.has_light("cyber", "turm1") and not Game.has_light("cyber", "turm2")); m.schliesse(); check("zu", not get_tree().paused)
+	Game.unverwundbar = true; var hp := p.hp; p.inv = 0.0; p.hurt(p.global_position + Vector3.FORWARD); check("Unverwundbar", p.hp == hp); Game.unverwundbar = false
+	Game.state = Game.State.TITLE; Game.hud.title(true); await frames(10); var los := [false]; Game.hud.tapped.connect(func() -> void: los[0] = true); o = (Game.hud._title.get_node("version") as Button).get_global_rect().get_center(); for i in 7: await _klick(o)
+	check("Titelbild: oeffnet und startet nicht das Spiel", m.visible and not los[0])
+## An jeder Laterne ankommen und eine Weile stehen bleiben: Das darf nichts kosten
+func _ankommen() -> void:
+	var weh := []
+	for q: Checkpoint in l.laternen(): p.teleport(q.platz() + Vector3.UP * 0.1, 0.0); p.schutz = q.platz(); p.st = Nilo.S.NORMAL; p.inv = 0.0; p.hp = 3; await _f(150); if p.hp < 3 or p.global_position.distance_to(q.platz()) > 0.6: weh.append("%s hp %d weg %.1f" % [q.name, p.hp, p.global_position.distance_to(q.platz())])
+	check("Ankommen tut nirgends weh", weh.is_empty(), str(weh)); p.hp = 3; p.inv = 0.0; p.global_position += Vector3(4, 0, 0); p.hurt(p.global_position + Vector3.BACK); check("Weiter weg trifft es wieder", p.hp == 2)
+func suess_ankommen() -> void: await _ankommen()
+func zirkus_ankommen() -> void: await _ankommen()
+func cyber_ankommen() -> void: await _ankommen()
