@@ -19,12 +19,12 @@ const CHAIN := 0.24
 const HOVER := 0.78
 const DASH_V := 13.0
 const DASH_T := 0.42
-const HP_MAX := 3
+const HP_MAX := 3          ## ohne Extra-Leben, sonst Game.hp_max()
 
 enum S { NORMAL, WALL, POUND_UP, POUND, POUND_LAND, DASH, HURT, LOCK, LIFT, ZUG }
 
 var st := S.NORMAL
-var hp := HP_MAX
+var hp := Game.hp_max()
 var yaw := PI
 var visual: Node3D
 var model: Node3D
@@ -359,7 +359,7 @@ func hurt(from: Vector3, force := 7.0) -> void:
 	Game.hud.hit_pulse()
 	if hp <= 0: _run_down()
 
-func heal(n: int) -> void: hp = mini(HP_MAX, hp + n); Game.changed.emit()
+func heal(n: int) -> void: hp = mini(Game.hp_max(), hp + n); Game.changed.emit()
 
 func _drown() -> void:
 	var wo := global_position; wo.y = Game.level.spiegel(wo); var pix: bool = Game.level.pixelig(wo); Fx.burst(Game.level.nass(global_position), wo, 1.6 if not pix else 2.2); if pix: Fx.burst("pixel", wo + Vector3.UP * 0.7, 2.0); Fx.ring(wo, 2.4, 0.5, Color(1.0, 0.1, 0.7, 0.9)); Sfx.play("pixel")
@@ -396,7 +396,7 @@ func _run_down() -> void:
 	for d: float in [0.10, 0.13, 0.17, 0.22, 0.28, 0.36, 0.46]: Sfx.play("tick", -4, 0.02, 1.15 - d); await _w(d)
 	Sfx.play("flameout", -5); Game.buzz(40, 0.4); await _w(0.55); Game.hud.black(1.0, 0.45); await _w(0.55); await _rewound()
 func _rewound() -> void:
-	hp = HP_MAX; glow_k = 0.0; st = S.LOCK; _home(); Game.cam.snap(checkpoint_yaw + PI - 0.5); Game.cam.closeup(1.0, 0.0); Game.level.look.colour(0.25); Game.hud.focus(0.6, 0.0); act("rewind", 0.0); anim.pause(); _squash = 0.0
+	hp = Game.hp_max(); glow_k = 0.0; st = S.LOCK; _home(); Game.cam.snap(checkpoint_yaw + PI - 0.5); Game.cam.closeup(1.0, 0.0); Game.level.look.colour(0.25); Game.hud.focus(0.6, 0.0); act("rewind", 0.0); anim.pause(); _squash = 0.0
 	funke.stage(global_position + off(Vector3(0.7, 1.1, -0.5)), 9.0, true); await _w(0.15); Game.hud.black(0.0, 0.35); funke.stage(global_position + off(Vector3(0, 0.74, -0.46)), 12.0); await _w(0.42); anim.play(); funke.spin(3.0)
 	var t := create_tween().set_parallel(); t.tween_method(Game.level.look.colour, 0.25, 1.0, 1.6); t.tween_property(self, "glow_k", 1.0, 1.5); Game.hud.focus(0.0, 1.6); await _w(0.20)
 	for i in 4: Sfx.play("ratchet", -3, 0.0, 0.9 + i * 0.07); Fx.burst("spark", global_position + off(Vector3(0, 0.74, -0.46)), 0.4); _squash_v = 1.6; Game.buzz(12, 0.35); await _w(0.30)

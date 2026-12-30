@@ -124,7 +124,7 @@ func _label(t: String, f: Font, s: int, c: Color) -> Label: var l := Label.new()
 func _outline(l: Control, n: int) -> void: l.add_theme_constant_override("outline_size", n); l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
 
 func _process(dt: float) -> void:
-	_pulse = maxf(0, _pulse - dt * 4.0); _count.scale = Vector2.ONE * (1.0 + _pulse * 0.25); _status.queue_redraw()
+	_pulse = maxf(0, _pulse - dt * 4.0); _rot_puls = maxf(0, _rot_puls - dt * 4.0); _count.scale = Vector2.ONE * (1.0 + _pulse * 0.25); _status.queue_redraw()
 	if _uhr_t > 0.0 and Game.state == Game.State.PLAY: _uhr_t -= dt; _uhr.visible = _uhr_t > 0.0; _uhr.text = str(ceili(_uhr_t)); _uhr.add_theme_color_override("font_color", PAPER if _uhr_t > 5.0 else Color(1.0, 0.45, 0.25))
 	_play_ui.modulate.a = move_toward(_play_ui.modulate.a, 1.0 if Game.state == Game.State.PLAY and not (Game.player and Game.player._dead) else 0.0, dt * 4.0); _play_ui.visible = _play_ui.modulate.a > 0.01
 	for m: ShaderMaterial in [_iris.material, _lens]: m.set_shader_parameter("aspect", root.size.x / maxf(root.size.y, 1.0))
@@ -142,17 +142,23 @@ func _notification(w: int) -> void:
 		if Game.state == Game.State.PLAY: toggle_pause()
 
 # ---------------------------------------------------------------- Spielanzeige
-func _refresh() -> void: if _count.text != str(Game.buttons): _pulse = 1.0; _count.text = str(Game.buttons)
+var _rot_puls := 0.0
+var _rot_alt := -1
+func _refresh() -> void:
+	var r := Game.rote_zahl(Game.world); if r > _rot_alt and _rot_alt >= 0: _rot_puls = 1.0
+	_rot_alt = r; if _count.text != str(Game.buttons): _pulse = 1.0; _count.text = str(Game.buttons)
 func _draw_status() -> void:
-	var hp := Game.player.hp if Game.player else 3; var t := Time.get_ticks_msec() * 0.001
-	for i in 3:                                                    # Flammen = Lebensenergie
+	var hp := Game.player.hp if Game.player else 3; var voll := Game.hp_max(); var t := Time.get_ticks_msec() * 0.001
+	for i in voll:                                                 # Flammen = Lebensenergie
 		var c := Vector2(20 + i * 50, 26); var on := i < hp
 		for k in 2:
 			var s := (1.0 if k == 0 else 0.55); var p: PackedVector2Array = []
 			for j in 20: var a := TAU * j / 20.0; var up := maxf(cos(a), 0.0); p.append(c + Vector2(sin(a) * 15.0 * (1.0 - 0.45 * up) + (sin(t * 7 + i) * 3.0 * up if on else 0.0), -cos(a) * (27.0 if cos(a) > 0 else 16.0)) * s + Vector2(0, 7 * (1 - s)))
 			draw_poly(_status, p, (Color(0.95, 0.45, 0.12) if k == 0 else Color(1.0, 0.85, 0.45)) if on else Color(0.1, 0.1, 0.13, 0.6 if k == 0 else 0.0))
-	var b := Vector2(182, 26); _status.draw_circle(b, 23, INK, true, -1, true); _status.draw_circle(b, 20, Color(0.95, 0.66, 0.2), true, -1, true); _status.draw_arc(b, 14.5, 0, TAU, 32, Color(0.6, 0.36, 0.08), 2.5, true)
+	var b := Vector2(182 + (voll - 3) * 50, 26); _count.position.x = 262 + (voll - 3) * 50
+	_status.draw_circle(b, 23, INK, true, -1, true); _status.draw_circle(b, 20, Color(0.95, 0.66, 0.2), true, -1, true); _status.draw_arc(b, 14.5, 0, TAU, 32, Color(0.6, 0.36, 0.08), 2.5, true)
 	for q in 4: _status.draw_circle(b + Vector2(5, 5).rotated(q * PI / 2), 2.8, INK, true, -1, true)
+	var rn := Game.rote_zahl(Game.world); var rt := "%d / %d" % [rn, RoteOrte.SOLL]; Karte.muenze(_status, Vector2(190, 86), 1.0 + _rot_puls * 0.3); _status.draw_string_outline(f_big, Vector2(214, 98), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color(INK, 0.85)); _status.draw_string(f_big, Vector2(214, 98), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, PAPER)
 	if Lichter.zahl(Game.world) > 0:
 		Karte.birne(_status, Vector2(16, 88), 1.35, true); var tx := Lichter.stand(Game.world); _status.draw_string_outline(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color(INK, 0.85)); _status.draw_string(f_big, Vector2(42, 98), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, PAPER); return
 	for i in 5: var p := Vector2(12 + i * 36, 82); _status.draw_circle(p, 13, Color(INK, 0.55), true, -1, true); if Game.items[i]: _status.draw_circle(p, 10, [Color(0.75, 0.16, 0.1), Color(0.75, 0.16, 0.1), Color(0.16, 0.36, 0.56), PAPER, Color(0.85, 0.5, 0.12)][i], true, -1, true)

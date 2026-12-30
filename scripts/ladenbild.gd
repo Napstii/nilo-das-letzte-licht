@@ -25,7 +25,14 @@ func schliesse() -> void: if visible: visible = false; Game.entprelle(); Sfx.pla
 func sag(t: String) -> void:
 	_sagt.text = t; if _laden: _laden.volk._rede = clampf(t.length() * 0.05, 1.0, 3.0)
 	for i in 4: get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: Sfx.play("blip", -13, 0.12, 0.62))
+## Das Extra-Leben: in jedem Laden einmal, gegen rote Muenzen
+const LEBEN := "leben"
+const LEBEN_SAGT := {
+	"suess": {"dazu": "Damit hältst du einen Treffer mehr aus.\nAber dafür nehme ich nur rote Münzen.", "gekauft": "Bitte schön! Pass gut auf dich auf,\nda draußen ist einiges los.", "schon": "Das war mein einziges Glas.\nIn anderen Läden gibt es bestimmt auch welche."},
+	"zirkus": {"dazu": "Eine Ersatzflamme, falls dir eine ausgeht.\nDie kostet hundert rote Münzen.", "gekauft": "So, sitzt wie angenäht!\nJetzt wirft dich so schnell nichts mehr um.", "schon": "Mehr als eine hatte ich nicht.\nAber schön, dass sie dir so gut passt!"},
+	"cyber": {"dazu": "Die Flamme ist noch von Hand angezündet!\nIch gebe sie nur gegen rote Münzen her.", "gekauft": "Die passt ja perfekt in deine Laterne!\nLass sie bloß nicht ausgehen.", "schon": "Die eine war alles, was ich hatte.\nPlatten hätte ich noch, magst du Platten?"}}
 func _zeilentext(id: String) -> String:
+	if id == LEBEN: return "Extra-Leben\n" + ("Hast du schon." if Game.world in Game.herzen else "%d rote Münzen" % RoteOrte.PREIS)
 	var w: Dictionary = Kleider.WAREN[id]; if id not in Game.kleider: return "%s\n%d Knöpfe" % [w.name, w.preis]
 	return "%s\n%s" % [w.name, ("Trägst du. Ausziehen?" if Game.traegt(id) else "Gehört dir. Anziehen?")]
 func _fuelle() -> void:
@@ -33,13 +40,15 @@ func _fuelle() -> void:
 	for id: String in Kleider.von(Game.world):
 		var b := hud._btn(_zeilentext(id), func(_b: Button) -> void: _nimm(id)); b.set_meta("id", id); _stil(b, 92); var hin := func() -> void: if Game.device != "touch": _probier(id)
 		b.focus_entered.connect(hin); b.mouse_entered.connect(hin); _liste.add_child(b)
+	var e := hud._btn(_zeilentext(LEBEN), func(_b: Button) -> void: _leben()); e.set_meta("id", LEBEN); _stil(e, 92); var zu_e := func() -> void: if Game.device != "touch": _zeig_leben()
+	e.focus_entered.connect(zu_e); e.mouse_entered.connect(zu_e); _liste.add_child(e); e.draw.connect(func() -> void: if Game.world not in Game.herzen: Karte.muenze(e, Vector2(e.size.x - 52, e.size.y * 0.5), 1.5))
 	var f := hud._btn("Fertig", func(_b: Button) -> void: schliesse()); _stil(f, 58); f.focus_entered.connect(func() -> void: _probier("")); _liste.add_child(f); _stand()
 func _stil(b: Button, h: float) -> void:
 	b.remove_meta("menu"); b.focus_mode = FOCUS_ALL if Game.device != "touch" else FOCUS_NONE; b.custom_minimum_size = Vector2(510, h); b.add_theme_font_size_override("font_size", 32); b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var s := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat; s.bg_color = Color(0.86, 0.80, 0.67); s.shadow_size = 0; s.content_margin_left = 16; b.add_theme_stylebox_override("normal", s)
 	for k in ["focus", "hover", "pressed"]: var q := s.duplicate() as StyleBoxFlat; q.bg_color = Color(1.0, 0.82, 0.5); b.add_theme_stylebox_override(k, q)
 func _stand() -> void:
-	_knoepfe.text = "Du hast %d Knöpfe." % Game.buttons
+	var r := Game.rote_kasse(); _knoepfe.text = "Du hast %s und %s." % ["einen Knopf" if Game.buttons == 1 else "%d Knöpfe" % Game.buttons, "eine rote Münze" if r == 1 else ("keine rote Münze" if r == 0 else "%d rote Münzen" % r)]
 	for b in _liste.get_children(): if b.has_meta("id"): (b as Button).text = _zeilentext(b.get_meta("id")); (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color(1.0, 0.82, 0.5) if b.get_meta("id") == _wahl else Color(0.86, 0.80, 0.67)
 ## Anprobe: Nilo traegt das Ausgewaehlte zu dem, was er sonst anhat
 func _probier(id: String) -> void:
@@ -49,6 +58,18 @@ func _probier(id: String) -> void:
 	elif id != "": f = id
 	p.anziehen(h, f); _stand(); if id == "": sag("Möchtest du schon gehen?"); return
 	sag(Kleider.WAREN[id].dazu); p._squash_v = 3.5; Sfx.play("whoosh", -9, 0.05, 1.5); Fx.burst("spark", p.global_position + Vector3.UP * (1.3 if Kleider.WAREN[id].art == "hut" else 0.6), 0.6); _dreh()
+func _zeig_leben() -> void:
+	if _wahl == LEBEN or not visible: return
+	_wahl = LEBEN; Game.player.anziehen(Game.hut, Game.farbe); _stand(); sag(LEBEN_SAGT[Game.world]["schon" if Game.world in Game.herzen else "dazu"])
+func _leben() -> void:
+	if Game.device == "touch" and _wahl != LEBEN: _zeig_leben(); return
+	var s: Dictionary = LEBEN_SAGT[Game.world]; _wahl = LEBEN; if Game.world in Game.herzen: sag(s.schon); _stand(); return
+	if not Game.kauf_leben(Game.world):
+		Sfx.play("tick", -2, 0.0, 0.7); var f := RoteOrte.PREIS - Game.rote_kasse()
+		sag(("Da fehlt dir noch eine rote Münze." if f == 1 else "Da fehlen dir noch %d rote Münzen." % f) + "\nSchau dich draußen mal um."); _stand(); return
+	var p := Game.player; _stand(); sag(s.gekauft); Sfx.play("kauf", -4); _laden.gib_glas(); _laden.volk.jubel(2.4)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void: if visible: Fx.burst("konfetti", p.global_position + Vector3.UP * 1.6, 0.6); p.act("win", 0.12))
+	get_tree().create_timer(2.4).timeout.connect(func() -> void: if visible: p.act("idle", 0.3))
 var _tw: Tween
 func _dreh() -> void:
 	var p := Game.player; var f := _laden.global_basis.z; var y := atan2(f.x, f.z) + 0.25; if _tw: _tw.kill()

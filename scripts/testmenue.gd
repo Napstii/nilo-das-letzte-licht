@@ -85,6 +85,8 @@ static func stelle(w: String, nr: int, n := -1) -> String:
 	if w == "cyber" and Game.light_count(w) >= 10: Game.flags["bin10"] = true
 	if e.bis >= 5: for q: Array in [["suess", "gezeigt"], ["zirkus", "gezeigt_zirkus"], ["cyber", "gezeigt_cyber"]]: if Game.flags.has(q[1]): Game.flags[q[1]] = Game.light_count(q[0])
 	if alle: for a: String in Aufsaetze.LISTE: _hat(a)
+	if e.bis >= 2: Game.flags["rot_erklaert"] = true
+	if Game.alle_roten: for q: String in RoteOrte.ORTE: Game.rote[q] = range(RoteOrte.SOLL)
 	if e.get("lampe", "") != "": Game.last_lamp[w] = e.lampe
 	Game.kam_von = e.get("von", ""); return e.get("wie", "weiter")
 
@@ -105,6 +107,7 @@ func bauen(h: Hud) -> void:
 	_lichtzeile = HBoxContainer.new(); _lichtzeile.add_theme_constant_override("separation", 10); re.add_child(_lichtzeile); _lichtzeile.add_child(_knopf("−", 70, _lichter_um.bind(-1))); _licht = hud._label("", hud.f_hand, 29, Hud.PAPER); _licht.size_flags_horizontal = SIZE_EXPAND_FILL; _licht.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _licht.size_flags_vertical = SIZE_SHRINK_CENTER; _lichtzeile.add_child(_licht); _lichtzeile.add_child(_knopf("+", 70, _lichter_um.bind(1)))
 	_schalt(re, "Alle Laternen an", func() -> bool: return Game.alle_lampen, func() -> void: Game.alle_lampen = not Game.alle_lampen)
 	_schalt(re, "Alle Aufsätze", func() -> bool: return Game.alle_aufsaetze, func() -> void: Game.alle_aufsaetze = not Game.alle_aufsaetze)
+	_schalt(re, "Alle roten Münzen", func() -> bool: return Game.alle_roten, func() -> void: Game.alle_roten = not Game.alle_roten)
 	_schalt(re, "Unverwundbar", func() -> bool: return Game.unverwundbar, func() -> void: Game.unverwundbar = not Game.unverwundbar)
 	_los = _knopf("Los!", 0, _springe); _los.custom_minimum_size.y = 62; re.add_child(_los); var ab := Control.new(); ab.size_flags_vertical = SIZE_EXPAND_FILL; re.add_child(ab)
 	_letzter = _knopf("Letzten Teststand weiterspielen", 0, _weiter); re.add_child(_letzter); _eigener = _knopf("Zurück zum eigenen Spielstand", 0, _heim); re.add_child(_eigener)
@@ -167,7 +170,7 @@ static func umschalten() -> void:
 	Game.test = true; Game.save_path = Game.teststand
 func _springe() -> void: umschalten(); var wie := stelle(_welt, _nr, _n if Lichter.zahl(_welt) > 0 else -1); _ab(wie, true)
 func _weiter() -> void: umschalten(); Game.reset_run(); Game.load_game(); Game.kam_von = ""; _ab("weiter", false)
-static func ende() -> void: Game.test = false; Game.unverwundbar = false; Game.alle_lampen = false; Game.alle_aufsaetze = false; Game.save_path = Game.eigener
+static func ende() -> void: Game.test = false; Game.unverwundbar = false; Game.alle_lampen = false; Game.alle_aufsaetze = false; Game.alle_roten = false; Game.save_path = Game.eigener
 func _heim() -> void: ende(); Game.reset_run(); Game.load_game(); _ab("", false)
 func _ab(wie: String, sichern: bool) -> void:
 	if _springt: return

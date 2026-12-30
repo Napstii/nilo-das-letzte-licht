@@ -54,6 +54,9 @@ func coin() -> void:
 	_coin_t = now
 	play("coin", -4.0, 0.0, pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][_coin_n] / 12.0) * 0.75)
 
+## Rote Muenzen: dieselbe Leiter, eine eigene, dunklere Glocke dazu
+func rot() -> void: coin(); play("bereit", -10.0, 0.0, pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][_coin_n] / 12.0) * 0.56)
+
 func hover(on: bool) -> void:
 	var p: AudioStreamPlayer = _loops["hover"]
 	if on and not p.playing: p.volume_db = -9.0; p.play()

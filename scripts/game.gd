@@ -55,6 +55,8 @@ var world := "insel"
 var intro_done := false
 var lights := {}            ## Welt -> gefundene Birnchen
 var tips := []              ## gekaufte Tipps, "welt:licht"
+var rote := {}              ## Welt -> Nummern der gefundenen roten Muenzen
+var herzen: Array = []      ## Welten, in deren Laden er das Extra-Leben gekauft hat
 var gemerkt := []           ## Tipps, die auf der Minimap stehen sollen, "welt:licht"
 var flags := {}             ## erledigte Kleinigkeiten in der Geschichte
 var lamps := {}             ## Welt -> angezuendete Laternen
@@ -76,6 +78,7 @@ var save_path := eigener
 var test := false           ## Testmenue: gespielt wird auf dem Teststand
 var alle_lampen := false
 var alle_aufsaetze := false
+var alle_roten := false
 var unverwundbar := false
 var mover := Callable()     ## Tests haengen die Welt selbst um
 
@@ -214,6 +217,8 @@ func move_input() -> Vector2:
 
 func _process(dt: float) -> void:
 	_mouse(); _pad_light()
+	if _bald > 0.0:
+		_bald -= dt; if _bald <= 0.0: save_game()
 	if state == State.PLAY and not get_tree().paused:
 		play_time += dt
 		_watch_fps(dt)
@@ -268,7 +273,7 @@ func buzz(ms: int, amp := 0.5) -> void:
 	else: Input.vibrate_handheld(ms, amp)
 
 func reset_run() -> void:
-	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; gemerkt = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""; n0l1 = false; aufsaetze = []; aufsatz = ""; kalt = {}; vorrat = {}
+	buttons = 0; play_time = 0.0; falls = 0; items = [false, false, false, false, false]; move_touch = Vector2.ZERO; intro_done = false; world = "insel"; lights = {}; tips = []; gemerkt = []; rote = {}; herzen = []; flags = {}; lamps = {}; last_lamp = {}; buttons_total = 0; kleider = []; hut = ""; farbe = ""; n0l1 = false; aufsaetze = []; aufsatz = ""; kalt = {}; vorrat = {}
 
 # ---------------------------------------------------------------- Lichter, Spielstand, Reise
 ## Alles auf Anfang, auch der gespeicherte Stand
@@ -304,6 +309,22 @@ func add_light(w: String, id: String) -> void:
 	if has_light(w, id): return
 	if not lights.has(w): lights[w] = []
 	lights[w].append(id); gemerkt.erase(w + ":" + id); changed.emit(); save_game()
+## Rote Muenzen: eine gemeinsame Kasse aus allen Welten, jedes Extra-Leben kostet RoteOrte.PREIS
+func rote_zahl(w: String) -> int: return (rote.get(w, []) as Array).size()
+func hat_rote(w: String, nr: int) -> bool: return nr in rote.get(w, [])
+func rote_dazu(w: String, nr: int) -> void:
+	if hat_rote(w, nr): return
+	if not rote.has(w): rote[w] = []
+	rote[w].append(nr); changed.emit(); _bald = 1.2
+func rote_kasse() -> int:
+	var n := 0; for w: String in rote: n += rote_zahl(w)
+	return n - herzen.size() * RoteOrte.PREIS
+func kauf_leben(w: String) -> bool:
+	if w in herzen or rote_kasse() < RoteOrte.PREIS: return false
+	herzen.append(w); if player: player.hp = hp_max()
+	changed.emit(); save_game(); return true
+func hp_max() -> int: return Nilo.HP_MAX + herzen.size()
+var _bald := 0.0            ## gleich speichern: mehrere Muenzen hintereinander schreiben den Spielstand nur einmal
 func hat_tipp(w: String, id: String) -> bool: return w + ":" + id in tips
 ## Tipp auf die Minimap setzen oder wieder herunternehmen
 func merk_tipp(w: String, id: String) -> bool:
@@ -327,7 +348,7 @@ func save_game() -> void:
 	if c.save(save_path) == OK: has_save = true; gespeichert.emit()
 ## Beim Schliessen und wenn das Handy die App weglegt, sind auch die Muenzen seit der letzten Laterne sicher
 func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and state in [State.PLAY, State.PAUSE] and intro_done: save_game()
-const SAVED := ["world", "intro_done", "lights", "tips", "gemerkt", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
+const SAVED := ["world", "intro_done", "lights", "tips", "gemerkt", "rote", "herzen", "flags", "lamps", "last_lamp", "buttons", "items", "play_time", "falls", "kleider", "hut", "farbe", "n0l1", "aufsaetze", "aufsatz"]
 func load_game() -> void:
 	has_save = false; var c := ConfigFile.new(); if no_save or c.load(save_path) != OK: return
 	for k: String in SAVED:
@@ -338,7 +359,15 @@ func load_game() -> void:
 	var alt := tips.filter(func(t: Variant) -> bool: return not ":" in str(t)); tips = tips.filter(func(t: Variant) -> bool: return ":" in str(t))      # Stand von vor 1.2: ohne Welt davor
 	for t: Variant in alt: for w: String in Lichter.L: if Lichter.alle(w).any(func(i: Dictionary) -> bool: return i.id == str(t)) and not hat_tipp(w, str(t)): tips.append(w + ":" + str(t))
 	if flags.has("zehn") and not flags.has("hilferuf"): flags.erase("zehn"); flags["gezeigt"] = 0      # Stand von vor 0.8: Da hat noch niemand vom Zirkus erzaehlt
+	rote = _saubere_rote(rote); herzen = herzen.filter(func(w: Variant) -> bool: return WELTEN.has(w))
+	while herzen.size() > 0 and rote_kasse() < 0: herzen.pop_back()
 	has_save = true; if not WELTEN.has(world): world = "insel"
+func _saubere_rote(r: Dictionary) -> Dictionary:
+	var o := {}
+	for w: Variant in r:
+		if not WELTEN.has(w) or not r[w] is Array: continue
+		o[w] = []; for n: Variant in r[w]: if n is int and n >= 0 and n < RoteOrte.SOLL and not n in o[w]: o[w].append(n)
+	return o
 ## Testmenue: ohne Ueberfahrt gleich in eine andere Welt. wie leer = Titelbild
 func sprung(w: String, wie: String) -> void:
 	entry = wie; if wie != "": world = w

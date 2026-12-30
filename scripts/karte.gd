@@ -38,7 +38,7 @@ func bauen(h: Hud) -> void:
 	_marken = Control.new(); _marken.set_anchors_preset(PRESET_FULL_RECT); _marken.mouse_filter = MOUSE_FILTER_IGNORE; _marken.draw.connect(_male); add_child(_marken)
 	var z := PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Hud.PAPER; sb.set_corner_radius_all(3); sb.content_margin_left = 24; sb.content_margin_right = 20; sb.content_margin_top = 14; sb.content_margin_bottom = 14; sb.shadow_color = Color(0, 0, 0, 0.4); sb.shadow_size = 12; sb.shadow_offset = Vector2(4, 6); z.add_theme_stylebox_override("panel", sb); z.set_anchors_preset(PRESET_RIGHT_WIDE); z.offset_left = -486; z.offset_right = -26; z.offset_top = 22; z.offset_bottom = -66; add_child(z)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); z.add_child(v)
-	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); _rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _rest.custom_minimum_size.x = 390; v.add_child(_rest)
+	_kopf = hud._label("", hud.f_big, 46, Hud.INK); v.add_child(_kopf); _rest = hud._label("", hud.f_hand, 30, Color(0.62, 0.20, 0.10)); _rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _rest.custom_minimum_size.x = 390; v.add_child(_rest); _rest.draw.connect(_male_rote)
 	_ziel_l = hud._label("", hud.f_hand, 27, Hud.INK); _ziel_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ziel_l.custom_minimum_size.x = 390; v.add_child(_ziel_l); v.move_child(_ziel_l, 1)
 	_birnen = Control.new(); _birnen.custom_minimum_size = Vector2(400, 62); _birnen.draw.connect(_male_birnen); _birnen.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_birnen)
 	_reiter = HBoxContainer.new(); _reiter.add_theme_constant_override("separation", 8); v.add_child(_reiter)
@@ -123,7 +123,7 @@ func _z(w: String, g: String, nur: bool) -> int: return Lichter.alle(w).filter(f
 func _texte() -> void:
 	if schrank.visible: schrank._texte(); return
 	_sk.visible = Game.intro_done or not Game.kleider.is_empty()
-	var t := "Knöpfe: %d" % Game.buttons
+	var t := "Knöpfe: %d" % Game.buttons; _rest.queue_redraw()
 	if Game.device == "key": t += ("     Q / E  Reiter" if _reiter.visible else "") + ("     K  Schrank" if _sk.visible else "") + "     M  Zu"
 	elif Game.device == "pad": t += ("     {lt} {rt}  Reiter" if _reiter.visible else "") + ("     {top}  Schrank" if _sk.visible else "") + "     {back}  Zu"
 	_fuss.put(t); (get_node("zu") as Button).visible = Game.device == "touch" or Game.desktop() and Game.device == "key"
@@ -165,6 +165,15 @@ func _process(dt: float) -> void: if visible and not schrank.visible: _t += dt; 
 func punkt(p: Vector3) -> Vector2:
 	var m: Array = _hin.get(Game.world, []); if m.size() < 9 or _bild.texture == null: return Vector2(-999, -999)
 	var x := p.x; var z := p.z; var w: float = m[6] * x + m[7] * z + m[8]; var u := Vector2((m[0] * x + m[1] * z + m[2]) / w, (m[3] * x + m[4] * z + m[5]) / w); var s := _bild.texture.get_size(); var k := minf(_bild.size.x / s.x, _bild.size.y / s.y); return _bild.position + (_bild.size - s * k) / 2 + u * s * k
+## Rechts neben der Zahl der Lichter: rote Muenzen dieser Welt. Nicht auf der Reisekarte und nicht ueber dem Satz zu den Laternen
+func rote_text() -> String: return "" if modus == "reise" or not _rest.text.contains("funden") and not _rest.text.contains("Fundst") else "%d / %d" % [Game.rote_zahl(Game.world), RoteOrte.SOLL]
+func _male_rote() -> void:
+	var t := rote_text(); if t == "": return
+	var f := _rest.get_theme_font("font"); var b := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x; var x := _rest.size.x - b - 4.0; muenze(_rest, Vector2(x - 24.0, 21.0), 0.82); _rest.draw_string(f, Vector2(x, f.get_ascent(30)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.62, 0.20, 0.10))
+static func muenze(c: CanvasItem, p: Vector2, s := 1.0) -> void:
+	c.draw_circle(p, 18.0 * s, Hud.INK, true, -1, true); c.draw_circle(p, 15.5 * s, Color(0.93, 0.64, 0.22), true, -1, true); c.draw_circle(p, 11.5 * s, Color(0.80, 0.08, 0.06), true, -1, true)
+	var f: PackedVector2Array = []; for i in 14: var a := TAU * i / 14.0; var u := maxf(cos(a), 0.0); f.append(p + Vector2(sin(a) * 5.0 * (1.0 - 0.6 * u), 1.6 - cos(a) * (8.6 if cos(a) > 0 else 4.6)) * s)
+	c.draw_colored_polygon(f, Color(1.0, 0.80, 0.36))
 static func birne(c: CanvasItem, p: Vector2, s: float, an: bool) -> void:
 	c.draw_circle(p, 9.5 * s, Hud.INK, true, -1, true); c.draw_rect(Rect2(p + Vector2(-5.5, -17) * s, Vector2(11, 10) * s), Hud.INK); if an: c.draw_circle(p, 13 * s, Color(1.0, 0.75, 0.3, 0.30), true, -1, true)
 	c.draw_circle(p, 7.2 * s, Color(1.0, 0.78, 0.32) if an else Color(0.62, 0.58, 0.52), true, -1, true); c.draw_circle(p + Vector2(-2, -2) * s, 2.4 * s, Color(1, 0.97, 0.85) if an else Color(0.75, 0.72, 0.66), true, -1, true); c.draw_rect(Rect2(p + Vector2(-3.6, -15) * s, Vector2(7.2, 7) * s), Color(0.72, 0.52, 0.22) if an else Color(0.48, 0.45, 0.42))
@@ -194,6 +203,7 @@ func _faehnchen(p: Vector2) -> void:
 	var f := PackedVector2Array([o + Vector2(2, -46), o + Vector2(34, -35 + 2.0 * sin(_t * 5.0)), o + Vector2(2, -23)]); var z := f.duplicate(); z.append(f[0]); z.append(f[1]); _marken.draw_polyline(z, Hud.INK, 6.0, true); _marken.draw_colored_polygon(f, Color(0.90, 0.30, 0.16))
 func _male() -> void:
 	if Game.level == null: return
+	for q: Vector3 in RoteOrte.letzte(): muenze(_marken, punkt(q), 0.72)
 	for q: Checkpoint in Game.level.laternen():
 		var p := punkt(q.global_position); if not q.lit: continue
 		_marken.draw_line(p, p + Vector2(0, -16), Hud.INK, 4.0, true); _marken.draw_circle(p + Vector2(0, -21), 9, Hud.INK, true, -1, true); _marken.draw_circle(p + Vector2(0, -21), 6, Color(1.0, 0.70, 0.28), true, -1, true)
