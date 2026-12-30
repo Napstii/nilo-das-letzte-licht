@@ -1,11 +1,11 @@
 """Die Musik des Spiels, gespielt mit Instrumentenaufnahmen aus dem SoundFont MuseScore_General (MIT):
   apt-get install fluidsynth musescore-general-soundfont-lossless; pip install mido numpy scipy
-Aufruf: python3 tools/band.py [insel suess kampf titel erinnerung finale zirkus kasimir tusch]   -> assets/audio/mus_*.ogg
-insel und suess haben zwei Ebenen: _a klingt immer, _b kommt dazu, wenn Nilo laeuft; zirkus hat eine dritte (_c, die Kapelle), die mit den Lichtern dazukommt"""
+Aufruf: python3 tools/band.py [insel suess kampf titel erinnerung finale zirkus kasimir cyber kopirr spiel_ tusch]   -> assets/audio/mus_*.ogg
+insel und suess haben zwei Ebenen: _a klingt immer, _b kommt dazu, wenn Nilo laeuft; zirkus und cyber haben eine dritte (_c, die Kapelle, das Orchester), die mit den Lichtern dazukommt"""
 import os, subprocess, sys, tempfile, itertools, random, warnings, numpy as np, mido
 from multiprocessing.pool import ThreadPool
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth import SR, save, MEL, PROG
 warnings.filterwarnings("ignore", category=wavfile.WavFileWarning)
@@ -159,6 +159,7 @@ def nachstimmen(sp):
     EINZELN[sp] = o
 def klang(sp):
     """Spur als MIDI schreiben und mit FluidSynth trocken rendern"""
+    if MIX[sp][0] == "chip": return chip(sp)
     bank, prog, _, _, _, _, verz, _ = MIX[sp]; r = random.Random(sp); tr = mido.MidiTrack(); mf = mido.MidiFile(ticks_per_beat=TPB); mf.tracks.append(tr); ev = []; ch = 9 if bank == 128 else 0; tk = lambda s_: max(0, round(s_ * BPM / 60 * TPB)); vorl = .25
     ev += [(0, 0, mido.Message("control_change", channel=ch, control=c, value=v)) for c, v in ((101, 0), (100, 0), (6, 12), (101, 0), (100, 1), (6, 64 + int(np.floor(CENT.get(sp, 0) * .64))), (38, int(CENT.get(sp, 0) * .64 % 1 * 128)), (101, 127), (100, 127), (7, 100), (11, 127), (91, 0), (93, 0))]; ev.append((0, 1, mido.Message("program_change", channel=ch, program=prog))); versatz = {}
     eng = sp in ("bass", "gitarre", "besen", "schlagzeug"); belegt = {}
@@ -387,6 +388,132 @@ def kasimir():
     for sp, v, tr in (("trompete", 110, 0), ("geigen", 108, 12), ("horn", 106, 0), ("orgel", 94, 12), ("posaunen", 100, -12), ("xylofon", 100, 12)): singt(sp, H, v, tr, 128)
     liegend("blech", 53, 69, 92, 128, 158)
     return ("tuba", "klarinette", "trompete", "posaunen", "horn"), "boss2", -14.8
+# ================================================================ Bin-Bin-Insel: 8-Bit trifft Orchester
+# Die Chip-Stimmen sind keine Aufnahmen, sondern das, was in alten Spielgeraeten wirklich steckt: Rechteck mit festem Tastverhaeltnis, Dreieck in 16 Stufen, Rauschen; Lautstaerke in 16 Stufen, 60 mal je Sekunde gestellt
+def chip(sp):
+    art = MIX[sp][1]; O = 4; R = SR * O; n = int((BEATS * 60 / BPM + 3) * SR); x = np.zeros(n * O); r = np.random.default_rng(3); rausch = r.integers(0, 2, 1 << 17) * 2. - 1
+    for t, d, m, v, z in sorted(SPUR[sp]):
+        i = int(swing(t) * 60 / BPM * R); L = max(.03, d * 60 / BPM - .006); k = np.arange(int(L * R)); s = k / R; bild = np.floor(s * 60) / 60
+        if art == "schlag":
+            fall, takt = {36: (.11, 0), 38: (.13, 9000), 42: (.035, 26000), 46: (.12, 26000), 49: (.55, 15000), 40: (.05, 14000)}[m]; k = np.arange(int(fall * 2.2 * R)); s = k / R; e = np.exp(-np.floor(s * 60) / 60 / fall * 2.2)
+            w = np.sin(2 * np.pi * (45 * s + 150 * .035 * (1 - np.exp(-s / .035)))) * 1.5 if m == 36 else rausch[(s * takt).astype(int) % len(rausch)]
+        else:
+            f = 440 * 2 ** ((m - 69) / 12); vib = np.where(s > .22, 9 * np.sin(2 * np.pi * 5.6 * (s - .22)), 0) if art != "dreieck" else 0
+            if z == "s": vib = vib - 120 * np.maximum(0, 1 - bild / .06)
+            ph = np.cumsum(f * 2 ** (vib / 1200) / R) if np.ndim(vib) else s * f; p = ph % 1
+            if art == "dreieck": w = np.round((np.abs(p * 4 - 2) - 1) * 7.5) / 7.5; e = 1. + 0 * s
+            else: w = np.where(p < art, 1., -1.) - (2 * art - 1); e = .5 + .5 * np.exp(-bild / .10) if d > .4 else np.exp(-bild / .16)
+        e = np.round(np.minimum(e, (L - s) / .012 if art != "schlag" else 1).clip(0) * 15) / 15 * (v / 100) ** 1.4; w = w * e; j = min(len(w), len(x) - i); x[i:i + j] += w[:j]
+    x = sosfilt(butter(2, 11000, fs=SR, output="sos"), resample_poly(x, 1, O)); return np.stack([x, x], 1)
+AK.update({"Bdim": (11, [11, 2, 5]), "Bbm": (10, [10, 1, 5]), "F7": (5, [5, 9, 0, 3]), "Eb": (3, [3, 7, 10]), "C#m": (1, [1, 4, 8])})
+# "Bin-Bin-IN-sel": zweimal derselbe Ton, dann springt es. Refrain "E-lec-tri-CI-ty": drei Stufen hoch und stehen bleiben
+BIN = [(0,.7,76),(.75,.7,76),(1.5,.9,83),(2.5,.45,81),(3,.45,79),(3.5,.45,78), (4,1.4,79),(5.5,.45,76),(6,1.8,72), (8,.7,74),(8.75,.7,74),(9.5,.9,83),(10.5,.45,81),(11,.45,79),(11.5,.45,81), (12,2.3,78),(14.5,.45,74),(15,.45,76),(15.5,.45,78),
+       (16,.7,76),(16.75,.7,76),(17.5,.9,83),(18.5,.45,84),(19,.45,83),(19.5,.45,79)]
+BIN1 = BIN + [(20,.9,84),(21,.45,83),(21.5,.45,79),(22,1.8,76), (24,.7,81),(24.75,.7,83),(25.5,.9,84),(26.5,.45,83),(27,.45,81),(27.5,.45,79), (28,1.4,78),(29.5,.45,81),(30,1.8,83)]
+BIN2 = BIN + [(20,.9,84),(21,.45,83),(21.5,.45,81),(22,1.8,88), (24,.7,87),(24.75,.7,83),(25.5,.9,81),(26.5,.45,83),(27,.45,81),(27.5,.45,78), (28,.7,76),(28.75,.7,76),(29.5,1.9,88)]
+CITY = [(0,.45,79),(.5,.45,81),(1,.45,83),(1.5,1.4,86),(3,.9,83), (4,1.9,81),(6,.45,78),(6.5,.45,79),(7,.9,81), (8,.45,79),(8.5,.45,81),(9,.45,83),(9.5,1.4,88),(11,.9,86), (12,1.4,84),(13.5,.45,83),(14,1.8,79),
+        (16,.45,79),(16.5,.45,81),(17,.45,83),(17.5,1.4,86),(19,.9,91), (20,1.4,90),(21.5,.45,88),(22,.9,86),(23,.9,81), (24,.9,84),(25,.45,83),(25.5,.9,84),(26.5,.45,86),(27,.9,88), (28,1.4,86),(29.5,.45,84),(30,.45,83),(30.5,.45,81),(31,.9,78)]
+def flirren(sp, lo, hi, v, von=0, bis=999, form=(0, 1, 2, 3)):                 # Akkorde als schnelle Einzeltoene, weil der Chip nur eine Stimme hat
+    for t, d, c in CH:
+        if von <= t < bis: q = leiter(c, lo, hi); [note(sp, t + k * .25, .22, q[form[k % len(form)] % len(q)], v + (12 if k % 4 == 0 else 0)) for k in range(int(d * 4))]
+def cyber():
+    A1_ = "Em C G D Em C Am B7".split(); A2_ = "Em C G D Em Am B7 Em".split(); R_ = "G D Em C G D C D".split(); r = random.Random(16); LIED = [(t, d, m + 5) for t, d, m in MEL if t < 32]
+    neu(122, 160, A1_ + A2_ + R_ + R_ + R_[:6] + ["C", "B7"], hall=(1.9, 1.6), hin={"puls": ("chip", .25, "a", -1., -.10, .22, 0, 180), "echo": ("chip", .125, "a", -10., .45, .34, 0, 250), "arp": ("chip", .5, "a", -13., -.40, .24, 0, 260), "drei": ("chip", "dreieck", "a", -9., 0, .05, 0, 40), "flaeche": (0, 49, "a", -8., .05, .42, -110, 130), "celesta": (0, 8, "a", -10., .32, .36, 0, 250), "vibrafon": (0, 11, "a", -7., .24, .3, 0, 150),
+        "bass": (0, 33, "b", -4., 0, .05, -8, 38), "schlag": ("chip", "schlag", "b", -9., .0, .10, 0, 40), "trommel": (128, 16, "b", -4., -.04, .16, 0, 38), "stacc": (0, 48, "b", -7.5, -.30, .26, -20, 160), "marimba": (0, 12, "b", -10., .36, .2, 0, 150), "zupf": (0, 45, "b", -8.5, .28, .24, 0, 120),
+        "geigen": (20, 48, "c", 0., -.14, .32, -50, 180), "horn": (0, 60, "c", -4., .30, .34, -85, 100), "trompete": (0, 56, "c", -2.5, .12, .28, -4, 180), "posaunen": (0, 57, "c", -7., -.34, .24, -38, 80), "celli": (0, 48, "c", -7., .26, .28, -75, 60), "pauke": (0, 47, "c", -7., 0, .32, 0, 40), "becken": (128, 48, "c", -11., 0, .28, 0, 150), "floete": (0, 73, "c", -7., .2, .3, -40, 250), "glocken": (0, 9, "c", -14., -.32, .34, 0, 500)})
+    teile = ((0, BIN1), (32, BIN2), (64, CITY), (128, CITY[:-6] + [(28,.9,87),(29,.45,83),(29.5,.45,81),(30,.45,78),(30.5,.45,81),(31,.9,83)]))
+    # Ebene 1: ein Spielgeraet summt in der Nacht vor sich hin
+    for o, m in teile: singt("puls", m, 92, 0, o); singt("echo", m, 78, 0, o + .75)
+    singt("puls", LIED, 88, 0, 96); singt("echo", LIED, 74, 12, 96.75); [note("celesta", 96 + t, 1.2, m + 12, 66) for t, d, m in LIED if t % 1 == 0]
+    flirren("arp", 64, 86, 66, 0, 64, (0, 1, 2, 3, 2, 1)); flirren("arp", 67, 91, 72, 64, 96); flirren("arp", 60, 79, 56, 96, 128, (0, 2, 1, 3)); flirren("arp", 67, 91, 72, 128)
+    liegend("flaeche", 55, 71, lambda t: 58 if t < 64 else 68)
+    for i, (t, d, c) in enumerate(CH):
+        g = gt(c, 40); [note("drei", t + k, l_, g + a, 92) for k, l_, a in ((0, 1.4, 0), (1.5, .4, 12), (2, .9, 7), (3, .4, 0), (3.5, .4, 12))]
+        q = lage(c, 62, 78, 3, (64, 67, 71)); [note("vibrafon", t + k, 1.2, m, 62) for k in ((.5, 2.5) if i % 2 else (.5,)) for m in q]
+    # Ebene 2: die Stadt faehrt los
+    for i, (t, d, c) in enumerate(CH):
+        g = gt(c, 28); ruhig = 24 <= i < 28; nx = gt(CH[(i + 1) % 40][2], 28)
+        for k in np.arange(0, 4, .5): note("bass", t + k, .42 if k % 1 else .36, g + (12 if k % 1 and g < 38 else 0) if k < 3.5 else (nx + (2 if nx < g else -2) if nx != g else g + 7), 100 if k % 2 == 0 else 80)
+        for k, n_, v in ((0, 36, 108), (2.5, 36, 92), (1, 38, 98), (3, 38, 102), (3.75, 38, 48)) if not ruhig else ((0, 36, 100), (2, 36, 90)): note("trommel", t + k, .3, n_, v + r.randint(-3, 3))
+        for k in range(16): note("schlag", t + k * .25, .1, 46 if k % 8 == 6 else 42, (84 if k % 4 == 2 else 52) + r.randint(-3, 3))
+        if not ruhig: [note("schlag", t + k, .2, 38, 70) for k in (1, 3)]
+        if i % 8 == 7: [note("trommel", t + 2 + k * .25, .2, n_, 74 + k * 5) for k, n_ in enumerate((38, 38, 50, 50, 47, 47, 43, 43))]
+        if i % 8 == 0: note("trommel", t, 3, 49, 88)
+        l = leiter(c, 64, 84); [note("stacc", t + k * .5, .3, l[(0, 2, 1, 2, 3, 2, 1, 2)[k] % len(l)] - (12 if ruhig else 0), 92 if k in (0, 3, 6) else 72) for k in range(8)]
+        [note("marimba", t + k, .3, l[(1, 2, 3)[j]], 84) for j, k in enumerate((.75, 1.5, 2.25))]; [note("zupf", t + k, .3, m, 84) for k in (.75, 1.5, 3) for m in lage(c, 55, 70, 3, (59, 62, 67))]
+    # Ebene 3: das Orchester
+    singt("horn", BIN1, 100, -12, 0); singt("celli", BIN1, 88, -12, 0, 16); singt("trompete", BIN1, 92, 0, 0, 24)
+    singt("geigen", BIN2, 100, 0, 32); singt("horn", BIN2, 96, -12, 32); singt("trompete", BIN2, 98, 0, 32, 16)
+    singt("geigen", CITY, 106, 0, 64); singt("geigen", CITY, 90, 12, 64, 16); singt("trompete", CITY, 100, 0, 64); singt("celli", CITY, 92, -12, 64)
+    singt("horn", LIED, 108, -12, 96); singt("geigen", LIED, 100, 0, 96, 8); singt("floete", LIED, 88, 0, 96); singt("celli", LIED, 84, -12, 96, 16); [note("floete", 96 + a + j * .25, .22, m, 84) for a, ms in ((3, (91, 95, 98, 95)), (19, (91, 95, 98, 103))) for j, m in enumerate(ms)]
+    E_ = teile[3][1]; singt("geigen", E_, 110, 0, 128); singt("geigen", E_, 96, 12, 128); singt("trompete", E_, 106, 0, 128); singt("celli", E_, 92, -12, 128); singt("horn", LIED, 100, -12, 128, 0, 24); singt("glocken", E_, 78, 12, 128)          # Nilos Lied geht im letzten Refrain unten mit
+    for o in (0, 32): [note("posaunen", o + a + k, .35, m, 100) for a in (6, 14) for k in (0, .75, 1.5) for m in lage(akk(o + a), 50, 64, 3, (52, 55, 59))]
+    liegend("posaunen", 48, 64, 80, 64, 96); liegend("posaunen", 48, 64, 86, 128); liegend("horn", 55, 69, 74, 64, 96)
+    for i, (t, d, c) in enumerate(CH):
+        g = gt(c, 40)
+        if i % 2 == 0 or i >= 16: note("pauke", t, .8, g, 96); note("pauke", t + 1.5, .4, g, 74)
+        if i % 8 == 7: [note("pauke", t + 2 + k * .25, .2, g, 62 + k * 6) for k in range(8)]
+        if i % 8 == 0: note("becken", t, 4, 49, 98)
+    return ("horn", "trompete", "posaunen", "bass"), "cyber", -15.
+# Kopirr: er pfeift vier Toene und ein anderer macht sie ihm sofort nach, dann noch einer, dann alle durcheinander
+FRECH = [(0,.45,81),(.5,.45,81),(1,.45,84),(1.5,.45,81),(2,.7,87),(2.75,.45,86),(3.25,.6,84)]
+def kopirr():
+    r = random.Random(10); V = "Am Am Am Am F F E7 E7".split(); LIED = [(t, d, m - 2) for t, d, m in MEL if t < 28] + [(28, 1.4, 76), (29.5, .45, 78), (30, 1.8, 80)]
+    neu(150, 192, "Am Am Am Am Am Am E7 E7".split() + V + V + "Am Bb7 Am Bb7 Dm Dm E7 E7".split() + "C G Am F C G F E7".split() + "Bbm Bbm Bbm Bbm F# F# F7 E7".replace("F# F#", "F#m F#m").split(), sanft=False, hall=(1.2, 1.3), hin={"puls": ("chip", .25, "a", 0., -.18, .14, 0, 200), "kopie": ("chip", .125, "a", -2., .42, .2, 0, 250), "arp": ("chip", .5, "a", -12., .30, .16, 0, 260), "drei": ("chip", "dreieck", "a", -7., 0, .04, 0, 38), "schlag": ("chip", "schlag", "a", -9., 0, .08, 0, 40),
+        "daempfer": (0, 59, "a", -1., .30, .22, -12, 200), "klarinette": (0, 71, "a", -2., -.36, .22, -8, 160), "geigen": (0, 48, "a", -2., -.14, .24, -50, 160), "stacc": (0, 48, "a", -8., -.28, .2, -20, 160), "celli": (0, 48, "a", -8., .20, .18, -75, 70), "horn": (0, 60, "a", -3., -.24, .28, -85, 90), "trompete": (0, 56, "a", 0., .10, .26, -4, 180), "bass": (0, 33, "a", -5., 0, .04, -8, 38), "trommel": (128, 16, "a", -4.5, -.04, .16, 0, 40), "blech": (0, 61, "a", -7., .22, .28, -70, 120), "xylofon": (0, 13, "a", -5., .34, .2, 0, 300)})
+    NACH = [(16,.7,81),(16.75,.7,84),(17.5,.45,84),(18,.45,86),(18.5,.45,84),(19,.9,81), (20,.7,84),(20.75,.7,81),(21.5,.45,81),(22,.45,84),(22.5,.45,81),(23,.9,77), (24,.45,76),(24.5,.45,80),(25,.45,83),(25.5,.45,80),(26,.45,83),(26.5,.45,86),(27,.9,89), (28,.45,88),(28.5,.45,86),(29,.45,83),(29.5,.45,80),(30,1.4,76)]
+    ZWEI = [(8,.45,81),(8.5,.45,81),(9,.45,84),(9.5,.45,81),(10,.7,88),(10.75,.45,87),(11.25,.6,86), (12,.45,84),(12.5,.45,86),(13,.45,84),(13.5,.45,81),(14,.45,79),(14.5,.45,81),(15,.8,81)]; GANZ = FRECH + [(4,.45,84),(4.5,.45,81),(5,.45,79),(5.5,1.8,81)] + ZWEI + NACH
+    for i, (t, d, c) in enumerate(CH):
+        teil, k8 = divmod(i, 8); g = gt(c, 33); leise = teil == 3; halb = teil == 0 and i < 4; loch = k8 == 7 and teil in (1, 2, 4)
+        if not halb:
+            for k in np.arange(0, 4, .5):
+                if loch and k >= 3: continue
+                note("bass", t + k, .36, g + (12 if k in (1.5, 3.5) and g < 40 else 0), 100 if k % 2 == 0 else 80)
+                if not leise: note("celli", t + k, .3, g + 12, 92 if k in (0, 1.5, 3) else 66)
+        [note("drei", t + k, .4, g + a, 96) for k, a in ((0, 12), (1.5, 12), (2, 19), (3, 12))]
+        if not leise and not halb:
+            for k, n_, v in ((0, 36, 112), (1, 38, 102), (1.5, 36, 84), (2.5, 36, 96), (3, 38, 106), (3.75, 38, 56)): (note("trommel", t + k, .2, n_, v + r.randint(-3, 3)) if not (loch and k >= 3) else 0)
+        for k in range(16): (note("schlag", t + k * .25, .1, 46 if k % 8 == 6 else 42, 80 if k % 4 == 2 else 50) if not (loch and k >= 12) else 0)
+        if k8 == 0 and not leise and i: note("trommel", t, 3, 49, 106)
+        if loch: [note("puls", t + 3 + k * .125, .1, 93 - k * 3, 92) for k in range(8)]                                     # er haengt sich kurz auf
+        if teil in (1, 2, 5): l = leiter(c, 64, 84); [note("stacc", t + k * .5, .28, l[(0, 1, 2, 1, 3, 2, 1, 2)[k] % len(l)], 92 if k % 3 == 0 else 72) for k in range(6 if loch else 8)]
+    flirren("arp", 64, 88, 66, 32, 96, (0, 2, 1, 3)); flirren("arp", 64, 88, 72, 128, 192, (0, 1, 2, 3))
+    # Er pfeift, die Kopien kommen einen Takt spaeter, es werden immer mehr
+    for o, wer in ((0, (("puls", 0, 104),)), (4, (("daempfer", -12, 98),)), (8, (("puls", 0, 104), ("klarinette", -12, 88))), (12, (("kopie", 0, 96), ("daempfer", -12, 98))), (16, (("puls", 0, 106), ("xylofon", 12, 90))), (20, (("kopie", 12, 88), ("daempfer", 0, 100), ("klarinette", -12, 92)))):
+        for sp, tr, v in wer: singt(sp, FRECH, v, tr, o)
+    for k in range(16): m = (76, 80, 83, 86)[k % 4] + 12 * (k // 8); note("puls", 24 + k * .25, .2, m, 84 + k); note("klarinette", 28 + k * .25, .22, m - 12, 80 + k); note("trommel", 28 + k * .25, .15, 38, 52 + k * 4)
+    note("blech", 24, .4, 64, 100); [note("blech", 28, .4, m, 104) for m in (56, 59, 62, 64)]
+    for sp, v, tr in (("puls", 104, 0), ("trompete", 102, 0), ("klarinette", 90, -12)): singt(sp, GANZ, v, tr, 32)
+    singt("kopie", [q for q in FRECH + ZWEI], 88, 12, 32.5)
+    for sp, v, tr in (("puls", 104, 12), ("trompete", 108, 0), ("geigen", 106, 12), ("horn", 104, -12), ("xylofon", 94, 12)): singt(sp, GANZ, v, tr, 64)
+    liegend("blech", 53, 69, 88, 64, 92)
+    # Er versteckt sich zwischen seinen Kopien: kichern links und rechts
+    KICHER = [(0,.22,81),(.25,.22,84),(.5,.22,81),(.75,.22,84),(1,.4,87)]
+    for a, sp, tr in ((0, "puls", 0), (2, "kopie", 0), (4, "klarinette", 1), (6, "xylofon", 13), (8, "kopie", 0), (9.5, "puls", 0), (11, "daempfer", 0), (12.5, "klarinette", 1), (14, "xylofon", 13), (16, "puls", 5), (17, "kopie", 5), (18, "klarinette", 5), (19, "daempfer", 5), (20, "puls", 5), (21, "kopie", 5), (22, "klarinette", 5), (23, "daempfer", 5)): singt(sp, KICHER, 96, tr, 96 + a)
+    for k in range(32): [note(sp, 120 + k * .25, .22, (64, 68, 71, 74, 76, 74, 71, 68)[k % 8] + 12 * (k // 16) - h, 70 + k) for sp, h in (("stacc", 0), ("puls", 0), ("celli", 12))]; note("trommel", 120 + k * .25, .1, 38, 40 + k * 2)
+    # Nilos Lied haelt dagegen, das Gekicher kommt nur noch in den Pausen
+    singt("geigen", LIED, 106, 12, 128); singt("horn", LIED, 108, -12, 128); singt("trompete", LIED, 98, 0, 128); liegend("blech", 53, 69, 84, 128, 158); [singt("kopie", KICHER, 84, tr, 128 + a) for a, tr in ((6.5, 0), (14.5, -4), (22.5, 0))]
+    # Einen halben Ton hoeher, alle auf einmal, und mit einem Rutsch zurueck
+    H = [(t, d, m + 1) for t, d, m in GANZ if t < 16] + [(16,.7,81),(16.75,.7,85),(17.5,.45,85),(18,.45,87),(18.5,.45,85),(19,.9,81), (20,.7,85),(20.75,.7,81),(21.5,.45,81),(22,.45,85),(22.5,.45,81),(23,.9,78), (24,.45,77),(24.5,.45,81),(25,.45,84),(25.5,.45,81),(26,.45,84),(26.5,.45,87),(27,.9,89), (28,.45,88),(28.5,.45,86),(29,.45,83),(29.5,.45,80),(30,.45,76),(30.5,.45,80),(31,.8,83)]
+    for sp, v, tr in (("puls", 104, 12), ("trompete", 112, 0), ("geigen", 108, 12), ("horn", 106, -12), ("daempfer", 98, 0), ("xylofon", 98, 12)): singt(sp, H, v, tr, 160)
+    liegend("blech", 53, 69, 92, 160, 190)
+    return ("horn", "trompete", "bass", "klarinette", "daempfer"), "kopirr", -14.8
+def spiel_():
+    """Spielhalle: nur der Chip, zwei Rechtecke, Dreieck und Rauschen, mehr hatte so ein Geraet nicht"""
+    A_ = "C Am F G C Am F G7".split(); B_ = "F G Em Am F G C C".split(); C_ = "Am Am F F Dm Dm G G".split()
+    neu(158, 128, A_ + B_ + A_ + C_, sanft=False, hall=(.5, .5), hin={"puls": ("chip", .25, "a", 0., -.12, .06, 0, 150), "zweite": ("chip", .5, "a", -6., .28, .06, 0, 200), "drei": ("chip", "dreieck", "a", -4., 0, .02, 0, 40), "schlag": ("chip", "schlag", "a", -6., 0, .04, 0, 40)})
+    HOP = [(0,.4,79),(.5,.4,76),(1,.4,79),(1.5,.7,84),(2.5,.4,83),(3,.4,84),(3.5,.9,81), (5,.4,76),(5.5,.4,81),(6,.4,79),(6.5,.4,76),(7,.9,72), (8,.4,81),(8.5,.4,77),(9,.4,81),(9.5,.7,86),(10.5,.4,84),(11,.4,86),(11.5,.9,83), (13,.4,79),(13.5,.4,81),(14,.4,83),(14.5,.4,86),(15,.9,83)]
+    HOP1 = HOP + [(16 + t, d, m) for t, d, m in HOP if t < 8] + [(24,.4,81),(24.5,.4,84),(25,.4,81),(25.5,.7,89),(26.5,.4,88),(27,.4,86),(27.5,.9,84), (29,.4,83),(29.5,.4,84),(30,.4,86),(30.5,.4,83),(31,.9,79)]
+    LAUF = [(0,.9,84),(1,.4,81),(1.5,.4,84),(2,.9,89),(3,.4,88),(3.5,.9,86), (5,.4,83),(5.5,.4,86),(6,.9,91),(7,.4,89),(7.5,.4,86), (8,.9,88),(9,.4,83),(9.5,.4,88),(10,.9,91),(11,.4,88),(11.5,.9,84), (13,.4,81),(13.5,.4,84),(14,1.8,88), (16,.9,89),(17,.4,84),(17.5,.4,89),(18,.9,93),(19,.4,91),(19.5,.9,91), (21,.4,86),(21.5,.4,89),(22,.4,88),(22.5,.4,86),(23,.9,83), (24,.4,84),(24.5,.4,79),(25,.4,76),(25.5,.4,79),(26,.4,84),(26.5,.4,79),(27,.4,88),(27.5,.4,84), (28,.4,91),(28.5,.2,91),(28.75,.2,91),(29,.4,91),(29.5,.4,88),(30,1.4,84)]
+    HATZ = [(k * .5 + o, .4, m + tr) for o, tr in ((0, 0), (4, 0)) for k, m in enumerate((81, 81, 76, 81, 84, 83, 81, 76))] + [(8 + k * .5 + o, .4, m) for o in (0, 4) for k, m in enumerate((81, 81, 77, 81, 86, 84, 81, 77))] + [(16 + k * .5 + o, .4, m) for o in (0, 4) for k, m in enumerate((81, 81, 77, 81, 89, 88, 86, 81))] + [(24 + k * .25, .2, m) for k, m in enumerate([79, 83, 86, 91] * 4)] + [(28 + k * .5, .4, m) for k, m in enumerate((91, 89, 86, 83, 86, 83, 81, 83))]
+    for o, m in ((0, HOP1), (32, LAUF), (64, HOP1), (96, HATZ)): singt("puls", m, 98, 0, o)
+    for i, (t, d, c) in enumerate(CH):
+        g = gt(c, 41); q = leiter(c, 60, 78); teil = i // 8
+        for k in range(16): note("zweite", t + k * .25, .2, q[(0, 1, 2, 3)[k % 4] % len(q)], 84 if k % 4 == 0 else 64) if teil in (1, 3) else (note("zweite", t + k * .25, .3, q[1 + (k // 2) % 2], 80) if k in (2, 3, 6, 10, 11, 14) else 0)
+        for k in range(8): note("drei", t + k * .5, .36, g + (12 if k % 2 else 0) - (5 if k in (4, 5) and teil != 3 and g > 45 else 0), 100)
+        for k, n_, v in ((0, 36, 100), (.5, 42, 70), (1, 38, 92), (1.5, 42, 70), (2, 36, 96), (2.5, 36, 84), (3, 38, 96), (3.5, 42, 74)): note("schlag", t + k, .2, n_, v)
+        if i % 8 == 7: [note("schlag", t + 3 + k * .25, .1, 38, 70 + k * 8) for k in range(4)]
+    return (), "spiel", -16.5
 def tusch():
     neu(120, 16, "G7 C C C".split(), sanft=False, hall=(1.8, 1.6))
     for k in range(16): note("trommel", k * .25, .2, 38, 60 + k * 4)
@@ -395,14 +522,14 @@ def tusch():
     note("becken", 6, 4, 49, 116); note("tuba", 6, 2.6, 36, 104); [note("glocken", 6 + k * .125, .5, m, 84) for k, m in enumerate((84, 88, 91, 96, 100, 103))]
     return ("trompete", "tuba"), "tusch", -14.
 def suess(): rhythmus(); trommeln(); bearbeitung(); return ("bass", "altsax"), "suess", -15.
-LEISER = ("suess", "world", "zirkus")                 # mehrere Ebenen
+LEISER = ("suess", "world", "zirkus", "cyber")                 # mehrere Ebenen
 def spiele(fn):
     einzeln, name, pegel = fn(); [nachstimmen(q) for q in einzeln if q in SPUR]; st = spuren(); m = mische(st); m = {k: v for k, v in m.items() if np.ndim(v)}
     g = 10 ** ((pegel - laut(sum(m.values()))) / 20); ln = BEATS * 60 / BPM                              # beide Ebenen gleich verstaerkt, damit das Verhaeltnis stimmt
     for k in m: x = .62 * np.tanh(m[k] * g / .62); save(f"mus_{name}_{k}" if name in LEISER else f"mus_{name}", x, np.abs(x).max(), 4, ln)
     return st
 if __name__ == "__main__":
-    was = [q for q in sys.argv[1:] if "=" not in q] or ["insel", "suess", "kampf", "titel", "erinnerung", "finale", "zirkus", "kasimir", "tusch"]; ab = [q[7:] for q in sys.argv if q.startswith("spuren=")]
+    was = [q for q in sys.argv[1:] if "=" not in q] or ["insel", "suess", "kampf", "titel", "erinnerung", "finale", "zirkus", "kasimir", "cyber", "kopirr", "spiel_", "tusch"]; ab = [q[7:] for q in sys.argv if q.startswith("spuren=")]
     if len(was) > 1: sys.exit(max(p.wait() for p in [subprocess.Popen([sys.executable, __file__, q]) for q in was]))     # jedes Stueck fuer sich, nebeneinander
     st = spiele(globals()[was[0]])
     if ab: np.savez(ab[0], **{k: v.astype(np.float32) for k, v in st.items()})
