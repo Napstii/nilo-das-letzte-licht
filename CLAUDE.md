@@ -1,0 +1,42 @@
+# Nilo – Das letzte Licht: Vorgaben fürs Projekt
+
+Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository ist öffentlich: keine persönlichen Daten, keine Schlüssel, kein `build/`.
+
+## Umgangston
+- Auf Deutsch antworten, kurz und verständlich, ohne Fachwörter, die man nachschlagen muss.
+- Direkt bauen, statt sich jeden Schritt bestätigen zu lassen. Gewählte Annahmen am Ende nennen.
+- Wer sagt, dass etwas fertig ist, hat es vorher getestet. Was nicht geprüft werden konnte, wird dazugesagt.
+
+## Das Spiel
+- 3D-Platformer in der neuesten Godot-Version, Vorbilder sind Astro Bot und Super Mario Odyssey. Flüssiges Gameplay, schöne Animationen, filmische Zwischensequenzen, realistisches Shading, saubere Grafik.
+- Nilo, die Gegner und die Bewohner sind **Spielzeuge**.
+- Modelle und Animationen entstehen in Blender. Neue Welten bekommen neue Modelle statt immer derselben Bauteile.
+- Geschichte: gefühlvoll und spannend, trotzdem lustig. Das Ende einer Welt darf nicht wie das Ende des Spiels wirken, es folgen weitere.
+- **Nichts darf KI-generiert wirken**: keine Texte mit bedeutungsschweren Halbsätzen oder trockenen Schlusspointen. Alle reden wie normale Menschen, sagen einfach, was sie wollen, antworten aufeinander und klingen verschieden. Geräusche kommen aus Aufnahmen und echten Instrumenten (`tools/klang.py`), Melodien brauchen Wiedererkennungswert.
+
+## Regeln für Welten
+- Jede Welt hat Lichtenergien zum Sammeln, eine eigene Karte, einen Laden mit Hut und Bemalung, eigene Gegner und einen Boss.
+- In jeder Welt findet sich ein neuer Aufsatz für N0L1. Ausgerüstet ist immer nur einer, und der neue wird für den Bosskampf gebraucht.
+- Je später die Welt, desto schwerer darf sie sein, gemischt aus leichten und kniffligen Aufgaben. Was für die Geschichte nötig ist, bleibt gut machbar.
+- Es ist immer klar, was als Nächstes zu tun ist (Zielzeile, Funke, Karte).
+- Kosmetik gehört in den Kleiderschrank, der über die Karte aufgeht.
+- Nach jedem Licht und jeder Laterne wird gespeichert.
+- Kein Gras durch Böden und Bauten, alles Feste hat Kollision, in Büsche kann man hineingehen.
+- Rätsel dürfen sich nicht durch Schweben, Wandsprünge oder andere Abkürzungen aushebeln lassen.
+
+## Plattformen
+- **Windows (Forward+) ist die Hauptfassung.** Android wird bei jeder Version auf denselben Stand mitgebaut.
+- Steuerung: Touch, Tastatur und Maus, Controller von PlayStation, Xbox und Nintendo. Texte und Symbole passen sich dem Gerät an.
+
+## Neue Version herausgeben
+1. Versionsnummer in `export_presets.cfg`, `project.godot`, `scripts/game.gd` und `README.md` erhöhen, `version/code` um eins.
+2. `tools/test.sh` (alle Teile fehlerfrei), dann `tools/build.sh`.
+3. Dateien nach GitLab hochladen (Links stehen im README), wieder herunterladen und die Prüfsummen vergleichen.
+4. `main` direkt pushen, den Zweig `downloads` nachziehen.
+5. In der Antwort **immer die direkten GitLab-Links** zu APK und ZIP mitschicken.
+
+## Technik
+- Welten werden von Skripten gebaut: `tools/build_level.gd`, `build_suess.gd`, `build_zirkus.gd`; Szenen nie von Hand ändern.
+- GDScript hier ist dicht geschrieben: `for x in y: a; b` führt **alles** in der Zeile in der Schleife aus, ebenso `if`. Danach eine neue Zeile beginnen.
+- Zeitgeber mit `create_timer(t, false)`, damit sie in der Pause stehen bleiben.
+- Karten: `tools/karten_spiel.sh`. Musik: `tools/band.py`. Texturen: `tools/textures.py`.
