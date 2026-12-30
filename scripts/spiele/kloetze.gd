@@ -23,7 +23,7 @@ func grenze() -> float: return 46.0
 func _bau() -> void:
 	wand(Vector3(B * M + 6, 1, 4), Vector3(0, -0.5, 0)); flaeche(Vector3(B * M + 0.4, 1, 2.4), Vector3(0, -0.5, 0), Color(0.2, 0.9, 1.0)); for s: float in [-1.0, 1.0]: wand(Vector3(1, 60, 4), Vector3(s * (B * M * 0.5 + 0.5), 30, 0)); wand(Vector3(B * M + 4, 60, 1), Vector3(0, 30, s * 1.35)); flaeche(Vector3(0.5, 42, 2.2), Vector3(s * (B * M * 0.5 + 0.25), 20, 0), Color(1.0, 0.2, 0.7), 0.15, 1.3, 1.0)
 	flaeche(Vector3(90, 80, 0.2), Vector3(0, 22, -9), Color(0.25, 0.2, 0.9), -0.12, 0.4, 3.0); _linie = flaeche(Vector3(B * M, 0.14, 0.2), Vector3(0, ZIEL * M, -1.1), Color(0.2, 1.0, 0.4)); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.3, 1.8, 0.7); _linie.material_override = m
-	var z := Ziffernschirm.schrift("ZIEL", 200, Color(0.3, 1.2, 0.5)); z.position = Vector3(0, ZIEL * M + 1.0, -1.2); add_child(z)
+	var z := Ziffernschirm.schrift("ZIEL", 120, Color(0.3, 1.2, 0.5), "PressStart2P"); z.position = Vector3(0, ZIEL * M + 1.0, -1.2); add_child(z)
 	for i in 4: var q := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(1.7, 0.08, 1.7); q.mesh = b; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; sm.albedo_color = Color(1.0, 0.25, 0.2, 0.8); q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q); _schatten.append(q)
 	for y in 4: lampe(Vector3(-5 + 10 * (y % 2), 4 + 8 * y, 9), Color(0.9, 0.9, 1.0), 22.0, 5.0)
 func _neu() -> void:

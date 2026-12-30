@@ -82,3 +82,6 @@ for n_, t_, r_, p_ in (("schirm", "werbung", None, None), ("schirm_breit", "werb
 open(os.path.join(O, "y_glas.tres"), "w").write('[gd_resource type="StandardMaterial3D" format=3]\n\n[resource]\ntransparency = 1\nalbedo_color = Color(0.55, 0.85, 1, 0.16)\nroughness = 0.04\nmetallic = 0.2\nmetallic_specular = 0.7\n')
 tres("y_gurt", "gurt", dict(noise_t="noise"), {}); tres("glitch_fest", "glitchblock", dict(noise_t="noise", zeichen="zeichen"), dict(boese=0.)); tres("glitch_boese", "glitchblock", dict(noise_t="noise", zeichen="zeichen"), dict(boese=1.))
 for n_, c in (("y_salbei", (.20, .30, .22)), ("y_salbei2", (.30, .42, .32)), ("virus_a", (.24, .02, .56)), ("virus_b", (.72, .02, .42)), ("popup_bild", (.95, .74, .05)), ("y_lcd", (.03, .07, .05))): toy(n_, c, rough=.30, chips=.14, scale=1.5, under=tuple(q * .5 + .03 for q in c), under_metal=0.)
+# Popcorn: matt und luftig, nicht wie Zuckerguss
+std("popcorn", col=(.90, .83, .64), rough=.95); std("popcorn_b", col=(.88, .62, .22), rough=.85); std("popcorn_k", col=(.36, .17, .05), rough=.5)
+open(os.path.join(O, "glas_klar.tres"), "w").write('[gd_resource type="StandardMaterial3D" format=3]\n\n[resource]\ntransparency = 1\nalbedo_color = Color(0.92, 0.96, 1, 0.05)\nroughness = 0.04\nmetallic = 0.0\nmetallic_specular = 0.6\n')

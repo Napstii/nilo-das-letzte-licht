@@ -70,7 +70,7 @@ func strand() -> void:
 	glb("steg", Vector3(7.0, 0.42, 104.2), 0); glb("steg", Vector3(7.0, 0.42, 107.6), 0); glb("boat", Vector3(8.6, -0.12, 108.4), -90, 1.6).name = "Boot"; ent(s(Abreise.new(), {"raus": Vector3(-1.6, 1.0, -4.5), "radius": 1.5, "hoch": 1.6}), "Abreise", Vector3(9.4, 0.1, 108.4))
 	laterne("Strand", "Konfettistrand", g(3.8, 89.0), PI); volk("Firlefanz", 4, "Direktor Firlefanz", "firlefanz", -3.4, 71.6, 20, 1.0, "wave")
 	var t := g(0, 66, -0.1); ab(glb("eingang", t), 1).name = "Eingang"; for q: float in [-5.4, 5.4]: belegt.append(Vector3(q, 3.0, 66)); schein(t + Vector3(q * 0.6, 6.5, 1.8), 1, 13.0, 2.6)
-	ab(glb("kasse", g(10.4, 70.0), -30), 1); schein(g(9.6, 71.6, 3.0), 1, 7.0, 1.6)
+	ab(glb("kasse", g(10.4, 70.0), -30), 1); schein(g(9.6, 71.6, 3.0), 1, 7.0, 1.6); schein(g(10.4, 70.0, 2.3), 0, 2.6, 1.3, Color(1.0, 0.86, 0.66))
 	# Der neue Aufsatz liegt gleich hinter dem Tor auf einem Podest
 	var o := g(4.8, 58.0); glb("podest0", o, 20); ent(s(AufsatzFund.new(), {"id": "hand"}), "Aufsatz_hand", o + Vector3.UP * 1.0)
 	# 1: Podestturm mit Ring
@@ -104,8 +104,8 @@ func festplatz() -> void:
 	for i in 4: var tp_ := r + rb * Vector3(-4.8 + i * 3.2, 0, 5.8 + (0.9 if i in [1, 2] else 0.0)); tp_.y = y(tp_.x, tp_.z); ent(s(Klangtrommel.new(), {"ton": i, "height": 3.6}), "Trommel%d" % i, tp_); tr.append(NodePath("../Trommel%d" % i))
 	(lvl.get_node("Orgel") as Orgel).trommeln = tr; licht("platz5", r + rb * Vector3(0, 1.4, 3.2), "orgel")
 	# Kostuemwagen, Popcorn
-	var w := g(-24.0, 57.0); ent(s(Laden.new(), {"bude": "kostuemwagen", "form": 8, "wer": "Frau Flicken", "hut": "clownshut", "hut_y": 1.02, "topf": "clownkrause", "theke": Vector3(0.9, 1.62, 0.72), "platz": Vector3(-0.6, 0.62, -0.2), "stoff": "c_pink"}), "Laden", w, 120); ab(lvl.get_node("Laden"), 2); for q: Vector2 in [Vector2(0, 0), Vector2(2.2, -0.9), Vector2(2.6, -1.8)]: belegt.append(Vector3(w.x + q.x, 3.0, w.z + q.y))
-	schein(w + Vector3(2.0, 3.2, -1.2), 2, 7.0, 1.7); ab(glb("bude1", g(20.4, 46.2), -100, 1.0), 6); belegt.append(Vector3(20.4, 3.4, 46.2))
+	var w := g(-24.0, 57.0); ent(s(Laden.new(), {"bude": "kostuemwagen", "form": 8, "wer": "Frau Flicken", "hut": "clownshut", "hut_y": 1.02, "topf": "clownkrause", "theke": Vector3(0.45, 1.18, 0.30), "platz": Vector3(-0.62, 0.62, -0.62), "stoff": "f_pink", "puppe": true, "lampe": Vector3(0.1, 2.45, -0.75), "hell": 3.0, "sperre": AABB(Vector3(-1.8, 1.1, -0.1), Vector3(3.6, 1.7, 0.1))}), "Laden", w, 120); ab(lvl.get_node("Laden"), 2); for q: Vector2 in [Vector2(0, 0), Vector2(2.2, -0.9), Vector2(2.6, -1.8)]: belegt.append(Vector3(w.x + q.x, 3.0, w.z + q.y))
+	var pc := g(20.4, 46.2); schein(pc + Basis(Vector3.UP, deg_to_rad(-100)) * Vector3(0.2, 2.6, -0.35), 0, 4.6, 2.6, Color(1.0, 0.86, 0.66)); schein(d + db * Vector3(0, 2.9, -0.35), 0, 5.0, 2.4, Color(1.0, 0.86, 0.66)); ab(glb("bude1", pc, -100, 1.0), 6); belegt.append(Vector3(20.4, 3.4, 46.2))
 	# Wimpelketten von Mast zu Mast
 	var ma := [g(-21.0, 49.0), g(-20.0, 36.6), g(-7.6, 24.6), g(14.0, 32.6), g(21.6, 49.6), g(13.4, 61.0), g(-8.4, 62.6)]
 	maste([ma[5], ma[4], ma[3]], false); maste([ma[6], ma[0], ma[1], ma[2]], false); wimpel(ma[3] + Vector3.UP * 5.9, ma[2] + Vector3.UP * 5.9)

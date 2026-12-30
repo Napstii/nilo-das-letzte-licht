@@ -53,7 +53,7 @@ func strasse() -> void:
 	# Neonzeichen an den Waenden
 	for q: Array in [["neon_herz", 50.2, 11, 5.0, 90, 1.4], ["neon_blitz", 66.6, 12.0, -1.0, -90, 1.5], ["neon_ringe", 52.2, 10.2, 36.6, 90, 1.3]]: glb(q[0], Vector3(q[1], q[2], q[3]), q[4], q[5])
 	passant("Flimmer", 16, "Frau Flimmer", "tv", 45.0, 16.0, 40, 0.95); passant("Blech", 14, "Onkel Blech", "roller", 64.0, 8.4, -90, 1.2); volk("Jojo", 11, "Jojo", "jojo", 72.6, 19.0, 160, 0.95)
-	ent(s(Laden.new(), {"bude": "musikladen", "form": 12, "wer": "Herr Rausch", "hut": "kopfhoerer", "hut_y": 0.80, "topf": "pixelteile", "theke": Vector3(0.75, 1.16, 0.62), "platz": Vector3(-0.75, 0.22, -0.55), "stoff": "y_schwarz", "matte_modell": "matte_platte"}), "Laden", g(43.4, 24.2), 130)
+	ent(s(Laden.new(), {"bude": "musikladen", "form": 12, "wer": "Herr Rausch", "hut": "kopfhoerer", "hut_y": 0.80, "topf": "pixelteile", "theke": Vector3(0.75, 1.16, 0.62), "platz": Vector3(-0.75, 0.79, -0.50), "staender": "kopfhoererstand", "lampe": Vector3(0, 3.35, 0.45), "hell": 3.4, "matte_modell": "matte_platte"}), "Laden", g(43.4, 24.2), 130)
 	for q: Array in [[1, 58, 40, 0, Vector3(0, 0, -22)], [2, 47.4, 13.6, 90, Vector3(-9, 0, 0)], [3, 84, 16.2, 0, Vector3(-12, 0, 0)], [4, 36, -22, 0, Vector3(0, 0, 9)], [5, 70, -21.6, 0, Vector3(14, 0, 0)], [7, 57.4, -24.0, 20, Vector3.ZERO], [8, 66.6, -24.0, -20, Vector3.ZERO], [9, 60.0, -22.8, 0, Vector3.ZERO]]: einheit(q[0], q[1], q[2], q[3], q[4])
 	einheit(6, 4.0, -30.0, 0, Vector3(0, 0, 16)); einheit(11, 124.0, 34.0, 0, Vector3(0, 0, 14)); einheit(12, -100.0, -86.0, 0, Vector3(16, 0, 0))
 	for q: Array in [["popup", 60, -8], ["popup", 48, -9], ["wischer", 38, 21], ["wischer", 88, 0], ["virling", 40, -27], ["virling", 82, 18]]: fremd(q[0], g(q[1], q[2]))

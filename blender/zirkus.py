@@ -110,7 +110,7 @@ def zelt():
         x = s * 7.6; fertig_ += [lathe("sa", [(0, -.5), (1.15, -.5), (1.15, .5), (.95, .7), (.80, 1.0), (.74, 6.6), (.95, 6.9), (1.15, 7.2), (1.15, 7.7), (0, 7.8)], K("violett"), 24, (x, y, 0))]
         hel = [(x + C(q * .5) * .80, y + S(q * .5) * .80, 1.0 + 5.6 * q / 50) for q in range(51)]; fertig_.append(tube("hx", hel, .10, GOLD(), 6)); fertig_.append(sphere("ku", (x, y, 8.45), .72, K("rot"), 24, 16)); fertig_.append(torus("kr", (x, y, 7.85), .55, .14, GOLD(), 24, 8)); la += [(x + C(q) * 1.05, y + S(q) * 1.05, 7.45) for q in np.linspace(0, math.tau, 10, False)]
     gp = [(x, 7.4 + 3.6 * math.cos(x / 8.6 * PI / 2) ** .8 + .5 * math.cos(x / 8.6 * PI * 2.)) for x in np.linspace(-8.6, 8.6, 41)]; vv = [(x, y - .35, z) for x, z in gp] + [(x, y - .35, 6.9 + .9 * math.cos(x / 8.6 * PI / 2)) for x, _ in gp]; g = obj("gi", vv, [[i, i + 41, i + 42, i + 1] for i in range(40)], K("rot")); mod(g, "SOLIDIFY", thickness=.5, offset=0.); fertig_.append(g)
-    fertig_ += [tube("gk", [(x, y - .62, z) for x, z in gp], .16, GOLD(), 8), tube("gk", [(x, y - .62, 6.9 + .9 * math.cos(x / 8.6 * PI / 2)) for x, _ in gp], .13, GOLD(), 8), at(schrift("MANEGE", 2.5, GOLD(), .10, .03), (0, y - .66, 9.25))]; la += [(x, y - .74, z + .06) for x, z in gp[::2]]
+    fertig_ += [tube("gk", [(x, y - .62, z) for x, z in gp], .16, GOLD(), 8), tube("gk", [(x, y - .62, 6.9 + .9 * math.cos(x / 8.6 * PI / 2)) for x, _ in gp], .13, GOLD(), 8), at(schrift("Manege", 2.5, GOLD(), .10, .03, "Sancreek"), (0, y - .66, 9.25))]; la += [(x, y - .74, z + .06) for x, z in gp[::2]]
     fertig("zelt", fertig_, birnen(la, .13, ("warm", "warm", "rot", "warm", "gelb")), True, 0., 3.0, 14)
     # Innen: Manegenrand, Tribuenen, Masten, Trapeze
     ps = []; la = []
@@ -143,17 +143,6 @@ def markise(w, tief, h0, h1, y0, cols, n=9, zipf=.34, dick=.07):
         e = [((x0 + x1) / 2 + (x1 - x0) / 2 * C(a), y0 - tief - .01, h1 + .03 - zipf * S(a)) for a in np.linspace(0, PI, 11)]; g = obj("za", e, [list(range(11))], F_(cols[i % len(cols)])); mod(g, "SOLIDIFY", thickness=dick, offset=0.); ps.append(g)
     ps.append(tube("mk", [(-w / 2 - .05, y0 - tief - .02, h1 + .03), (w / 2 + .05, y0 - tief - .02, h1 + .03)], .05, GOLD(), 8)); return ps
 def buden():
-    # Kassenhaeuschen: achteckig, Spitzdach, Fenster mit Tresen
-    def acht(prof, m, r0=PI / 8): o = lathe("a", prof, m, 8); o.data.transform(Matrix.Rotation(r0, 4, "Z")); o.data.shade_flat(); return o
-    ps = [acht([(0, -.3), (1.75, -.3), (1.75, .35), (1.55, .45), (0, .45)], K("violett")), acht([(1.48, .4), (1.48, 1.15)], K("rot")), acht([(1.52, 1.15), (1.62, 1.18), (1.62, 1.30), (1.48, 1.34)], GOLD()), acht([(1.36, 2.55), (1.50, 2.6), (1.58, 2.95), (1.4, 3.0)], K("rot"))]
-    for i in range(8): a = i * PI / 4 + PI / 8; ps.append(tube("s", line((C(a) * 1.42, S(a) * 1.42, 1.2), (C(a) * 1.42, S(a) * 1.42, 2.7), 3), .10, K("creme"), 10))
-    for i in range(8):
-        a = i * PI / 4 - PI / 2
-        if i in (0,): continue
-        g = box("w", (0, -1.33, 1.95), (1.08, .06, 1.4), K("creme" if i % 2 else "tuerkis"), .02); g.data.transform(Matrix.Rotation(a + PI / 2, 4, "Z")); ps.append(g)
-    ps += [box("tr", (0, -1.55, 1.32), (1.35, .70, .10), HOLZ(), .04, 2), streif([(1.95, 2.72), (1.98, 2.86), (1.2, 3.55), (.55, 4.45), (.12, 5.3), (0, 5.35)], 8, [F_("rot"), F_("creme")], 5, lambda a, r, z, u: (r, z - .12 * S(PI * u) * min(1, r))), sphere("ku", (0, 0, 5.5), .26, GOLD(), 18, 12), tube("fa", [(0, 0, 5.6), (0, 0, 6.7)], .03, GOLD(), 6)]
-    fl = obj("fl", [(0, 0, 6.65), (.75, .12, 6.42), (0, 0, 6.15)], [[0, 1, 2]], F_("gelb")); mod(fl, "SOLIDIFY", thickness=.03); ps += [fl, box("sc", (0, -1.72, 2.92), (1.75, .12, .56), K("blau"), .06, 2), at(schrift("KASSE", .52, K("gelb"), .03), (0, -1.80, 2.92)), box("dunkel", (0, -1.0, 1.95), (1.1, .5, 1.3), K("schwarz"), 0)]
-    la = birnen([(C(a) * 1.98, S(a) * 1.98, 2.70) for a in np.linspace(0, math.tau, 24, False)], .06); fertig("kasse", ps, la, True, 0., .9)
     # Eingangsbogen: zwei Tuerme aus Trommeln, dazwischen der Schriftzug
     ps, la = [], []
     for s in (-1, 1):
@@ -169,20 +158,11 @@ def buden():
     for wort, zz, sz in (("ZIRKUS", .42, .78), ("ABSURDIO", -.38, 1.02)):
         W = len(wort) * sz * .60
         for q in (-1, 1):
-            for i, ch in enumerate(wort): xx = -W / 2 + (i + .5) * W / len(wort); o = schrift(ch, sz, K("gelb"), .05, .02); w = -math.atan(1.5 * S(xx / 5.4 * PI / 2) * PI / 2 / 5.4); o.data.transform(Matrix.Translation((xx * -q if q > 0 else xx, q * .20, bo(xx, 4.9) + zz)) @ Matrix.Rotation(PI if q > 0 else 0, 4, "Z") @ Matrix.Rotation(-w, 4, "Y")); ps.append(o)
+            for i, ch in enumerate(wort): xx = -W / 2 + (i + .5) * W / len(wort); o = schrift(ch, sz * .86, K("gelb"), .05, .02, "Sancreek"); w = -math.atan(1.5 * S(xx / 5.4 * PI / 2) * PI / 2 / 5.4); o.data.transform(Matrix.Translation((xx * -q if q > 0 else xx, q * .20, bo(xx, 4.9) + zz)) @ Matrix.Rotation(PI if q > 0 else 0, 4, "Z") @ Matrix.Rotation(-w, 4, "Y")); ps.append(o)
     # Clownsgesicht obendrauf
     c = Vector((0, 0, 8.55)); ps += [sphere("cg", c, (1.15, .55, 1.1), K("creme"), 36, 24), sphere("cn", c + Vector((0, -.62, -.05)), .27, K("rot"), 20, 14)] + [sphere("ca", c + Vector((s * .42, -.50, .30)), (.17, .08, .24), K("schwarz"), 18, 12) for s in (-1, 1)] + [sphere("ch", c + Vector((s * 1.15, .05, .35 + .1 * k)), (.55 - .1 * k, .45, .5), K("orange"), 18, 12) for s in (-1, 1) for k in (0, 1)] + [tube("cm", [(c.x + .7 * S(t), c.y - .56 * math.sqrt(max(.1, 1 - (.7 * S(t) / 1.15) ** 2)), c.z - .30 - .34 * C(t)) for t in np.linspace(-1.2, 1.2, 16)], .085, K("rot"), 8), lathe("cz", [(.75, 9.35), (.78, 9.42), (.50, 9.48), (.46, 10.3), (0, 10.34)], K("schwarz"), 28), lathe("cb", [(.51, 9.50), (.52, 9.72), (.49, 9.73)], K("gelb"), 28)]
     fertig("eingang", ps, birnen(la, .085, ("warm", "rot", "warm", "gelb")), True, 0., 1.2)
-    # Zwei Jahrmarktbuden: Dosenwerfen und Popcorn
-    for i, (c1, c2, wort) in enumerate((("rot", "gelb", "DOSEN"), ("tuerkis", "pink", "POPCORN"))):
-        W = 4.6; ps = [box("rw", (0, 1.7, 1.55), (W, .14, 3.4), K(c1), .04), box("bo", (0, .4, .02), (W + .2, 2.9, .16), HOLZ(), .04)] + [box("sw", (s * (W / 2 - .06), .6, 1.55), (.14, 2.3, 3.4), K(c1), .04) for s in (-1, 1)] + [box("th", (0, -.72, .5), (W, .16, 1.0), K(c2), .04), box("pl", (0, -.80, 1.05), (W + .3, .62, .12), HOLZ(), .04, 2)]
-        ps += [box("rt", (-W / 2 + .55 + j * .87, -.82, .5), (.62, .06, .68), K("creme" if j % 2 else c1), .03) for j in range(5)] + [tube("pf", [(s * W / 2, -.95, -.1), (s * W / 2, -.95, 3.2)], .09, GOLD(), 8) for s in (-1, 1)] + markise(W + .7, 2.9, 4.0, 3.05, 1.75, (c1, "creme"), 9)
-        ps += [box("sc", (0, -1.0, 3.95), (W * .84, .16, .86), K("nacht"), .10, 3), at(schrift(wort, .82, K("gelb"), .04, .015), (0, -1.10, 3.95)), box("st", (0, -.4, 3.75), (W * .6, 1.2, .08), K(c1), .02)]
-        if i == 0: ps += [box("re", (0, .62, 1.12), (W - .5, .92, .10), HOLZ(), .02, 2), box("rv", (0, .18, 1.03), (W - .5, .05, .22), K(c2), .02)] + [tube("rb", [(s * (W / 2 - .5), .62, .1), (s * (W / 2 - .5), .62, 1.08)], .08, GOLD(), 10) for s in (-1, 1)]
-        else:
-            r = random.Random(4); ps += [box("kst", (.9, .75, 1.55), (1.5, .9, 1.6), GOLD(), .05), box("gl", (.9, .27, 1.65), (1.2, .06, 1.1), mat("s_fenster", (1, .72, .3), 0, .3, .8), .03)] + [sphere("p", (.9 + r.uniform(-.55, .55), .24, 1.2 + r.random() ** 2 * .7), r.uniform(.07, .12), K("creme"), 7, 5) for _ in range(60)] + [streif([(.13, 1.12), (.20, 1.55)], 8, [K("rot"), K("creme")], 2) for _ in range(3)]
-            for q, x in zip(ps[-3:], (-1.6, -1.1, -.6)): q.data.transform(Matrix.Translation((x, -.75, 0))); ps += [sphere("p", (x + r.uniform(-.15, .15), -.75 + r.uniform(-.15, .15), 1.58 + r.random() * .12), .075, K("creme"), 7, 5) for _ in range(14)]
-        la = [(x, -1.10, 3.95 + s * .46) for s in (-1, 1) for x in np.linspace(-W * .40, W * .40, 13)] + [(s * W * .425, -1.10, z) for s in (-1, 1) for z in (3.7, 3.95, 4.2)]; fertig(f"bude{i}", ps, birnen(la, .06), True, 0., .9)
+    # Dosen- und Popcornbude, Kostuemwagen, Popcornbecher: zirkus_laeden.py
     # Zirkuswagen mit rundem Dach
     for i, (c1, c2, L) in enumerate((("rot", "gelb", 5.6), ("blau", "creme", 6.6), ("violett", "tuerkis", 4.8))):
         W = 2.5; ps = [box("ka", (0, 0, 1.95), (L, W, 2.1), K(c1), .08, 2), box("bo", (0, 0, .84), (L + .5, W + .3, .16), HOLZ(), .04)] + [box("li", (0, s * (W / 2 + .03), z), (L + .06, .06, .13), GOLD(), .02) for s in (-1, 1) for z in (1.02, 2.9)]
@@ -198,15 +178,6 @@ def buden():
                 ps += [torus("ra", (x, s * (W / 2 + .12), .55), .50, .085, K("gelb"), 32, 8, Euler((PI / 2, 0, 0))), sphere("na", (x, s * (W / 2 + .16), .55), (.15, .10, .15), GOLD(), 14, 10)] + [tube("sp", [(x, s * (W / 2 + .12), .55), (x + C(a) * .5, s * (W / 2 + .12), .55 + S(a) * .5)], .035, K("rot"), 6) for a in np.linspace(0, math.tau, 10, False)]
         ps += [box("tu", (L / 2 + .03, 0, 1.85), (.08, .95, 1.8), K(c2), .04), sphere("tg", (L / 2 + .12, -.32, 1.85), .06, GOLD(), 10, 8)] + [box("tp", (L / 2 + .45 + .32 * q, 0, .66 - .24 * q), (.36, 1.1, .10), HOLZ(), .02) for q in range(3)] + [tube("de", [(-L / 2 - .2, 0, .7), (-L / 2 - 1.7, 0, .28)], .07, EM("iron"), 8)]
         fertig(f"wagen{i}", ps, birnen([(-L / 2 + L * q / 12, s * (W / 2 + .36), 2.97) for q in range(13) for s in (-1, 1)], .06), True, 0., .9)
-    # Kostuemwagen: Laden mit Klappe, Kleiderstange und Nadelkissen
-    L = 5.2; ps = [box("ka", (0, .9, 1.75), (L, 1.7, 2.5), K("tuerkis"), .08, 2), box("oe", (0, .02, 1.95), (3.5, .20, 1.55), K("schwarz"), .03), box("th", (0, -.22, 1.05), (4.0, .75, .13), HOLZ(), .04, 2), box("un", (0, .0, .50), (3.9, .2, .95), K("pink"), .04), box("bo", (0, .5, .02), (L + .3, 2.9, .10), HOLZ(), .03)] + markise(4.4, 1.7, 3.3, 2.75, .10, ("pink", "creme", "gelb", "creme"), 11, .26)
-    ps += [box("hr", (0, .02, z), (3.7, .24, .14), GOLD(), .03) for z in (1.16, 2.76)] + [box("vr", (s * 1.80, .02, 1.95), (.14, .24, 1.7), GOLD(), .03) for s in (-1, 1)] + [box("sc", (0, -.15, 3.72), (3.4, .14, .82), K("nacht"), .10, 3), at(schrift("KOSTÜME", .74, K("gelb"), .04, .015), (0, -.24, 3.72)), box("sst", (0, .3, 3.3), (2.4, .5, .2), K("tuerkis"), .03)]
-    ps += [tube("ks", [(-1.7, .30, 2.55), (1.7, .30, 2.55)], .03, MESS(), 8)]
-    for q, c in enumerate(("rot", "gelb", "violett", "gruen", "blau")): x = -1.3 + q * .30; ps.append(at(obj("kl", [(-.05, 0, 0), (.05, 0, 0), (.17, .02, -.18), (.13, 0, -.55), (.20, 0, -.95), (-.20, 0, -.95), (-.13, 0, -.55), (-.17, .02, -.18)], [list(range(8))], F_(c)), (x, .30, 2.50), Euler((0, 0, 1.2)))); mod(ps[-1], "SOLIDIFY", thickness=.09, offset=0.)
-    for s in (-1, 1):
-        ps += [torus("ra", (s * 1.7, -.08, .42), .40, .07, K("gelb"), 28, 8, Euler((PI / 2, 0, 0)))] + [tube("sp", [(s * 1.7, -.08, .42), (s * 1.7 + C(a) * .4, -.08, .42 + S(a) * .4)], .03, K("rot"), 6) for a in np.linspace(0, math.tau, 8, False)]
-    ps += [sphere("nk", (1.45, -.30, 1.24), (.20, .20, .15), F_("rot"), 18, 12)] + [tube("nd", [(1.45 + C(a) * .08, -.30 + S(a) * .08, 1.34), (1.45 + C(a) * .16, -.30 + S(a) * .16, 1.52)], .008, EM("tin"), 5) for a in (0, 1.3, 2.7, 4.4)] + [sphere("nc", (1.45 + C(a) * .16, -.30 + S(a) * .16, 1.53), .022, K(c), 8, 6) for a, c in ((0, "gelb"), (1.3, "blau"), (2.7, "weiss"), (4.4, "gruen"))]
-    fertig("kostuemwagen", ps, birnen([(x, -.24, 3.72 + s * .44) for s in (-1, 1) for x in np.linspace(-1.6, 1.6, 12)], .055), True, 0., .9)
 
 # ================================================================ Fahrgeschaefte
 def fahrt():
@@ -349,21 +320,12 @@ def karten():
 
 # ================================================================ Pflanzen: Windraeder, Popcorn, Ballons, Fahnen
 def pflanzen_():
+    r = random.Random(7)
     for i, (cs, h, R) in enumerate(((("rot", "creme"), 1.5, .55), (("gelb", "tuerkis"), 2.3, .75), (("pink", "blau"), 3.4, 1.05))):
         st_ = [tube("s", [(0, 0, -.3), (0, 0, h)], .035 + .012 * i, K("weiss"), 8)] + [obj("bl", [(0, 0, h * .35), (s * .18, .05, h * .45), (s * .42, 0, h * .40), (s * .20, -.05, h * .33)], [[0, 1, 2, 3]], K("gruen")) for s in (-1, 1)]; ro = []
         for k in range(6):
             a = math.tau * k / 6; P0 = lambda u, w: (u, w); v = [(0, 0, 0), (R, -.02, .02 * R), (R * .92, -.03, .55 * R), (R * .30, -.26 * R, .30 * R)]; o = obj("fl", v, [[0, 1, 2], [0, 2, 3]], K(cs[k % 2]), False); mod(o, "SOLIDIFY", thickness=.02); o.data.transform(Matrix.Rotation(-a, 4, "Y")); ro.append(o)
         ro.append(sphere("n", (0, -.10, 0), R * .14, GOLD(), 14, 10)); r_ = join(ro, "rad"); r_.location = (0, -.12, h); fertig(f"windrad{i}", st_, None, False, 0., .4, 16, (r_,))
-    r = random.Random(7)
-    for i, (w, h, n) in enumerate(((1.0, 1.5, 34), (1.7, 2.6, 46))):                # Popcorntueten als Buesche
-        v = []; m = 8
-        for z, q in ((0, .74), (h, 1.0)): v += [(sx * w / 2 * q, sy * w / 2 * q, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        ps = []
-        for k in range(4):
-            a, b = Vector(v[k]), Vector(v[(k + 1) % 4]); c, d = Vector(v[k + 4]), Vector(v[(k + 1) % 4 + 4])
-            for q in range(6): u0, u1 = q / 6, (q + 1) / 6; ps.append(obj("t", [a.lerp(b, u0), a.lerp(b, u1), c.lerp(d, u1), (c.lerp(d, (u0 + u1) / 2) + Vector((0, 0, .10 * w))), c.lerp(d, u0)], [[0, 1, 2, 3, 4]], K("rot" if q % 2 == 0 else "creme"), False))
-        for q in range(n): a = q * 2.4; rr = w * .46 * math.sqrt((q + .5) / n); z = h + .10 + (w * .38) * (1 - (rr / (w * .5)) ** 2) + r.uniform(-.05, .05); s = w * r.uniform(.09, .13); c = (C(a) * rr, S(a) * rr, z); ps += [sphere("p", Vector(c) + Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.4, 1))) * s * .7, s * r.uniform(.6, .9), mat("p_" + ("creme" if u else "gelb"), CC["creme"], 0, .5), 6, 4) for u in range(3)]
-        done(f"popcorn{i}", ps, True, 0., .5)
     for i, cs in enumerate((("rot", "gelb", "blau"), ("pink", "tuerkis", "gelb", "violett"), ("gruen", "orange", "blau", "rot", "gelb"))):    # Ballonstraeusse
         ps = [lathe("ge", [(0, 0), (.30, 0), (.34, .12), (.20, .30), (0, .32)], K("violett"), 20)]
         for k, c in enumerate(cs): a = k * 2.4 + i; x, y, z = C(a) * (.35 + .2 * k), S(a) * (.35 + .2 * k), 2.6 + .55 * k + .5 * i; m = mat("p_" + c, CC[c], 0, .1); o = lathe("b", [(0, 0), (.05, .02), (.24, .22), (.46, .62), (.50, .95), (.38, 1.25), (.16, 1.38), (0, 1.40)], m, 24); ps += [at(o, (x, y, z), Euler((S(a) * -.12, C(a) * .12, 0))), sphere("k", (x, y, z), .06, m, 8, 6), tube("f", [(0, 0, .3), (x * .4, y * .4, z * .55), (x, y, z)], .012, mat("t_thread", (.9, .84, .7), 0, .9), 5)]

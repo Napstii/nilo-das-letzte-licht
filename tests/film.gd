@@ -242,7 +242,7 @@ func zbild(teil := 0) -> void:
 # ---------------------------------------------------------------- Bin-Bin-Insel
 ## Kampf gegen Kopirr, eine Runde: der Bot spielt, alle 1,1 s ein Bild
 func cyboss(teil := 0) -> void:
-	l.fast = true; var k: Kopirr = l.kopirr; k.hp = 3 - teil; await put(66, 60.1, -30, 0.0); Game.cam.snap(0.0); _cykampf(k); await rolle(1.8, 1.1, 9)
+	l.fast = true; var k: Kopirr = l.kopirr; k.hp = 5 - teil * 2; await put(66, 60.1, -30, 0.0); Game.cam.snap(0.0); _cykampf(k); await rolle(1.8, 1.1, 9)
 func _cykampf(k: Kopirr) -> void:
 	while k.hp > 0:
 		p.inv = 1.0; match k.st:

@@ -6,9 +6,9 @@ T0 = time.time(); S, C, PI = math.sin, math.cos, math.pi
 FONT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "Londrina.ttf")
 CO = {"e_rot": (.45, .07, .05), "e_blau": (.06, .15, .30), "e_gruen": (.09, .24, .15), "e_ocker": (.68, .40, .08), "e_wein": (.26, .05, .11), "e_creme": (.74, .64, .46), "e_petrol": (.04, .25, .27)}
 def M(n): return mat(n, CO.get(n, (.8, .7, .5)), 0, .5)
-def schrift(t, hoehe, breite, m):
+def schrift(t, hoehe, breite, m, font="Londrina"):
     """Praegeschrift, liest sich entlang x, liegt in der xz-Ebene und schaut nach -y"""
-    cu = bpy.data.curves.new("t", "FONT"); cu.body = t; cu.font = bpy.data.fonts.load(FONT, check_existing=True); cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = 1.; cu.extrude = .012; cu.resolution_u = 1
+    cu = bpy.data.curves.new("t", "FONT"); cu.body = t; cu.font = bpy.data.fonts.load(FONT.replace("Londrina", font), check_existing=True); cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = 1.; cu.extrude = .012; cu.resolution_u = 1
     o = bpy.data.objects.new("t", cu); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); k = min(breite / max(o.dimensions.x, .01), hoehe / .72); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o)
     n = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(n); me.materials.clear(); me.materials.append(m)
     for v in me.vertices: x, y, z = v.co; v.co = (x * k, -z, y * k)
@@ -28,7 +28,7 @@ def buch(d, h, t, farbe, titel, seed, zier="m_gold"):
     fl.append(list(range(n))[::-1]); fl.append([(len(zs) - 1) * n + i for i in range(n)]); ps.append(obj("ruecken", v, fl, m))
     ps.append(box("seiten", (0, .02, h / 2), (d - .12, t - .16, h - .14), M("t_paper"), .01, 1))
     for z in (h * .16 + .10, h * .30 - .10, h * .72 + .10, h * .86 - .10): ps.append(box("linie", (0, -f + .06 - .105 - d * .07, z), (d * .34, .015, .022), M(zier), .004, 1))
-    if titel: s = schrift(titel, min(d * .62, .8), h * .36, M(zier)); s.rotation_euler = (0, -PI / 2, 0); s.location = (0, -f + .06 - .112 - d * .07, h * .51); apply(s); ps.append(s)
+    if titel: s = schrift(titel, min(d * .62, .8), h * .36, M(zier), ("Rye", "CourierPrime", "Londrina", "Lobster", "Sancreek", "BowlbyOneSC")[(seed * 5 + len(titel)) % 6]); s.rotation_euler = (0, -PI / 2, 0); s.location = (0, -f + .06 - .112 - d * .07, h * .51); apply(s); ps.append(s)
     o = join(ps, "buch"); [setattr(p, "use_smooth", True) for p in o.data.polygons]; return o
 def dreh(o, loc, rot=(0, 0, 0)): o.location = loc; o.rotation_euler = rot; apply(o); return o
 TITEL = ["STERNE, BAND 2", "WETTER", "KNOTEN", "SCHIFFE", "UHREN UND ANDERES", "MEERE", "MOTTEN", "LAMPEN", "KOCHEN FÜR ZWEI", "FEDERN", "FAHRPLÄNE", "SCHRAUBEN A–K", "SCHRAUBEN L–Z", "INSELN", "MONDE", "LEIM", "WIND"]

@@ -12,6 +12,11 @@ const MATTE := Vector3(0, 0, 3.1)
 @export var platz := Vector3(-0.55, 0.34, -0.25)
 @export var stoff := "z_rosa"
 @export var matte_modell := "matte"
+@export var staender := "hutstaender"
+@export var puppe := false             ## was zur Bemalung gehoert, haengt an einer Schneiderpuppe
+@export var lampe := Vector3(0, 2.45, -0.4)      ## hier haengt drinnen das Licht
+@export var hell := 2.2
+@export var sperre := AABB()          ## unsichtbar zu, damit niemand ueber den Tresen in den Laden springt
 var frei := true
 var volk: Volk
 var _an := 0.0
@@ -20,9 +25,14 @@ var _hut: Node3D
 func _ready() -> void:
 	add_child(Ent.glb(bude)); var m := Ent.glb(matte_modell); m.position = MATTE + Vector3.UP * 0.02; add_child(m)
 	volk = Volk.new(); volk.form = form; volk.wer = wer; volk.rolle = "laden"; volk.position = platz; volk.scale = Vector3.ONE * 1.12; add_child(volk)
-	_hut = Node3D.new(); _hut.position = theke; add_child(_hut); var h := Ent.glb(hut); h.scale = Vector3.ONE * 1.5; h.position.y = -hut_y * 1.5 + 0.24; _hut.add_child(h)
-	var st := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.24; c.bottom_radius = 0.30; c.height = 0.22; st.mesh = c; st.position = theke + Vector3.UP * 0.11; st.material_override = load("res://assets/materials/%s.tres" % stoff); add_child(st)
-	var t := Ent.glb(topf); t.position = theke + Vector3(0.8, 0, 0.05); t.rotation.y = 0.5; add_child(t)
+	_hut = Node3D.new(); _hut.position = theke; add_child(_hut); var h := Ent.glb(hut); h.scale = Vector3.ONE * 1.5; h.position.y = -hut_y * 1.5 + 0.21; _hut.add_child(h)
+	var st := Ent.glb(staender); _hut.add_child(st)
+	for m_: MeshInstance3D in st.find_children("*", "MeshInstance3D", true, false): for i in m_.mesh.get_surface_count(): if m_.mesh.surface_get_material(i).resource_path.get_file().begins_with("f_"): m_.set_surface_override_material(i, load("res://assets/materials/%s.tres" % stoff))
+	if puppe: var pu := Ent.glb("schneiderpuppe"); pu.position = theke + Vector3(0.8, 0, 0.05); pu.rotation.y = 0.5; pu.scale = Vector3.ONE * 1.15; add_child(pu)
+	var li := OmniLight3D.new(); li.position = lampe; li.light_color = Color(1.0, 0.86, 0.66); li.light_energy = hell; li.omni_range = 4.6; li.omni_attenuation = 1.1; li.shadow_enabled = false; add_child(li)
+	if sperre.size != Vector3.ZERO: var sk := StaticBody3D.new(); sk.collision_layer = 1; sk.add_to_group("glatt"); add_child(sk); Ent.box(sk, sperre.size, sperre.get_center())
+	var t := Ent.glb(topf); t.position = theke + Vector3(0.8, 0, 0.05); t.rotation.y = 0.5; if puppe: t.scale = Vector3.ONE * 1.15
+	add_child(t)
 func matte() -> Vector3: return global_transform * MATTE
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null: return

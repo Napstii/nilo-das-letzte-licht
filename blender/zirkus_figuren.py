@@ -16,10 +16,10 @@ class Figur:
         for n, d, fn in anims: action(a, n, d, fn)
         set_pose(a, {}); export(name, [a, o] + ex, True)
 def gelenk(f, pts, r, m, w, seg=16): return f.add(tube("g", pts, r, m, seg), w)
-def leute(st=1., bein=True, mund="s", armruhe=0., rock=0.):
-    """gleiche Bewegungen fuer alle, aber jeder auf seine Art: st = wie beweglich, rock = Stehauf (Neigung statt Schritte), mund: s = Lippe skaliert, k = Kiefer klappt"""
+def leute(st=1., bein=True, mund="s", armruhe=0., rock=0., hub=.055):
+    """gleiche Bewegungen fuer alle, aber jeder auf seine Art: st = wie beweglich, rock = Stehauf (Neigung statt Schritte), mund: s = Lippe skaliert, k = Kiefer geht hinunter (hub = wie weit, er darf nirgends hineinrutschen), v = Schublade faehrt nach vorn heraus, d = Klappe kippt nach vorn"""
     bl = lambda t, t0: 1 - .92 * max(0, 1 - abs(t - t0) / .03); ey = lambda k: {"eye.L": {"s": (1, 1, k)}, "eye.R": {"s": (1, 1, k)}}
-    M = (lambda w, h: {"mouth": {"s": (w, 1, h)}}) if mund == "s" else (lambda w, h: {"mouth": {"l": (0, 0, -.055 * max(0, h - 1))}}); q = st; R = lambda t, k: {"root": {"r": (rock * .4 * k * C(T_(t)), rock * k * S(T_(t)), 0)}} if rock else {}
+    M = (lambda w, h: {"mouth": {"s": (w, 1, h)}}) if mund == "s" else {"k": lambda w, h: {"mouth": {"l": (0, 0, -hub * max(0, h - 1))}}, "v": lambda w, h: {"mouth": {"l": (0, -hub * max(0, h - 1), 0)}}, "d": lambda w, h: {"mouth": {"r": (hub * max(0, h - 1), 0, 0)}}}[mund]; q = st; R = lambda t, k: {"root": {"r": (rock * .4 * k * C(T_(t)), rock * k * S(T_(t)), 0)}} if rock else {}
     def z(*d):
         o = {}
         for x in d: o.update(x)
@@ -80,6 +80,7 @@ def volk6():
     for s, n in ((1, ".L"), (-1, ".R")):
         A(tube("ob", [(s * .085, 0, .74), (s * .095, 0, .56), (s * .09, 0, .42)], [.062, .066, .040], H_, 16), "leg" + n); A(sphere("kn", (s * .09, 0, .40), .044, G_, 14, 10), "leg" + n); A(tube("ub", [(s * .09, 0, .38), (s * .09, .015, .24), (s * .09, 0, .10)], [.036, .050, .030], H_, 16), "leg" + n); A(sphere("fu", (s * .09, -.05, .055), (.052, .12, .055), P_, 16, 10), "leg" + n); [A(torus("bd", (s * .09, 0, z), .042, .010, P_, 16, 6), "leg" + n) for z in (.13, .19)]
         A(sphere("sc", (s * .185, 0, 1.10), .058, G_, 16, 10), "arm" + n); A(tube("oa", [(s * .19, 0, 1.09), (s * .27, 0, .98), (s * .30, 0, .87)], [.040, .044, .028], H_, 14), "arm" + n); A(sphere("el", (s * .305, 0, .855), .034, G_, 12, 8), "arm" + n); A(tube("ua", [(s * .31, 0, .84), (s * .33, -.04, .74), (s * .33, -.09, .64)], [.028, .034, .024], H_, 14), "arm" + n); A(sphere("ha", (s * .33, -.105, .605), (.036, .045, .05), H_, 14, 10), "arm" + n)
+    A(lathe("hs", [(0, .615), (.07, .62), (.135, .655), (.158, .70), (.155, .775), (0, .78)], K("weiss"), 32), "body")      # Hoeschen: schliesst zu den Beinen, auch wenn sie sich reckt
     A(lathe("mi", [(0, .72), (.13, .72), (.155, .78), (.115, .88), (.135, .98), (.165, 1.06), (.13, 1.14), (.05, 1.17), (0, 1.17)], P_, 32), "body"); A(lathe("de", [(.137, 1.05), (.150, 1.09), (.10, 1.16), (.05, 1.175), (0, 1.175)], H_, 28), "body")
     for k, (r1, z1, m) in enumerate(((.44, .80, "pink"), (.40, .84, "weiss"), (.34, .875, "pink"))):
         v, fa = [], []; n = 96
@@ -91,7 +92,11 @@ def volk6():
     for i in range(3): A(torus("du", (0, .05, 1.70 + i * .045), .095 - .028 * i, .040, HM, 24, 10), "head")
     A(torus("kr", (0, .03, 1.665), .125, .014, G_, 28, 6), "head"); A(sphere("st", (0, -.095, 1.68), .024, K("tuerkis"), 12, 8), "head"); A(tube("mu", [(.014 * i, F(.014 * i, 1.345) - .003, 1.335 + .0014 * i * i) for i in range(-4, 5)], .013, K("rot"), 8), "mouth"); A(sphere("na", (0, F(0, 1.41) - .012, 1.41), (.020, .022, .020), H_, 12, 8), "head"); augen(f, F, .085, 1.46, (.036, .014, .050))
     for s in (-1, 1): A(sphere("bk", (s * .135, F(.135, 1.385) + .002, 1.385), (.038, .012, .028), P_, 12, 8), "head"); A(tube("br", [(s * .05, F(.05, 1.555) - .006, 1.555), (s * .09, F(.09, 1.57) - .007, 1.57), (s * .135, F(.135, 1.55) - .004, 1.55)], .009, HM, 6), "brow"); [A(tube("wi", [(s * (.085 + .022), F(.107, 1.49) - .012, 1.48 + .012 * q), (s * (.125 + .006 * q), F(.125, 1.49) - .018, 1.485 + .022 * q)], [.006, .002], K("schwarz"), 5), "eye" + (".L" if s > 0 else ".R")) for q in range(3)]
-    SO = Vector((-.33, -.11, .60)); A(tube("sg", [SO + Vector((0, .02, -.10)), SO + Vector((0, -.02, .98))], .012, G_, 8), "arm.R"); dm = streif([(.40, 0), (.30, .12), (.16, .20), (0, .235)], 10, [F_("pink"), F_("creme")], 4, lambda a, r, z, u: (r, z - .025 * abs(S(a * 5)) * r / .4), dick=.012); dm.data.transform(Matrix.Translation(SO + Vector((0, -.02, .76)))); A(dm, "arm.R")
+    # Schirm: nach aussen geneigt, damit er nie vor dem Gesicht oder im Rock haengt
+    SO = Vector((-.33, -.11, .60)); Q = Euler((math.radians(7), math.radians(-47), 0)).to_matrix().to_4x4(); X = Matrix.Translation(SO) @ Q
+    sm = [tube("sg", [(0, 0, -.13), (0, 0, 1.03)], .012, G_, 8), sphere("sk", (0, 0, 1.045), .022, G_, 10, 8), sphere("sf", (0, 0, -.14), .024, P_, 10, 8)] + [tube("sp", [(0, 0, .74), (C(a) * .33, S(a) * .33, .835)], .005, G_, 5) for a in [math.tau * i / 10 for i in range(10)]]
+    sm.append(streif([(.42, .78), (.32, .885), (.17, .965), (0, 1.0)], 10, [F_("pink"), F_("creme")], 4, lambda a, r, z, u: (r, z - .028 * abs(S(a * 5)) * r / .42), dick=.012))
+    for q in sm: q.data.transform(X); A(q, "arm.R")
     f.fertig("volk6", knochen((.74, 1.1), 1.22, (.185, 1.10), .62, (.09, .74), (.085, -.2, 1.46), (-.2, 1.335), 1.555), leute(1.1))
 def volk7():
     """Tilli, der Clown: Bohnensack mit Bommeln, riesige Schuhe"""
@@ -193,7 +198,7 @@ def kasimir(nur_kiste=False):
     for k in range(4):                                                                # Rauten wie auf einem Harlekinkostuem, in der Mitte ein Fragezeichen
         m = Matrix.Rotation(k * PI / 2, 4, "Z") @ Matrix.Translation((0, -.565, .56)) @ Matrix.Rotation(PI / 2, 4, "X")
         for x, z, c in ((-.24, .22, "rot"), (.24, .22, "gelb"), (-.24, -.22, "gelb"), (.24, -.22, "rot")): q = flach([(x + u, z + w) for u, w in karo(.20)], 0, .014, K(c)); q.data.transform(m); A(q, "box")
-        q = schrift("?", .52, K("weiss"), .02, .0); q.data.transform(m @ Matrix.Rotation(-PI / 2, 4, "X")); A(q, "box")
+        q = schrift("?", .52, K("weiss"), .02, .0, "Sancreek"); q.data.transform(m @ Matrix.Rotation(-PI / 2, 4, "X")); A(q, "box")
     [A(sphere("fu", (s * .46, q * .46, .03), (.10, .10, .07), K("schwarz"), 14, 8), "box") for s in (-1, 1) for q in (-1, 1)]
     A(box("de", (0, 0, 1.125), (b + .04, b + .04, .09), K("rot"), .03, 2), "lid"); q = stern(.40, .17, 1.17, .02, K("gelb")); A(q, "lid"); A(torus("ri", (0, -.60, 1.12), .07, .018, GOLD(), 18, 6), "lid")
     ku = [lathe("n", [(0, 0), (.13, 0), (.13, .08), (.07, .12), (0, .12)], GOLD(), 20), tube("a", [(0, 0, .1), (0, 0, .26), (.0, -.30, .26), (0, -.30, .46)], .045, EM("tin"), 10), sphere("g", (0, -.30, .50), (.085, .085, .11), K("rot"), 18, 12)]; [k.data.transform(Matrix.Translation((.56, 0, .60)) @ Matrix.Rotation(PI / 2, 4, "Y")) for k in ku]

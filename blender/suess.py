@@ -384,7 +384,7 @@ def beisser():
 
 # ================================================================ Kaufladen: Herr Suessholz, Hut und Guss
 def kaufladen():
-    fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "Londrina.ttf"))
+    fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "LilitaOne.ttf"))
     # Huetchen, in Nilos Koerpermassen gebaut: Krempe ist eine Lakritzschnecke, Krone gerippt, am Band steckt ein Konfekt
     lk = Z("lakritz"); tl = Matrix.Translation((0, 0, 1.17)) @ Euler((math.radians(-5), math.radians(9), 0)).to_matrix().to_4x4() @ Matrix.Translation((0, 0, -1.17)); P = []
     pts = []; n = 150
@@ -427,7 +427,7 @@ def kaufladen():
         g = obj("mk", v, [[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(q)], Z("himbeer" if i % 2 == 0 else "sahne")); mod(g, "SOLIDIFY", thickness=.07, offset=0.); ps.append(g)
         y, z = F(1.); e = [((x0 + x1) / 2 + (x1 - x0) / 2 * C(a), y - .01, z + .02 - .30 * S(a)) for a in np.linspace(0, PI, 13)]; g = obj("za", e, [list(range(13))], Z("himbeer" if i % 2 == 0 else "sahne")); mod(g, "SOLIDIFY", thickness=.07, offset=0.); ps.append(g)
     ps += [box("sc", (0, -1.55, 3.42), (3.3, .14, .80), B("lebkuchen"), .09, 3), tube("sr", [(1.55 * abs(C(a)) ** .35 * (1 if C(a) > 0 else -1), -1.63, 3.42 + .31 * abs(S(a)) ** .35 * (1 if S(a) > 0 else -1)) for a in np.linspace(0, math.tau, 80)], .030, Z("sahne"), 8)] + [tube("sa", [(s * 1.2, -1.50, 3.1), (s * 1.2, -1.3, 2.86)], .05, Z("himbeer"), 8) for s in (-1, 1)]
-    tc = bpy.data.curves.new("t", "FONT"); tc.body = "Süßholz"; tc.font = fnt; tc.size = .74; tc.extrude = .035; tc.bevel_depth = .014; tc.align_x = "CENTER"; tc.align_y = "CENTER"; tc.resolution_u = 4; to = bpy.data.objects.new("t", tc); bpy.context.collection.objects.link(to); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(to.evaluated_get(dg)); bpy.data.objects.remove(to); to = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(to); me.materials.clear(); me.materials.append(Z("sahne")); at(to, (0, -1.65, 3.42), Euler((PI / 2, 0, 0))); ps.append(to)
+    tc = bpy.data.curves.new("t", "FONT"); tc.body = "Süßholz"; tc.font = fnt; tc.size = .74; tc.extrude = .035; tc.bevel_depth = .006; tc.align_x = "CENTER"; tc.align_y = "CENTER"; tc.resolution_u = 4; to = bpy.data.objects.new("t", tc); bpy.context.collection.objects.link(to); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(to.evaluated_get(dg)); bpy.data.objects.remove(to); to = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(to); me.materials.clear(); me.materials.append(Z("sahne")); at(to, (0, -1.65, 3.42), Euler((PI / 2, 0, 0))); ps.append(to)
     # Ware im Regal: Bonbonglaeser, Schnecken, Kartons
     for i, (x, c) in enumerate(((-1.45, "zitrone"), (-.95, "blau"), (1.0, "himbeer"), (1.5, "minze"))): ps += [lathe("gl", [(0, 0), (.17, 0), (.18, .03), (.18, .32), (.13, .37), (.13, .40), (0, .40)], Z(c), 24, (x, .70, 1.655)), sphere("dk", (x, .70, 2.08), (.15, .15, .06), Z("lakritz"), 18, 10)]
     for i, x in enumerate((-1.3, -.7, .75, 1.35)): sp = [tube("ls", [(C(a) * (.03 + .026 * a), S(a) * (.03 + .026 * a), 0) for a in np.linspace(0, 5.2 * PI, 70)], .034, Z("lakritz"), 7), sphere("m", (0, 0, .01), (.06, .06, .05), Z(("rosa", "zitrone", "blau", "minze")[i]), 14, 8)]; ps += [at(o, (x, .66, 2.26 + .46), Euler((PI / 2 - .12, 0, i * 1.1))) for o in sp]

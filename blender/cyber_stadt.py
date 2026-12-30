@@ -58,7 +58,7 @@ def turm_a():
 def turm_b():
     ps = turm(9, 12, 30, "b", neon_="pink", ecke="violett") + turm(6, 9, 20, "b", x=7.4, y=1.5, neon_="pink", ecke="violett") + dachkram(-4.2, 4.2, -5.6, 5.6, 30, 11, 6) + tuer(0, -6, 0, 2.2, 2.6, "pink")
     for z in np.arange(6, 28, 4): ps += [q_((-4.9, -1.5, z), (1.3, 4.4, .18), Y("dunkel"), .04), streben([(-5.5, -3.6, z + .1), (-5.5, -3.6, z + 1.), (-5.5, .6, z + 1.), (-5.5, .6, z + .1)], .04, Y("alu"), 6), streben([(-5.5, -3.6, z + .55), (-5.5, .6, z + .55)], .03, Y("alu"), 5), q_((-5.1, -2.6, z + .18), (.5, .5, .4), Y("orange"), .08), sphere("pf", (-5.1, -2.6, z + .8), .36, Y("gruen"), 8, 6)]
-    sp = [q_((-4.75, 3.8, 9), (.6, 2.2, 14), Y("schwarz"), .06)]; bu = [M(schrift(ch, 2.0, NE("pink"), .05), T(-5.12, 3.8, 21.4 - 2.2 * i) @ Rz(-PI / 2)) for i, ch in enumerate("HOTEL")]
+    sp = [q_((-4.75, 3.8, 9), (.6, 2.2, 14), Y("schwarz"), .06)]; bu = [M(schrift(ch, 1.9, NE("pink"), .05, 0, "Bungee"), T(-5.12, 3.8, 21.4 - 2.2 * i) @ Rz(-PI / 2)) for i, ch in enumerate("HOTEL")]
     a, s1 = schirm(4.6, 4.6, (0, -6.4, 22.)); aus("haus_turm1", ps + sp + bu + a, [s1])
 def turm_c():
     """runder Doppelturm mit Bruecke"""
@@ -76,13 +76,13 @@ def stecker():
     ps += tuer(0, -t / 2 - 1., 0, 2.2, 2.6, "blau"); aus("haus_stecker", ps, [])
 # ---------------------------------------------------------------- Ladenzeile
 def laeden():
-    for i, (c, ne, w) in enumerate((("violett", "gelb", "STROM-IMBISS"), ("tief", "pink", "KABELSALAT"), ("platine", "gruen", "PIXEL & CO"))):
+    for i, (c, ne, w, fo, gr) in enumerate((("violett", "gelb", "Strom-Imbiss", "Pacifico", .98), ("tief", "pink", "Kabelsalat", "Lobster", 1.15), ("platine", "gruen", "PIXEL & CO", "PressStart2P", .66))):
         ps = [q_((0, 0, 0), (12, 6, 5.6), Y(c), .10), q_((0, 0, 5.4), (12.4, 6.4, .45), Y("dunkel"), .06), rahmen(6.22, 3.22, 5.62, ne, .05), q_((0, -.0, 5.84), (11.6, 5.6, .04), Y("grau"), 0)]
         ps += [q_((-3.2, -3.02, .7), (4.6, .10, 2.6), Y("schwarz"), .03), q_((-3.2, -3.05, .8), (4.4, .08, 2.4), FA("c"), 0), q_((3.4, -3.02, .7), (4.2, .10, 2.6), Y("schwarz"), .03), q_((3.4, -3.05, .8), (4.0, .08, 2.4), FA("c"), 0)] + tuer(.2, -3., 0, 1.5, 2.5, ne)
         for s in range(9):                                                          # Markise
             for x0 in (-5.6, 1.4): x = x0 + s * .5; ps.append(obj("mk", [(x, -3.0, 4.2), (x + .5, -3.0, 4.2), (x + .5, -4.3, 3.6), (x, -4.3, 3.6), (x, -4.32, 3.35), (x + .5, -4.32, 3.35)], [[0, 3, 2, 1], [3, 4, 5, 2]], Y("weiss" if s % 2 else ("orange", "pink", "tuerkis")[i]), False))
         [mod(o, "SOLIDIFY", thickness=.03) for o in ps if o.name.startswith("mk")]
-        ps += [q_((0, -3.25, 4.4), (8.6, .3, 1.15), Y("schwarz"), .05), M(schrift(w, 1.05, NE(ne), .05), T(0, -3.45, 4.97)), neon([(-4.2, -3.43, 4.46), (4.2, -3.43, 4.46), (4.2, -3.43, 5.48), (-4.2, -3.43, 5.48), (-4.2, -3.43, 4.46)], ne, .035)] + dachkram(-5.4, 5.4, -2.6, 2.6, 5.86, 20 + i, 3); aus("laden_%d" % i, ps, [])
+        ps += [q_((0, -3.25, 4.4), (8.6, .3, 1.15), Y("schwarz"), .05), M(schrift(w, gr, NE(ne), .05, 0, fo), T(0, -3.45, 4.97)), neon([(-4.2, -3.43, 4.46), (4.2, -3.43, 4.46), (4.2, -3.43, 5.48), (-4.2, -3.43, 5.48), (-4.2, -3.43, 4.46)], ne, .035)] + dachkram(-5.4, 5.4, -2.6, 2.6, 5.86, 20 + i, 3); aus("laden_%d" % i, ps, [])
 # ---------------------------------------------------------------- Spielhalle: begehbar, auf dem Dach ein riesiger Steuerknueppel
 def spielhalle():
     B_, T_, H_ = 20., 24., 9.; w = .6; ps = [q_((0, T_ / 2 - w / 2, 0), (B_, w, H_), FA("b"), 0), q_((0, 0, H_ - .5), (B_ + .5, T_ + .5, .9), Y("violett"), .10)] + [q_((s * (B_ / 2 - w / 2), 0, 0), (w, T_, H_), FA("b"), 0) for s in (-1, 1)] + [q_((s * 7.23, -T_ / 2 + w / 2, 0), (5.7, w + .08, H_), Y("violett"), .05) for s in (-1, 1)] + [q_((0, -T_ / 2 + w / 2, 5.4), (9.2, w, H_ - 5.4), Y("violett"), .05)]
@@ -91,7 +91,7 @@ def spielhalle():
         for j in range(11): x, y = (i - 4) * 2.05, (j - 5) * 2.05; ps.append(q_((x, y, .02), (1.9, 1.9, .05), Y(("schwarz", "tief")[(i + j) % 2]), .02)); (i + j) % 4 == 0 and ps.append(rahmen(.80, .80, .072, ("pink", "tuerkis", "gelb")[(i + 2 * j) % 3], .022, x, y))
     ps += [neon([(s * (B_ / 2 - .7), -T_ / 2 + 1, z), (s * (B_ / 2 - .7), T_ / 2 - .8, z)], c, .06) for s in (-1, 1) for z, c in ((6.6, "pink"), (7.0, "tuerkis"), (.35, "violett"))] + [neon([(-B_ / 2 + 1, T_ / 2 - .7, z), (B_ / 2 - 1, T_ / 2 - .7, z)], c, .06) for z, c in ((6.6, "pink"), (7.0, "tuerkis"), (.35, "violett"))]
     # Vordach mit Lauflicht und Schrift
-    y = -T_ / 2; ps += [q_((0, y - 1.1, 5.4), (13., 2.6, 1.0), Y("schwarz"), .12), q_((0, y - 2.2, 6.3), (15., .7, 3.4), Y("schwarz"), .16)] + [M(schrift("SPIELHALLE", 2.5, NE("pink"), .08), T(0, y - 2.62, 8.05)), neon([(-7.2, y - 2.6, 6.5), (7.2, y - 2.6, 6.5), (7.2, y - 2.6, 9.5), (-7.2, y - 2.6, 9.5), (-7.2, y - 2.6, 6.5)], "tuerkis", .07)]
+    y = -T_ / 2; ps += [q_((0, y - 1.1, 5.4), (13., 2.6, 1.0), Y("schwarz"), .12), q_((0, y - 2.2, 6.3), (15., .7, 3.4), Y("schwarz"), .16)] + [M(schrift("SPIELHALLE", 1.75, NE("pink"), .08, 0, "PressStart2P"), T(0, y - 2.62, 8.05)), neon([(-7.2, y - 2.6, 6.5), (7.2, y - 2.6, 6.5), (7.2, y - 2.6, 9.5), (-7.2, y - 2.6, 9.5), (-7.2, y - 2.6, 6.5)], "tuerkis", .07)]
     la = [sphere("b", (x, y - 2.44, 5.9), .13, L_("gelb" if k % 2 else "warm"), 8, 6) for k, x in enumerate(np.linspace(-6.2, 6.2, 22))]
     ps += [neon([(s * 4.9, y - .05, 0), (s * 4.9, y - .05, 5.4)], "tuerkis", .08) for s in (-1, 1)]
     a, s1 = schirm(4., 4., (-7.2, y - .12, 3.6)); b, s2 = schirm(4., 4., (7.2, y - .12, 3.6))

@@ -1134,28 +1134,28 @@ func _tafel(n: String, id: String) -> void:
 
 # ---------------------------------------------------------------- Kopirr
 func _zeit(ziel: Vector3) -> void: Game.kalt["zeit"] = 0.0; var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
-func cyber_boss1() -> void: await _kopirr(3, 2)
-func cyber_boss2() -> void: await _kopirr(2, 1)
-func cyber_boss3() -> void: await _kopirr(1, 0)
+func cyber_boss1() -> void: await _kopirr(6, 4)
+func cyber_boss2() -> void: await _kopirr(4, 2)
+func cyber_boss3() -> void: await _kopirr(2, 0)
 ## Eine Runde spielen: anfangs hat Kopirr "von" Leben, am Ende noch "bis"
 func _kopirr(von: int, bis: int) -> void:
 	var k: Kopirr = l.kopirr; k.hp = von; Game.kalt["zeit"] = 0.0; await put(66, 60.1, -30, 0.0); await _f(20); check("Kampf beginnt", k.st != Kopirr.K.SLEEP); check("Firewall sperrt", not l.firewall_auf()); var t0 := Game.play_time
-	while k.hp > bis and Game.play_time - t0 < 90.0:
-		if p.hp < 3: p.heal(3)
-		match k.st:
+	while k.hp > bis and Game.play_time - t0 < 170.0:
+		Game.unverwundbar = true; match k.st:
 			Kopirr.K.REGEN: await _k_regen(k)
 			Kopirr.K.SCHLANGE: await _k_schlange(k)
 			Kopirr.K.VIER: await _k_vier(k)
 			_: await _f(1)
-	check("Runde %d geschafft" % (4 - von), k.hp <= bis, "%.0f s" % (Game.play_time - t0))
+	Game.unverwundbar = false; check("Runde %d geschafft" % (4 - von / 2), k.hp <= bis, "%.0f s" % (Game.play_time - t0))
 	if bis == 0: await _f(150); check("Licht erscheint", _leuchte("turm1") != null); check("Kopirr weg", k.st == Kopirr.K.DEAD)
-	else: await _f(200); check("naechste Runde", k.stufe() == 5 - von and k.st in [Kopirr.K.REGEN, Kopirr.K.SCHLANGE, Kopirr.K.VIER])
+	else: await _f(200); check("naechste Runde", k.stufe() == 5 - von / 2 and k.st in [Kopirr.K.REGEN, Kopirr.K.SCHLANGE, Kopirr.K.VIER])
 func _k_regen(k: Kopirr) -> void:
 	var o := k.home; await go(o.x + 4.0, o.z + 5.0, 0.6, 3.0); await go(o.x + 1.0, o.z + 5.0, 0.6, 2.0); if k.st != Kopirr.K.REGEN: return
-	for i in 90: if k._kl.is_empty() or k._kl[-1].y < 6.0: await _f(1)
+	for i in 90: if k._kl.is_empty() or k._kl[-1].y < 9.0: await _f(1)
 	if k._kl.is_empty(): return
-	var b: Dictionary = k._kl[-1]; await go(b.o.x, b.o.z + 3.6, 0.5, 1.0); if not is_instance_valid(b.n): return
-	await _zeit((b.n as Node3D).global_position); if not (b.sb as Standbild).steht: print("    Klotz nicht erwischt ", k._kl.size()); return
+	var b: Dictionary = k._kl[-1]; await go(b.o.x, b.o.z + 3.6, 0.5, 0.4); if not is_instance_valid(b.n): return
+	await _zeit((b.n as Node3D).global_position); b = {}; for q in k._kl: if (q.sb as Standbild).steht: b = q
+	if b.is_empty(): return
 	await _f(70); var auf := await leap(b.o.x, b.o.z); print("    auf dem Klotz ", auf, " ", p.global_position.y - o.y, " Klotz ", b.y)
 	for i in 100: if k.global_position.distance_to(Vector3(b.o.x, k.global_position.y, b.o.z)) > 3.9: await _f(1)
 	await _krone(func() -> Vector3: return k.global_position); print("    danach ", k.hp, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1))
@@ -1169,14 +1169,16 @@ func _krone(wo: Callable) -> void:
 func _k_schlange(k: Kopirr) -> void:
 	await _f(1); if k._kopf_sb == null or not k._schl[6].n.visible: await go(k.home.x + 11, k.home.z + 11, 0.5, 0.5); return
 	await _zeit((k._schl[0].n as Node3D).global_position); if k._kopf_sb == null or not k._kopf_sb.steht: await _f(20); return
-	for i in range(5, -1, -1):
-		if k._schl.is_empty(): return
+	var los := 5; for i in range(5, 8): if (k._schl[i].n as Node3D).global_position.distance_to(p.global_position) < (k._schl[los].n as Node3D).global_position.distance_to(p.global_position) - 3.0: los = i
+	for i in range(los, -1, -1):
+		if k._schl.is_empty() or not k._kopf_sb.steht: return
 		var q: Vector3 = (k._schl[i].n as Node3D).global_position
-		if i == 5: await go(q.x + 2.4, q.z + 2.4, 0.6, 3.0); await leap(q.x, q.z)
+		if i == los:
+			var d := Vector2(p.global_position.x - q.x, p.global_position.z - q.z).normalized() * 2.7; await go(q.x + d.x, q.z + d.y, 0.6, 2.0); await leap(q.x, q.z); if p.global_position.y < k.home.y + 1.0: return
 		else: await leap(q.x, q.z)
 	print("    auf dem Kopf? ", (p.global_position - (k._schl[0].n as Node3D).global_position).snapped(Vector3.ONE * 0.1)); press("jump"); await _f(16); rel("jump"); press("pound"); await _f(3); rel("pound"); await _f(40)
 func _k_vier(k: Kopirr) -> void:
-	await go(k.home.x, k.home.z, 0.8, 2.0); if k.st != Kopirr.K.VIER or k._n < 1: return
+	await _f(1); await go(k.home.x, k.home.z, 0.8, 2.0); if k.st != Kopirr.K.VIER or k._n < 1: return
 	var z: Node3D = k if k._kop.is_empty() or randf() < 0.4 else k._kop[0]; await _zeit(z.global_position); await _f(10)
 	if k._sb.steht: var o := k.global_position; var d := (k.home - o).normalized(); await go(o.x + d.x * 3.4, o.z + d.z * 3.4, 0.5, 3.0); await _krone(func() -> Vector3: return k.global_position); print("    Runde 3: ", k.hp, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1))
 
@@ -1735,3 +1737,9 @@ func _ankommen() -> void:
 func suess_ankommen() -> void: await _ankommen()
 func zirkus_ankommen() -> void: await _ankommen()
 func cyber_ankommen() -> void: await _ankommen()
+## Verloren, ohne dass die Laterne auf dem Dach brennt: unten aufwachen, die Runde faengt neu an, nichts laeuft weiter
+func cyber_boss4() -> void:
+	var k: Kopirr = l.kopirr
+	for q: Array in [[Vector3(-90, 3, 89), 3, 4], [Vector3(60.5, 60.1, -26), 5, 6]]:
+		k.hp = q[1]; k._reset(); p.checkpoint = q[0]; await put(66, 60.1, -30, 0.0); await _f(90); check("Kampf laeuft", k.st != Kopirr.K.SLEEP); p.inv = 0.0; p.hp = 1; p.hurt(k.home, 1.0)
+		await _bis(func() -> bool: return not p._dead, 900); check("steht wieder auf", not p._dead and p.hp == 3, "hp %d" % p.hp); check("an der Laterne", p.global_position.distance_to(q[0]) < 2.5, str(p.global_position)); check("Runde von vorn", k.hp == q[2], str(k.hp)); check("nichts liegt herum", k._kl.is_empty() and k._schl.is_empty() and k._kop.is_empty()); var f := Game.falls; await _f(200); check("stirbt nicht weiter", Game.falls == f and not p._dead)
