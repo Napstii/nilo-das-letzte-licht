@@ -4,21 +4,25 @@ extends Welt
 
 const FIREWALL := 10              ## so viele Lichter braucht der Serverturm
 const NOETIG := 16
-const NAMEN := {"zwei": "Einheit 2", "vier": "Einheit 4", "sieben": "Einheit 7"}
+var kopirr: Kopirr
 
 func _ready() -> void:
 	lied = "cyber"; tagzeit = "cyber"; grund("cyber"); start_yaw = PI; _boat_y = 0.3; boat_at(Vector3(-86, 0.3, 101.0), -PI / 2); look.mood("cyber"); _bilder(); stand(Game.light_count(welt), 0.0)
-	set_quality(Game.quality); story = Regie.new(); add_child(story); story.setup(self)
+	set_quality(Game.quality); story = Regie.new(); add_child(story); story.setup(self); kopirr = get_node_or_null("Kopirr") as Kopirr; if kopirr: kopirr.beaten.connect(_geschafft)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
 func _process(dt: float) -> void: beat_time += dt; schaukeln(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
 # ---------------------------------------------------------------- See und Wolken
 func im_see(p: Vector3) -> bool: return boden.art(p.x, p.z) == Boden.GLITCH
-func tief(p: Vector3) -> float: return -99999.0 if p.y < -60.0 else (1.0 if im_see(p) else -2.6)
-func pixelig(p: Vector3) -> bool: return im_see(p)
+## Wer im Kampf vom Serverturm faellt, landet wieder oben
+func turm_kampf() -> bool: return kopirr != null and Game.cam.boss_focus == kopirr
+func tief(p: Vector3) -> float:
+	if turm_kampf(): return 54.0
+	return -99999.0 if p.y < -60.0 else (1.0 if im_see(p) else -2.6)
+func pixelig(p: Vector3) -> bool: return im_see(p) or turm_kampf()
 func nass(p: Vector3) -> String: return "pixel" if im_see(p) else "wolke"
-func spiegel(p: Vector3) -> float: return 1.0 if im_see(p) else -1.6
+func spiegel(p: Vector3) -> float: return p.y if turm_kampf() else 1.0 if im_see(p) else -1.6
 
 # ---------------------------------------------------------------- Mit jedem Licht wird es ruhiger
 func stand(n: int, sek: float) -> void:
@@ -40,6 +44,15 @@ func _bilder() -> void:
 		while q != self and not q.has_meta("bilder"): q = q.get_parent()
 		if q == self: continue
 		var b: Array = q.get_meta("bilder"); var i := int(str(m.name).trim_prefix("schirm")); if i < b.size(): m.set_instance_shader_parameter("bild", float(b[i][0])); m.set_instance_shader_parameter("takt", float(b[i][1])); m.set_instance_shader_parameter("zahl", float(b[i][2]))
+
+# ---------------------------------------------------------------- Serverturm
+func firewall(t: Turmtuer) -> void:
+	if not firewall_auf(): _merk("Die Firewall lässt dich noch nicht durch.\nDie Einheiten brauchen erst noch %s." % _fehlt(FIREWALL - Game.light_count(welt)), 4.5); return
+	Game.flags["firewall"] = true; Game.save_game(); if fast or not story.has_method("firewall"): t.auf()
+	else: story.firewall(t)
+func _geschafft() -> void:
+	if fast: fertig("kopirr"); kopirr.zahm(); Sfx.music(lied)
+	else: story.boss_down(kopirr)
 
 # ---------------------------------------------------------------- Aufgaben
 func zeitlauf(gruppe: String, zeit: float) -> void:

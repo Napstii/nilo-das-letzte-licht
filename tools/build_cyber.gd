@@ -36,7 +36,7 @@ func stadt() -> void:
 	haus("haus_turm1", 74.0, 2.4, -90, [[2, 8.0, 2]]); haus("haus_spielhalle", 79.0, 35.4, 180, [[24, 3.0, 4], [4, 0, 1]]); haus("haus_stecker", 48.6, -22.0, 0)
 	haus("haus_serverturm", 62.0, -39.0, 0, [[8, 5.0, 3], [3, 0, 1], [11, 6.0, 2]]); haus("lifthaus", 84.0, -9.5, -90)
 	neonlicht(Vector3(79, 8, 20), PINK, 14, 3.0); neonlicht(Vector3(52, 9, 33), ORANGE, 11, 2.4); neonlicht(Vector3(52, 10, 2), GRUEN, 12, 2.0); neonlicht(Vector3(66, 10, 2), PINK, 12, 2.4); neonlicht(Vector3(60, 9, -22), TUERKIS, 16, 2.6); neonlicht(Vector3(40, 8, -33), VIOLETT, 12, 2.4); neonlicht(Vector3(80, 8, -25), GRUEN, 11, 2.0); neonlicht(Vector3(44, 8, 21), VIOLETT, 11, 2.2); neonlicht(Vector3(80, 12, -9), TUERKIS, 10, 2.0)
-	strasse(); hochbahn(); daecher(); fahrstuhl(); spielhalle(); tafeln()
+	strasse(); hochbahn(); daecher(); fahrstuhl(); spielhalle(); tafeln(); turm()
 	laterne("CitySued", "Electri*CITY, Südbrücke", g(63.4, 46.0), PI); laterne("CityMitte", "Electri*CITY, Hauptstraße", g(63.6, 15.4), -PI * 0.5); laterne("CityNord", "Serverturm", g(56.4, -21.0), 0.0); laterne("CityWest", "Electri*CITY, Westbrücke", g(33.6, 14.6), PI * 0.5)
 func passant(n: String, form: int, wer: String, rolle: String, x: float, z: float, yaw: float, gr := 1.0) -> void: volk(n, form, wer, rolle, x, z, yaw, gr)
 func einheit(ab_: int, x: float, z: float, yaw: float, geht := Vector3.ZERO, text := "Alles wieder in Ordnung.\nVielen Dank für die Reparatur!") -> void: ent(s(Einheit.new(), {"ab": ab_, "weg": geht, "wer": "Einheit %d" % (ab_ + 1), "rolle": "einheit", "text": text}), "Einheit%d" % ab_, g(x, z), yaw)
@@ -105,6 +105,16 @@ func tafeln() -> void:
 	ent(s(Pixelwand.new(), {"gruppe": "tafel1", "ecken": e1, "karte": Tafeln.T1, "wagen": [[60.0, 4.0, 2, 4.0, 0.0, 3.6]], "ausgang": Vector3(86.4, 14.6, 27.0), "ausgang_yaw": -PI * 0.5}), "Tafel1", Vector3.ZERO); licht("tafel1", Vector3(82.5, 15.5, 27.0), "tafel1")
 	var e2: Array[Vector3] = [Vector3(74.1, 10.6, -35.7), Vector3(87.9, 10.6, -35.7), Vector3(87.9, 10.6, -49.5), Vector3(74.1, 10.6, -49.5)]
 	ent(s(Pixelwand.new(), {"gruppe": "tafel2", "ecken": e2, "karte": Tafeln.T2, "wagen": [[36.0, 14.2, 2, 3.0, 0.0, 3.4]], "ausgang": Vector3(79.0, 29.2, -47.9), "ausgang_yaw": 0.0}), "Tafel2", Vector3.ZERO); licht("tafel2", Vector3(76.6, 30.2, -47.6), "tafel2"); feder_neon(g(83.6, -24.6), 9.0)
+
+# ---------------------------------------------------------------- Serverturm: Firewall, Dach mit Kopirr, Antenne
+func turm() -> void:
+	var o := Vector3(62.0, 60.0, -39.0); ent(Turmtuer.new(), "Turmtuer", Vector3(62, 5.02, -29.4)); ent(s(Aufzug.new(), {"ziel": Vector3(65.4, 60.02, -55.0), "ziel_yaw": PI * 0.0}), "AufzugHoch", Vector3(62, 5.08, -33.6)); ent(s(Aufzug.new(), {"ziel": Vector3(62, 5.05, -26.4), "ziel_yaw": 0.0}), "AufzugRunter", Vector3(66.6, 60.02, -59.4))
+	neonlicht(Vector3(62, 8.6, -32.0), TUERKIS, 7.0, 2.2); ent(Kopirr.new(), "Kopirr", o + Vector3(0, 0.02, 0)); licht("turm1", o + Vector3(0, 1.4, 3.0), "kopirr"); laterne("Turmdach", "Dach vom Serverturm", Vector3(57.6, 60.0, -55.0), 0.0)
+	for q: Array in [[-11, -11, PINK], [11, -11, TUERKIS], [-11, 11, TUERKIS], [11, 11, PINK]]: neonlicht(o + Vector3(q[0], 4.5, q[1]), q[2], 15.0, 2.6)
+	antenne(Vector3(62.0, 60.0, -58.0))
+## Vier Koerbe am Mast, fuer jeden Abschnitt ein anderer Aufsatz
+func antenne(o: Vector3) -> void:
+	glatt(glb("sendemast", o))
 
 # ---------------------------------------------------------------- Bausteine fuer die Aufgaben
 func glatt(n: Node3D) -> Node3D: n.add_to_group("glatt", true); return n

@@ -1077,3 +1077,51 @@ func _tafel(n: String, id: String) -> void:
 	w.set_physics_process(false); w._st = Pixelwand.anfang(w._start.x, w._start.y); w._t = 0.0
 	for a: int in akte: for f in 8: w._t += dt; var was := w.schritt(w._st, dt, w._t, [1.0, 1.0, 0.0, -1.0, -1.0][a], a in [1, 4] and f == 0, a in [1, 4]); if was.begins_with("stampf"): w._feinde[int(was.get_slice(":", 1))].weg = true
 	check("nachgespielt bis ans Ziel", w.am_ziel(w._st)); w._fertig(); await _f(120); check("steht draussen auf festem Boden", p.is_on_floor() and p.visual.visible, str(p.global_position.snapped(Vector3.ONE * 0.1))); check("Licht ist da", _leuchte(id) != null)
+
+# ---------------------------------------------------------------- Kopirr
+func _zeit(ziel: Vector3) -> void: Game.kalt["zeit"] = 0.0; var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
+func cyber_boss1() -> void: await _kopirr(3, 2)
+func cyber_boss2() -> void: await _kopirr(2, 1)
+func cyber_boss3() -> void: await _kopirr(1, 0)
+## Eine Runde spielen: anfangs hat Kopirr "von" Leben, am Ende noch "bis"
+func _kopirr(von: int, bis: int) -> void:
+	var k: Kopirr = l.kopirr; k.hp = von; Game.kalt["zeit"] = 0.0; await put(66, 60.1, -30, 0.0); await _f(20); check("Kampf beginnt", k.st != Kopirr.K.SLEEP); check("Firewall sperrt", not l.firewall_auf()); var t0 := Game.play_time
+	while k.hp > bis and Game.play_time - t0 < 90.0:
+		if p.hp < 3: p.heal(3)
+		match k.st:
+			Kopirr.K.REGEN: await _k_regen(k)
+			Kopirr.K.SCHLANGE: await _k_schlange(k)
+			Kopirr.K.VIER: await _k_vier(k)
+			_: await _f(1)
+	check("Runde %d geschafft" % (4 - von), k.hp <= bis, "%.0f s" % (Game.play_time - t0))
+	if bis == 0: await _f(150); check("Licht erscheint", _leuchte("turm1") != null); check("Kopirr weg", k.st == Kopirr.K.DEAD)
+	else: await _f(200); check("naechste Runde", k.stufe() == 5 - von and k.st in [Kopirr.K.REGEN, Kopirr.K.SCHLANGE, Kopirr.K.VIER])
+func _k_regen(k: Kopirr) -> void:
+	var o := k.home; await go(o.x + 4.0, o.z + 5.0, 0.6, 3.0); await go(o.x + 1.0, o.z + 5.0, 0.6, 2.0); if k.st != Kopirr.K.REGEN: return
+	for i in 90: if k._kl.is_empty() or k._kl[-1].y < 6.0: await _f(1)
+	if k._kl.is_empty(): return
+	var b: Dictionary = k._kl[-1]; await go(b.o.x, b.o.z + 3.6, 0.5, 1.0); if not is_instance_valid(b.n): return
+	await _zeit((b.n as Node3D).global_position); if not (b.sb as Standbild).steht: print("    Klotz nicht erwischt ", k._kl.size()); return
+	await _f(70); var auf := await leap(b.o.x, b.o.z); print("    auf dem Klotz ", auf, " ", p.global_position.y - o.y, " Klotz ", b.y)
+	for i in 100: if k.global_position.distance_to(Vector3(b.o.x, k.global_position.y, b.o.z)) > 3.9: await _f(1)
+	await _krone(func() -> Vector3: return k.global_position); print("    danach ", k.hp, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1))
+func _krone(wo: Callable) -> void:
+	press("jump"); await _f(2); var z: Vector3 = wo.call()
+	for i in 70:
+		z = wo.call(); var d := steer(z.x, z.z); if d < 0.8: steer(z.x, z.z, d * 0.6)
+		if p.velocity.y < 1.2 and d < 0.6: break
+		await _f(1)
+	rel("jump"); stop(); await _f(1); press("pound"); await _f(3); rel("pound"); await _f(40)
+func _k_schlange(k: Kopirr) -> void:
+	await _f(1); if k._kopf_sb == null or not k._schl[6].n.visible: await go(k.home.x + 11, k.home.z + 11, 0.5, 0.5); return
+	await _zeit((k._schl[0].n as Node3D).global_position); if k._kopf_sb == null or not k._kopf_sb.steht: await _f(20); return
+	for i in range(5, -1, -1):
+		if k._schl.is_empty(): return
+		var q: Vector3 = (k._schl[i].n as Node3D).global_position
+		if i == 5: await go(q.x + 2.4, q.z + 2.4, 0.6, 3.0); await leap(q.x, q.z)
+		else: await leap(q.x, q.z)
+	print("    auf dem Kopf? ", (p.global_position - (k._schl[0].n as Node3D).global_position).snapped(Vector3.ONE * 0.1)); press("jump"); await _f(16); rel("jump"); press("pound"); await _f(3); rel("pound"); await _f(40)
+func _k_vier(k: Kopirr) -> void:
+	await go(k.home.x, k.home.z, 0.8, 2.0); if k.st != Kopirr.K.VIER or k._n < 1: return
+	var z: Node3D = k if k._kop.is_empty() or randf() < 0.4 else k._kop[0]; await _zeit(z.global_position); await _f(10)
+	if k._sb.steht: var o := k.global_position; var d := (k.home - o).normalized(); await go(o.x + d.x * 3.4, o.z + d.z * 3.4, 0.5, 3.0); await _krone(func() -> Vector3: return k.global_position); print("    Runde 3: ", k.hp, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1))
