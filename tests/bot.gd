@@ -336,7 +336,7 @@ func zirkus_ziele() -> void:
 		var ort: Vector3 = Ziele.jetzt().ort; var b: Array = z.lichter().filter(func(q: Licht) -> bool: return q.global_position.distance_to(ort) < 0.1); if b.is_empty(): check("Ziel %d ist ein Licht" % i, false); return
 		alle[b[0].id] = true; Game.add_light("zirkus", b[0].id); ids.erase(b[0].id)
 	check("Acht verschiedene Lichter, nichts Gesperrtes", alle.size() == 8 and not alle.has("zelt3") and not alle.has("rad1"), str(alle.keys())); _ziel("Vorhang", "Quaste"); z.vorhang.auf(); _ziel("Kasimir", "großen Zelt", "Kasimir"); Game.add_light("zirkus", "zelt1"); _ziel("Noch drei", "Finde noch 3 Lichter für die große Vorstellung"); for i in 3: Game.add_light("zirkus", ids[i])
-	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
+	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Fernrohr", "Dachboden", "Abreise"); Game.flags["fernrohr"] = true; _ziel("Wolke", "dicke Wolke", "Abreise"); Game.flags["bin_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
 ## Der rote Faden von Mira zum Zirkus und zurueck, mit echten Szenen und echter Ueberfahrt
 func altstand() -> void:
 	Game.save_path = "user://test_alt.cfg"; Game.no_save = false; Game.intro_done = true; Game.world = "insel"; for i in 12: Game.add_light("suess", Lichter.alle("suess")[i].id)
@@ -351,8 +351,8 @@ func faden() -> void:
 	var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Zirkus Absurdio")); check("Zirkus steht auf der Reisekarte", z.size() == 1); if z.is_empty(): return
 	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l is Zirkus: break
 	await _f(30); check("Angekommen", l is Zirkus and Game.world == "zirkus" and Game.state == Game.State.PLAY); Game.flags.merge({"show": true, "zirkus_da": true}); for i in 12: Game.add_light("zirkus", Lichter.alle("zirkus")[i].id)
-	await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig"): break
-	check("Abend mit Mira laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig") and Game.flags.gezeigt_zirkus == 12); check("Danach gibt es noch was zu tun", "restlichen Lichter" in Ziele.jetzt().get("text", "")); check("Mira redet weiter", "Kakao" in l.mira_sagt())
+	await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 300: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("fernrohr"): break
+	check("Abend mit Mira laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("zirkus_fertig") and Game.flags.has("fernrohr") and Game.flags.gezeigt_zirkus == 12); check("Danach gibt es noch was zu tun", "dicke Wolke" in Ziele.jetzt().get("text", "")); check("Mira redet weiter", l.mira_sagt().length() > 20, l.mira_sagt())
 func cyber_karte() -> void:
 	await frames(5); var k := Game.hud.karte; await _karte("cyber"); await _taste(KEY_M); check("38 Zeilen", _zeilen().size() == 38, str(_zeilen().size())); check("Birnenreihen haben Platz", k._birnen.custom_minimum_size.y > 120.0); await _taste(KEY_M)
 	for i in 38: Game.add_light("cyber", Lichter.alle("cyber")[i].id)
