@@ -66,7 +66,7 @@ func _physics_process(dt: float) -> void:
 		_prall += 1; if _prall < 4: Sfx.at("bounce", a, -13 - _prall * 3, 0.1, 2.3)
 		global_position = h.position + h.normal * R; v = v.bounce(h.normal) * Vector3(0.5, 0.42, 0.5); if v.length() < 1.2: v = Vector3.ZERO
 	else: global_position = b
-	if _t > 1.7 or global_position.y < -0.4: _ende()
+	if _t > 1.7 or (global_position.y < -0.4 and global_position.y > -60.0): _ende()
 func _treffer(n: Node3D) -> void:
 	Sfx.at("klatsch", global_position, -5, 0.12); Fx.burst("gummi", global_position, 1.0); n.hit("kugel", by); if n is Schwachstelle or n is Zielscheibe or n is Grummel: Game.hud.visier.treffer()
 	_weg = true; queue_free()

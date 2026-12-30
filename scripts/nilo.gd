@@ -85,7 +85,7 @@ func _ready() -> void:
 	_setup_material(model); _dreh = Zieldreh.new(); (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_dreh)
 	_light = OmniLight3D.new(); _light.position = Vector3(0, 0.95, 0.25); _light.light_color = Color(1.0, 0.66, 0.32); _light.omni_range = 4.2; _light.light_energy = 0.9; visual.add_child(_light)
 	var scarf := Scarf.new(); scarf.body = self; add_child(scarf)
-	hand = Klatschhand.new(self); add_child(hand); funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
+	hand = Klatschhand.new(self); add_child(hand); zeit = Zeitknopf.new(self); add_child(zeit); funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
 	_ray = RayCast3D.new(); _ray.position.y = 0.4; _ray.target_position = Vector3(0, -30, 0); _ray.collision_mask = 1; add_child(_ray)
 	_shadow = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.1, 1.1); _shadow.mesh = q; _shadow.top_level = true
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = load("res://assets/textures/p_glow.png"); m.albedo_color = Color(0.02, 0.02, 0.05, 0.75); _shadow.material_override = m
@@ -96,6 +96,7 @@ func _ready() -> void:
 ## N0L1 sitzt hinten drauf und haelt den Aufsatz
 var n0l1: N0l1
 var hand: Klatschhand
+var zeit: Zeitknopf
 var _takt := 0.0            ## bis zum naechsten Schuss
 var _auf_neu := false
 var _auf_buf := 0.0        ## ein etwas zu frueher Druck zaehlt noch
@@ -119,6 +120,10 @@ func _aufsatz(frisch: bool) -> void:
 	var id := Game.aufsatz; if id == "" or n0l1 == null: return
 	if id == "hand":
 		if float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; hand.los()
+		return
+	if id == "zeit":
+		if float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; zeit.los()
+		elif frisch: _auf_buf = 0.0; Sfx.play("leer", -9)
 		return
 	var d: Dictionary = Aufsaetze.LISTE[id]
 	if d.has("vorrat"):
@@ -381,7 +386,7 @@ func _rewound() -> void:
 	Sfx.play("nilo_happy", -5); funke.release(); Sfx.duck(false); Game.cam.closeup(0.0, 0.9); await _w(0.50); st = S.NORMAL; _anim_hold = 0.35; inv = 1.4; _dead = false; Game.changed.emit()
 
 # ---------------------------------------------------------------- Regie
-func stage(pos: Vector3, y: float) -> void: hand.einpacken(); _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
+func stage(pos: Vector3, y: float) -> void: hand.einpacken(); zeit.einpacken(); _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
 func stop_all() -> void: velocity = Vector3.ZERO; _hovering = false; Sfx.hover(false)
 func release() -> void: _still = false; st = S.NORMAL; velocity = Vector3.ZERO; _anim_hold = 0.0
 ## Spielt eine Szene immer von vorn (oder ab from), auch wenn sie schon laeuft

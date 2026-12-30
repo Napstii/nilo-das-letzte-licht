@@ -20,20 +20,26 @@ var _yaw := 0.0
 var _m: Node3D
 var _a: AnimationPlayer
 var _cur := ""
+var stop: Standbild       ## der Zeitlupen-Knopf haelt ihn an
 
 func _ready() -> void:
 	collision_layer = 4; collision_mask = 1; floor_snap_length = 0.3; home = global_position; _goal = home; _yaw = randf() * TAU; _m = Ent.glb(model); add_child(_m); _a = _m.find_child("AnimationPlayer", true, false)
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.42; s.height = 0.95; c.shape = s; c.position.y = 0.48; add_child(c); add_to_group("hittable"); set_meta("pound_r", 0.8); _play("idle"); _t = randf() * 2.0
 	if gruppe != "": add_to_group("g_" + gruppe)
+	stop = Standbild.an(self, Vector3.UP * 0.6, 0.6, func() -> bool: return st == G.DEAD); stop.weit = 16.0; stop.los.connect(func() -> void: _a.speed_scale = 0.0); stop.weiter.connect(func() -> void: _a.speed_scale = 1.0)
 
 func calm() -> void:
 	if st == G.DEAD: return
 	st = G.WALK; _t = 0.0; rest = 3.0; _goal = home; if home.distance_to(Game.player.global_position) > 2.5: global_position = home; reset_physics_interpolation()
 func _play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.12, sp)
 func _physics_process(dt: float) -> void:
-	var p := Game.player; _t += dt; rest -= dt
+	var p := Game.player
 	if p == null or st == G.DEAD: return
 	var to := p.global_position - global_position; var d := to.length()
+	if stop.steht:                                                      # steht wie eine Statue: draufspringen geht, wehtun kann er nicht
+		if Game.state == Game.State.PLAY and not p._dead and Vector2(to.x, to.z).length() < 0.95 and to.y > 0.45 and to.y < 1.25 and p.velocity.y < 0.5 and not p.is_on_floor(): stop.frei(); _tritt(p)
+		return
+	_t += dt; rest -= dt
 	if d > 55.0: return
 	var v := Vector3.ZERO; var active := Game.state == Game.State.PLAY
 	match st:
@@ -83,7 +89,7 @@ func schubs(von: Vector3) -> void:
 	st = G.DIZZY; _t = 1.4; _play("dizzy"); var d := global_position - von; d.y = 0; velocity = d.normalized() * 7.0 + Vector3.UP * 5.0; Sfx.at("bounce", global_position, -6, 0.1, 1.2); Fx.burst("dust", global_position)
 func _die() -> void:
 	if st == G.DEAD: return
-	st = G.DEAD; remove_from_group("hittable"); collision_layer = 0; _play("squash"); Sfx.at("stomp", global_position); Game.cam.shake(0.22); Game.buzz(30, 0.7); Fx.burst("dust", global_position); Fx.hitstop(0.045)
+	stop.frei(); st = G.DEAD; remove_from_group("hittable"); collision_layer = 0; _play("squash"); Sfx.at("stomp", global_position); Game.cam.shake(0.22); Game.buzz(30, 0.7); Fx.burst("dust", global_position); Fx.hitstop(0.045)
 	await get_tree().create_timer(0.38).timeout
 	if gruppe != "": Game.level.zaehl(gruppe)
 	Fx.burst(rest_fx, global_position + Vector3.UP * 0.4); Sfx.at("bounce", global_position, -8, 0.1, 0.7); Coin.spill(get_parent(), global_position + Vector3.UP * 0.4, 3, global_position.y); queue_free()

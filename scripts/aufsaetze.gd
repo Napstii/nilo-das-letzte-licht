@@ -7,6 +7,8 @@ static var LISTE := {
 		"fund": "Super, mein Kugelspucker! Damit kannst du acht Kaugummis schießen, dann muss ich nachladen.", "hinweis": "Halt {aim} gedrückt, um zu zielen.\nDrück {gadget}, um auf die Scheiben zu schießen.|Halt {aim} gedrückt, um zu zielen.\nMit der linken Maustaste schießt du auf die Scheiben.|Halt {aim} gedrückt, um zu zielen.\nDrück {gadget}, um auf die Scheiben zu schießen."},
 	"hand": {"welt": "zirkus", "name": "Klatschhand", "kurz": "Greift nach Ringen, Seilen und Kisten", "kalt": 1.0, "mitte": Vector3(0.25, -0.22, -0.02),
 		"fund": "Meine Klatschhand! Damit kann ich nach allem greifen, was weit weg ist. An den Ringen ziehe ich dich sogar hoch.", "hinweis": "Schau zum Ring über dem Graben.\nSobald du den türkisen Kreis siehst, drück {gadget}."},
+	"zeit": {"welt": "cyber", "name": "Zeitlupen-Knopf", "kurz": "Hält eine Sache fünf Sekunden lang an", "kalt": 6.5, "mitte": Vector3(0.25, -0.24, -0.02),
+		"fund": "Mein Zeitlupen-Knopf! Damit halte ich eine Sache an, die sich bewegt. Nach fünf Sekunden läuft sie wieder los.", "hinweis": "Schau die Laser an.\nSobald du den Kreis siehst, drück {gadget}. Dann stehen sie fünf Sekunden still."},
 }
 static func bild(id: String) -> Texture2D: return load("res://assets/ui/aufsatz_%s.png" % id)
 static func modell(id: String) -> Node3D: return Ent.glb("aufsatz_" + str(LISTE[id].get("modell", id)))

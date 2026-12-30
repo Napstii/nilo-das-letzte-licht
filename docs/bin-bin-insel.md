@@ -53,3 +53,9 @@ Virling (hüpft, teilt sich einmal), Wischer (durchgedrehte Antivirus-Einheit, n
 
 ## Bekannte Regeln
 Nichts darf sich mit Schweben oder Wandsprung aushebeln lassen. Jede Station hat einen Test in `tests/bot.gd` (`cyber_…`).
+
+## Nachtrag: Aufsätze aus früheren Welten (Wunsch des Auftraggebers)
+Einige Lichter gehen nur mit älteren Aufsätzen. In `lichter.gd` steht das als `mit`, die Karte zeigt das passende Bild.
+- **Klatschhand**: bucht1 (Ringe am Kran), db6 (Kisten ziehen).
+- **Kugelspucker**: wind3 (Scheiben an den Windtürmen fahren die Platten aus), spiel4 (Pixelalarm).
+- **Alle drei im Wechsel**: turm2 (Antennenspitze).
