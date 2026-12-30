@@ -16,10 +16,10 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 
 ## Herunterladen
 
-Aktueller Stand: 1.0.2
+Aktueller Stand: 1.1.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.0.2/Nilo-Windows.zip)** (148 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.0.2/Nilo-Android.apk)** (180 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.1.0/Nilo-Windows.zip)** (148 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.1.0/Nilo-Android.apk)** (180 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
@@ -41,8 +41,9 @@ Aktueller Stand: 1.0.2
 | Zwischensequenz überspringen | zweimal Leertaste | zweimal ✕ | zweimal A | zweimal A | zweimal tippen |
 | Vollbild an/aus | F11 | | | | |
 
-Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck. Meldet er sich falsch (Steam Input, Adapter), lassen sich die Symbole im Pausenmenü unter „Tastensymbole“ fest einstellen.
+Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck. Meldet er sich falsch (Steam Input, Adapter), lassen sich die Symbole im Pausenmenü oder auf dem Titelbild unter „Einstellungen“ bei „Tastensymbole“ fest einstellen.
 
+- Es gibt drei Spielstände. Auf dem Titelbild lassen sie sich auswählen, neu anfangen und löschen, aus dem Spiel kommt man über Pause und „Zum Titelbild“ dorthin.
 - Drei Sprünge direkt hintereinander im Laufen werden immer höher.
 - Die geworfene Flamme ist auch ein Trittstein.
 - Auf der Karte zeigt ein roter Kringel, welche Laterne gerade ausgewählt ist.

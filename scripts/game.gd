@@ -6,7 +6,7 @@ signal hint(text: String)
 signal gespeichert
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "1.0.2"
+const VERSION := "1.1.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
@@ -65,6 +65,9 @@ var kalt := {}              ## Aufsatz -> Sekunden, bis er wieder geht (jeder fu
 var entry := ""             ## wie die naechste Welt beginnt: "", neu, weiter, reise, heim
 var has_save := false
 var no_save := false        ## Tests und Filme ruehren den Spielstand nicht an
+const STAENDE := 3
+var stand := 1                                 ## welcher der drei Spielstaende gerade gespielt wird
+var stand_name := "user://spielstand"          ## der erste heisst wie der einzige von vor 1.1
 var eigener := "user://spielstand.cfg"
 var teststand := "user://teststand.cfg"
 var save_path := eigener
@@ -96,7 +99,7 @@ func _ready() -> void:
 	_bind("ziel", [KEY_G, KEY_H], [JOY_BUTTON_RIGHT_STICK])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("map", [KEY_M, KEY_TAB], [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD])
-	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); load_game()
+	no_save = no_save or "--fast" in OS.get_cmdline_user_args() or Array(OS.get_cmdline_args()).any(func(q: String) -> bool: return q.begins_with("res://tests")); waehle_stand(maxi(neuester(), 1))
 	_load_settings(); if Input.get_connected_joypads().size() > 0: pad_id = Input.get_connected_joypads()[0]
 	pick_pad(); Input.joy_connection_changed.connect(_joy_changed); device = "touch" if not desktop() else "key"; if desktop(): set_fullscreen(fullscreen)
 	apply_quality.call_deferred()
@@ -262,6 +265,22 @@ func reset_run() -> void:
 ## Alles auf Anfang, auch der gespeicherte Stand
 func neu() -> void:
 	reset_run(); entry = "neu"; has_save = false; if not no_save and FileAccess.file_exists(save_path): DirAccess.remove_absolute(save_path)
+func stand_pfad(i: int) -> String: return stand_name + ("" if i == 1 else "_%d" % i) + ".cfg"
+## Der zuletzt gespielte Stand, 0 = es gibt noch keinen
+func neuester() -> int:
+	var r := 0; var t := -1; if no_save: return 0
+	for i in range(1, STAENDE + 1): var z := FileAccess.get_modified_time(stand_pfad(i)) if FileAccess.file_exists(stand_pfad(i)) else -1; r = i if z > t else r; t = maxi(t, z)
+	return r
+func waehle_stand(i: int) -> void:
+	stand = i; eigener = stand_pfad(i); if not test: save_path = eigener
+	reset_run(); load_game()
+## Fuer die Auswahl: Welt, Lichter, Spielzeit, wann zuletzt. Leer, wenn dort nichts liegt
+func stand_info(i: int) -> Dictionary:
+	var c := ConfigFile.new(); if no_save or c.load(stand_pfad(i)) != OK: return {}
+	var n := 0; var l: Variant = c.get_value("s", "lights", {}); if l is Dictionary: for w: Variant in l: n += (l[w] as Array).size() if l[w] is Array else 0
+	var w := str(c.get_value("s", "world", "insel")); return {"welt": w if WELTEN.has(w) else "insel", "lichter": n, "zeit": float(c.get_value("s", "play_time", 0.0)), "wann": FileAccess.get_modified_time(stand_pfad(i))}
+func loesche_stand(i: int) -> void:
+	if not no_save and FileAccess.file_exists(stand_pfad(i)): DirAccess.remove_absolute(stand_pfad(i))
 func light_count(w: String) -> int: return (lights.get(w, []) as Array).size()
 func has_light(w: String, id: String) -> bool: return id in lights.get(w, [])
 func add_light(w: String, id: String) -> void:

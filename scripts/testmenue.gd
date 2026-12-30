@@ -132,7 +132,7 @@ func _zeig() -> void:
 
 # ---------------------------------------------------------------- Auf und zu
 func darf() -> bool:
-	if hud.karte.visible or hud.laden.visible or hud._fahrt.visible: return false
+	if hud.karte.visible or hud.laden.visible or hud._fahrt.visible or hud.blatt.visible: return false
 	return Game.state in [Game.State.PLAY, Game.State.PAUSE] or (Game.state == Game.State.TITLE and hud._title.visible)
 func oeffne() -> void:
 	if visible or _springt or not darf(): return
@@ -167,7 +167,8 @@ static func umschalten() -> void:
 	Game.test = true; Game.save_path = Game.teststand
 func _springe() -> void: umschalten(); var wie := stelle(_welt, _nr, _n if Lichter.zahl(_welt) > 0 else -1); _ab(wie, true)
 func _weiter() -> void: umschalten(); Game.reset_run(); Game.load_game(); Game.kam_von = ""; _ab("weiter", false)
-func _heim() -> void: Game.test = false; Game.unverwundbar = false; Game.alle_lampen = false; Game.alle_aufsaetze = false; Game.save_path = Game.eigener; Game.reset_run(); Game.load_game(); _ab("", false)
+static func ende() -> void: Game.test = false; Game.unverwundbar = false; Game.alle_lampen = false; Game.alle_aufsaetze = false; Game.save_path = Game.eigener
+func _heim() -> void: ende(); Game.reset_run(); Game.load_game(); _ab("", false)
 func _ab(wie: String, sichern: bool) -> void:
 	if _springt: return
 	_springt = true; _lade.visible = true; if sichern: Game.save_game()

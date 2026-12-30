@@ -1533,6 +1533,35 @@ func testmenue() -> void:
 	Game.unverwundbar = true; var hp := p.hp; p.inv = 0.0; p.hurt(p.global_position + Vector3.FORWARD); check("Unverwundbar", p.hp == hp); Game.unverwundbar = false
 	Game.state = Game.State.TITLE; Game.hud.title(true); await frames(10); var los := [false]; Game.hud.tapped.connect(func() -> void: los[0] = true); o = (Game.hud._title.get_node("version") as Button).get_global_rect().get_center(); for i in 7: await _klick(o)
 	check("Titelbild: oeffnet und startet nicht das Spiel", m.visible and not los[0])
+## Titelbild mit drei Spielstaenden und Einstellungen. Tasten wie in echt, die Welt haengt der Test selbst um
+func _stand_an(i: int, w: String, k: int) -> void:
+	Game.waehle_stand(i); Game.reset_run(); Game.world = w; Game.intro_done = true; Game.buttons = 10 * i; Game.play_time = 4000.0 * i; 
+	for x in k: Game.add_light("suess", Lichter.alle("suess")[x].id)
+	Game.save_game()
+func _titelbild() -> void: l.story.title(); await _f(70)
+func _warte_welt() -> void: var vor := l; for k in 900: await _f(1); if not is_instance_valid(vor) and is_instance_valid(l) and l.is_inside_tree(): break
+func staende() -> void:
+	Game.stand_name = "user://test_staende"; Game.no_save = false; for i in 3: DirAccess.remove_absolute(Game.stand_pfad(i + 1))
+	Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
+	Game.waehle_stand(1); await _titelbild(); var h: Hud = Game.hud; var b := func() -> Array: return Game.hud._wahl.get_children().map(func(x: Button) -> String: return x.text)
+	check("Ohne Spielstand: Neues Spiel", b.call() == ["Neues Spiel", "Spielstände", "Einstellungen", "Spiel beenden"] and Game.neuester() == 0, str(b.call()))
+	await _taste(KEY_DOWN); await _taste(KEY_DOWN); await _taste(KEY_ENTER); check("Einstellungen offen, Knopf gewaehlt", h.blatt.visible and h.blatt.art == "einstellungen" and h.blatt._einst.get_child(0).has_focus())
+	var inv := Game.invert_y; await _taste(KEY_DOWN); await _taste(KEY_DOWN); await _taste(KEY_ENTER); h.refresh_texts(); check("Umgestellt, auch in der Pause", Game.invert_y != inv and h._einst.get_child(2).text == h.blatt._einst.get_child(2).text); await _taste(KEY_ENTER); check("und zurueck", Game.invert_y == inv)
+	await _taste(KEY_ESCAPE); check("Esc schliesst, Titelbild wieder da", not h.blatt.visible and h._wahl.visible and Game.state == Game.State.TITLE)
+	await _taste(KEY_F9); check("Testmenue geht auf", h.testmenue.visible); await _taste(KEY_ESCAPE); h.blatt.oeffne("staende"); await frames(3); check("Drei leere Zettel", h.blatt.knoepfe.size() == 3 and Game.stand_info(1).is_empty() and Game.stand_info(3).is_empty()); await _taste(KEY_F9); check("Testmenue nicht ueber den Zetteln", not h.testmenue.visible); h.blatt.schliesse()
+	_stand_an(1, "insel", 0); OS.delay_msec(1100); _stand_an(3, "zirkus", 7); check("Zuletzt gespielt: der dritte", Game.neuester() == 3)
+	Game.waehle_stand(Game.neuester()); Game.sprung("insel", ""); await _warte_welt(); await _titelbild(); h = Game.hud; check("Weiterspielen nennt den Stand", b.call()[0] == "Weiterspielen (Spielstand 3)", str(b.call()))
+	var s := Game.stand_info(3); check("Zettel stimmt", s.welt == "zirkus" and s.lichter == 7 and Titelblatt.dauer(s.zeit) == "3 Std. 20 Min." and Titelblatt.wann(s.wann).begins_with("heute"), str(s))
+	await _taste(KEY_ENTER); await _warte_welt(); await _f(20); check("Weiter geht es im Zirkus, nicht auf der Insel", l is Zirkus and Game.world == "zirkus" and Game.light_count("suess") == 7 and Game.buttons == 30 and Game.stand == 3, Game.world)
+	Game.state = Game.State.PLAY; Game.buttons = 33; h = Game.hud; h.toggle_pause(); h.zum_titel(); await _warte_welt(); check("Zum Titelbild: gespeichert, Insel im Hintergrund", l is Level and not get_tree().paused and "buttons=33" in FileAccess.get_file_as_string(Game.stand_pfad(3)))
+	await _titelbild(); h = Game.hud; h.blatt.oeffne("staende"); await frames(20); check("Der letzte Zettel ist ausgewaehlt", h.blatt.knoepfe[2].has_focus()); await _taste(KEY_LEFT); await _taste(KEY_LEFT); check("Pfeiltasten wechseln den Zettel", h.blatt.knoepfe[0].has_focus()); await _taste(KEY_ENTER); await _warte_welt(); await _f(20)
+	check("Spielstand 1 geladen", l is Level and Game.stand == 1 and Game.buttons == 10 and Game.light_count("suess") == 0); Game.save_game(); check("Die anderen bleiben, wie sie sind", "buttons=33" in FileAccess.get_file_as_string(Game.stand_pfad(3)) and "buttons=10" in FileAccess.get_file_as_string(Game.stand_pfad(1)))
+	await _titelbild(); h = Game.hud; h.blatt.oeffne("staende"); await frames(20); h.blatt.knoepfe[1].pressed.emit(); await _warte_welt(); await _f(20); check("Leerer Zettel: neues Spiel im zweiten Stand", Game.stand == 2 and not Game.intro_done and Game.buttons == 0 and not Game.has_save); Game.intro_done = true; Game.save_game(); check("liegt im zweiten", FileAccess.file_exists(Game.stand_pfad(2)))
+	await _titelbild(); h = Game.hud; h.blatt.oeffne("staende"); await frames(20); var weg: Button = h.blatt._reihe.get_child(2).get_node("weg"); weg.pressed.emit(); await frames(3); check("Einmal druecken loescht noch nichts", FileAccess.file_exists(Game.stand_pfad(3)) and weg.text == "Wirklich löschen?"); weg.pressed.emit(); await frames(6)
+	check("Zweimal loescht nur diesen", not FileAccess.file_exists(Game.stand_pfad(3)) and FileAccess.file_exists(Game.stand_pfad(1)) and FileAccess.file_exists(Game.stand_pfad(2)) and Game.stand_info(3).is_empty())
+	for i in 3: DirAccess.remove_absolute(Game.stand_pfad(i + 1))
+	Game.no_save = true
+
 ## An jeder Laterne ankommen und eine Weile stehen bleiben: Das darf nichts kosten
 func _ankommen() -> void:
 	var weh := []

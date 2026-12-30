@@ -32,7 +32,7 @@ func rolle(start: float, step: float, count: int) -> void:
 	await sec(start); for i in count: await snap(); await sec(step)
 func intro(teil := 0) -> void:
 	await sec(1.5); if teil == 0: await snap()
-	Game.hud.tapped.emit(); await rolle(1.2 + teil * 14.4, 1.2, 12)
+	Game.hud.gewaehlt.emit("neu"); await rolle(1.2 + teil * 14.4, 1.2, 12)
 func spiel() -> void:
 	await put(0.3, 2.0, 10.5); await snap(); Game.move_touch = Vector2(0, -1); await shots([0.7]); press("jump"); await shots([0.22]); rel("jump"); await sec(0.8); stop()
 	await put(-3, 3.4, -24, PI); Game.move_touch = Vector2(0.3, -1); await sec(0.4); press("pound"); await _f(1); rel("pound"); await shots([0.12]); stop(); await sec(1.0)
@@ -72,6 +72,14 @@ func blick() -> void:
 ## Spielansicht, Pausenmenue und Einstellungen (ohne --touch: PC-Fassung)
 func menue() -> void:
 	await sec(1.0); await snap(); Game.hud.toggle_pause(); await sec(0.6); await snap()
+
+## Titelbild, Spielstaende, Einstellungen (KNOPF=pad fuer Controller)
+func titel() -> void:
+	Game.stand_name = "user://test_titel_%d" % OS.get_process_id(); Game.no_save = false; Game.mover = func(w: String) -> void: _neue_welt.call_deferred(w)
+	if OS.has_environment("KNOPF"): Game.set_device("pad"); Game.hud.refresh_texts()
+	await sec(1.5); await snap(); _stand_an(1, "cyber", 24); Game.play_time = 41000; Game.save_game(); _stand_an(2, "suess", 6); Game.hud.titel_knoepfe(); await sec(0.3); await snap(); Game.hud.blatt.oeffne("staende"); await sec(0.4); await snap(); Game.hud.blatt.schliesse(); Game.hud.blatt.oeffne("einstellungen"); await sec(0.3); await snap(); Game.hud.blatt.schliesse()
+	Game.hud.starte(1); await _warte_welt(); for k in 60 * 90: await _f(1); if Game.state == Game.State.PLAY: break
+	await sec(1.0); await snap(); print("FILM Welt ", Game.world, " Stand ", Game.stand); Game.hud.toggle_pause(); await sec(0.3); await snap(); Game.hud.zum_titel(); await _warte_welt(); await sec(2.5); await snap(); for i in 3: DirAccess.remove_absolute(Game.stand_pfad(i + 1))
 
 ## Texte und Menue je Controller
 func pads() -> void:

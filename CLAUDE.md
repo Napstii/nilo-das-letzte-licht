@@ -20,7 +20,7 @@ Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository
 - Je später die Welt, desto schwerer darf sie sein, gemischt aus leichten und kniffligen Aufgaben. Was für die Geschichte nötig ist, bleibt gut machbar.
 - Es ist immer klar, was als Nächstes zu tun ist (Zielzeile, Funke, Karte).
 - Kosmetik gehört in den Kleiderschrank, der über die Karte aufgeht.
-- Nach jedem Licht und jeder Laterne wird gespeichert.
+- Nach jedem Licht und jeder Laterne wird gespeichert. Es gibt drei Spielstände (`Game.waehle_stand`, Auswahl in `scripts/titelblatt.gd`); „Weiterspielen“ nimmt den zuletzt gespielten und führt in die Welt, in der man aufgehört hat. Neue Einstellungen kommen in `scripts/einstellungen.gd`, dann stehen sie auf dem Titelbild und in der Pause.
 - Kein Gras durch Böden und Bauten, alles Feste hat Kollision, in Büsche kann man hineingehen.
 - Rätsel dürfen sich nicht durch Schweben, Wandsprünge oder andere Abkürzungen aushebeln lassen.
 

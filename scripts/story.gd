@@ -11,10 +11,13 @@ func gal(a: float, r: float, up := 0.0) -> Vector3: return Level.TOWER + Vector3
 func title() -> void:
 	Game.state = Game.State.TITLE; p.stage(p.global_position, PI); p.act("sleep"); p.glow_k = 0.0; p.funke.visible = false; l.look.mood("abend"); l.light(1.0, 0.1); Sfx.music("title"); Game.hud.title(true); Game.hud.black(1.0, 0.0); Game.hud.black(0.0, 1.6)
 	c.shot(Vector3(38, 25, -98), Vector3(13, 30, -145), Vector3(28, 33, -88), Vector3(13, 31, -145), 45.0, 42.0, {"hand": 0.6}); await get_tree().create_timer(0.8).timeout
-	if not Game.has_save: await Game.hud.tapped; await _titel_weg(); await intro(); return
+	var da := Game.stand if Game.has_save else 0                   # die Insel steht schon so da, wie es zu diesem Stand passt
 	var was: String = await Game.hud.gewaehlt; await _titel_weg()
-	if was == "neu": Game.neu(); Game.player = null; get_tree().reload_current_scene(); return
-	if Game.world != "insel": Game.travel(Game.world, "weiter"); return
+	if was == "neu":
+		if da == 0: await intro(); return
+		Game.neu(); Game.sprung("insel", "neu"); return
+	var w := Game.world; if w != "insel": Game.world = "insel"; Game.travel(w, "weiter"); return
+	if da != Game.stand: Game.sprung("insel", "weiter"); return
 	l.light(0.0, 0.01); weiter()
 ## Weiterspielen auf der Insel. Fehlt noch eine Szene mit Mira (beendet, bevor sie lief, oder ein aelterer Spielstand), kommt sie jetzt
 func weiter() -> void:

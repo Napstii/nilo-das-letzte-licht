@@ -27,7 +27,8 @@ var _lost: Label
 var _legend: Control
 var _legend_l: Array[PadText] = []
 var _foot: PadText
-var _sym: Button
+var _einst: Einstellungen
+var blatt: Titelblatt
 var _back := false
 var zielzettel: Zielzettel
 var _ziel_l: Label
@@ -79,7 +80,7 @@ func _ready() -> void:
 	for i in 2: var b := ColorRect.new(); b.color = Color(0.02, 0.022, 0.03); b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); _bars.append(b)
 	_sub = _label("", f_hand, 40, PAPER); _sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); _sub.offset_top = -80; _sub.offset_bottom = -6; _sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _outline(_sub, 12); root.add_child(_sub)
 	_skip = PadText.new().setup(f_hand, 26, Color(PAPER, 0.75), HORIZONTAL_ALIGNMENT_RIGHT); _skip.set_anchors_preset(Control.PRESET_TOP_RIGHT); _skip.offset_left = -520; _skip.offset_top = 18; _skip.offset_right = -36; _skip.visible = false; root.add_child(_skip)
-	_sicher = _label("Gespeichert", f_hand, 28, PAPER); _sicher.position = Vector2(82, 96); _outline(_sicher, 9); _sicher.modulate.a = 0.0; _sicher.draw.connect(_draw_sicher); root.add_child(_sicher); Game.gespeichert.connect(_zeig_sicher)
+	_sicher = _label("Gespeichert", f_hand, 28, PAPER); _sicher.position = Vector2(270, 97); _outline(_sicher, 9); _sicher.modulate.a = 0.0; _sicher.draw.connect(_draw_sicher); root.add_child(_sicher); Game.gespeichert.connect(_zeig_sicher)
 	_fund = _full(); _fund.visible = false; root.add_child(_fund); karte = Karte.new(); root.add_child(karte); karte.bauen(self)
 	_iris = ColorRect.new(); _iris.set_anchors_preset(Control.PRESET_FULL_RECT); _iris.mouse_filter = Control.MOUSE_FILTER_IGNORE; var im := ShaderMaterial.new(); im.shader = load("res://shaders/iris.gdshader"); im.set_shader_parameter("open", 1.0); _iris.material = im; root.add_child(_iris)
 	_black = ColorRect.new(); _black.color = Color(0.012, 0.014, 0.022); _black.modulate.a = 0.0; _black.set_anchors_preset(Control.PRESET_FULL_RECT); _black.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_black)
@@ -87,7 +88,7 @@ func _ready() -> void:
 	if Game.test: var tl := _label("Teststand", f_hand, 24, Color(PAPER, 0.75)); tl.set_anchors_preset(Control.PRESET_TOP_RIGHT); tl.offset_left = -180; tl.offset_right = -46; tl.offset_top = 92; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _outline(tl, 8); _play_ui.add_child(tl)
 	Game.changed.connect(_refresh); Game.hint.connect(note); _refresh(); refresh_texts()
 
-## Kleine Laterne mit "Gespeichert", links unter der Energie
+## Kleine Laterne mit "Gespeichert", oben links neben der Lichteranzeige
 var _sicher: Label
 var _sicher_tw: Tween
 func _zeig_sicher() -> void:
@@ -98,15 +99,14 @@ func _draw_sicher() -> void:
 	var o := Vector2(-20, 19); _sicher.draw_arc(o + Vector2(0, -11), 5.0, PI, TAU, 8, INK, 5.0, true); _sicher.draw_rect(Rect2(o + Vector2(-10, -10), Vector2(20, 23)), INK); _sicher.draw_rect(Rect2(o + Vector2(-7, -6), Vector2(14, 15)), Color(1.0, 0.76, 0.32)); _sicher.draw_circle(o + Vector2(0, 2), 3.6, Color(1.0, 0.97, 0.85), true, -1, true)
 func refresh_texts() -> void:
 	if _legend == null: return
-	(_title.get_node("tap") as PadText).put(Game.tx(TAP)); if _skip.visible: _skip.put(Game.tx(SKIP))
+	if _skip.visible: _skip.put(Game.tx(SKIP))
 	if _note.modulate.a > 0.5: _note_put(_note_raw); _note.reset_size(); _note.position.x = (root.size.x - _note.size.x) / 2
 	var touch := Game.device == "touch"; _legend.visible = not touch; _foot.visible = Game.device == "pad"; _foot.put("{ok} Auswählen     {back} Zurück")
 	for i in LEGEND.size(): _legend_l[i].add_theme_font_size_override("normal_font_size", 38 if Game.device == "pad" else 30); _legend_l[i].put(Game.tx("|" + LEGEND[i][0]))
-	_sym.visible = Game.device == "pad" or Input.get_connected_joypads().size() > 0; _sym.text = _sym_text()
+	_einst.texte(); blatt.texte()
 	for b: Button in root.find_children("*", "Button", true, false): if b.has_meta("menu"): b.focus_mode = Control.FOCUS_NONE if touch else Control.FOCUS_ALL
 	if karte and karte.visible: karte._texte()
 	if Game.device == "pad": _grab()
-const TAP := "Tippen, um zu starten|Leertaste drücken|{ok} drücken"
 const SKIP := "Nochmal tippen zum Überspringen|Nochmal klicken zum Überspringen|Nochmal {ok} zum Überspringen"
 const LEGEND := [["WASD|{ls}", "Laufen"], ["Maus|{rs}", "Umschauen"], ["Leertaste|{jump}", "Springen, in der Luft schweben"], ["Linksklick|{throw}", "Funke werfen"], ["Umschalt|{pound}", "Rutschen, in der Luft stampfen"], ["Rechtsklick|{aim}", "Zielen (halten)"], ["Links oder R|{gadget}", "Schießen"], ["Mausrad|{wechsel}", "Aufsatz wechseln"], ["M|{map}", "Karte"], ["G|{ziel}", "Funke zeigt den Weg"], ["Esc|{pause}", "Pause"]]
 func _sym_text() -> String: return "Tastensymbole: " + (Pads.NAMES[Game.pad_pick] if Game.pad_pick != "" else "Automatisch (%s)" % Pads.NAMES[Game.pad_kind])
@@ -114,7 +114,8 @@ func _sym_text() -> String: return "Tastensymbole: " + (Pads.NAMES[Game.pad_pick
 func _grab() -> void:
 	var f := root.get_viewport().gui_get_focus_owner(); if f and f.is_visible_in_tree(): return
 	if _pause.visible: _first.grab_focus()
-	elif _title.visible and _wahl.visible: (_wahl.get_child(0) as Button).grab_focus()
+	elif _title.visible and blatt.visible: blatt.fokus()
+	elif _title.visible: (_wahl.get_child(0) as Button).grab_focus()
 func pad_lost() -> void: _lost.text = "Der Controller wurde getrennt. " + ("Du kannst mit Tastatur und Maus weiterspielen." if Game.desktop() else "Du kannst auch per Touch weiterspielen."); _lost.visible = true
 func _full() -> Control: var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 func _label(t: String, f: Font, s: int, c: Color) -> Label: var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
@@ -125,7 +126,6 @@ func _process(dt: float) -> void:
 	if _uhr_t > 0.0 and Game.state == Game.State.PLAY: _uhr_t -= dt; _uhr.visible = _uhr_t > 0.0; _uhr.text = str(ceili(_uhr_t)); _uhr.add_theme_color_override("font_color", PAPER if _uhr_t > 5.0 else Color(1.0, 0.45, 0.25))
 	_play_ui.modulate.a = move_toward(_play_ui.modulate.a, 1.0 if Game.state == Game.State.PLAY and not (Game.player and Game.player._dead) else 0.0, dt * 4.0); _play_ui.visible = _play_ui.modulate.a > 0.01
 	for m: ShaderMaterial in [_iris.material, _lens]: m.set_shader_parameter("aspect", root.size.x / maxf(root.size.y, 1.0))
-	if _title.visible: (_title.get_node("tap") as PadText).modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)
 func _unhandled_input(e: InputEvent) -> void:
 	if testmenue.visible or (e is InputEventScreenTouch and _title.visible and (_title.get_node("version") as Control).get_global_rect().has_point(e.position)): return
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and Game.desktop()) or ((e.is_action_pressed("jump") or e.is_action_pressed("ui_accept")) and not e.is_echo()): tapped.emit()
@@ -135,6 +135,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if not e.pressed and _back and Game.state == Game.State.PAUSE: toggle_pause()
 		_back = e.pressed and Game.state == Game.State.PAUSE
 func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST and blatt and blatt.is_visible_in_tree(): blatt.schliesse(); return
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST or w == NOTIFICATION_APPLICATION_PAUSED:
 		if Game.state == Game.State.PLAY: toggle_pause()
 
@@ -221,13 +222,21 @@ func iris_in(sec := 0.6) -> void: create_tween().tween_property(_iris.material, 
 
 # ---------------------------------------------------------------- Titel, Pause, Ende
 func _make_title() -> void:
-	_title = _full(); root.add_child(_title); var a := _label("NILO", f_big, 230, PAPER); a.position = Vector2(96, 150); _outline(a, 26); _title.add_child(a)
-	var b := _label("Das letzte Licht", f_hand, 62, Color(1.0, 0.78, 0.42)); b.position = Vector2(112, 388); _outline(b, 14); _title.add_child(b)
-	var c := PadText.new().setup(f_hand, 38, PAPER); c.put(Game.tx(TAP)); c.name = "tap"; c.position = Vector2(114, 520); _outline(c, 12); _title.add_child(c)
-	_wahl = VBoxContainer.new(); _wahl.position = Vector2(114, 490); _wahl.add_theme_constant_override("separation", 10); _wahl.visible = false; _title.add_child(_wahl); _wahl.add_child(_btn("Weiterspielen", func(_b: Button) -> void: gewaehlt.emit("weiter")))
-	_wahl.add_child(_btn("Neues Spiel", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", gewaehlt.emit.bind("neu"))))
+	_title = _full(); root.add_child(_title); var a := _label("NILO", f_big, 230, PAPER); a.position = Vector2(96, 64); _outline(a, 26); _title.add_child(a)
+	var b := _label("Das letzte Licht", f_hand, 62, Color(1.0, 0.78, 0.42)); b.position = Vector2(112, 302); _outline(b, 14); _title.add_child(b)
+	_wahl = VBoxContainer.new(); _wahl.position = Vector2(114, 404); _wahl.add_theme_constant_override("separation", 10); _title.add_child(_wahl); _wahl.add_child(_btn("", func(_b: Button) -> void: starte(maxi(Game.neuester(), 1))))
+	_wahl.add_child(_btn("Spielstände", func(_b: Button) -> void: blatt.oeffne("staende"))); _wahl.add_child(_btn("Einstellungen", func(_b: Button) -> void: blatt.oeffne("einstellungen")))
+	if Game.desktop(): _wahl.add_child(_btn("Spiel beenden", func(_b: Button) -> void: get_tree().quit()))
 	for wb: Button in _wahl.get_children(): wb.custom_minimum_size.x = 440
-	_title.add_child(_version()); _title.visible = false
+	_title.add_child(_version()); blatt = Titelblatt.new(); _title.add_child(blatt); blatt.bauen(self); _title.visible = false
+## Oben steht der Stand, an dem zuletzt gespielt wurde
+func titel_knoepfe() -> void:
+	var n := Game.neuester(); (_wahl.get_child(0) as Button).text = "Neues Spiel" if n == 0 else "Weiterspielen (Spielstand %d)" % n
+## Diesen Stand spielen; ist er leer, faengt dort ein neues Spiel an. Einmal gedrueckt reicht
+func starte(i: int) -> void:
+	if _gestartet or Game.state != Game.State.TITLE: return
+	_gestartet = true; Game.waehle_stand(i); gewaehlt.emit("weiter" if Game.has_save else "neu")
+var _gestartet := false
 ## Versionsnummer unten rechts. Wer oft genug darauf tippt, kommt ins Testmenue
 func _version() -> Button:
 	var b := Button.new(); b.name = "version"; b.text = "Version " + Game.VERSION; b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.alignment = HORIZONTAL_ALIGNMENT_RIGHT; b.add_theme_font_override("font", f_hand); b.add_theme_font_size_override("font_size", 24); for k: String in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, Color(PAPER, 0.7))
@@ -238,7 +247,7 @@ func _nochmal(b: Button, frage: String, cb: Callable) -> void:
 	var alt := b.text; b.set_meta("ja", true); b.text = frage; await get_tree().create_timer(4.0).timeout
 	if is_instance_valid(b) and b.has_meta("ja"): b.remove_meta("ja"); b.text = alt
 func title(on: bool) -> void:
-	var t := create_tween(); if on: _wahl.visible = Game.has_save; (_title.get_node("tap") as Control).visible = not Game.has_save; if Game.device == "pad": _grab.call_deferred()
+	var t := create_tween(); if on: _gestartet = false; titel_knoepfe(); if Game.device != "touch": _grab.call_deferred()
 	_title.visible = true; _title.modulate.a = 0.0 if on else 1.0; t.tween_property(_title, "modulate:a", 1.0 if on else 0.0, 0.7); if not on: t.tween_callback(func() -> void: _title.visible = false)
 func _btn(t: String, cb: Callable) -> Button:
 	var b := Button.new(); b.text = t; b.set_meta("menu", true); b.focus_mode = Control.FOCUS_NONE if Game.device == "touch" else Control.FOCUS_ALL; b.custom_minimum_size = Vector2(520, 56 if Game.desktop() else 66); b.add_theme_font_override("font", f_hand); b.add_theme_font_size_override("font_size", 34); var s := StyleBoxFlat.new(); s.bg_color = PAPER; s.set_corner_radius_all(4); s.shadow_size = 4; s.shadow_offset = Vector2(2, 3); s.shadow_color = Color(0, 0, 0, 0.4); var h := s.duplicate(); h.bg_color = Color(1.0, 0.82, 0.5)
@@ -248,18 +257,8 @@ func _btn(t: String, cb: Callable) -> Button:
 func _make_pause() -> void:
 	_pause = ColorRect.new(); _pause.color = Color(0.04, 0.05, 0.08, 0.72); _pause.set_anchors_preset(Control.PRESET_FULL_RECT); _pause.visible = false; root.add_child(_pause); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.grow_horizontal = Control.GROW_DIRECTION_BOTH; v.grow_vertical = Control.GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 9); _pause.add_child(v); _menu = v
 	var h := _label("PAUSE", f_big, 74, PAPER); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(h); _ziel_l = _label("", f_hand, 31, Color(1.0, 0.82, 0.5)); _ziel_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _ziel_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ziel_l.custom_minimum_size.x = 520; v.add_child(_ziel_l); _lost = _label("", f_hand, 28, Color(1.0, 0.78, 0.42)); _lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _lost.visible = false; v.add_child(_lost); _first = _btn("Weiter", func(_b: Button) -> void: toggle_pause()); v.add_child(_first)
-	var q := func() -> String: return "Grafik: " + ("Automatisch" if Game.auto_quality else ["Niedrig", "Mittel", "Hoch", "Ultra"][Game.quality])
-	v.add_child(_btn(q.call(), func(b: Button) -> void:
-		if Game.auto_quality: Game.auto_quality = false; Game.quality = 0
-		elif Game.quality < Game.q_max(): Game.quality += 1
-		else: Game.auto_quality = true
-		Game.apply_quality(); b.text = q.call(); Game.save_settings()))
-	v.add_child(_btn("Kamera-Tempo: %d %%" % roundi(Game.sens * 100), func(b: Button) -> void: Game.sens = 0.6 if Game.sens > 1.7 else Game.sens + 0.2; b.text = "Kamera-Tempo: %d %%" % roundi(Game.sens * 100); Game.save_settings()))
-	v.add_child(_btn("Kamera hoch/runter: " + ("umgekehrt" if Game.invert_y else "normal"), func(b: Button) -> void: Game.invert_y = not Game.invert_y; b.text = "Kamera hoch/runter: " + ("umgekehrt" if Game.invert_y else "normal"); Game.save_settings()))
-	if Game.desktop(): v.add_child(_btn("Vollbild: " + ("an" if Game.fullscreen else "aus"), func(b: Button) -> void: Game.set_fullscreen(not Game.fullscreen); b.text = "Vollbild: " + ("an" if Game.fullscreen else "aus"); Game.save_settings()))
-	v.add_child(_btn("Vibration: " + ("an" if Game.haptics else "aus"), func(b: Button) -> void: Game.haptics = not Game.haptics; b.text = "Vibration: " + ("an" if Game.haptics else "aus"); Game.save_settings()))
-	_sym = _btn("", func(_b: Button) -> void: Game.pad_pick = {"": "xbox", "xbox": "ps", "ps": "nintendo", "nintendo": ""}[Game.pad_pick]; Game.pick_pad(); _sym.text = _sym_text(); Game.save_settings()); v.add_child(_sym)
-	v.add_child(_btn("Neu anfangen", func(b: Button) -> void: _nochmal(b, "Sicher? Dein Spielstand wird gelöscht.", _restart)))
+	_einst = Einstellungen.new(); _einst.bauen(self); v.add_child(_einst)
+	v.add_child(_btn("Zum Titelbild", func(_b: Button) -> void: zum_titel()))
 	if Game.desktop(): v.add_child(_btn("Spiel beenden", func(_b: Button) -> void: get_tree().quit()))
 	# Steuerung neben dem Menue
 	_legend = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = PAPER; sb.set_corner_radius_all(3); sb.set_content_margin_all(24); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 9; sb.shadow_offset = Vector2(3, 5); _legend.add_theme_stylebox_override("panel", sb); _legend.set_anchors_preset(Control.PRESET_CENTER); _legend.offset_left = 282; _legend.grow_vertical = Control.GROW_DIRECTION_BOTH; _legend.rotation = 0.012; _pause.add_child(_legend)
@@ -272,5 +271,8 @@ func toggle_pause() -> void:
 	_back = false; if Game.device == "pad": _first.grab_focus()
 var _first: Button
 var testmenue: Testmenue
-func _restart() -> void: get_tree().paused = false; Engine.time_scale = 1.0; Sfx.music("", 0.3); Game.neu(); Game.state = Game.State.TITLE; Game.player = null; get_tree().change_scene_to_file(Game.WELTEN.insel.scene)
+## Zurueck zum Titelbild. Gespeichert wird vorher, auch auf dem Teststand; der endet hier
+func zum_titel() -> void:
+	if Game.intro_done: Game.save_game()
+	black(1.0, 0.0); await get_tree().process_frame; await get_tree().process_frame; Testmenue.ende(); Game.waehle_stand(Game.stand); Game.sprung("insel", "")
 func _make_fahrt() -> void: _fahrt = Ladebild.new(); _fahrt.visible = false; root.add_child(_fahrt)
