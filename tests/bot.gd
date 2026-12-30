@@ -14,6 +14,7 @@ func _ready() -> void:
 	if part.begins_with("cyber"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
 	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
+	if part.begins_with("cyber_weg"): for g in l.get_children(): if g is Laserauge: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame
 func check(n: String, c: bool, info := "") -> void:
@@ -42,7 +43,8 @@ func leap(x: float, z: float, hover := false, funke := false, folgt: Node3D = nu
 		if d < 0.35: stop()
 		if funke and not th and p.velocity.y < 1.0: th = true; press("throw"); await _f(1); rel("throw")
 		if (not hover and i > 3 and p.velocity.y < 0.3) or (hover and p.velocity.y < 1.2 and d < 0.6): rel("jump")
-		await _f(1); if p.is_on_floor() and i > 6: break
+		await _f(1); if OS.has_environment("SPUR") and i % 5 == 0: print("      ", i, " ", p.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " st", p.st, " hov", p._hovering)
+		if p.is_on_floor() and i > 6: break
 	rel("jump"); stop(); await _f(4)
 	if p._dead or not p.is_on_floor() or Vector2(p.global_position.x - x, p.global_position.z - z).length() >= 1.9: print("    Sprung nach (%.1f, %.1f) endet bei %s" % [x, z, p.global_position.snapped(Vector3.ONE * 0.1)])
 	return Vector2(p.global_position.x - x, p.global_position.z - z).length() < 1.9 and not p._dead and p.is_on_floor()
@@ -1150,3 +1152,139 @@ func _mastkabine(i: int, von: Vector3, nach: Vector3) -> void:
 		await leap(nach.x, nach.z); if absf(p.global_position.y - nach.y) < 0.6: gut = true; break
 		print("    neben dem Korb ", p.global_position - nach); await _f(90)
 	check("Kabine %d angehalten und weiter" % i, gut, "Versuche bis zum Erfolg")
+
+# ---------------------------------------------------------------- Bin-Bin-Insel: Wege mit Takt
+func _bereit(q: Array) -> String:
+	var h := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q[0], q[1] + 1.7, q[2]), Vector3(q[0], q[1] - 0.9, q[2]), 1)); return "" if not h.is_empty() and absf((h.position as Vector3).y - q[1]) < 0.5 and (h.normal as Vector3).y > 0.85 else ("nichts" if h.is_empty() else "%s auf %.1f" % [h.collider.name, h.position.y])
+## Der bewegliche Baustein an dieser Stelle, wenn es einen gibt
+func _takter(q: Array) -> Node3D:
+	for n in l.get_children(): if (n is ButtonPlatform and n.beat >= 0 or n is Flackerblock or n is Klappschild or n is Schublade or n is Presse) and Vector2(n.position.x - q[0], n.position.z - q[2]).length() < (3.9 if n is Schublade else 0.6) and absf(n.position.y - q[1]) < (3.9 if n is Presse else 2.0) and (not n is Schublade or absf(n.position.x - q[0]) < 0.5): return n
+	return null
+## Ist er in d Sekunden betretbar?
+func _da(n: Node3D, d: float) -> bool:
+	if n is ButtonPlatform: return (fmod(l.beat_time + d, 4.8) < 2.4) == (n.beat == 0)
+	if n is Flackerblock: return fmod(n._t + d, n.periode) / n.periode < n.da
+	if n is Klappschild: return int((n._t + d) / n.takt) % 2 == 0 and fmod(n._t + d, n.takt) / n.takt < 0.6
+	var t: float = n._t; n._t += d; var k: float = n._k(); n._t = t; return k > (0.55 if n is Presse else 0.85)
+func _cweg(n: String, licht_ := "", halt := false, ab := 1, melden := true) -> bool:
+	var w: Array = l.get_meta("wege")[n]
+	for versuch in 6:
+		p.hp = 3; var a: Array = w[ab - 1]; var b: Array = w[ab]; await put(a[0], a[1] + 0.1, a[2], atan2(b[0] - a[0], b[2] - a[2])); var i := ab; var gut := true
+		while i < w.size():
+			var q: Array = w[i]; var tk := _takter(q); var spaet := 0.3 if not halt and tk is Flackerblock and Vector2(q[0] - p.global_position.x, q[2] - p.global_position.z).length() > 4.4 else 0.0; var war := true; var los: bool = tk == null or tk is Schublade and tk.offen < 2.0
+			for t in 700:
+				if los: break
+				var d := _da(tk, 0.05) and _da(tk, 0.35) if halt else _da(tk, 0.62 + spaet) and _da(tk, 1.3 if tk is Presse else 1.0 + spaet * 3.0); los = d and (not war or not halt and not tk is Presse and _da(tk, 1.5)); if d and tk is Presse and i + 1 < w.size() and _takter(w[i + 1]) is Presse: los = los and _da(_takter(w[i + 1]), 2.0) and _da(_takter(w[i + 1]), 2.85)
+				war = d; if not los: await _f(1)
+			if tk == null and _bereit(q) != "": print("    %s: Schritt %d: %s statt %.1f" % [n, i, _bereit(q), q[1]])
+			if halt and tk is Klappschild: await _zeit(Vector3(q[0], q[1], q[2]))
+			var von := p.global_position; var weit := Vector2(q[0] - von.x, q[2] - von.z).length(); var hoch: float = q[1] - von.y
+			var f: Node3D = l.get_node(str(q[3])) if q.size() > 3 and q[3] != "takt" else null; var geduld := 600 if f else 0
+			while geduld > 0 and Vector2(f.position.x - von.x, f.position.z - von.z).length() > 3.4: geduld -= 1; await _f(1)
+			if weit > 0.5 and not await leap(q[0], q[2], (weit > 4.4 or hoch > 1.7) and (not tk is Presse or i > 0 and _takter(w[i - 1]) is Presse), false, f) and f == null or absf(p.global_position.y - q[1]) > 0.9: gut = false; print("    %s: Schritt %d weit %.1f hoch %.1f, jetzt %s" % [n, i, weit, hoch, p.global_position.snapped(Vector3.ONE * 0.1)]); break
+			if not tk is Presse and f == null: await go(q[0], q[2], 0.35, 0.3)
+			i += 1
+		if gut: if melden: check(n, true, "Versuch %d" % (versuch + 1)); if licht_ != "": await _hol(licht_)
+		if gut: return true
+		await _f(40)
+	check(n, false); return false
+func cyber_weg1() -> void: await _cweg("bits1"); await _cweg("bits2", "bucht3"); await _cweg("band", "bucht2")
+func cyber_weg2() -> void: await _cweg("schubladen", "db2"); await _cweg("pressen", "db7")
+func cyber_weg3() -> void: await _cweg("flacker", "see1"); await _cweg("seeinsel"); await _cweg("fall0"); await _cweg("unsichtbar", "see5"); await _cweg("nordinsel")
+func cyber_weg6() -> void: await _cweg("rotor")
+func cyber_weg4() -> void: await _cweg("dach_a", "", true); await _cweg("dach_b", "", true); await _cweg("dach_c", "", true)
+func cyber_weg5() -> void: await _cweg("dach_d", "", true); await _cweg("dach_e", "dach1")
+
+# ---------------------------------------------------------------- Bin-Bin-Insel: Aufgaben
+func cyber_liste() -> void:
+	var ids: Array = l.lichter().map(func(b: Licht) -> String: return b.id); var soll: Array = Lichter.alle("cyber").map(func(i: Dictionary) -> String: return i.id); ids.sort(); soll.sort(); check("38 Lichter in Liste und Welt gleich", ids == soll and ids.size() == 38, str(ids.size()))
+	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", Game.buttons_total > 150, "%d" % Game.buttons_total)
+	for q: Checkpoint in l.laternen(): await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(12); if not p.is_on_floor() or p._dead or absf(p.global_position.y - q.global_position.y) > 0.8: check("Laterne " + q.ort, false, str(p.global_position))
+	for v: Node in l.get_children(): if v is Volk or v is Einheit: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+func _bis(f: Callable, n: int) -> void: while n > 0 and not f.call(): n -= 1; await _f(1)
+func cyber_kran() -> void: Game.aufsatz = "hand"; await _ringe("Kranringe", l.get_meta("ringe")["kran"]); await _hol("bucht1")
+func cyber_laser() -> void:
+	await put(-80, 4.1, 56.5, PI); var gut := true
+	for i in 3:
+		var t := l.get_node("Lasertor%d" % i) as Lasertor; await go(-80, t.global_position.z + 2.6, 0.3, 3.0)
+		for v in 12:
+			await _zeit(t.global_position + Vector3.UP * 1.6); if not t.sb.steht or t.unterkante() < 0.12: break
+			t.sb.frei(); await _f(7 + v)
+		check("Tor %d steht" % i, t.sb.steht, "Loch ab %.1f" % t.unterkante()); var hp := p.hp; await go(-80, t.global_position.z - 2.4, 0.4, 3.0); gut = gut and p.hp == hp and p.global_position.z < t.global_position.z - 1.0
+	check("durch alle Laser ohne Treffer", gut, str(p.global_position)); await _hol("db1")
+	await put(-80, 4.1, 56.5, PI); await go(-80, 44.0, 0.5, 4.0); check("ohne Knopf geht es nicht", p.global_position.z > 50.0 or p.hp < 3, str(p.global_position))
+func cyber_lift() -> void:
+	var o := Vector3(84.0, 5.0, -9.5); var q := func(x: float, yy: float, z: float) -> Vector3: return o + Vector3(-z, yy, x)
+	var et: Array = [q.call(0.0, 0.0, 5.0)]
+	for k in 5: et.append(q.call(3.5 if k % 2 == 0 else -3.5, 5.0 * (k + 1), -1.3))
+	var kab: Array = l.get_children().filter(func(n: Node) -> bool: return n is Rasekabine and Vector2(n.position.x - o.x, n.position.z - o.z).length() < 7.0)
+	kab.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a._o.y < b._o.y)
+	for k in 5: await _etage(k, kab[k], et[k], et[k + 1])
+	await _hol("lift1")
+func _etage(i: int, k: Rasekabine, von: Vector3, nach: Vector3) -> void:
+	var gut := false; p.hp = 3
+	for v in 5:
+		await put(von.x, von.y + 0.1, von.z, 0.0); for t in 500: await _f(1); if k.position.y > nach.y - 2.0 and k.position.y < von.y + 2.0 or k.position.y > von.y + 1.2 and k.position.y < von.y + 1.9: break
+		await _zeit(k.global_position + Vector3.UP * 0.3); if not k.sb.steht: await _f(60); continue
+		await leap(k.position.x, k.position.z, true); if absf(p.global_position.y - k.position.y) > 0.6: print("    nicht auf der Kabine %d: " % i, p.global_position - k.position, " Kabine ueber Etage ", k.position.y - von.y); await _f(90); continue
+		await leap(nach.x, nach.z, true); if absf(p.global_position.y - nach.y) < 0.6: gut = true; break
+		print("    neben Etage %d " % (i + 1), p.global_position - nach); await _f(90)
+	check("Etage %d" % (i + 1), gut)
+func cyber_auf1() -> void:
+	var ts := l.get_node("Tresor") as Zahlenschloss; for n: Variant in Zahlenschloss.zahl(): for t in ts.get_children(): if t is Zahlenschloss.Zifferntaste and t.zahl == int(n): await _stampf(t.global_position.x, t.global_position.y, t.global_position.z)
+	await _f(30); await _hol("db4")
+	for k: Kaefer in get_tree().get_nodes_in_group("g_kaefer"): await put(k.global_position.x, k.global_position.y + 0.2, k.global_position.z); await _f(10)
+	await _f(60); await _hol("db5")
+func cyber_auf2() -> void:
+	Game.aufsatz = "hand"; for q: Array in [["a", -95, 47], ["m", -105, 43], ["z", -101, 41]]: await _kartei(q[0], Vector2(q[1], q[2]))
+	await _f(60); await _hol("db6")
+## Kiste zum Feld ziehen: Breitensuche ueber die Stellungen, dann nachspielen
+func _kartei(art: String, ziel: Vector2) -> void:
+	var k := l.get_node("Kartei_" + art) as Ziehkiste; var von := Vector2(k.global_position.x, k.global_position.z); var offen: Array = [von]; var her := {von: null}
+	while not offen.is_empty():
+		var a: Vector2 = offen.pop_front(); if a.distance_to(ziel) < 0.3: ziel = a; break
+		for r: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var b := a + r * k.schritt; if her.has(b): continue
+			var alt := k.global_position; if k._platz(Vector3(b.x, alt.y, b.y)): her[b] = a; offen.append(b)
+	if not her.has(ziel): check("Kartei " + art + " hat einen Weg", false); return
+	var weg: Array = []; var c: Variant = ziel; while c != null: weg.push_front(c); c = her[c]
+	for i in range(1, weg.size()):
+		var r: Vector2 = (weg[i] - weg[i - 1]).normalized(); var gut := false
+		for v in 3:
+			var st: Vector2 = weg[i] + r * 2.2; await put(st.x, k.global_position.y + 0.1, st.y, atan2(-r.x, -r.y)); await _greif(k); await _f(50); gut = Vector2(k.global_position.x, k.global_position.z).distance_to(weg[i]) < 0.3; if gut: break
+		if not gut: check("Kartei " + art, false, "bleibt bei %s stehen, sollte nach %s, Nilo bei %s" % [k.global_position, weg[i], p.global_position]); return
+	check("Kartei " + art, true, "%d Zuege" % (weg.size() - 1))
+func cyber_auf3() -> void:
+	var a := l.get_node("Ausreisser") as Ausreisser; var vor := a.global_position; await _f(60); check("Ausreisser rennt", a.global_position.distance_to(vor) > 6.0, "%.1f m" % a.global_position.distance_to(vor)); var gut := false
+	for v in 5:
+		var z: Vector3 = a.pfad[(a._i + 2) % a.pfad.size()]; await put(z.x + 2.0, z.y + 0.2, z.z + 2.0); await _bis(func() -> bool: return a.global_position.distance_to(p.global_position) < 8.0, 600)
+		await _zeit(a.global_position); if not a.sb.steht: continue
+		await go(a.global_position.x, a.global_position.z, 1.2, 4.0); await _f(10); gut = a.gefangen; if gut: break
+	check("Ausreisser gefangen", gut); await _f(60); await _hol("db3")
+func cyber_auf4() -> void:
+	var lf := l.get_node("Leitungen") as Leitungsfeld; var n := lf._k.size(); check("Leitungen anfangs offen", not lf.fertig); var loes := _leitung(lf); check("Leitungen loesbar", not loes.is_empty(), str(loes))
+	for i in n:
+		if loes.is_empty(): break
+		for t in posmod(loes[i] - lf._k[i].dreh, 4): if not lf.fertig: await _stampf(lf._k[i].global_position.x, lf._k[i].global_position.y + 0.4, lf._k[i].global_position.z)
+	await _f(40); await _hol("wald1"); var lo := l.get_node("Logik") as Logikplatine; var viele := 0
+	for m in 64: var s: Array = range(6).map(func(i: int) -> bool: return (m >> i) & 1 == 1); if Logikplatine.PLAN.all(func(q: Array) -> bool: return Logikplatine.wert(q, s)): viele += 1
+	check("Logik hat eine Loesung", viele == 1, "%d" % viele); var soll := [true, true, false, true, false, true]
+	for i in 6: if lo.an[i] != soll[i]: await _stampf(lo._h[i].global_position.x, lo._h[i].global_position.y + 0.8, lo._h[i].global_position.z)
+	await _f(60); await _hol("wald3")
+## Tiefensuche vom Eingang zum Ausgang, liefert je Kachel eine Stellung
+func _leitung(lf: Leitungsfeld) -> Array:
+	var n := lf._k.size(); var best: Array = []; var st: Array = lf._k.map(func(k: Node) -> int: return k.dreh)
+	var geh := func(ich: Callable, i: int, her: int, wahl: Dictionary) -> bool:
+		if wahl.has(i): return false
+		for d in 4:
+			var s: Array = Leitungsfeld.seiten(lf._k[i].art, d); if not her in s: continue
+			var w := wahl.duplicate(); w[i] = d
+			for aus: int in s:
+				if aus == her: continue
+				if i == lf.raus * lf.breite + lf.breite - 1 and aus == 0: best.append(w); return true
+				var x: int = i % lf.breite + [1, 0, -1, 0][aus]; var z: int = i / lf.breite + [0, -1, 0, 1][aus]; if x < 0 or z < 0 or x >= lf.breite or z * lf.breite + x >= n: continue
+				if ich.call(ich, z * lf.breite + x, (aus + 2) % 4, w): return true
+		return false
+	if not geh.call(geh, lf.ein * lf.breite, 2, {}): return []
+	for i: int in best[0]: st[i] = best[0][i]
+	return st

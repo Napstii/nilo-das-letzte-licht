@@ -13,7 +13,7 @@ func _ready() -> void:
 	sb = Standbild.an(self, Vector3(0, 0.6, 1.9), 2.6)
 	var r := Ent.glb("presse_rahmen"); r.top_level = true; add_child(r); r.global_transform = global_transform; r.position.y = _o.y
 ## 1 = oben, 0 = unten
-func _k() -> float: var t := fmod(_t, takt) / takt; return 1.0 - smoothstep(0.0, 1.0, t / 0.07) if t < 0.07 else (0.0 if t < 0.34 else smoothstep(0.34, 0.80, t))
+func _k() -> float: var t := fmod(_t, takt) / takt; return 1.0 - smoothstep(0.0, 1.0, t / 0.07) if t < 0.07 else (0.0 if t < 0.28 else smoothstep(0.28, 0.62, t))
 func _physics_process(dt: float) -> void:
 	_t += sb.dt(dt); var k := _k(); position.y = _o.y + hub * k; var p := Game.player; if p == null: return
 	var l := p.global_position - Vector3(global_position.x, _o.y, global_position.z); l = l.rotated(Vector3.UP, -rotation.y); if l.length() < 24.0 and _war > 0.0 and k <= 0.0: Sfx.at("presse", global_position, -3, 0.08); Fx.burst("land", Vector3(global_position.x, _o.y, global_position.z), 1.3); if l.length() < 9.0: Game.cam.shake(0.25)

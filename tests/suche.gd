@@ -97,3 +97,12 @@ func _sichtbar() -> int:
 				var a := inv * c.global_position; var h: Dictionary = netze[me].intersect_segment(a, inv * (c.global_position + r * 0.3))
 				if h: n += 1; print("SCHNEIDET ", c.name, " ", c.global_position.snapped(Vector3.ONE * 0.1), " ", z[2]); break
 	return n
+
+## Hoehenkarte: x0 x1 z0 z1 schritt [von_y]
+func hoehe(a: PackedStringArray) -> void:
+	var s := float(a[4]); var z := float(a[2]); var oben := float(a[5]) if a.size() > 5 else 80.0; var kopf := "      z\\x"; var x := float(a[0]); while x <= float(a[1]): kopf += "%7.1f" % x; x += s
+	print(kopf)
+	while z <= float(a[3]):
+		var t := "%9.1f" % z; x = float(a[0])
+		while x <= float(a[1]): var h := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, oben, z), Vector3(x, -5, z), 1)); t += "%7.1f" % h.position.y if h else "      ."; x += s
+		print(t); z += s
