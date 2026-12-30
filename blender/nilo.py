@@ -81,6 +81,7 @@ def eyes(k, w=1.): return {"eye.L": {"s": (w, 1, k)}, "eye.R": {"s": (w, 1, k)}}
 def look(x, z=0): return {"eye.L": {"l": (x, 0, z)}, "eye.R": {"l": (x, 0, z)}}     # Augen wandern ueber das Glas
 def hold(x, y, z, k=1.): return {"@HL": {"l": (x, y, z)}, "@HR": {"l": (-x, y, z)}, "@hk": (k, k, 0)}      # beide Haende vor der Brust
 def neutral(): return {"arm.L": (0, 20, 0), "arm.R": (0, -20, 0), "fore.L": (-22, 0, 0), "fore.R": (-22, 0, 0), "spine": (2, 0, 0), "head": (-3, 0, 0), "thigh.L": (0, -3, 0), "thigh.R": (0, 3, 0), "foot.L": (0, 0, 9), "foot.R": (0, 0, -9), "body": {"l": (0, 0, -.006)}}
+SIT = []
 def anims(arm, o):
     A = lambda n, d, f: action(arm, n, d, f); N = neutral()
     blinkf = lambda t, c=.5, w=.03: 1 - .92 * max(0, 1 - abs(t - c) / w)
@@ -144,7 +145,7 @@ def anims(arm, o):
     F = {"@ik": (0, 0, 0)}
     lie = ground({**F, "body": {"r": (86, 0, 0), "l": (0, .15, -.37)}, "head": (-14, 0, 34), "arm.L": (-96, -46, 0), "fore.L": (-30, 0, 0), "arm.R": (30, 6, 0), "fore.R": (-14, 0, 0), "thigh.L": (4, -10, 0), "thigh.R": (14, 12, 0), "shin.R": (22, 0, 0), "foot.L": (52, 0, 0), "foot.R": (44, 0, 0), **shut}, .035)
     sit = ground({**F, "body": {"l": (0, 0, -.27), "r": (-5, 0, 0)}, "thigh.L": (-86, -12, 0), "thigh.R": (-86, 12, 0), "shin.L": (12, 0, 0), "shin.R": (16, 0, 0), "foot.L": (-6, 0, 10), "foot.R": (-10, 0, -14), "arm.L": (26, 14, 0), "arm.R": (26, -14, 0), "fore.L": (-10, 0, 0), "fore.R": (-10, 0, 0), "head": (4, 0, 0), "spine": (6, 0, 0)}, .01)
-    rest = {**sit, "head": (0, 0, 0)}
+    rest = {**sit, "head": (0, 0, 0)}; SIT[:] = [sit]
     act(arm, "sit_floor-loop", 6., [(0, rest), (1.6, {**rest, "head": (-6, 4, 24), "spine": (4, 0, 5)}), (3.2, {**rest, "head": (-4, -3, -20), "spine": (4, 0, -4)}), (6, rest)], blinks=(.9, 2.6, 4.7), hold=0, over=lambda t, p: {**p, "foot.L": {"r": (p["foot.L"]["r"][0] + 9 * S(t * tw(1) / 1.5), 0, 10)}, "foot.R": {"r": (p["foot.R"]["r"][0] - 9 * S(t * tw(1) / 1.5), 0, -14)}, "key": {"r": (0, 60 * t, 0)}})
     act(arm, "sleep-loop", 4., [(0, lie), (4, lie)], hold=0.)
     jolt = lambda n: {**lie, "body": {**lie["body"], "l": (lie["body"]["l"][0], lie["body"]["l"][1], lie["body"]["l"][2] + .022), "r": (86, 3 * (-1) ** n, 0)}, "head": (-20, 0, 34), "key": (0, 180 * (n + 1), 0)}
@@ -217,7 +218,9 @@ def anims(arm, o):
     set_pose(arm, {})
 
 if __name__ == "__main__":
-    reset(); arm, o = build_nilo(); anims(arm, o); export("nilo", [arm, o], True)
+    reset(); arm, o = build_nilo(); anims(arm, o)
+    import nilo_warten; nilo_warten.bew(arm, neutral(), SIT[0]); set_pose(arm, {}); export("nilo", [arm, o], True)
+    nilo_warten.ausgeben()
     if "--preview" in sys.argv:
         SP = "/tmp/claude-0/s/401147757561/scratchpad/"
         preview(SP + "n1.png", (.9, -2.6, 1.15), (0, 0, .68), lens=62)

@@ -13,12 +13,30 @@ func _ready() -> void:
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "post", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("tag"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "post", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("insel"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
+## Mit WACHT=1 wird nicht gezeichnet, sondern nachgerechnet: Schwebt Funke in einer Zwischensequenz vor einem Gesicht?
+var _wacht := OS.has_environment("WACHT")
+var _wz := 0.0
+var _wn := 0
+var _wo := ""
+func _process(dt: float) -> void:
+	if not _wacht or p == null or Game.state != Game.State.CUTSCENE: return
+	_wz += dt; var cam := get_viewport().get_camera_3d(); var f: Node3D = p.funke; if cam == null or f == null or not f.visible or Game.hud._black.modulate.a > 0.5: return
+	var koepfe: Array = [["Nilo", p.global_position + Vector3.UP * 0.95 * p.visual.scale.y]] if p.visual.visible else []; var mi: Node3D = l.story.mira; if mi and mi.is_visible_in_tree(): koepfe.append(["Mira", mi.global_position + Vector3.UP * 1.45 * mi.global_basis.y.length()])
+	for v: Node in l.find_children("*", "Volk", true, false): if (v as Node3D).is_visible_in_tree(): koepfe.append([str(v.name), (v as Node3D).global_position + Vector3.UP * 1.3 * (v as Node3D).global_basis.y.length()])
+	var ff := _bild(cam, f.global_position); var treffer := ""
+	for k: Array in koepfe:
+		var q := _bild(cam, k[1]); if q.z < 0.4 or q.z > 14.0 or absf(q.x) > 0.95 or absf(q.y) > 0.6 or ff.z < 0.1 or ff.z > q.z - 0.15: continue
+		if Vector2((ff.x - q.x) * 1.78, ff.y - q.y).length() < (0.16 / ff.z + 0.24 / q.z) / tan(deg_to_rad(cam.fov) * 0.5): treffer += " " + k[0]
+	if treffer != "": _wn += 1; if treffer != _wo or _wn % 30 == 0: print("FILM   ", tag, " ", snappedf(_wz, 0.1), "s Funke vor", treffer, " | ", Game.hud._sub.text.left(50))
+	_wo = treffer
+func _bild(cam: Camera3D, x: Vector3) -> Vector3: var q := cam.global_transform.affine_inverse() * x; var h := -q.z * tan(deg_to_rad(cam.fov) * 0.5); return Vector3(q.x / maxf(h, 0.001) / 1.78 * 1.0, q.y / maxf(h, 0.001), -q.z)
 func sec(s: float) -> void: for i in int(s * 60): await get_tree().process_frame
 func snap() -> void:
+	if _wacht: return
 	for x: String in OS.get_environment("AUS").split(",", false): l.look.env.set(x + "_enabled", false)
 	var t0 := Time.get_ticks_msec(); _draw(true)
 	for i in 3: await RenderingServer.frame_post_draw
@@ -28,6 +46,9 @@ func shots(t: Array) -> void: for s: float in t: await sec(s); await snap()
 
 ## Lange Szenen in Abschnitten filmen: <szene>_<teil>, jeder Teil spult ungezeichnet vor
 func rolle(start: float, step: float, count: int) -> void:
+	if _wacht:
+		for i in 60 * 170: await get_tree().process_frame; if i > 120 and Game.state != Game.State.CUTSCENE: break
+		return
 	if OS.has_environment("AB"): var ab := int(OS.get_environment("AB")); start += step * ab; count = int(OS.get_environment("N"))
 	await sec(start); for i in count: await snap(); await sec(step)
 func intro(teil := 0) -> void:
@@ -65,7 +86,7 @@ func last() -> void:
 ## Feste Blickwinkel im echten Spiel, zum Vergleich der Grafikstufen (Q=0..3)
 func blick() -> void:
 	if OS.has_environment("Q"): Game.quality = int(OS.get_environment("Q")); Game.apply_quality()
-	Game.hud._play_ui.modulate.a = 0; Game.state = Game.State.CUTSCENE; Game.hud.black(0, 0); l.look.mood("tag"); var c: Cine = l.story.c; var o: Vector3 = l.start
+	Game.hud._play_ui.modulate.a = 0; Game.state = Game.State.CUTSCENE; Game.hud.black(0, 0); l.look.mood("insel"); var c: Cine = l.story.c; var o: Vector3 = l.start
 	for v: Array in [[Vector3(1.9, 1.7, 11.0), Vector3(-0.6, 1.6, 4), "run", 8.5], [Vector3(-0.6, 4.4, -21.2), Vector3(1.4, 4.0, -34), "idle", -24.0], [Vector3(27, 13.0, -79), Vector3(18, 11, -92), "idle", -83.0]]:
 		p.stage(Vector3(v[0].x + (0.5 if v[3] > 0 else 0.0), 6 if v[3] < 0 else 3, v[3]), PI); p.global_position.x = lerpf(v[0].x, v[1].x, 0.25); p.global_position = p.floor_point(); p.act(v[2]); await sec(0.4); c.shot(v[0], v[1], v[0], v[1], 1.0, 50); await sec(0.2); await snap()
 

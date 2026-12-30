@@ -26,6 +26,9 @@ def build():
     bk = sphere("bk", (0, .026, .012), (.157, .142, .152), yarn, 40, 26)
     for v in bk.data.vertices: v.co *= 1 + .016 * S(math.atan2(v.co.x, v.co.z - .15) * 26)                      # gekaemmte Straehnen bis zum Dutt
     hd(bk)
+    for i in range(19):                                                                                              # Straehnen vom Dutt rundherum bis in den Nacken
+        w = math.radians(-108 + 12 * i); q = lambda e, k=1.015: (.157 * k * C(math.radians(e)) * S(w), .026 + .142 * k * C(math.radians(e)) * C(w), .012 + .152 * k * S(math.radians(e)))
+        hd(tube("yb", [(S(w) * .030, .065 + C(w) * .030, .168), q(58), q(34, 1.03), q(8, 1.03), q(-16, 1.02), q(-36, .99)], [.012, .016, .0205, .0215, .018, .010], yarn, 8))
     for i in range(3): hd(torus("bn", (0, .065, .165 + .026 * i), .052 - .013 * i, .024, yarn, 26, 10))
     hd(tube("nd", [(-.10, .09, .15), (.10, .03, .235)], .0055, red, 8))
     B = {"root": ((0, 0, 0), (0, 0, .2), None), "hips": ((0, 0, .06 * K), (0, 0, .2 * K), "root"), "chest": ((0, 0, .35 * K), (0, 0, .6 * K), "hips"), "head": ((0, 0, .68 * K), (0, 0, .9 * K), "chest"), "eye.L": ((.052 * K, -.14 * K, .829 * K), (.052 * K, -.14 * K, .86 * K), "head"), "eye.R": ((-.052 * K, -.14 * K, .829 * K), (-.052 * K, -.14 * K, .86 * K), "head"), "brow": ((0, -.14 * K, .88 * K), (0, -.14 * K, .91 * K), "head"), "mouth": ((0, -.14 * K, .75 * K), (0, -.14 * K, .77 * K), "head")}
@@ -46,6 +49,13 @@ def anims(a):
     A("wave", 3.6, [(0, b), (.55, wv(-.20, .74))] + [(.55 + .27 * (i + 1), wv(-.15 if i % 2 else -.26, .735)) for i in range(8)] + [(3.1, wv(-.20, .70)), (3.6, {"chest": (4, 0, 0), "head": (2, 0, 0)})], blinks=(.3, 1.9), hold=.4)
     # aufschauen zum Licht: Rudern hoert auf, Kopf hebt sich, Hand ans Herz
     A("see", 5.0, [(0, b), (.9, {"chest": (6, 0, 0), "head": (8, 0, 0)}), (1.7, {"chest": (-3, 0, 0), "head": (-20, 0, 0), "brow": {"l": (0, 0, .022)}, **ey(1.15)}), (3.0, {"chest": (-3, 0, 0), "head": (-21, 4, 0), "brow": {"l": (0, 0, .022)}, **H((.05, -.20, .52), (-.18, -.15, .40)), **ey(1.1)}), (5.0, {"chest": (-3, 0, 0), "head": (-21, 4, 0), "brow": {"l": (0, 0, .015)}, **H((.05, -.20, .52), (-.18, -.15, .40)), **smile})], blinks=(1.3, 2.6, 4.2))
+    # ans Fernrohr gebeugt: rechtes Auge am Glas, beide Haende an der Griffstange (Masse in fernrohr.py)
+    dr = lambda h=0, z=0, k=.12, l=(.20, -.30, .40), r=(-.10, -.30, .40): {"chest": (20, 0, 0), "head": (-39 + h, 2 + z, 15), "eye.L": {"s": (1, 1, k)}, "eye.R": {"s": (1, 1, 1)}, "brow": {"l": (0, 0, .010)}, **H(l, r)}
+    import nilo_warten as nw; HL, HR = Vector((.20, -.30, .40)), Vector((-.10, -.30, .40)); ziel = lambda e: (Vector((.185, .70, 1.517)) + e, Vector((-.125, .70, 1.517)) + e)
+    for _ in range(30):
+        q = {b: ({"r": v} if isinstance(v, tuple) else dict(v)) for b, v in dr().items() if b[0] != "@"}; nw.pose(a, nw.hands(q, tuple(HL * K), tuple(HR * K), 1, 1, LIMB)); b = a.pose.bones["head"]; e = b.matrix @ b.bone.matrix_local.inverted() @ Vector((-.124, -.392, 1.96)); L_, R_ = ziel(Vector((e.x, e.y - .672, 0)))
+        HL += (L_ - nw.hand(a, ".L")) / K; HR += (R_ - nw.hand(a, ".R")) / K
+    nw.messe("MIRA", a, (-.124, -.392, 1.96), (-.27, -.96, -.05)); h_ = {"l": tuple(HL), "r": tuple(HR)}; A("durchs", 5.0, [(0, dr(**h_)), (1.7, dr(-1, 1, .12, **h_)), (3.4, dr(.8, -1, .2, **h_)), (5.0, dr(**h_))], hold=0)
     low = {"hips": {"l": (0, 0, -.30), "r": (6, 0, 0)}, "chest": (20, 0, 0), "head": (12, 0, 0)}                     # beugt sich zu Nilo herunter
     # begruessen: schaut herunter, legt den Kopf schief, ueberlegt, lacht
     A("meet", 7.0, [(0, {"head": (18, 0, 0), "chest": (6, 0, 0)}), (1.2, {"head": (24, 0, 0), "chest": (10, 0, 0)}), (2.2, {**low, "head": (14, 9, 0), "brow": {"l": (0, 0, -.012)}}), (4.0, {**low, "head": (14, 11, 4), "brow": {"l": (0, 0, -.014)}}), (4.5, {**low, "head": (10, -3, 0), "brow": {"l": (0, 0, .024)}, **smile, **ey(1.1)}, e_over), (7.0, {**low, "head": (13, -5, 0), "brow": {"l": (0, 0, .014)}, **smile})], blinks=(.8, 2.9, 3.5, 5.6))

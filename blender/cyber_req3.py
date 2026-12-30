@@ -97,7 +97,7 @@ def spiel():
     ein("irrwand", [q_((0, 0, 0), (2., 2., 1.7), Y("tief"), 0), q_((0, 0, 1.7), (1.5, 1.5, .02), HO("blau"), 0)], False, ground=None)
     ein("spielrahmen", [q_((s * 5.4, 0, 0), (.8, 1.6, 9.), Y("violett"), .12) for s in (-1, 1)] + [q_((0, 0, 8.4), (11.6, 1.6, 2.2), Y("violett"), .16)], False, ground=None)
 def laden():
-    """Musikladen als Riesen-Kassettenrekorder, drehende Werbeschilder, Kopfhoerer und Pixelteile fuer Nilo, Kopirrs Automat, Miras Fernrohr"""
+    """Musikladen als Riesen-Kassettenrekorder, drehende Werbeschilder, Kopfhoerer und Pixelteile fuer Nilo, Kopirrs Automat"""
     la = []; ps = [q_((0, .1, 0), (6.4, 3.4, .22), Y("dunkel"), .05), rahmen(3.16, 1.66, .20, "pink", .035, 0, .1), q_((0, 1.35, .2), (3.6, .3, 3.5), Y("tief"), .06), q_((0, -.62, .2), (3.5, .8, .86), Y("schwarz"), .06), q_((0, -.62, 1.06), (3.7, .95, .09), Y("holz" if "holz" in YC else "braun"), .03), neon([(-1.7, -1.05, .30), (1.7, -1.05, .30)], "tuerkis", .03)]
     for s in (-1, 1):                                                                            # Lautsprechertuerme
         x = s * 2.42; ps += [q_((x, .1, .2), (1.45, 2.6, 3.7), Y("violett"), .14), q_((x, -1.22, .34), (1.25, .10, 3.4), Y("schwarz"), .10)]
@@ -149,11 +149,6 @@ def laden():
     for s in (-1, 1): ps += [q_((s * 1.13, y, z), (.04, .24, .24), NE("pink") if (i + j) % 3 else Y("gelb"), .01) for i, y in enumerate((-.45, -.19, .07, .33)) for j, z in enumerate((.35, .61, .87, 1.13)) if (i * 3 + j * 5) % 4 != 1]
     for x, h in ((-.75, .32), (0, .5), (.75, .32)): ps += [q_((x, .0, 3.58), (.34, .34, h), Y("gelb"), .03)]
     ps.append(q_((0, .0, 3.52), (1.9, .40, .16), Y("gelb"), .03)); aus("kopirr_automat", ps, [s1], True)
-    # Fernrohr vom Dachboden: Messing, drei Auszuege, Holzstativ
-    br, ho, st = mat("n_brass", (.8, .52, .2), 1., .3), mat("p_wood", (.7, .46, .25), 0, .42), mat("t_black", (.03, .03, .04), 0, .5); K = T(0, 0, 1.42) @ Rx(PI / 2 - .30)
-    ps = [M(lathe("ro", [(.0, -.62), (.055, -.62), (.075, -.60), (.075, -.54), (.055, -.52), (.055, -.30), (.070, -.29), (.070, -.24), (.075, -.22), (.075, .10), (.092, .11), (.092, .17), (.096, .19), (.096, .72), (.115, .74), (.120, .80), (.120, .90), (.108, .90), (.104, .82), (0, .82)], br, 36), K), M(lathe("le", [(.0975, .22), (.100, .24), (.100, .66), (.0975, .68)], mat("p_navy", (.04, .085, .19), 0, .36), 36), K), sphere("ge", (0, 0, 1.36), .075, br, 18, 12), lathe("ko", [(0, 1.10), (.09, 1.10), (.12, 1.14), (.10, 1.24), (.05, 1.30), (0, 1.32)], br, 24)]
-    for i in range(3): w = math.tau * i / 3 + PI / 2; e = (math.cos(w) * .52, math.sin(w) * .52, .02); o = (math.cos(w) * .07, math.sin(w) * .07, 1.18); ps += [tube("be", [o, e], .030, ho, 10), tube("mu", [tuple(o[k] + (e[k] - o[k]) * t for k in range(3)) for t in (.46, .54)], .040, br, 12), sphere("fu", e, .036, st, 10, 8)]
-    aus("fernrohr", ps, [], False)
 def griff():
     """Haltering fuer die Klatschhand: Leuchtring mit Gummigriffen, oben eine Klemme fuers Kabel. Mitte = Griffpunkt"""
     ps = [M(torus("t", (0, 0, 0), .46, .055, NE("orange"), 40, 12), Rx(PI / 2)), M(torus("t2", (0, 0, 0), .54, .035, Y("alu"), 40, 8), Rx(PI / 2))]

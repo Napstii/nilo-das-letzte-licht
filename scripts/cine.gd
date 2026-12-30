@@ -32,7 +32,7 @@ func _ready() -> void:
 func shot(p0: Vector3, l0: Vector3, p1: Vector3, l1: Vector3, sec: float, fv := 42.0, o := {}) -> void:
 	_p = [p0, p1]; _l = [l0, l1]; _sec = maxf(sec, 0.01); _t = 0.0; _f = Vector2(fv, o.get("fov1", fv)); _hand = o.get("hand", 1.0); _blur = o.get("blur", 0.0); _roll = Vector2(o.get("roll0", 0.0), o.get("roll1", 0.0)); _on = o.get("on"); _fill.light_energy = o.get("fill", 0.0); _fill.light_color = o.get("fillc", Color(1.0, 0.84, 0.66)); _ease = o.get("ease", "io"); _back_sec = 0.0; _kick = 0.0
 	if _on: _base = _on.global_position
-	make_current(); _place(0.0)
+	make_current(); _place(0.0); if Game.player and is_instance_valid(Game.player.funke): Game.player.funke.schnitt()
 func kick(v: float) -> void: _kick = minf(1.0, _kick + v)
 func _process(dt: float) -> void:
 	if not current or Game.player == null: return

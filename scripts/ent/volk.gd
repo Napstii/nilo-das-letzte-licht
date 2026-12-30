@@ -19,7 +19,7 @@ var _nah := false
 var _rede := 0.0
 
 func _ready() -> void:
-	collision_layer = 1; _m = Ent.glb(modell if modell != "" else "volk%d" % form); _m.scale = Vector3.ONE * gross; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); Ent.cyl(self, 0.42, 1.6, 0.8); _heim = rotation.y; rotation.y = 0.0; _yaw = _heim; _m.rotation.y = _yaw; play(laune); _a.advance(fmod(absf(position.x) * 1.37, 1.0))
+	add_to_group("volk"); collision_layer = 1; _m = Ent.glb(modell if modell != "" else "volk%d" % form); _m.scale = Vector3.ONE * gross; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); Ent.cyl(self, 0.42, 1.6, 0.8); _heim = rotation.y; rotation.y = 0.0; _yaw = _heim; _m.rotation.y = _yaw; play(laune); _a.advance(fmod(absf(position.x) * 1.37, 1.0))
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; add_child(a); Ent.sphere(a, 3.3 / maxf(scale.x, 0.5), 0.6); a.body_entered.connect(func(b: Node3D) -> void: if b is Nilo: _an()); a.body_exited.connect(func(b: Node3D) -> void: if b is Nilo: _ab())
 func play(n: String, sp := 1.0) -> void: if _cur != n: _cur = n; _a.play(n, 0.2, sp)
 func _an() -> void:

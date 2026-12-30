@@ -82,7 +82,7 @@ func _ready() -> void:
 	visual = Node3D.new(); add_child(visual)
 	model = (load("res://assets/models/nilo.glb") as PackedScene).instantiate(); visual.add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
-	_setup_material(model); _dreh = Zieldreh.new(); (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_dreh)
+	model.add_child(Warten.new(self)); _setup_material(model); _dreh = Zieldreh.new(); (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_dreh)
 	_light = OmniLight3D.new(); _light.position = Vector3(0, 0.95, 0.25); _light.light_color = Color(1.0, 0.66, 0.32); _light.omni_range = 4.2; _light.light_energy = 0.9; visual.add_child(_light)
 	var scarf := Scarf.new(); scarf.body = self; add_child(scarf)
 	hand = Klatschhand.new(self); add_child(hand); zeit = Zeitknopf.new(self); add_child(zeit); funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
@@ -444,7 +444,7 @@ func _visuals(dt: float, _dir: Vector3) -> void:
 		elif on:
 			if sp > (3.4 if _anim == "run" else 4.0): play("run", 0.14, clampf(sp / RUN * 1.06, 0.62, 1.4)); _idle_t = 0
 			elif sp > 0.35: play("walk", 0.16, clampf(sp / 1.75, 0.55, 2.0)); _idle_t = 0
-			else: _idle_t += dt; play("idle" if _idle_t < 14.0 else "sit_floor", 0.20 if _idle_t < 14.0 else 0.5)
+			else: _idle_t += dt; play("idle" if _idle_t < 14.0 else Warten.fuer(Game.farbe), 0.20 if _idle_t < 14.0 else 0.5)
 		elif _hovering: play("hover", 0.08)
 		elif velocity.y < 2.0: play("fall", 0.18)
 	if on and st == S.NORMAL and _anim in ["run", "walk"]:                         # Fuss setzt bei 0 und 0.5 der Schrittfolge auf

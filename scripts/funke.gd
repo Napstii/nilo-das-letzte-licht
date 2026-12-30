@@ -31,8 +31,29 @@ var _rot := 0.0
 var _ang := 0.0
 ## Zwischensequenz: schwebt zu einem Ort (weltbezogen), spin() laesst ihn dort kreisen
 func stage(pos: Vector3, pull := 6.0, jump := false) -> void:
-	st = F.STAGE; _goal = pos; _pull = pull; _rot = 0.0
-	if jump: global_position = pos; reset_physics_interpolation(); _trail.restart()
+	st = F.STAGE; _goal = pos; _pull = pull; _rot = 0.0; _weg = Vector3.ZERO; _platz()
+	if jump: global_position = pos + _weg; reset_physics_interpolation(); _trail.restart()
+## In Zwischensequenzen schwebt er nie zwischen Kamera und Gesicht: Ist sein Platz dort, rueckt er zur Seite, bis alle frei zu sehen sind.
+var _weg := Vector3.ZERO
+func schnitt() -> void:
+	if st == F.STAGE: _weg = Vector3.ZERO; _platz(); if _weg != Vector3.ZERO: global_position = _goal + _weg; reset_physics_interpolation(); _trail.restart()
+func _platz() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null; if not cam is Cine or _rot > 0.0 or (_goal - owner_p.global_position - Vector3.UP * 0.7).length() < 0.62: _weg = Vector3.ZERO; return      # in Nilos Haenden darf er bleiben
+	var k := _koepfe(); if _frei(cam, _goal + _weg, k): return
+	var h := 1.0 if (cam.global_transform.affine_inverse() * _goal).x > 0.0 else -1.0
+	for d: float in [0.4, 0.65, 0.9, 1.2, 1.6, 2.1]:
+		for v: Vector2 in [Vector2(h, 0), Vector2(-h, 0), Vector2(h, 0.5), Vector2(-h, 0.5), Vector2(0, 0.9)]: var w := cam.global_basis.x * v.x * d + Vector3.UP * v.y * d; if _frei(cam, _goal + w, k): _weg = w; return
+func _koepfe() -> Array[Vector3]:
+	var k: Array[Vector3] = []; if owner_p.visual.visible: k.append(owner_p.global_position + Vector3.UP * 0.95)
+	var s: Regie = Game.level.story if Game.level else null; if s and s.mira and s.mira.is_visible_in_tree(): k.append(s.mira.global_position + Vector3.UP * 1.45 * s.mira.global_basis.y.length())
+	for v: Volk in get_tree().get_nodes_in_group("volk"): if v.is_visible_in_tree(): k.append(v.global_position + Vector3.UP * 1.3 * v.global_basis.y.length())
+	return k
+func _frei(cam: Camera3D, wo: Vector3, k: Array[Vector3]) -> bool:
+	var i := cam.global_transform.affine_inverse(); var a := i * wo; if a.z > -0.1: return true
+	for x in k:
+		var b := i * x; if b.z > -0.4 or b.z < -16.0 or a.z < b.z + 0.1: continue
+		if Vector2(a.x / a.z - b.x / b.z, a.y / a.z - b.y / b.z).length() < 0.24 / -a.z + 0.30 / -b.z: return false
+	return true
 func spin(turns: float) -> void: _rot = turns * TAU
 func release() -> void: if st == F.STAGE: st = F.HOME
 func snap_home() -> void:
@@ -61,7 +82,9 @@ func _physics_process(dt: float) -> void:
 	if owner_p == null: return
 	_t += dt
 	match st:
-		F.STAGE: _ang += dt * _rot; global_position = global_position.lerp(_goal + Vector3(cos(_ang), 0.35 * sin(_ang * 0.7), sin(_ang)) * (0.13 if _rot > 0.0 else 0.03), 1.0 - exp(-dt * _pull)); _mesh.scale = _mesh.scale.lerp(Vector3.ONE * 0.62, dt * 8.0); return
+		F.STAGE:
+			_ang += dt * _rot; if _t > 0.2: _t = 0.0; _platz()
+			global_position = global_position.lerp(_goal + _weg + Vector3(cos(_ang), 0.35 * sin(_ang * 0.7), sin(_ang)) * (0.13 if _rot > 0.0 else 0.03), 1.0 - exp(-dt * _pull)); _mesh.scale = _mesh.scale.lerp(Vector3.ONE * 0.62, dt * 8.0); return
 		F.HOME: global_position = global_position.lerp(home(), 1.0 - exp(-dt * 11.0))
 		F.OUT:
 			var k := minf(_t / 0.20, 1.0); global_position = _from.lerp(_goal, 1.0 - pow(1.0 - k, 2.4))

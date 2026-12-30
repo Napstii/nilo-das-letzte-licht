@@ -62,7 +62,7 @@ func ankunft() -> void:
 	# Kopirr sieht von einem Dach aus zu
 	var v := Vector3(47.0, 22.2, 33.6); var ko := _gast("kopirr", v, 0.35, 0.62, "wink"); var kl := _licht(v + Vector3(1.6, 3.2, 3.6), Color(1.0, 0.55, 0.85), 3.0, 9.0); c.shot(v + Vector3(2.6, 1.5, 7.4), v + Vector3.UP * 1.3, v + Vector3(2.0, 1.4, 6.0), v + Vector3.UP * 1.4, 6.6, 44, {"blur": 0.05}); await w(0.5); snd("kopirr_ruf", -2); await say("Hallo! Hallo! Jetzt sind wir schon drei!", 0.0, "kopirr"); _spiel(ko, "lach"); snd("kopirr_lach", -2)
 	for i in 2: var q := v + Vector3(-2.3 + 4.6 * i, 0, -0.6); _puff(q + Vector3.UP * 1.2, 1.4); _gast("kopirr", q, 0.35, 0.62, "lach"); await w(0.35)
-	await w(1.3); kl.light_energy = 0.0; _abbau()
+	await w(1.3); kl.light_energy = 0.0; _abbau(); p.funke.stage(g + s * 1.0 + d * 0.3 + Vector3.UP * 1.3, 5.0, true)      # rechts neben Nilo, nicht zwischen Kamera und Blinkert
 	c.shot(g - d * 2.3 - s * 1.6 + Vector3.UP * 1.6, (g + kp) / 2 + Vector3.UP * 1.05, g - d * 1.9 - s * 1.3 + Vector3.UP * 1.5, (g + kp) / 2 + Vector3.UP * 1.1, 17.0, 42, {"blur": 0.07, "fill": 0.55}); p.act("idle", 0.2); k.play("idle"); await say("Dann sammle ich die Birnen ein, die brauche ich sowieso. Und ihr könnt wieder arbeiten!", 0.3); k.play("jubel"); await say("Das würdest du machen? Das wäre großartig!", 0.2, "blinkert"); k.play("talk"); await say("Geh am besten zuerst zu Frau Register in die Datenbank, immer geradeaus nach Norden.", 0.2, "blinkert"); await say("Sie hat ein Gerät, das zu deinem kleinen Roboter passt.", 0.3, "blinkert")
 	Game.flags["cyber_da"] = true; Game.save_game(); Game.changed.emit(); p.stage(g, _zu(g, kp)); Game.cam.snap(p.yaw + PI); _heim(); finish(1.0)
 
@@ -92,7 +92,7 @@ func durchsage() -> void:
 
 # ---------------------------------------------------------------- Vor dem Turm
 func firewall(t: Turmtuer) -> void:
-	begin(); var o := t.global_position; var g := _fest(o + Vector3(0.6, 0, 6.2)); p.stage(g, PI); p.act("idle"); p.funke.stage(g + Vector3(0.8, 1.4, 0.2), 5.0, true); var kp := _fest(o + Vector3(-1.9, 0, 4.4)); var k := _holen("Blinkert", kp, _zu(kp, g), "talk"); var ein: Array[Volk] = []
+	begin(); var o := t.global_position; var g := _fest(o + Vector3(0.6, 0, 6.2)); p.stage(g, PI); p.act("idle"); p.funke.stage(g + Vector3(-0.9, 1.3, 0.5), 5.0, true); var kp := _fest(o + Vector3(-1.9, 0, 4.4)); var k := _holen("Blinkert", kp, _zu(kp, g), "talk"); var ein: Array[Volk] = []
 	for i in 3: var q := Vector3(o.x - 2.2 + 2.2 * i, g.y, o.z + 1.7); ein.append(_holen("Einheit%d" % [7, 9, 8][i], q, PI, "idle"))
 	c.shot(g + Vector3(2.9, 1.9, 3.0), kp + Vector3(0.6, 1.2, 0), g + Vector3(2.3, 1.7, 2.3), kp + Vector3(0.6, 1.25, 0), 9.5, 44, {"blur": 0.06, "fill": 0.55}); await w(0.5); await say("Da bist du ja! Wir schalten die Firewall jetzt alle zusammen ab.", 0.2, "blinkert"); await say("Der Virus sitzt oben auf dem Dach. Pass auf, der schummelt!", 0.3, "blinkert")
 	c.shot(g + Vector3(-1.5, 1.1, -1.9), g + Vector3.UP * 0.95, g + Vector3(-1.2, 1.05, -1.6), g + Vector3.UP * 0.95, 3.0, 40, {"blur": 0.12, "fill": 0.55}); await say("Kommst du nicht mit hoch?", 0.2)

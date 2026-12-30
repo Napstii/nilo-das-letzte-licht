@@ -25,16 +25,17 @@ const LIEGEPLATZ := Vector3(21.5, -0.12, -133.4)
 const HOF := Vector3(9.6, 15.2, -134.6)        ## hier steht Nilo, wenn er heimkommt
 
 func _ready() -> void:
-	grund("insel"); _sails = find_child("sails", true, false); _setup_tower(); _plant(); set_quality(Game.quality); _feder = $Feder1; _feder_ort = _feder.position; _feder_an(false)
+	grund("insel"); _sails = find_child("sails", true, false); _setup_tower(); _plant(); add_child(Inselnacht.new(), true); set_quality(Game.quality); _feder = $Feder1; _feder_ort = _feder.position; _feder_an(false)
 	kette = Kette.new(); add_child(kette); var hof := Vector3(-4, 15, -132); kette.bauen([TOWER + Vector3(2.0, 12.5, 4.9), hof + Vector3(9.5, 6.4, 6.5), hof + Vector3(19.0, 5.05, -1.4)], Game.light_count("suess")); _pfosten(hof + Vector3(9.5, 0, 6.5), 6.5)
 	kette2 = Kette.new(); add_child(kette2); kette2.bauen([TOWER + Vector3(-2.6, 12.0, 4.5), hof + Vector3(-10.8, 6.6, 4.2), hof + Vector3(-14.4, 5.4, -3.4)], Game.light_count("zirkus"), 30); for q: Vector3 in [Vector3(-10.8, 6.7, 4.2), Vector3(-14.4, 5.5, -3.4)]: _pf2.append_array(_pfosten(hof + Vector3(q.x, 0, q.z), q.y))
 	kette2_an(Game.flags.has("zehn"))
 	kette3 = Kette.new(); add_child(kette3); var vorn := [Vector3(-10.8, 6.7, 4.2), Vector3(-1.0, 7.2, 9.6), Vector3(9.5, 6.5, 6.5)]; kette3.bauen(vorn.map(func(q: Vector3) -> Vector3: return hof + q), Game.light_count("cyber"), 38, 0.52); _pf3 = _pfosten(hof + Vector3(-1.0, 0, 9.6), 7.3)
 	kette3_an(Game.flags.has("fernrohr")); ballons(Game.flags.has("fernrohr")); if Game.flags.has("zirkus_fertig"): wolke_an()
 	story = Story.new(); add_child(story); story.setup(self); ($Klingel as DeskBell).rung.connect(_bridge); ($Bommel as Bommel).beaten.connect(_boss_down); ($Knopf_Feder as Schalter).gedrueckt.connect(_feder_raus)
-	boat_at(LIEGEPLATZ, PI / 2); if Game.flags.has("feder"): _feder_an(true); ($Knopf_Feder as Schalter).an = true
+	boot_heim(); if Game.flags.has("feder"): _feder_an(true); ($Knopf_Feder as Schalter).an = true
 	if Game.flags.has("bruecke"): _bruecke(0.01)
 	if Game.intro_done: zuhause()
+	turmlicht(0.01)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music("world"); return
 	await get_tree().process_frame                                 # Funke haengt sich erst nach dem Aufbau ein
 	match Game.entry:
@@ -43,6 +44,8 @@ func _ready() -> void:
 		"weiter": Game.entry = ""; story.weiter()
 		"test": pass
 		_: story.title()
+## Mit den Ballons schwebt das Boot ueber dem Wasser, ohne sie schwimmt es am Steg
+func boot_heim() -> void: boat_at(LIEGEPLATZ + (Vector3.UP * 0.78 if Game.flags.has("fernrohr") else Vector3.ZERO), PI / 2)
 func _process(dt: float) -> void:
 	beat_time += dt; _spin += dt * 0.55
 	if _sails: _sails.rotation.z = _spin
@@ -57,6 +60,8 @@ func _setup_tower() -> void:
 	var g := $Turm.find_child("lens", true, false) as MeshInstance3D; _lens = (load("res://assets/materials/m_glass.tres") as StandardMaterial3D).duplicate(); g.material_override = _lens; _beam = Node3D.new(); _beam.position = TOWER + Vector3(0, 26.7, 0); add_child(_beam); _beam_m = ShaderMaterial.new(); _beam_m.shader = load("res://shaders/beam.gdshader"); _beam_m.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); _beam_m.set_shader_parameter("power", 0.0)
 	for i in 2: var b := _beam_mesh(0.7, 7.5, 95.0); b.rotation.x = -PI / 2 if i == 0 else PI / 2; b.position.z = (47.5 + 0.8) * (1 if i == 0 else -1); b.material_override = _beam_m; _beam.add_child(b)
 	_lens_l = OmniLight3D.new(); _lens_l.omni_range = 22; _lens_l.light_color = Color(1, 0.68, 0.34); _lens_l.light_energy = 0; _beam.add_child(_lens_l); _beam.visible = false
+## Sobald zehn Birnen an der Kette leuchten, brennt auch oben die Lampe wieder
+func turmlicht(sec: float) -> void: light(1.0 if Game.flags.has("zehn") else 0.0, sec)
 func light(power: float, sec: float) -> void:
 	_beam.visible = true; var t := create_tween().set_parallel(); t.tween_property(self, "_lamp", power, sec); t.tween_property(_lens, "emission_energy_multiplier", 0.02 + power * 2.2, sec); t.tween_property(_lens_l, "light_energy", power * 3.2, sec); t.chain().tween_callback(func() -> void: _beam.visible = _lamp > 0.001)
 ## Gras und Blumen direkt auf die Grasflaechen der Inselmeshes streuen (deterministisch).

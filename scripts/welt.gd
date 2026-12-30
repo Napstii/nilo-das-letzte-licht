@@ -5,7 +5,7 @@ extends Node3D
 @export var boden: Boden
 var welt := "insel"
 var lied := "world"
-var tagzeit := "tag"
+var tagzeit := "insel"
 var beat_time := 0.0
 var look: Look
 var story: Regie
@@ -80,6 +80,7 @@ func ballons(an: bool) -> void:
 	var b := boat.get_node_or_null("Ballons") as Node3D; if b: b.visible = an; return
 	if not an: return
 	b = Node3D.new(); b.name = "Ballons"; boat.add_child(b); for i in 3: var q := Ent.glb("ballons%d" % [1, 0, 1][i]); q.position = [Vector3(0.0, 0.26, -1.30), Vector3(0.12, 0.34, 1.25), Vector3(-0.12, 0.34, 0.75)][i]; q.rotation = Vector3([0.10, -0.06, -0.08][i], i * 2.1, [0.0, -0.14, 0.14][i]); q.scale = Vector3.ONE * [1.15, 0.8, 0.75][i]; b.add_child(q)
+	var tau := Ent.glb("ankerleine"); tau.position = Vector3(0.0, 0.62, -1.78); b.add_child(tau)
 func boat_at(pos: Vector3, yaw: float) -> void: _boat_y = pos.y; boat.position = pos; boat.rotation.y = yaw
 func lantern(k: float, glow := 1.0) -> void: (_boat_l.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.54, 0.19) * k * glow; _boat_o.light_energy = k * 1.6
 func _first_mesh(s: Node) -> Mesh: var m: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return m
