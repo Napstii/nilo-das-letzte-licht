@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8. das Vorspiel auf Miras Inseln und drei große Welten, das Süße Paradies, der Zirkus Absurdio und die Bin-Bin-Insel.
+3D-Platformer, gebaut mit Godot 4.8: das Vorspiel auf Miras Inseln und drei große Welten, das Süße Paradies, der Zirkus Absurdio und die Bin-Bin-Insel.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -19,10 +19,10 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 
 ## Herunterladen
 
-Aktueller Stand: 1.1.2
+Aktueller Stand: 1.2.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.1.2/Nilo-Windows.zip)** (148 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.1.2/Nilo-Android.apk)** (180 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.2.0/Nilo-Windows.zip)** (163 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.2.0/Nilo-Android.apk)** (201 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 

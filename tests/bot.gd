@@ -1287,7 +1287,7 @@ func cyber_mast2() -> void:
 		if gut: break
 	check("Scheibe und Platten bis in den zweiten Korb", gut)
 func cyber_mast3() -> void:
-	l.kopirr.zahm(); var o := Vector3(62, 60, -58); var ko: Dictionary = l.get_meta("koerbe"); await _mastkabine(0, o + ko.b, o + ko.d); await _mastkabine(1, o + ko.d, o + ko.c); await put(o.x + ko.c.x, o.y + ko.c.y + 0.1, o.z + ko.c.z); await _f(40); p.velocity = Vector3(12, 3, -8); await _f(100); check("Sturz von der Antenne endet im Korb", p.global_position.distance_to(o + ko.c) < 2.5, str(p.global_position - o - ko.c))
+	l.kopirr.zahm(); var o := Vector3(62, 60, -58); var ko: Dictionary = l.get_meta("koerbe"); await _mastkabine(0, o + ko.b, o + ko.d); await _mastkabine(1, o + ko.d, o + ko.c); await put(o.x + ko.c.x, o.y + ko.c.y + 0.1, o.z + ko.c.z); p.hp = 3; await _f(40); p.velocity = Vector3(12, 3, -8); await _f(100); check("Sturz von der Antenne endet im Korb", p.global_position.distance_to(o + ko.c) < 2.5, str(p.global_position - o - ko.c))
 func _mastkabine(i: int, von: Vector3, nach: Vector3) -> void:
 	var k := l.get_node("Mastkabine%d" % i) as Rasekabine; var gut := false; p.hp = 3
 	for v in 4:

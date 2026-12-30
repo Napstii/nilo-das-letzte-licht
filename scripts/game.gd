@@ -6,7 +6,7 @@ signal hint(text: String)
 signal gespeichert
 enum State { TITLE, PLAY, CUTSCENE, PAUSE }
 
-const VERSION := "1.1.2"
+const VERSION := "1.2.0"
 ## karte: Bild und Lage der Welt darauf (Bildpunkte 0..1 fuer x/z, siehe tools/karte.sh)
 const WELTEN := {
 	"insel": {"name": "Miras Inseln", "scene": "res://scenes/level_01.tscn", "karte": "res://assets/welt/karte_insel.webp"},
