@@ -145,6 +145,54 @@ def zirkus():
     """Kueste von Zirkus Absurdio"""
     import zirkus_common as zc
     S_ = 1024; z, x = np.mgrid[0:S_, 0:S_]; X = zc.X0 + (x + .5) * 256 / S_; Zz = zc.Z0 + (z + .5) * 256 / S_; land = zc.height(X, Zz) > 0; d = ni.distance_transform_edt(~land) * 256 / S_; save("kueste_zirkus", np.dstack([np.clip(d / 24, 0, 1), np.zeros_like(d), np.zeros_like(d)]))
+def cyber():
+    """Bin-Bin-Insel: Leiterbahnen (r Bahn, g Loetpunkt, b Laufweg), Riffelblech, Bodenplatten, Zeichen"""
+    S_ = 1024; G = 64; q = S_ // G; rnd = np.random.default_rng(5); belegt = np.zeros((G, G), bool); im = Image.new("L", (S_ * 2, S_ * 2), 0); ph = Image.new("L", (S_ * 2, S_ * 2), 0); pad = Image.new("L", (S_ * 2, S_ * 2), 0); d, dp, dd = ImageDraw.Draw(im), ImageDraw.Draw(ph), ImageDraw.Draw(pad); R = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
+    def strich(D, a, b, f, w):                                       # auf dem Torus zeichnen: jede Linie in neun Kacheln
+        for ox in (-G, 0, G):
+            for oy in (-G, 0, G):
+                p = [((v[0] + ox + .5) * q * 2, (v[1] + oy + .5) * q * 2) for v in (a, b)]
+                if max(p[0][0], p[1][0]) < -99 or min(p[0][0], p[1][0]) > 2 * S_ + 99 or max(p[0][1], p[1][1]) < -99 or min(p[0][1], p[1][1]) > 2 * S_ + 99: continue
+                if a == b: D.ellipse([p[0][0] - w, p[0][1] - w, p[0][0] + w, p[0][1] + w], fill=f)
+                else: D.line(p, fill=f, width=w); [D.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=f) for x, y in p]
+    def frei(x, y): return not belegt[y % G, x % G]
+    chips = [(8, 8, 12, 9), (36, 30, 14, 14), (10, 42, 9, 13), (46, 6, 9, 9)]
+    for x, y, w, h in chips: belegt[y:y + h, x:x + w] = True
+    starts = []
+    for x, y, w, h in chips:
+        for k in range(1, w - 1): starts += [((x + k, y - 1), 6), ((x + k, y + h), 2)]
+        for k in range(1, h - 1): starts += [((x - 1, y + k), 4), ((x + w, y + k), 0)]
+    rnd.shuffle(starts); starts = [(tuple(a), int(r)) for a, r in starts] + [((int(rnd.integers(G)), int(rnd.integers(G))), int(rnd.integers(4)) * 2) for _ in range(500)]
+    for n, (p, r) in enumerate(starts):
+        if not frei(*p): continue
+        weg = [p]; belegt[p[1] % G, p[0] % G] = True; seit = 0; L = int(rnd.integers(10, 46))
+        for _ in range(L):
+            o = [r] + ([(r + int(s)) % 8 for s in rnd.permutation([1, -1])] if seit > 2 else []); o = o if rnd.random() < .84 else o[1:] + o[:1]; ok = False
+            for k in o:
+                a = weg[-1]; b = (a[0] + R[k][0], a[1] + R[k][1])
+                if frei(*b) and (k % 2 == 0 or frei(a[0] + R[k][0], a[1]) or frei(a[0], a[1] + R[k][1])): seit = 0 if k != r else seit + 1; r = k; weg.append(b); belegt[b[1] % G, b[0] % G] = True; ok = True; break
+            if not ok: break
+        if len(weg) < 4:
+            continue
+        dick = 5 if n % 5 else 11; f0 = int(rnd.integers(0, 200))
+        for k in range(len(weg) - 1): strich(d, weg[k], weg[k + 1], 255, dick); strich(dp, weg[k], weg[k + 1], int((f0 + k * 6) % 250) + 5, dick + 14)
+        for e in (weg[0], weg[-1]): strich(dd, e, e, 255, 11); strich(dd, e, e, 0, 4); strich(dp, e, e, f0, 14)
+    for x, y, w, h in chips:                                         # Umrisse, wo ein Baustein sitzen koennte
+        for a, b in (((x + .5, y + .5), (x + w - 1.5, y + .5)), ((x + w - 1.5, y + .5), (x + w - 1.5, y + h - 1.5)), ((x + w - 1.5, y + h - 1.5), (x + .5, y + h - 1.5)), ((x + .5, y + h - 1.5), (x + .5, y + .5))): strich(dd, a, b, 110, 4)
+    save("platine", np.dstack([np.asarray(i.resize((S_, S_), k)).astype(float) / 255 for i, k in ((im, 1), (pad, 1), (ph, 0))]))
+    S2 = 512; y, x = np.mgrid[0:S2, 0:S2] / S2 * 8; h = np.zeros((S2, S2))                  # Riffelblech: Traenen im Wechsel
+    for i in range(8):
+        for j in range(8):
+            a = PI_4 if (i + j) % 2 else -PI_4; dx, dy = x - i - .5, y - j - .5; u, v = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a); h = np.maximum(h, np.clip(1 - np.maximum(np.abs(u) / .40, 0) ** 2 - (v / .10) ** 2, 0, 1) ** .5)
+    save("riffel_n", nrm(h + .04 * spec(S2, 1.2, 91, 8), 5)); k = spec(S2, 1.4, 92, 6)
+    # Zeichensatz fuer Datenregen und Bildschirme: 16 x 8 Felder aus 5x7-Punkten, dazu 0 und 1
+    rz = np.random.default_rng(9); z = np.zeros((8 * 16, 16 * 16)); NULL_ = ["01110", "10001", "10011", "10101", "11001", "10001", "01110"]; EINS = ["00100", "01100", "00100", "00100", "00100", "00100", "01110"]
+    for n in range(128):
+        m = np.array([[int(c) for c in r] for r in (NULL_ if n % 2 == 0 else EINS)]) if n < 64 else np.repeat(rz.random((7, 5)) < .48, 1, 0); m = np.kron(m, np.ones((2, 2))); yy, xx = n // 16 * 16, n % 16 * 16; z[yy + 1:yy + 15, xx + 3:xx + 13] = m
+    save("zeichen", np.dstack([np.kron(z, np.ones((2, 2)))] * 3))
+    import cyber_common as cc
+    H, _ = cc.karte(); land = np.kron(H > -60, np.ones((4, 4))) > 0; d = ni.distance_transform_edt(~land) * .5; save("kueste_cyber", np.dstack([np.clip(d / 24, 0, 1), np.kron(H == cc.SEE, np.ones((4, 4))), np.zeros_like(d)]))
+PI_4 = math.pi / 4
 def tex(f): f(); return f.__name__
 
 # ---------- Himmel ----------
@@ -226,11 +274,12 @@ def sdf():
     dist = ni.distance_transform_edt(~m) * 2 * ext / S
     save("shore", np.clip(dist / 24., 0, 1))
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "suess", "zirkus", "sky"]
+    os.makedirs(OUT, exist_ok=True); what = sys.argv[1:] or ["tex", "sdf", "suess", "zirkus", "cyber", "sky"]
     if "sky" in what: vol()
     with Pool(4) as p:
         if "tex" in what: print(p.map(tex, [t_grass, t_rock, t_sand, t_wood, t_brick, t_misc, t_leaf, t_krume, t_watte]))
         if "sdf" in what: sdf()
         if "suess" in what: print(p.map(tex, [t_krume, t_watte, suess]))
         if "zirkus" in what: print(p.map(tex, [zirkus]))
+        if "cyber" in what: print(p.map(tex, [cyber]))
         if "sky" in what: sky(p)

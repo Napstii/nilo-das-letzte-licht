@@ -28,7 +28,7 @@ var _soll := {}                   ## ... und wie viele Teile es von Anfang an wa
 
 func grund(name_: String) -> void:
 	welt = name_; Game.level = self; Game.world = name_; _sun = $Sonne; look = Look.new(); add_child(look); look.setup($Umgebung, _sun); fast = "--fast" in OS.get_cmdline_user_args()
-	add_child(Hud.new()); player = $Nilo; start = player.position; var cam := CamRig.new(); cam.target = player; add_child(cam); cam.snap(0.0); spuren = Spuren.new(); add_child(spuren); boat = $Boot; _setup_boat(); fern = Fernsicht.new(); add_child(fern)
+	add_child(Hud.new()); player = $Nilo; start = player.position; var cam := CamRig.new(); cam.target = player; add_child(cam); cam.snap(0.0); spuren = Spuren.new(); add_child(spuren); boat = $Boot; _setup_boat(); fern = FernCyber.new() if name_ == "cyber" else Fernsicht.new(); add_child(fern)
 func set_quality(q: int) -> void:
 	look.quality(q); var pc := Look.plus(); q = mini(q, 2)
 	for g in _grass: g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.35, 0.65, 1.0][q]); g.visibility_range_end = [22.0, 34.0, 46.0][q] * (1.7 if pc else 1.0); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc and q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fern.stufe(q)
@@ -36,6 +36,9 @@ func schaukeln() -> void: if boat: boat.position.y = _boat_y + sin(beat_time * 0
 func bodenart(p: Vector3) -> int: return boden.art(p.x, p.z) if boden else Boden.NICHTS
 ## Womit es spritzt, wenn jemand hineinfaellt
 func nass(_p: Vector3) -> String: return "splash"
+## Wer hier tiefer kommt, ist hineingefallen
+func tief(_p: Vector3) -> float: return -0.55
+static func netz_von(m: String) -> Mesh: var s := (load("res://assets/models/%s.glb" % m) as PackedScene).instantiate(); var q: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return q
 func rede(v: Volk) -> String: return v.text
 func laternen() -> Array: return get_tree().get_nodes_in_group("laternen")
 

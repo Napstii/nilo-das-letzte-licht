@@ -22,9 +22,9 @@ func _ready() -> void:
 		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
 	for i in 18:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "hover", "amb_sea", "amb_birds"]:
+	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "mus_cyber_a", "mus_cyber_b", "mus_cyber_c", "hover", "amb_sea", "amb_birds"]:
 		if _s.has(n): (_s[n] as AudioStreamOggVorbis).loop = true
-	for n: String in ["world", "suess", "zirkus"]:
+	for n: String in ["world", "suess", "zirkus", "cyber"]:
 		var y := AudioStreamSynchronized.new(); var e: Array = ["a", "b", "c"].filter(func(k: String) -> bool: return _s.has("mus_%s_%s" % [n, k])); y.stream_count = e.size(); for i in e.size(): y.set_sync_stream(i, _s["mus_%s_%s" % [n, e[i]]])
 		_sync[n] = y
 	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:

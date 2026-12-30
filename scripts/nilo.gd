@@ -192,7 +192,7 @@ func _physics_process(dt: float) -> void:
 	_auf_neu = neu      # beides zusammen: ein Druck aus dem Touchknopf gilt erst einen Schritt spaeter als frisch und schoesse sonst doppelt
 	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or druck): _aufsatz(_auf_buf > 0.0)
 	if ctl and not maus and Game.frisch("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
-	if global_position.y < -0.55 and not _dead: _drown()
+	if global_position.y < Game.level.tief(global_position) and not _dead: _drown()
 	_visuals(dt, dir)
 
 func _normal(dt: float, dir: Vector3, ctl: bool) -> void:

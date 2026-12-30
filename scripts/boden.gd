@@ -2,7 +2,7 @@ class_name Boden
 extends Resource
 ## Hoehe und Bodenart auf einem Raster. Wird beim Bau der Welt aus den Gelaendemeshes gerechnet; Gras, Spuren und Schritte lesen hier nach.
 
-enum {NICHTS, WIESE, SAND, WEG, SCHOKO, GUSS}
+enum {NICHTS, WIESE, SAND, WEG, SCHOKO, GUSS, PLATINE, ASPHALT, BLECH, PLATTE, PLASTIK, ALU, GLITCH}
 @export var x0 := 0.0
 @export var z0 := 0.0
 @export var cell := 0.5

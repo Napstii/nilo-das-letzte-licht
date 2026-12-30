@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/cyber.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/platine.png" id="platine"]
+[ext_resource type="Texture2D" path="res://assets/textures/riffel_n.png" id="riffel_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/zeichen.png" id="zeichen"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="detail_n"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/platine = ExtResource("platine")
+shader_parameter/riffel_n = ExtResource("riffel_n")
+shader_parameter/zeichen = ExtResource("zeichen")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/detail_n = ExtResource("detail_n")

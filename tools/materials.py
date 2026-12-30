@@ -65,3 +65,6 @@ cull_mode = 2
 vertex_color_use_as_albedo = true
 roughness = 0.85
 """)
+
+# ---------- Bin-Bin-Insel ----------
+tres("m_cyber", "cyber", dict(platine="platine", riffel_n="riffel_n", zeichen="zeichen", noise_t="noise", detail_n="detail_n"), {}); tres("m_glitch", "glitch", dict(zeichen="zeichen", noise_t="noise"), {}); tres("m_wolkenklotz", "wolkenklotz", dict(noise_t="noise"), {})

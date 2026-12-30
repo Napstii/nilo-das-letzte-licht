@@ -79,6 +79,14 @@ wach={
 "type": "float",
 "value": 0.0
 }
+strom={
+"type": "float",
+"value": 1.0
+}
+glitch_k={
+"type": "float",
+"value": 1.0
+}
 sky_mood={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)
