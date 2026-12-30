@@ -36,7 +36,7 @@ Diese Datei sammelt, was für jede Arbeit an diesem Projekt gilt. Das Repository
 5. In der Antwort **immer die direkten GitLab-Links** zu APK und ZIP mitschicken.
 
 ## Technik
-- Welten werden von Skripten gebaut: `tools/build_level.gd`, `build_suess.gd`, `build_zirkus.gd`; Szenen nie von Hand ändern.
+- Welten werden von Skripten gebaut: `tools/build_level.gd`, `build_suess.gd`, `build_zirkus.gd`, `build_cyber.gd`; Szenen nie von Hand ändern.
 - GDScript hier ist dicht geschrieben: `for x in y: a; b` führt **alles** in der Zeile in der Schleife aus, ebenso `if`. Danach eine neue Zeile beginnen.
 - Zeitgeber mit `create_timer(t, false)`, damit sie in der Pause stehen bleiben.
 - Karten: `tools/karten_spiel.sh`. Musik: `tools/band.py`. Texturen: `tools/textures.py`.

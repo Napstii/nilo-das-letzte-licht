@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8. Prototyp 0.9: das Vorspiel auf der Insel und zwei große Welten, das Süße Paradies und der Zirkus Absurdio.
+3D-Platformer, gebaut mit Godot 4.8. Version 1.0: das Vorspiel auf der Insel und drei große Welten, das Süße Paradies, der Zirkus Absurdio und die Bin-Bin-Insel.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -11,14 +11,15 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 - **Die Insel**: Vorspiel und Übungsgelände. In jedem Abschnitt lernt man etwas Neues.
 - **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, die anderen kann man zusätzlich suchen. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
 - **Zirkus Absurdio**: offene Welt mit 30 Lichtenergien, zwölf braucht man für die Geschichte. Am Anfang ist alles dunkel, mit jedem Licht gehen Lampen, Karussells und Musik wieder an. Es gibt Rätsel, Sprungstrecken, Jahrmarktbuden und den Springteufel Kasimir im großen Zelt. Frau Flicken verkauft einen Clownshut mit Bommeln und die passende Bemalung.
-- **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut. Der zweite, die Klatschhand aus dem Zirkus, packt Ringe, Kisten und Kurbeln und zieht Nilo hin oder die Sachen her.
+- **Bin-Bin-Insel**: offene Welt in einer dicken Wolke, geformt wie eine 1 und eine 0. In der Mitte der 0 liegt die Großstadt Electri\*CITY mit Hochbahn, Dächern und Spielhalle, dazwischen der Glitch-Ecksee. 38 Lichtenergien, 16 braucht man für die Geschichte: Sprungstrecken, Rätsel, Zeitrennen, vier Spielautomaten, ein flaches Pixelspiel an der Hauswand und eine Tastatur, auf der man durch Springen tippt. Einige Lichter gehen nur mit den Aufsätzen aus den früheren Welten. Ganz oben auf dem Serverturm sitzt Kopirr, der alles nachmacht. Bei Herrn Rausch gibt es leuchtende Kopfhörer und eine Pixel-Bemalung.
+- **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut. Der zweite, die Klatschhand aus dem Zirkus, packt Ringe, Kisten und Kurbeln und zieht Nilo hin oder die Sachen her. Der dritte ist der Zeitlupen-Knopf von der Bin-Bin-Insel: Er hält ein Ding für ein paar Sekunden an, auch mitten in der Luft.
 
 ## Herunterladen
 
-Aktueller Stand: Prototyp 0.9.0
+Aktueller Stand: 1.0.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Windows.zip)** (118 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/0.9.0/Nilo-Android.apk)** (141 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.0.0/Nilo-Windows.zip)** (148 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.0.0/Nilo-Android.apk)** (180 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 
@@ -59,6 +60,7 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 | `godot --headless --path . res://tools/build_level.tscn` | Insel aus `level/layout.json` zusammensetzen |
 | `godot --headless --path . --fixed-fps 60 res://tools/build_suess.tscn` | Süßes Paradies zusammensetzen |
 | `godot --headless --path . --fixed-fps 60 res://tools/build_zirkus.tscn` | Zirkus Absurdio zusammensetzen |
+| `godot --headless --path . --fixed-fps 60 res://tools/build_cyber.tscn` | Bin-Bin-Insel zusammensetzen |
 | `tools/karten_spiel.sh` | gemalte Karten der Welten für das Spiel |
 | `tools/test.sh` | Spieltests: ein Bot spielt alle Welten mit echten Eingaben |
 | `tools/film.sh <ordner> <szene>` | Einzelbilder aus Spiel und Zwischensequenzen, mit `R=forward_plus` in der PC-Fassung |
@@ -73,7 +75,7 @@ Eine APK mit anderem Schlüssel lässt sich erst installieren, nachdem die alte 
 
 ## Instrumente
 
-Die Musik spielt mit Instrumentenaufnahmen aus dem SoundFont [MuseScore_General](https://musescore.org/en/handbook/soundfonts-and-sfz-files) von S. Christian Collins, Frank Wen, Michael Cowgill und anderen (MIT-Lizenz, Text in `assets/audio/LIZENZ-Instrumente.txt`). Alle Stücke sind für das Spiel geschrieben.
+Die Musik spielt mit Instrumentenaufnahmen aus dem SoundFont [MuseScore_General](https://musescore.org/en/handbook/soundfonts-and-sfz-files) von S. Christian Collins, Frank Wen, Michael Cowgill und anderen (MIT-Lizenz, Text in `assets/audio/LIZENZ-Instrumente.txt`). Alle Stücke sind für das Spiel geschrieben. Die 8-Bit-Stimmen der Bin-Bin-Insel rechnet `tools/band.py` selbst: Rechteck, Dreieck und Rauschen wie in alten Spielgeräten.
 
 ## Schriften
 
