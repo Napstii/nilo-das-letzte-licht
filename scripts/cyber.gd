@@ -50,7 +50,7 @@ func _bilder() -> void:
 		var q: Node = m.get_parent()
 		while q != self and not q.has_meta("bilder"): q = q.get_parent()
 		if q == self: continue
-		var b: Array = q.get_meta("bilder"); var i := int(str(m.name).trim_prefix("schirm")); if i < b.size(): m.set_instance_shader_parameter("bild", float(b[i][0])); m.set_instance_shader_parameter("takt", float(b[i][1])); m.set_instance_shader_parameter("zahl", float(b[i][2]))
+		var b: Array = q.get_meta("bilder"); var i := int(str(m.name).trim_prefix("schirm")); if i < b.size(): m.set_instance_shader_parameter("bild", float(b[i][0])); m.set_instance_shader_parameter("takt", float(b[i][1])); m.set_instance_shader_parameter("zahl", float(b[i][2])); m.set_instance_shader_parameter("weit", float(b[i][3]) if b[i].size() > 3 else 1.0)
 
 # ---------------------------------------------------------------- Serverturm
 func firewall(t: Turmtuer) -> void:
@@ -88,6 +88,8 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"kinder": if not Game.flags.has("kinder_text"): Game.flags["kinder_text"] = true; _merk("Aus einem Virenkind werden zwei kleine!\nHüpf denen auch noch auf den Kopf, dann sind sie weg.", 4.5)
 		"ringe": _merk("Die Zeit ist um. Du hast %d von %d Ringen geschafft.\nStampf wieder auf den Knopf, dann geht es von vorne los." % [a, b], 5.0)
 		"kabel": _merk("Das war noch nicht lang genug. Stampf wieder auf den Knopf,\ndann fangen die Kabel von vorne an.", 5.0)
+		"steg": _merk("Hier legt nur das Floß an. Fahr damit bis an den Steg,\ndann bekommst du das Licht.", 5.0)
+		"weg": _merk("Hier liegt erst etwas, wenn du auf jeder der sieben\nunsichtbaren Platten gestanden hast.", 5.0)
 		"sturm": _merk("Die Tasten sind alle wieder da. Du kannst es gleich\nnoch mal versuchen.", 4.0)
 		"spiel": _merk("Das waren alle drei Versuche. Stell dich einfach wieder\nvor den Automaten, wenn du noch mal willst.", 4.5)
 		"wischer": if not Game.flags.has("wischer_text"): Game.flags["wischer_text"] = true; _merk("@Einheit@Neustart fertig. Oh, hallo!\nEntschuldigung, ich habe eben komplett gesponnen.", 4.5)

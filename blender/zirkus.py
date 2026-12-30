@@ -27,8 +27,8 @@ def fertig(name, ps, lampen=None, col=False, ground=None, dist=.8, rays=24, extr
     o.name = name + ("-col" if col else ""); export(name, out); [bpy.data.objects.remove(q) for q in out]
 def stern(R, r, z, h, m, n=5, a0=PI / 2):
     v = [(C(a0 + PI * k / n) * (R if k % 2 == 0 else r), S(a0 + PI * k / n) * (R if k % 2 == 0 else r)) for k in range(2 * n)]; o = obj("st", [(x, y, z) for x, y in v] + [(x, y, z + h) for x, y in v], [list(range(2 * n))[::-1], list(range(2 * n, 4 * n))] + [[k, (k + 1) % (2 * n), (k + 1) % (2 * n) + 2 * n, k + 2 * n] for k in range(2 * n)], m, False); return o
-def schrift(t, size, m, ex=.04, bev=.012):
-    fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", "Londrina.ttf"), check_existing=True)
+def schrift(t, size, m, ex=.04, bev=.012, font="Londrina"):
+    fnt = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts", font + ".ttf"), check_existing=True)
     tc = bpy.data.curves.new("t", "FONT"); tc.body = t; tc.font = fnt; tc.size = size; tc.extrude = ex; tc.bevel_depth = 0.; tc.align_x = "CENTER"; tc.align_y = "CENTER"; tc.resolution_u = 2; tc.bevel_resolution = 0; q = bpy.data.objects.new("t", tc); bpy.context.collection.objects.link(q)
     me = bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); q = bpy.data.objects.new("t", me); bpy.context.collection.objects.link(q)
     import bmesh; b = bmesh.new(); b.from_mesh(me); weg = [v for v in b.verts if abs(v.co.x) > .5 * len(t) * size + .1 or abs(v.co.y) > .75 * size or not math.isfinite(v.co.length)]; print("SCHRIFT", t, len(weg)); bmesh.ops.delete(b, geom=weg, context="VERTS"); b.to_mesh(me); b.free()      # der Fuellalgorithmus wirft bei manchen Buchstaben einzelne Punkte weit hinaus

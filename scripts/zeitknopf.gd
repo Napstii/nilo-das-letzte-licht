@@ -1,6 +1,6 @@
 class_name Zeitknopf
 extends Node3D
-## Dritter Aufsatz: haelt an, was der Kreis zeigt. Immer nur eins auf einmal, wer das naechste anhaelt, laesst das vorige laufen.
+## Dritter Aufsatz: haelt an, was der Kreis zeigt. Immer nur eins auf einmal. Noch ein Druck laesst es sofort wieder laufen, und je kuerzer es stand, desto schneller ist der Knopf wieder bereit.
 var p: Nilo
 var vor: Standbild
 var jetzt: Standbild
@@ -25,16 +25,24 @@ func suche() -> Standbild:
 		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, s.global_position, 1)); if h and h.collider != s._wer and not s._wer.is_ancestor_of(h.collider) and h.position.distance_to(s.global_position) > s.dicke + 0.4: continue
 		best = s; wert = w
 	return best
+func haelt() -> bool: return is_instance_valid(jetzt) and jetzt.steht
+var _lang := 0.0                       ## so lange steht es schon
+var _hielt := false
+func _wieder() -> void: _hielt = false; Game.kalt["zeit"] = maxf(0.25, float(Aufsaetze.LISTE.zeit.kalt) * clampf(_lang / Standbild.DAUER, 0.0, 1.0)); jetzt = null
 func los() -> void:
+	if haelt(): Sfx.at("zeit_weiter", jetzt.global_position, -3, 0.03); p.n0l1.schuss(); Game.buzz(20, 0.4); jetzt.frei(); _wieder(); return
 	var z := suche(); p.n0l1.schuss(); Game.buzz(30, 0.6); if p.st == Nilo.S.NORMAL and p.is_on_floor(): p.act("schuss", 0.03); p._anim_hold = 0.22
 	if z == null: Game.kalt["zeit"] = 0.8; Sfx.play("leer", -5); p.n0l1.spiel("nein", 0.08); return
-	if is_instance_valid(jetzt) and jetzt.steht: jetzt.frei()
-	jetzt = z; Game.kalt["zeit"] = Aufsaetze.LISTE.zeit.kalt; z.halt(); Sfx.play("zeit_an", -2, 0.03); Game.cam.shake(0.08); Fx.hitstop(0.05); _w = 0.0; _welle.global_position = p.n0l1.muendung()
+	jetzt = z; _lang = 0.0; _hielt = true; Game.kalt["zeit"] = 0.0; z.halt(); Sfx.play("zeit_an", -2, 0.03); Game.cam.shake(0.08); Fx.hitstop(0.05); _w = 0.0; _welle.global_position = p.n0l1.muendung()
 func _physics_process(dt: float) -> void:
-	var zeigen := an() and Game.state == Game.State.PLAY and not p._dead and float(Game.kalt.get("zeit", 0.0)) <= 0.0; if zeigen and Engine.get_physics_frames() % 3 == 0: vor = suche()
+	if _hielt: if haelt(): _lang += dt if Game.state == Game.State.PLAY else 0.0
+	if _hielt and not haelt(): _wieder()
+	var zeigen := an() and not haelt() and Game.state == Game.State.PLAY and not p._dead and float(Game.kalt.get("zeit", 0.0)) <= 0.0; if zeigen and Engine.get_physics_frames() % 3 == 0: vor = suche()
 	if not zeigen or not is_instance_valid(vor): vor = null
 	_mk = move_toward(_mk, 1.0 if vor else 0.0, dt * 8.0); _marke.visible = _mk > 0.01; if vor: _marke.global_position = vor.global_position
 	if _marke.visible: (_marke.material_override as ShaderMaterial).set_shader_parameter("an", _mk)
 	_w += dt; _welle.visible = _w < 0.45; if _welle.visible: var k := _w / 0.45; _welle.scale = Vector3.ONE * (0.3 + 9.0 * k * (2.0 - k)); (_welle.material_override as ShaderMaterial).set_shader_parameter("k", k)
 ## Zurueckgesetzt oder Welt gewechselt
-func einpacken() -> void: vor = null; if is_instance_valid(jetzt): jetzt.frei(); jetzt = null
+func einpacken() -> void:
+	vor = null; if is_instance_valid(jetzt): jetzt.frei()
+	_hielt = false; jetzt = null

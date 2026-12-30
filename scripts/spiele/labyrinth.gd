@@ -54,6 +54,7 @@ func _neu() -> void:
 func _nach_treffer() -> void:
 	_angst = 0.0; for i in 4: var k := _k[i]; k.c = Vector2i(8 + i % 3, 9); k.z = k.c; k.u = 1.0; k.warte = 0.3 + 2.6 * i; k.blass = false; k.d = Vector2i(0, -1); (k.n as Node3D).position = ort(k.c); _farbe(k)
 func _farbe(k: Dictionary) -> void: (k.r as StandardMaterial3D).albedo_color = Color(0.4, 0.5, 2.0) if k.blass else FARBE[k.i]; (k.a as AnimationPlayer).play("dizzy" if k.blass else "walk", 0.1)
+func springt() -> bool: return false
 func soll() -> int: return _punkte.size()
 func _kamera(dt: float) -> void: var l := to_local(Game.player.global_position); var z := to_global(Vector3(clampf(l.x, -8.0, 8.0), 0, clampf(l.z, -13.0, 12.0))); kam_z = z if dt >= 1.0 or kam_z == Vector3.ZERO else kam_z.lerp(z, 1.0 - exp(-dt * 6.0)); kam_o = kam_z + Vector3(0, 18.5, 9.5); kam_fov = 46.0
 func _lauf(dt: float) -> void:
@@ -68,7 +69,7 @@ func _lauf(dt: float) -> void:
 ## Ein Virenkind: geht von Zelle zu Zelle und entscheidet an jeder neu. Jedes jagt anders
 func _kind(k: Dictionary, dt: float, pl: Vector3, pc: Vector2i) -> void:
 	var n: Node3D = k.n; if k.warte > 0.0: k.warte -= dt; n.position.y = absf(sin(_t * 5.0 + k.i)) * 0.25; return
-	var v := 3.2 if k.blass else (4.7 + 1.1 * _hat / float(soll())) * milde(); k.u += v * dt / M
+	var v := 3.2 if k.blass else (4.5 + 0.9 * _hat / float(soll())) * milde(); k.u += v * dt / M
 	if k.u >= 1.0:
 		k.u = fmod(k.u, 1.0) if k.u < 2.0 else 0.0; k.c = k.z; var best := 1e9; var wahl: Vector2i = -k.d; var ziel := _ziel(k, pc)
 		for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:

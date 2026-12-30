@@ -79,5 +79,115 @@ def alle():
     b = B((0, 24, 12)); b.d.polygon([(64, 8), (102, 22), (98, 58), (64, 84), (30, 58), (26, 22)], fill=GRUEN); b.d.line([(46, 44), (60, 60), (84, 30)], fill=SCHW, width=8); b.t("SICHER", 96, 3, GRUEN); o.append(b)
     b = B((40, 0, 0)).rahmen(ROT, 5); b.d.polygon([(64, 14), (106, 80), (22, 80)], fill=GELB); b.r(60, 34, 8, 24, SCHW).r(60, 64, 8, 8, SCHW); b.t("VIRUS!", 92, 3, WEISS, sch=ROT); o.append(b)
     return o
+# ---------------------------------------------------------------- Breite Bilder (2:1), 128 x 64 Punkte, Bogen 4 x 4 -> werbung_breit.png
+class W(B):
+    def __init__(s, bg=SCHW): s.i = Image.new("RGB", (128, 64), bg); s.d = ImageDraw.Draw(s.i)
+    def g(s, t, y, k, c, cx=64, sch=None): return s.t(t, y, k, c, cx - s.breite(t.upper(), k) // 2, sch)
+NILO = ["...OO...", "..OOOO..", ".OOOOOO.", "OOOOOOOO", ".YYYYYY.", ".YBYYBY.", ".YYYYYY.", ".OOOOOO."]; NP = {"O": ORAN, "Y": GELB, "B": SCHW}
+KUGEL = [".AAA.", "AWAAA", "AAAAA", "AAAAD", ".ADD."]
+def labyrinth(k):
+    b = W((0, 0, 24)); w = BLAU
+    for q in ((4, 9, 120, 2), (4, 60, 120, 2), (4, 9, 2, 53), (122, 9, 2, 53), (14, 19, 22, 9), (44, 19, 14, 9), (70, 19, 14, 9), (92, 19, 22, 9), (14, 42, 22, 10), (92, 42, 22, 10), (63, 9, 2, 10), (63, 52, 2, 10)): b.r(*q, w)
+    for q in ((16, 21, 18, 5), (46, 21, 10, 5), (72, 21, 10, 5), (94, 21, 18, 5), (16, 44, 18, 6), (94, 44, 18, 6)): b.r(*q, (0, 0, 24))
+    b.d.rectangle([48, 35, 79, 48], outline=w, width=2); b.r(58, 35, 12, 2, PINK)
+    x = 52 + k * 8
+    for i in range(29):
+        px = 9 + i * 4
+        if px > x + 8 or px < x - 40: b.r(px, 31, 1, 1, WEISS)
+        if i % 2 and 60 <= px or px < 60 and i % 2 == 0: b.r(px, 56, 1, 1, WEISS); b.r(px, 14, 1, 1, WEISS)
+    for y in range(18, 56, 5): b.r(9, y, 1, 1, WEISS).r(118, y, 1, 1, WEISS)
+    b.r(8, 13, 3, 3, GELB).r(117, 13, 3, 3, GELB); b.bild(x, 28, 1, NILO, NP); [b.bild(x - 20 - i * 17, 27 if (i + k) % 2 else 28, 1, GEIST, {"#": c, "W": WEISS, "B": SCHW}) for i, c in enumerate((PINK, TUER))]; b.bild(55, 38, 1, GEIST, {"#": GRUEN, "W": WEISS, "B": SCHW}); b.t("4820", 1, 1, WEISS, 6).t("BESTE 9990", 1, 1, ROT, 63); return b
+def kloetze(k):
+    b = W((10, 4, 26)); f = {"I": TUER, "O": GELB, "T": LILA, "S": GRUEN, "Z": ROT, "L": ORAN, "J": BLAU}
+    b.r(42, 0, 2, 64, WEISS).r(84, 0, 2, 64, WEISS)
+    def st(x, y, c): b.r(44 + x * 5, 64 - (y + 1) * 5, 5, 5, tuple(v // 2 for v in f[c])).r(44 + x * 5, 64 - (y + 1) * 5, 4, 4, f[c]).r(44 + x * 5, 64 - (y + 1) * 5, 4, 1, WEISS)
+    for y, z in enumerate(("IIIIOO.L", "JZZTOO.L", "JJJZZ.LL"[::1], "..T.SS..")):
+        for x, c in enumerate(z):
+            if c != ".": st(x, y, c)
+    for x, y in ((6, 0), (6, 1), (6, 2), (6, 3)): st(x, y + (6 - k * 3), "I")
+    b.t("REIHEN", 5, 1, WEISS, 4).t("38", 15, 2, GRUEN, 4).t("STUFE", 36, 1, WEISS, 4).t("4", 46, 2, GELB, 4).t("NEU", 5, 1, WEISS, 92)
+    for x, y in ((0, 0), (1, 0), (2, 0), (1, 1)): b.r(96 + x * 6, 17 + y * 6, 5, 5, LILA).r(96 + x * 6, 17 + y * 6, 5, 1, WEISS)
+    b.t("PUNKTE", 40, 1, WEISS, 90).t("7310", 50, 1, TUER, 90); return b
+def platten(k):
+    b = W((20, 3, 12))
+    for i in range(3):
+        y = 24 + i * 15; a, c = ((4, y), (100, y + 5)) if i % 2 == 0 else ((24, y + 5), (122, y))
+        b.d.line([a, c], fill=ROT, width=3); b.d.line([(a[0], a[1] - 2), (c[0], c[1] - 2)], fill=(255, 150, 90))
+        for q in range(a[0] + 4, c[0], 8): b.r(q, int(a[1] + (c[1] - a[1]) * (q - a[0]) / (c[0] - a[0])), 1, 1, SCHW)
+    for x in (108, 114): b.r(x, 14, 1, 18, TUER)
+    for y in range(15, 32, 3): b.r(108, y, 7, 1, TUER)
+    for x in (12, 18): b.r(x, 30, 1, 17, TUER)
+    for y in range(31, 47, 3): b.r(12, y, 7, 1, TUER)
+    for x, y in ((38 + k * 7, 20 + k), (92 - k * 7, 35 + k), (64 + k * 7, 52 + k // 2)): b.d.ellipse([x - 4, y - 4 - (y > 45), x + 4, y + 4 - (y > 45)], fill=(200, 205, 220), outline=WEISS); b.r(x - 1, y - 1 - (y > 45), 2, 2, SCHW)
+    b.bild(8 + k * 4, 49, 1, NILO, NP); b.bild(8, 8 + k, 1, V, {"#": LILA}); b.r(28, 18, 3, 3, GELB); b.t("1UP 3", 1, 1, WEISS, 6).t("12500", 1, 1, GELB, 88); return b
+def alarm(k):
+    b = W((0, 0, 10)); r = random.Random(3); [b.r(r.randint(0, 127), r.randint(8, 50), 1, 1, r.choice(((60, 60, 90), (120, 120, 160)))) for _ in range(40)]
+    for j, c in enumerate((PINK, GRUEN)): [b.bild(8 + i * 20 + k * 3, 10 + j * 11, 1, V, {"#": c}) for i in range(5) if (i, j) != (3, 1)]
+    b.bild(66 + k * 3, 19, 1, ["#..#..#", ".#...#.", "#.....#", ".#...#.", "#..#..#"], {"#": GELB})
+    for x in (14, 46, 78, 110): b.r(x - 6, 44, 13, 5, TUER).r(x - 4, 42, 9, 2, TUER).r(x - 2, 47, 5, 2, (0, 0, 10))
+    b.r(68, 38 - k * 8, 1, 5, WEISS).r(30, 30 + k * 6, 1, 4, ROT); b.r(62, 55, 13, 4, GELB).r(66, 52, 5, 3, GELB).r(68, 50, 1, 2, GELB); b.t("WELLE 6", 1, 1, WEISS, 6).t("08150", 1, 1, GRUEN, 92); b.r(0, 61, 128, 1, GRUEN); return b
+def pfeile(hoch, k):
+    b = W((4, 14, 20)); bb = 20; an = GRUEN if hoch else ORAN; aus_ = tuple(v // 6 for v in an)
+    for s in (0, 1):
+        for i in range(2):
+            y = (30 - i * 15) if hoch else (8 + i * 15)
+            for j in range(12): yy = y + (j if j < 6 else 11 - j) * (-1 if hoch else 1) + (10 if hoch else 0); b.r((3 + j) + s * 110, yy, 1, 5, an if i == k else aus_)
+    if hoch: b.g("OBEN", 10, 2, WEISS).g("DRÜBER", 32, 2, GRUEN)
+    else: b.g("BLEIB", 10, 2, WEISS).g("UNTEN", 30, 2, ORAN)
+    return b
+def breitgrins(o, z):
+    b = W((62, 12, 110)); b.r(28, 8 + o, 16, 16, WEISS).r(84, 8 + o, 16, 16, WEISS).r(36, 14 + o, 8, 10, SCHW).r(92, 14 + o, 8, 10, SCHW)
+    for i, y in enumerate((0, 5, 9, 11, 12, 12, 12, 12, 11, 9, 5, 0)): b.r(28 + i * 6, 32 + y, 6, 10, WEISS)
+    for i in range(1, 12): b.r(28 + i * 6, 32, 1, 24, (62, 12, 110))
+    if z: b.r(64, 50, 18, 13, PINK).r(72, 50, 2, 9, (170, 10, 90))
+    return b
+def rechner(k):
+    b = W((8, 40, 90)); [b.r(0, y, 128, 1, (8, 44 + y // 2, 96 + y // 2)) for y in range(0, 64, 2)]
+    b.r(10, 7, 108, 42, (225, 228, 240)).r(10, 7, 108, 9, LILA).r(110, 9, 6, 5, ROT); b.t("NEUES SPIEL.TXT", 8, 1, WEISS, 14)
+    b.t("LIEBE BIN-BINS,", 20, 1, SCHW, 15).t("HEUTE IST TURNIER", 30, 1, SCHW, 15).t("AB 20 UHR", 40, 1, SCHW, 15)
+    if k: b.r(75, 40, 5, 7, SCHW)
+    b.r(0, 57, 128, 7, (20, 20, 40)).r(1, 58, 22, 5, GRUEN).t("20:01", 57, 1, WEISS, 100); return b
+def breit(): return [labyrinth(0), kloetze(0), platten(0), alarm(0), labyrinth(1), kloetze(1), platten(1), alarm(1), pfeile(True, 0), pfeile(True, 1), pfeile(False, 0), pfeile(False, 1), breitgrins(0, False), breitgrins(-3, True), rechner(0), rechner(1)]
+# ---------------------------------------------------------------- Bedruckte Leuchtkaesten ueber den Automaten (4:1), gemalte Schriftzuege -> automaten_titel.png
+def titel():
+    from PIL import ImageFont, ImageFilter
+    im = Image.new("RGB", (2048, 2048)); BW, BH = 2048, 512
+    def fnt(n, g): return ImageFont.truetype(os.path.join(R, "assets", "fonts", n + ".ttf"), g)
+    def flaeche(a, b):
+        q = Image.new("RGB", (BW, BH)); d = ImageDraw.Draw(q)
+        for y in range(BH): d.line([(0, y), (BW, y)], fill=tuple(int(a[i] + (b[i] - a[i]) * y / BH) for i in range(3)))
+        return q
+    def zug(q, t, n, g, mitte, oben, unten, kante, schief=0., tief=16, dicke=9):
+        """Schriftzug mit Verlauf, dunkler Kontur und gemalter Tiefe"""
+        f = fnt(n, g); m = Image.new("L", (BW, BH)); ImageDraw.Draw(m).text(mitte, t, font=f, fill=255, anchor="mm"); s = Image.new("L", (BW, BH)); ImageDraw.Draw(s).text(mitte, t, font=f, fill=255, anchor="mm", stroke_width=dicke)
+        if schief: k = (1, schief, -schief * mitte[1], 0, 1, 0); m = m.transform((BW, BH), Image.AFFINE, k, Image.BICUBIC); s = s.transform((BW, BH), Image.AFFINE, k, Image.BICUBIC)
+        for i in range(tief, 0, -1): q.paste(kante, (i, i), s)
+        q.paste(kante, (0, 0), s); q.paste(flaeche(oben, unten), (0, 0), m); gl = Image.new("L", (BW, BH)); ImageDraw.Draw(gl).rectangle([0, 0, BW, mitte[1] - g * .06], fill=90); q.paste((255, 255, 255), (0, 0), Image.composite(gl, Image.new("L", (BW, BH)), m)); return q
+    # Punktejagd: gelbe Comicschrift, links Nilo als Laterne, rechts fliehende Virenkinder
+    def figur(q, rows, pal, x, y, k):
+        d = ImageDraw.Draw(q)
+        for j, z in enumerate(rows):
+            for i, c in enumerate(z):
+                if c in pal: d.rectangle([x + i * k, y + j * k, x + i * k + k - 1, y + j * k + k - 1], fill=pal[c])
+    q = flaeche((10, 14, 90), (4, 4, 30)); d = ImageDraw.Draw(q); [d.rounded_rectangle([14 + i * 14, 14 + i * 14, BW - 15 - i * 14, BH - 15 - i * 14], 60, outline=c, width=7) for i, c in ((0, (70, 110, 255)), (1, (30, 50, 170)))]
+    figur(q, NILO, NP, 70, 130, 30); figur(q, GEIST, {"#": PINK, "W": WEISS, "B": SCHW}, 1745, 160, 17); zug(q, "Punktejagd", "LilitaOne", 280, (1030, 250), (255, 240, 90), (255, 150, 20), (90, 10, 10), .10); im.paste(q, (0, 0))
+    # Kloetzchenregen: jeder Buchstabe steht auf seinem eigenen Stein
+    q = flaeche((40, 6, 70), (10, 2, 30)); d = ImageDraw.Draw(q); r = random.Random(8); fa = (TUER, GELB, LILA, GRUEN, ROT, ORAN, (80, 120, 255))
+    for i in range(46): x, y = r.randrange(0, 32) * 64, r.randrange(0, 8) * 64; c = tuple(v // 5 for v in r.choice(fa)); d.rectangle([x + 3, y + 3, x + 60, y + 60], fill=c)
+    t = "KLÖTZCHENREGEN"; f = fnt("Bungee", 118)
+    for i, ch in enumerate(t):
+        x = 70 + i * 137; y = 190 + (0, 26, -14, 12, -30, 20, -6, 30, -20, 8, -26, 18, -10, 24)[i]; c = fa[i % 7]; hell = tuple(min(255, v + 80) for v in c); dun = tuple(v // 2 for v in c)
+        d.rectangle([x + 8, y + 8, x + 136, y + 136], fill=(6, 0, 16)); d.rectangle([x, y, x + 128, y + 128], fill=c); d.polygon([(x, y), (x + 128, y), (x + 112, y + 16), (x + 16, y + 16), (x + 16, y + 112), (x, y + 128)], fill=hell); d.polygon([(x + 128, y), (x + 128, y + 128), (x, y + 128), (x + 16, y + 112), (x + 112, y + 112), (x + 112, y + 16)], fill=dun); d.text((x + 64, y + (62 if ch != "Ö" else 58)), ch, font=f, fill=WEISS, anchor="mm", stroke_width=5, stroke_fill=(20, 6, 30))
+    im.paste(q, (0, 512))
+    # Plattenwerfer: Blockbuchstaben im Stil alter Kinoplakate, Sonnenstrahlen, fliegende Platten
+    q = flaeche((255, 176, 40), (226, 60, 20)); d = ImageDraw.Draw(q)
+    for i in range(40): a = i * math.pi / 20; d.polygon([(1024, 330), (1024 + 1600 * math.cos(a), 330 + 1600 * math.sin(a)), (1024 + 1600 * math.cos(a + .078), 330 + 1600 * math.sin(a + .078))], fill=(255, 206, 80))
+    for x, y, g in ((150, 130, 92), (1900, 370, 100), (1830, 96, 60), (96, 420, 60)): d.ellipse([x - g, y - g * .42 + 14, x + g, y + g * .42 + 14], fill=(70, 20, 20)); d.ellipse([x - g, y - g * .42, x + g, y + g * .42], fill=(214, 220, 232), outline=(70, 20, 20), width=7); d.ellipse([x - g * .3, y - g * .12, x + g * .3, y + g * .12], fill=(70, 20, 20))
+    zug(q, "PLATTENWERFER", "BowlbyOneSC", 186, (1010, 252), (255, 255, 240), (255, 220, 120), (90, 12, 16), -.06, 22, 10); im.paste(q, (0, 1024))
+    # Pixelalarm: weite Science-Fiction-Schrift vor Sternen und einer Welle Eindringlinge
+    q = flaeche((2, 20, 26), (0, 60, 50)); d = ImageDraw.Draw(q); [d.ellipse([x, y, x + g, y + g], fill=(160, 255, 220)) for x, y, g in ((r.randrange(2048), r.randrange(512), r.choice((2, 3, 5))) for _ in range(130))]
+    for i in range(9): figur(q, V, {"#": (20, 150, 110) if i % 2 else (20, 120, 130)}, 60 + i * 222, 40 + (i % 2) * 14, 8); figur(q, V, {"#": (14, 100, 80)}, 60 + i * 222, 410 - (i % 2) * 14, 8)
+    zug(q, "PIXELALARM", "Audiowide", 236, (1024, 262), (190, 255, 120), (20, 220, 120), (0, 26, 30), .16, 18, 12); im.paste(q, (0, 1536)); return im.resize((1024, 1024), Image.LANCZOS)
 if __name__ == "__main__":
-    q = alle(); print(len(q)); im = Image.new("RGB", (8 * 256, 4 * 256)); [im.paste(b.i.resize((256, 256), 0), (i % 8 * 256, i // 8 * 256)) for i, b in enumerate(q)]; im.save(os.path.join(R, "assets", "ui", "werbung.png"))
+    P = os.path.join(R, "assets", "ui"); q = alle(); im = Image.new("RGB", (8 * 256, 4 * 256)); [im.paste(b.i.resize((256, 256), 0), (i % 8 * 256, i // 8 * 256)) for i, b in enumerate(q)]; im.save(os.path.join(P, "werbung.png"))
+    q = breit(); im = Image.new("RGB", (2048, 1024)); [im.paste(b.i.resize((512, 256), 0), (i % 4 * 512, i // 4 * 256)) for i, b in enumerate(q)]; im.save(os.path.join(P, "werbung_breit.png")); titel().save(os.path.join(P, "automaten_titel.png"))

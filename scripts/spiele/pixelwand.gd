@@ -151,10 +151,10 @@ func _physics_process(dt: float) -> void:
 	if not drin:
 		var tr := lage(_start.x, _start.y); var l := tr.affine_inverse() * p.global_position; if _sperr <= 0.0 and Game.state == Game.State.PLAY and not p._dead and absf(l.x) < 1.0 and l.z < 0.85 and l.z > -0.5 and l.y > -1.7 and l.y < 1.7 and p.st in [Nilo.S.NORMAL, Nilo.S.DASH, Nilo.S.WALL]: _rein()
 		return
-	if p.global_position.distance_to(lage(_st.x, _st.y, 0.6).origin) > 12.0: _schluss(); return         # ueber die Karte weggereist
+	if p.global_position.distance_to(_ich) > 1.5: _schluss(); return         # jemand anderes hat ihn versetzt: ueber die Karte weggereist
 	if Game.state != Game.State.PLAY: return
 	if _tot > 0.0:
-		_tot -= dt; if _tot <= 0.0: var a := _flagge if _flagge.x >= 0.0 else _start; _st = anfang(a.x, a.y); for f in _feinde: f.weg = false
+		_tot -= dt; if _tot <= 0.0: var a := _flagge if _flagge.x >= 0.0 else _start; _st = anfang(a.x, a.y); _links = false; _setz_ihn(); for f in _feinde: f.weg = false
 		return
 	var ix := Game.move_input().x; ix = 0.0 if absf(ix) < 0.25 else clampf(ix * 1.25, -1.0, 1.0); if ix != 0.0: _links = ix < 0.0
 	var was := schritt(_st, dt, _t, ix, Game.frisch("jump"), Game.gedrueckt("jump")); var ort_ := lage(_st.x, _st.y + 0.9, 0.3).origin
@@ -163,13 +163,23 @@ func _physics_process(dt: float) -> void:
 		"feder": Sfx.play("spring", -4); Game.buzz(20, 0.4)
 		"stampf": _feinde[int(was.get_slice(":", 1))].weg = true; Sfx.play("squash", -3); Fx.burst("pixel", ort_, 0.8); Game.buzz(25, 0.5)
 		"tot": _tot = 0.8; Sfx.play("pixel"); Fx.burst("pixel", ort_, 1.6); Game.buzz(70, 0.8)
-	p.global_position = lage(_st.x, _st.y, 0.6).origin; p.reset_physics_interpolation(); if _tot > 0.0: return
-	for dy in 2: var q := Vector2i(floori(_st.x), floori(_st.y + 0.3) + dy); if _punkte.get(q, false): _punkte[q] = false; Game.add_button(); Sfx.coin()
+	_setz_ihn(); if _tot > 0.0: return
+	for q in muenzen(_st): _punkte[q] = false; Game.add_button(); Sfx.coin(); Fx.burst("spark", lage(q.x + 0.5, q.y + 0.5, 0.15).origin, 0.5)
 	var fl := Vector2(floori(_st.x) + 0.5, floori(_st.y + 0.3)); if feld(floori(_st.x), int(fl.y)) == "F" and _flagge != fl: _flagge = fl; Sfx.play("spiel_reihe", -5)
 	if am_ziel(_st): _fertig()
-	elif Game.frisch("pound"): _raus(lage(_st.x, _st.y, 1.6).origin, atan2(lage(_st.x, 0).basis.z.x, lage(_st.x, 0).basis.z.z))
+	_halt = _halt + dt if Game.gedrueckt("pound") else 0.0; if drin and _halt > 0.45: _raus(lage(_st.x, _st.y, 1.6).origin, atan2(lage(_st.x, 0).basis.z.x, lage(_st.x, 0).basis.z.z))
+## Nilo selbst steht unsichtbar vor der Wand, immer genau dort, wo die flache Figur ist
+var _ich := Vector3.ZERO
+var _halt := 0.0
+func _setz_ihn() -> void: _ich = lage(_st.x, maxf(_st.y, 0.0), 0.6).origin; Game.player.global_position = _ich; Game.player.reset_physics_interpolation()
+## Muenzen, die die Figur gerade beruehrt. Es zaehlt nur das flache Bild: ihr Kasten gegen den der Muenze
+func muenzen(s: Dictionary) -> Array[Vector2i]:
+	var o: Array[Vector2i] = []
+	for x in range(floori(s.x - 0.9), floori(s.x + 0.9) + 1): for y in range(floori(s.y - 0.4), floori(s.y + 2.1) + 1):
+		var q := Vector2i(x, y); if _punkte.get(q, false) and absf(x + 0.5 - s.x) < 0.92 and y + 0.5 > s.y - 0.35 and y + 0.5 < s.y + 2.15: o.append(q)
+	return o
 func _rein() -> void:
-	drin = true; _neu(); var p := Game.player; p.stop_all(); p.st = Nilo.S.LOCK; p._still = true; Fx.burst("pixel", p.global_position + Vector3.UP * 0.7, 1.6); Sfx.play("spiel_an"); p.visual.visible = false; p.funke.visible = false; _kn = normale(_st.x); _kp = lage(_st.x, _st.y + 2.0).origin; Game.cam.fest = _kamera; Game.hint.emit("Lauf nach rechts und spring wie sonst auch.\nDrück {pound}, wenn du wieder aus der Wand raus willst."); get_tree().create_timer(5.0, false).timeout.connect(func() -> void: if Game.hud._note_raw.begins_with("Lauf nach rechts"): Game.hint.emit(""))
+	drin = true; _halt = 0.0; _tot = 0.0; _neu(); _setz_ihn(); var p := Game.player; p.stop_all(); p.st = Nilo.S.LOCK; p._still = true; Fx.burst("pixel", p.global_position + Vector3.UP * 0.7, 1.6); Sfx.play("spiel_an"); p.visual.visible = false; p.funke.visible = false; _kn = normale(_st.x); _kp = lage(_st.x, _st.y + 2.0).origin; Game.cam.fest = _kamera; Game.hint.emit("Lauf nach rechts und spring wie sonst auch.\nHalt {pound} gedrückt, wenn du wieder aus der Wand raus willst."); get_tree().create_timer(5.0, false).timeout.connect(func() -> void: if Game.hud._note_raw.begins_with("Lauf nach rechts"): Game.hint.emit(""))
 func _kamera() -> Array:
 	var dt := get_process_delta_time(); var k := 1.0 - exp(-dt * 5.0); _kn = _kn.lerp(normale(_st.x), k).normalized(); var y := clampf(_st.y + 1.2, 3.2, maxf(3.2, ho - 3.4)); _kp = _kp.lerp(lage(clampf(_st.x + (0.8 if not _links else -0.8), 0.5, br - 0.5), y).origin, 1.0 - exp(-dt * 6.0)); return [_kp + _kn * 8.6 + Vector3.UP * 0.4, _kp, 56.0]
 func _schluss() -> void:

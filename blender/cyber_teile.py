@@ -26,9 +26,9 @@ def streben(pts, r, m, segs=6): return tube("s", pts, r, m, segs)
 def neon(pts, c, r=.05, segs=6): return tube("n", pts, r, NE(c), segs)
 def rahmen(x, y, z, c, r=.05, cx=0, cy=0): return neon([(cx - x, cy - y, z), (cx + x, cy - y, z), (cx + x, cy + y, z), (cx - x, cy + y, z), (cx - x, cy - y, z)], c, r)
 _sn = [0]
-def schirm(w, h, p, yaw=0., kipp=0., rand="schwarz", dick=.18):
-    """Bildschirm; schaut bei yaw = 0 nach vorn (-y). Gibt (Rahmenteile, Bildflaeche) zurueck. p = Mitte"""
-    M_ = T(*p) @ Rz(yaw) @ Rx(kipp); a, b = w / 2, h / 2; o = obj("schirm", [(-a, -.02, -b), (a, -.02, -b), (a, -.02, b), (-a, -.02, b)], [[0, 1, 2, 3]], mat("schirm", (.1, .4, .6), 0, .2, 1.), False, [(0, 0), (1, 0), (1, 1), (0, 1)]); M(o, M_); e = .10 if w > 2 else .05
+def schirm(w, h, p, yaw=0., kipp=0., rand="schwarz", dick=.18, art="schirm"):
+    """Bildschirm; schaut bei yaw = 0 nach vorn (-y). Das Bild behaelt seine Form: ist die Flaeche breiter als das Bild, laeuft dessen Rand weiter. Gibt (Rahmenteile, Bildflaeche) zurueck. p = Mitte"""
+    M_ = T(*p) @ Rz(yaw) @ Rx(kipp); a, b = w / 2, h / 2; f = w / h / {"schirm": 1., "schirm_breit": 2., "schirm_druck": 4.}[art]; u, v = max(0., f - 1) / 2, max(0., 1 / f - 1) / 2; o = obj("schirm", [(-a, -.02, -b), (a, -.02, -b), (a, -.02, b), (-a, -.02, b)], [[0, 1, 2, 3]], mat(art, (.1, .4, .6), 0, .2, 1.), False, [(-u, -v), (1 + u, -v), (1 + u, 1 + v), (-u, 1 + v)]); M(o, M_); e = .10 if w > 2 else .05
     ps = [q_((0, dick / 2 + .0, -b - e), (w + 2 * e, dick, h + 2 * e), Y(rand), .03)]
     ps += [q_((s * (a + e / 2), -.03, -b - e), (e, .1, h + 2 * e), Y(rand), .02) for s in (-1, 1)] + [q_((0, -.03, s * (b + e / 2) - e / 2), (w, .1, e), Y(rand), .02) for s in (-1, 1)]; return [M(q, M_) for q in ps], o
 def aus(name, ps, schirme=(), col=True, ground=0., dist=1.2, rays=14, extra=(), lampen=None):

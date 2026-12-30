@@ -13,7 +13,6 @@ var _w: Array[AnimatableBody3D] = []
 var _s := 0.0
 var _v := 0.0
 var _steht := 0.0
-var _runde := 0.0
 const LANG := 10.2
 ## Punkte des Kurses mit runden Ecken, gleichmaessig verteilt
 static func kurs(e: Array, r: float) -> PackedVector3Array:
@@ -36,18 +35,16 @@ func _ready() -> void:
 	_setz()
 func _setz() -> void:
 	for i in _w.size(): var m := _s - i * LANG; var a := ort(m + 3.2); var b := ort(m - 3.2); var f := (a - b).normalized(); _w[i].global_transform = Transform3D(Basis(-f, Vector3.UP, (-f).cross(Vector3.UP)), (a + b) * 0.5)
-## Auf den Schienen ist Strom, da kommt man nur mit dem Zug weiter
-func _strom(dt: float) -> void:
-	_runde -= dt; var p := Game.player; if p == null or p._dead or _runde > 0.0 or not p.is_on_floor() or Game.state != Game.State.PLAY or absf(p.global_position.y - ecken[0].y) > 0.75: return
-	for i in range(0, _p.size(), 3):
-		var d := _p[i] - p.global_position; if Vector2(d.x, d.z).length() > 1.5: continue
-		_runde = 0.8; p.inv = 0.0; p.hurt(p.global_position - p.facing(), 3.0); Sfx.at("kurzschluss", p.global_position, 0); Fx.burst("funken", p.global_position + Vector3.UP * 0.3, 1.8); if not p._dead: p.velocity.y = 11.0
-		return
 func wagen_ort(i: int) -> Vector3: return _w[i].global_position
 func _physics_process(dt: float) -> void:
 	var l := lang(); if _steht > 0.0: _steht -= dt; if _steht <= 0.0: Sfx.at("pfeif", _w[0].global_position, -4, 0.0, 1.2)
-	if _steht > 0.0: _strom(dt); return
+	if _steht > 0.0: return
 	var bis := fposmod(halt - _s, l); var ziel := tempo; if bis < 14.0: ziel = clampf(bis * 0.75, 0.6, tempo)
 	_v = move_toward(_v, ziel, dt * 4.0); _s += _v * dt; if bis < 0.08 or (bis > l - 0.5 and _v < 1.2): _s = _s + 0.6; _v = 0.0; _steht = pause; Sfx.at("tuer", _w[0].global_position, -6)
-	_setz(); _strom(dt); var p := Game.player; if p and not p._dead and Game.state == Game.State.PLAY and _v > 3.0:
-		var d := _w[0].global_transform.affine_inverse() * p.global_position; if d.x < -4.4 and d.x > -7.2 and absf(d.z) < 1.6 and d.y > -0.8 and d.y < 2.6 and p.inv <= 0.0: p.hurt(_w[0].global_position, 12.0); Sfx.at("slam", p.global_position, -3)
+	_setz(); if _v > 2.0: _erwischt(Game.player)
+## Auf den Schienen darf man laufen. Nur wer vorne vor den Zug geraet, wird getroffen und fliegt zur Seite hinunter
+func _erwischt(p: Nilo) -> void:
+	if p == null or p._dead or Game.state != Game.State.PLAY: return
+	var w := _w[0].global_transform; var d := w.affine_inverse() * p.global_position; if d.x > -4.4 or d.x < -4.9 - _v * 0.06 or absf(d.z) > 1.75 or d.y < -0.8 or d.y > 2.5: return
+	var quer := w.basis.z * (signf(d.z) if absf(d.z) > 0.1 else 1.0); if p.inv > 0.0 and p.st == Nilo.S.HURT: return
+	p.hurt(p.global_position - quer, 12.0); p.velocity = quer * 12.5 - w.basis.x * minf(_v, 6.0) + Vector3.UP * 7.0; p.st = Nilo.S.HURT; p._t = 0.0; Sfx.at("slam", p.global_position, -3); Sfx.at("pfeif", w.origin, -5, 0.0, 1.2)

@@ -1343,7 +1343,7 @@ func _leitung(lf: Leitungsfeld) -> Array:
 
 func cyber_auf5() -> void:      # Floss quer ueber den See
 	var f := l.get_node("Floss") as Pixelfloss; var tr := 0; await put(-35, 1.4, 18.4); var saeg: Array = l.get_children().filter(func(n: Node) -> bool: return n is Saegeblock); var gut := true
-	for w: Vector2 in [Vector2(-31, 14), Vector2(-31, -1), Vector2(-31, -14), Vector2(-28, -29), Vector2(-24, -46.4)]:
+	for w: Vector2 in [Vector2(-31, 14), Vector2(-31, -1), Vector2(-31, -14), Vector2(-28, -29), Vector2(-24, -48.2)]:
 		for t in 2400:
 			var ab := w - Vector2(f.position.x, f.position.z); if ab.length() < 1.4: break
 			var d := ab.normalized() * 1.5; var halt := false; if t == 2399: gut = false
@@ -1356,7 +1356,7 @@ func cyber_auf5() -> void:      # Floss quer ueber den See
 			if p.global_position.distance_to(f.global_position) > 9.0 or p._dead: print("    Vom Floss gefallen bei ", f.position); gut = false; break
 		if not gut: break
 		print("    Wegpunkt ", w, " erreicht, Treffer ", tr)
-	stop(); check("Floss kommt drueben an", gut, "%d Treffer, %s" % [tr, f.position]); if gut: await leap(-24, -51); check("Sprung auf den Block", p.global_position.y > 1.6, str(p.global_position)); await _hol("see2")
+	stop(); check("Floss kommt drueben an", gut, "%d Treffer, %s" % [tr, f.position]); if gut: await _f(40); check("Floss hat angelegt", l.get_node("Anlegesteg").angelegt); await leap(-23, -51.4); check("Sprung auf den Steg", p.global_position.y > 1.6, str(p.global_position)); await _hol("see2")
 func _jage(gruppe: String, licht: String) -> void:
 	for v in 40:
 		var q: Array = get_tree().get_nodes_in_group("hittable").filter(func(n: Node) -> bool: return n is Grummel and n.st != Grummel.G.DEAD and (n.gruppe == gruppe or n.get("bande") == gruppe)); if q.is_empty(): break
@@ -1414,7 +1414,7 @@ func _aufgaben() -> void:
 			check("Richtige Tuer steht offen", l.find_children("*", "Quiztuer", true, false).all(func(t: Quiztuer) -> bool: return t._offen == t.richtig)); check("Kasimir bleibt friedlich, Vorhang offen", l.kasimir.freund and l.vorhang.offen); check("Alle Pferde sind zurueck", l.karussell.da == 6 and get_tree().get_nodes_in_group("g_pferde").is_empty())
 			Game.lights["zirkus"] = Testmenue.lichter("zirkus", 12, ["zelt1"]); Game.state = Game.State.PLAY; check("Firlefanz startet die Vorstellung", l.rede(l.get_node("Firlefanz")) == "" and Game.state == Game.State.CUTSCENE)
 		"cyber":
-			var lf := l.get_node("Leitungen") as Leitungsfeld; check("Lampe brennt noch", lf.fertig and _an(lf._lampe) and lf._schein.visible and _an(lf._k[15]._b)); check("Logik leuchtet noch", _an((l.get_node("Logik") as Logikplatine)._lampe)); check("Kisten im Archiv stehen richtig", get_tree().get_nodes_in_group("pl_kartei").all(func(d: Druckplatte) -> bool: return d.an) and get_tree().get_nodes_in_group("pl_kartei").size() == 3)
+			var lf := l.get_node("Leitungen") as Leitungsfeld; check("Lampe brennt noch", lf.fertig and _an(lf._lampe) and lf._schein.visible and _an(lf._k[15]._b)); check("Steg und Platten bleiben geschafft", l.get_node("Anlegesteg").angelegt and (l.get_node("Suchlicht") as Suchlicht).fehlt() == 0); check("Logik leuchtet noch", _an((l.get_node("Logik") as Logikplatine)._lampe)); check("Kisten im Archiv stehen richtig", get_tree().get_nodes_in_group("pl_kartei").all(func(d: Druckplatte) -> bool: return d.an) and get_tree().get_nodes_in_group("pl_kartei").size() == 3)
 			check("Tresor offen", l.find_children("*", "Zahlenschloss", true, false).all(func(z: Zahlenschloss) -> bool: return z.offen)); check("Kopirr bleibt weg", l.kopirr.freund); check("Virenkinder und Kaefer sind weg", get_tree().get_nodes_in_group("b_kinder").is_empty() and get_tree().get_nodes_in_group("g_kaefer").is_empty()); check("Einheiten bleiben heil", get_tree().get_nodes_in_group("g_einheiten").size() == 4 and get_tree().get_nodes_in_group("g_einheiten").all(func(e: Wischer) -> bool: return e.heil))
 	await _f(60); check("Kein Zaehler nach dem Laden", _stand.is_empty(), str(_stand))
 func cyber_fall() -> void:      # gegen die fallenden Wuerfel nach oben
@@ -1579,17 +1579,90 @@ func _rundgang(alle: Dictionary, pkt: Dictionary) -> Array:
 	for a: Vector2i in alle: if a.y == 0: n[0] = 0; var e: Array = geh.call(geh, [a], {a: true}, pkt.size() - int(pkt.has(a))); if not e.is_empty(): return e
 	return []
 func cyber_bahn() -> void:
-	var b := l.get_node("Hochbahn") as Hochbahn; var gut := false; var schilder: Array = l.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_meta("bilder") and int(n.get_meta("bilder")[0][0]) in [14, 15] and n is Node3D); print("    Schilder ", schilder.size())
+	var b := l.get_node("Hochbahn") as Hochbahn; var gut := false; var schilder: Array = l.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_meta("bilder") and int(n.get_meta("bilder")[0][0]) in [8, 10] and n is Node3D); print("    Schilder ", schilder.size())
 	for v in 3:
 		await _bis(func() -> bool: return b._steht > 4.0, 6000); var w := b._w[1]; await put(w.global_position.x, w.global_position.y + 3.1, w.global_position.z); p.hp = 3; gut = true; print("    auf dem Dach ", p.global_position)
 		for t in 2400:
 			w = b._w[1]; if OS.has_environment("SPUR") and p.global_position.z > 34 and p.global_position.x > 100 and t % 8 == 0: print("      Dach ", w.to_local(p.global_position).snapped(Vector3.ONE * 0.1), " ", w.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " pv", p.get_platform_velocity().snapped(Vector3.ONE * 0.1), p.is_on_floor(), " st", p.st)
 			var d := steer(w.global_position.x, w.global_position.z, 0.6); if d < 0.5: stop()
-			if p.is_on_floor(): for s: Node3D in schilder: if int(s.get_meta("bilder")[0][0]) == 14 and Vector2(s.global_position.x - p.global_position.x, s.global_position.z - p.global_position.z).length() < 2.6 and b.ort(0.0) != Vector3.ZERO: press("jump"); await _f(12); rel("jump"); break
+			if p.is_on_floor(): for s: Node3D in schilder: if int(s.get_meta("bilder")[0][0]) == 8 and Vector2(s.global_position.x - p.global_position.x, s.global_position.z - p.global_position.z).length() < 2.6 and b.ort(0.0) != Vector3.ZERO: press("jump"); await _f(12); rel("jump"); break
 			await _f(1); if p._dead or p.global_position.y < w.global_position.y + 2.0: print("    runter vom Dach bei ", p.global_position, " Zug ", w.global_position); gut = false; break
 			if w.global_position.x < 82.0 and w.global_position.z > 54.0: break
 		if gut: break
 	print("    im Tunnel ", p.global_position); check("Auf dem Dach bis in den Tunnel", gut); press("jump"); await _f(40); rel("jump"); var li := _leuchte("bahn1"); print("    Licht ", li.global_position if li else "weg"); await _hol("bahn1")
+
+# ---------------------------------------------------------------- Austricksen: alles, was als Abkuerzung gemeldet wurde, absichtlich versuchen
+func _zu(id: String) -> bool: var b := _leuchte(id); return b != null and not b.da and not b.visible
+func cyber_trick1() -> void:
+	for z: float in [55.5, 51.0, 46.0, 41.0, 36.0, 34.0, 31.5]:                 # von oben in den Lasergang
+		for x: float in [-82.0, -80.0, -78.0]: await put(x, 14.0, z); await _f(45); if p.global_position.y < 11.3: check("Lasergang ist oben zu bei %.0f/%.0f" % [x, z], false, str(p.global_position))
+	check("Dach ueber dem Lasergang haelt", p.global_position.y > 11.3, str(p.global_position)); await put(-80, 13.0, 57.0); await go(-80, 60.0, 0.4, 2.0); press("jump"); await go(-80, 54.0, 0.5, 2.0); rel("jump"); await go(-80, 44.0, 0.5, 3.0); check("Auch von vorn oben geht es nicht vorbei", p.global_position.z > 50.0 or p.global_position.y > 11.0 or p.hp < 3, str(p.global_position))
+	p.hp = 3; await put(-23.0, 2.6, -52.3); await _f(90); check("Steg ohne Floss gibt kein Licht", _zu("see2")); check("Steg sagt, was fehlt", Game.hud._note_raw.contains("Floß"), Game.hud._note_raw)
+	await put(-24.6, 6.4, 55.4); await _f(60); check("Ende vom unsichtbaren Weg gibt noch kein Licht", _zu("see5")); check("Dort steht, was fehlt", Game.hud._note_raw.contains("sieben"), Game.hud._note_raw)
+	var sl := l.get_node("Suchlicht") as Suchlicht; for i in sl.platten.size(): await put(sl.platten[i].x, sl.platten[i].y + 0.5, sl.platten[i].z); await _f(12); check("Platte %d zaehlt" % (i + 1), sl.fehlt() == 6 - i, str(sl.fehlt()))
+	await _f(60); check("Nach allen sieben ist es da", not _zu("see5")); await _hol("see5")
+func cyber_trick2() -> void:
+	var k := l.get_node("Kabeltanz") as Kabeltanz; var o := k.global_position; await _stampf(o.x, o.y + 0.4, o.z + k.radius * 0.62); check("Kabel laufen", k.laeuft); var bleibt := 0
+	for v in 5: p.hp = 3; p.inv = 0.0; var a := TAU * v / 5.0; await put(o.x + cos(a) * 0.5, o.y + 9.6, o.z + sin(a) * 0.5); await _f(110); if p.global_position.y > o.y + 1.2 and p.is_on_floor(): bleibt += 1
+	check("Auf dem Mast kann man nicht warten", bleibt == 0, "%d von 5, %s" % [bleibt, p.global_position])
+	var ab: Abschuss = l.get_children().filter(func(n: Node) -> bool: return n is Abschuss)[0]; var q := ab.global_position; await put(q.x, q.y + 2.2, q.z); await _bis(func() -> bool: return p.is_on_floor(), 60); var y0 := p.global_position.y; var tief := y0; var luft := 0
+	for t in 200:
+		await _f(1); if p.velocity.y > 8.0: break
+		tief = minf(tief, p.global_position.y); if not p.is_on_floor(): luft += 1
+	check("Nilo sinkt mit dem Kolben", y0 - tief > 0.25, "%.2f m, %d Bilder in der Luft" % [y0 - tief, luft]); check("dabei bleibt er stehen", luft < 6, str(luft)); check("und fliegt dann hoch", p.velocity.y > 8.0)
+func cyber_trick3() -> void:
+	var b := l.get_node("Hochbahn") as Hochbahn; await _bis(func() -> bool: return b._steht > 5.0, 6000); p.hp = 3; var s0 := b._s - 60.0; var o := b.ort(s0); await put(o.x, o.y + 0.6, o.z); await _f(150); check("Auf den leeren Schienen passiert nichts", p.hp == 3 and p.global_position.y > o.y - 0.3, "%d Leben, %s" % [p.hp, p.global_position])
+	await _bis(func() -> bool: return b._steht <= 0.0 and b._v > 8.0, 1200); var vorn := b.ort(b._s + 30.0); await put(vorn.x, vorn.y + 0.6, vorn.z); p.hp = 3; p.inv = 0.0; await _bis(func() -> bool: return p.hp < 3, 400); check("Der Zug trifft einen", p.hp < 3); await _f(40); var weg := absf(p.global_position.x - vorn.x) if absf(b.ort(b._s + 1.0).x - b.ort(b._s).x) < 0.3 else absf(p.global_position.z - vorn.z); check("und man faellt vom Gleis", p.global_position.y < vorn.y - 0.8 or weg > 1.5, str(p.global_position))
+	for x: float in [74.6, 89.4]:
+		var t: Rolltor = l.get_children().filter(func(n: Node) -> bool: return n is Rolltor and absf(n.position.x - x) < 0.5)[0]; await _bis(func() -> bool: return t.offen < 0.01 and not t.noetig(), 2400); var aussen := -3.0 if x < 80.0 else 3.0
+		await put(x + aussen, t.position.y + 0.6, 56.0); await go(x - aussen, 56.0, 0.5, 2.0); check("Zu Fuss kommt man nicht in den Tunnel (%.0f)" % x, signf(p.global_position.x - x) == signf(aussen), str(p.global_position))
+	var auf := true; var war := 0
+	for t in 2600:
+		await _f(1)
+		for r: Rolltor in l.get_children().filter(func(n: Node) -> bool: return n is Rolltor): for w in b._w: if absf(w.global_position.z - 56.0) < 1.0 and absf(w.global_position.x - r.position.x) < 5.1: war += 1; auf = auf and r.offen > 0.9
+	check("Fuer den Zug ist das Tor immer offen", auf and war > 60, str(war))
+func cyber_trick4() -> void:
+	var fb: Array = get_tree().get_nodes_in_group("baender"); await put(-116.5, 4.0, 86.6); var tief := {}; var gesehen := {}; var durch := 0
+	for t in 1500:
+		await _f(1)
+		for k: Paket in get_tree().get_nodes_in_group("pakete"): gesehen[k.get_instance_id()] = true; tief[k.get_instance_id()] = k.global_position.z; for f: Foerderband in fb: var q := f.to_local(k.global_position); if absf(q.x) < 1.7 and absf(q.z) < 3.6 and q.y < k.halb() - 0.12 and q.y > -0.9: durch += 1
+	var weit := 0; for z: float in tief.values(): if z > 83.0: weit += 1
+	check("Pakete bleiben auf den Baendern", durch == 0 and gesehen.size() > 5, "%d Bilder darin, %d Pakete" % [durch, gesehen.size()]); check("und kommen unten an", weit >= 3, "%d" % weit)
+	var ks: Array = l.get_children().filter(func(n: Node) -> bool: return n is Klappschild); var schlecht := 0; var gestanden := 0
+	for k: Klappschild in ks.slice(0, 3):
+		await _bis(func() -> bool: return fmod(k._t, k.takt) / k.takt < 0.1 and int(k._t / k.takt) % 2 == 0, 400); p.hp = 3; await put(k.global_position.x, k.global_position.y + 0.5, k.global_position.z)
+		for t in 260:
+			await _f(1); var q := k.to_local(p.global_position + Vector3.UP * 0.7); if absf(q.x) < 2.0 and absf(q.z) < 1.2 and absf(q.y) < 0.25: schlecht += 1
+			if p.is_on_floor(): gestanden += 1
+			if p.velocity.length() > 26.0 and p.velocity.y > 4.0: schlecht += 100
+			if p.global_position.y < k.global_position.y - 6.0 or p._dead: break
+		if p._dead: await _f(200)
+	check("Schilder sind auch beim Drehen fest", schlecht == 0 and gestanden > 20, "%d, gestanden %d" % [schlecht, gestanden])
+func cyber_trick5() -> void:                                             # Zeitlupe wieder loslassen, Abklingzeit, Laternenradius
+	var f := l.get_children().filter(func(n: Node) -> bool: return n is Lasertor)[0] as Lasertor; var kalt: Array = []
+	for warte: int in [20, 120, 240]:
+		await put(-80, 4.2, 56.5, PI); await _zeit(f.global_position + Vector3.UP * 1.6); check("steht", f.sb.steht and p.zeit.haelt()); await _f(warte); check("Knopf ist beim Halten bereit", Aufsaetze.bereit("zeit") >= 1.0); press("gadget"); await _f(2); rel("gadget"); await _f(1); check("Zweiter Druck gibt frei", not f.sb.steht and not p.zeit.haelt()); kalt.append(float(Game.kalt.zeit)); await _f(140)
+	check("Je kuerzer, desto schneller wieder bereit", kalt[0] < kalt[1] and kalt[1] < kalt[2] and kalt[0] < 0.4 and kalt[2] < 1.5, str(kalt))
+	await _zeit(f.global_position + Vector3.UP * 1.6); await _bis(func() -> bool: return not f.sb.steht, 500); await _f(2); check("Von selbst abgelaufen: volle Abklingzeit", float(Game.kalt.zeit) > 1.2, str(Game.kalt.zeit))
+	Game.lamps[Game.world] = []; await _neu_laden(); var gut := 0; var alle := 0
+	for q: Checkpoint in l.laternen():
+		if q.lit: continue
+		alle += 1; var an := false
+		for a in 8:
+			var o := q.global_position + Vector3(cos(TAU * a / 8.0), 0, sin(TAU * a / 8.0)) * 3.9; var h := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 1.5, o - Vector3.UP, 1)); if h.is_empty(): continue
+			await put(o.x, o.y + 0.4, o.z); await _f(12); if q.lit: an = true; break
+		if an: gut += 1
+		else: print("    Laterne geht aus 3,9 m nicht an: ", q.ort)
+	check("Laternen gehen aus fast vier Metern an", gut == alle and alle > 5, "%d von %d" % [gut, alle])
+func cyber_trick6() -> void:                                             # Pixelwand: oft sterben, bleiben, flache Muenzen; Labyrinth ohne Sprung
+	for n: String in ["Tafel1", "Tafel2"]:
+		var w: Pixelwand = l.get_node(n); w._rein(); await _f(5); var raus := 0
+		for v in 14: w._st.y = -3.0; await _f(1); for t in 70: await _f(1); if not w.drin: raus += 1
+		check(n + ": auch nach 14 Toden noch drin", raus == 0 and p.st == Nilo.S.LOCK, str(raus)); w._flagge = Vector2(w.br - 4.5, 3.0); w._st.y = -3.0; await _f(70); check(n + ": weit weg weiter, trotzdem drin", w.drin and absf(w._st.x - w._flagge.x) < 1.5, str(w._st.x)); w.set_physics_process(false); var falsch := 0
+		for m: Vector2i in w._punkte: var s := Pixelwand.anfang(m.x + 0.5, m.y); w._punkte[m] = true; if not m in w.muenzen(s): falsch += 1
+		check(n + ": Muenzen zaehlen flach", falsch == 0 and w._punkte.size() > 4, "%d von %d" % [falsch, w._punkte.size()]); w.set_physics_process(true); var v0 := Game.buttons; var m0: Vector2i = w._punkte.keys().filter(func(m: Vector2i) -> bool: var s := Pixelwand.anfang(m.x + 0.5, m.y); return w.schritt(s, 1.0 / 60.0, w._t + 0.016, 0.0, false, false) != "tot")[0]; w._tot = 0.0; w._st = Pixelwand.anfang(m0.x + 0.5, m0.y); await _f(3); check(n + ": Muenze eingesammelt", not w._punkte[m0] and Game.buttons > v0, "%s %d %d tot %.1f" % [w._punkte[m0], v0, Game.buttons, w._tot]); await put(-80, 5.0, 60.0); await _f(3); check(n + ": Reise ueber die Karte holt ihn heraus", not w.drin and p.visual.visible)
+	var a: Automat = l.get_node("Automat0"); var o := a.matte(); await put(o.x, o.y + 0.1, o.z - 4.0, 0.0); await go(o.x, o.z, 0.3); var ar := a.arena(); await _bis(func() -> bool: return ar.laeuft, 120); await _f(80); var y := p.global_position.y; var hoch := 0.0; press("jump"); for t in 40: await _f(1); hoch = maxf(hoch, p.global_position.y - y)
+	rel("jump"); check("Im Labyrinth kann man nicht springen", hoch < 0.15 and ar is Labyrinth, "%.2f" % hoch); ar._weg(); check("Danach wieder", not p.kein_sprung)
 
 # ---------------------------------------------------------------- Testmenue
 ## Jede Etappe einer Welt anspringen. Ohne --fast laufen auch die Szenen, und Nilo muss am Ende an der richtigen Stelle stehen

@@ -19,6 +19,7 @@ const DEF := {
 	"funken": {"tex": "p_star", "n": 14, "life": 0.35, "speed": [2.0, 6.0], "size": 0.14, "col": Color(0.7, 1.8, 1.9, 1.0), "grav": -12.0, "spread": 100.0, "add": true},
 	"konfetti": {"bunt": true, "mesh": true, "n": 46, "life": 2.2, "speed": [4.0, 11.0], "size": 0.10, "col": Color.WHITE, "grav": -7.0, "spread": 60.0},
 	"pixel": {"pixel": true, "mesh": true, "n": 30, "life": 0.8, "speed": [1.5, 6.0], "size": 0.13, "col": Color.WHITE, "grav": -5.0, "spread": 180.0},
+	"karton": {"mesh": true, "n": 14, "life": 1.0, "speed": [2.0, 5.5], "size": 0.24, "col": Color(0.56, 0.38, 0.21), "grav": -16.0, "spread": 85.0},
 	"wood": {"mesh": true, "n": 14, "life": 0.9, "speed": [3.0, 6.5], "size": 0.17, "col": Color(0.55, 0.33, 0.17), "grav": -20.0, "spread": 75.0},
 }
 var _pool: Dictionary = {}

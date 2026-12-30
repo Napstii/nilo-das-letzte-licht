@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/schirm.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/ui/werbung_breit.png" id="t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/bogen = ExtResource("t")
+shader_parameter/raster = Vector2(4, 4)
+shader_parameter/punkte = Vector2(128, 64)

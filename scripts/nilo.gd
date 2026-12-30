@@ -122,8 +122,9 @@ func _aufsatz(frisch: bool) -> void:
 		if float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; hand.los()
 		return
 	if id == "zeit":
-		if float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; zeit.los()
-		elif frisch: _auf_buf = 0.0; Sfx.play("leer", -9)
+		if not frisch: return                                     # nur ein neuer Druck zaehlt, sonst liesse Gedrueckthalten sofort wieder los
+		if zeit.haelt() or float(Game.kalt.get(id, 0.0)) <= 0.0: _auf_buf = 0.0; zeit.los()
+		else: _auf_buf = 0.0; Sfx.play("leer", -9)
 		return
 	var d: Dictionary = Aufsaetze.LISTE[id]
 	if d.has("vorrat"):
@@ -162,7 +163,7 @@ func _physics_process(dt: float) -> void:
 	var dir := Vector3.ZERO
 	if Game.cam and inp.length() > 0.08:
 		var b := Basis(Vector3.UP, Game.cam.yaw); dir = b * Vector3(inp.x, 0, inp.y); dir = dir.limit_length(1.0)
-	_zielen(ctl); _buf = BUFFER if ctl and Game.frisch("jump") else maxf(0.0, _buf - dt)
+	_zielen(ctl); _buf = BUFFER if ctl and not kein_sprung and Game.frisch("jump") else maxf(0.0, _buf - dt)
 	var floor_now := is_on_floor()
 	if floor_now: _coy = COYOTE; _chain_t += dt
 	else: _coy = maxf(0.0, _coy - dt)
@@ -204,6 +205,7 @@ func _physics_process(dt: float) -> void:
 ## Von etwas Schnellem abgesprungen (Hochbahn): dessen Tempo bleibt in der Luft erhalten
 var _mit := Vector3.ZERO
 var _mit_luft := false
+var kein_sprung := false             ## im Labyrinth bleiben die Fuesse am Boden
 func _normal(dt: float, dir: Vector3, ctl: bool) -> void:
 	var on := is_on_floor()
 	var hv := Vector3(velocity.x, 0, velocity.z)

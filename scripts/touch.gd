@@ -13,7 +13,9 @@ var _az := 0
 const WECHSEL := Vector2(-388, -226)      ## kleiner Doppelpfeil neben dem Aufsatz
 const WR := 30.0
 var _wz := 0.0
-func _da(b: String) -> bool: return Game.aufsatz != "" if b == "gadget" else (b != "aim" or (Game.player != null and Game.player.kann_zielen()))
+func _da(b: String) -> bool:
+	if b == "jump" and Game.player != null and Game.player.kein_sprung: return false
+	return Game.aufsatz != "" if b == "gadget" else (b != "aim" or (Game.player != null and Game.player.kann_zielen()))
 var _seen := false
 
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = not Game.desktop()

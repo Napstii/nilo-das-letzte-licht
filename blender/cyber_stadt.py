@@ -107,7 +107,7 @@ def automat():
         for s in (-1, 1): o = obj("sw", [(s * 1.0, y, z) for y, z in prof] + [(s * .90, y, z) for y, z in prof], [list(range(12)) if s < 0 else list(range(12))[::-1], list(range(12, 24))[::-1] if s < 0 else list(range(12, 24))] + [[k, (k + 1) % 12, (k + 1) % 12 + 12, k + 12][::1 if s > 0 else -1] for k in range(12)], Y(c), False); ps.append(o); ps.append(neon([(s * 1.0, y - .012, z) for y, z in prof[2:12]], ne, .028))
         ps += [obj("in", [(x, y, z) for x in (-.9, .9) for y, z in prof], [[k, (k + 1) % 12, (k + 1) % 12 + 12, k + 12] for k in range(12)], Y("schwarz"), False), q_((0, -1.2, 0), (2.0, 1.2, .22), Y("schwarz"), .05), rahmen(.95, .55, .23, ne, .03, 0, -1.2)]
         ps += [tube("j", [(-.45, -.55, 1.26), (-.45, -.58, 1.55)], .03, Y("alu"), 8), sphere("jk", (-.45, -.58, 1.60), .09, Y("rot"), 14, 10)] + [lathe("bk", [(0, 0), (.075, 0), (.075, .05), (0, .06)], Y(q), 14, (.1 + .2 * k, -.60 + .06 * (k % 2), 1.27)) for k, q in enumerate(("gelb", "tuerkis", "weiss"))] + [q_((s * .25, -.58, .35), (.22, .06, .30), Y("dunkel"), .02) for s in (-1, 1)] + [q_((s * .25, -.62, .5), (.03, .03, .12), NE("rot"), 0) for s in (-1, 1)]
-        a, s1 = schirm(1.55, .80, (0, -.03 + .0, 1.98), 0, -.19, dick=.04); b, s2 = schirm(1.7, .40, (0, -.70, 2.75), 0, .22, dick=.04); aus("automat%d" % i, ps + a[1:] + b[1:], [s1, s2], dist=.5)
+        a, s1 = schirm(1.60, .80, (0, -.03 + .0, 1.98), 0, -.19, dick=.04, art="schirm_breit"); b, s2 = schirm(1.68, .42, (0, -.70, 2.75), 0, .22, dick=.04, art="schirm_druck"); aus("automat%d" % i, ps + a[1:] + b[1:], [s1, s2], dist=.5)
 
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

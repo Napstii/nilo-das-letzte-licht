@@ -69,10 +69,10 @@ const L := {"insel": [], "suess": [
 	{"id": "db6", "g": "Datenbank", "name": "Falsch einsortiert", "mit": "hand", "tipp": "Zieh die drei Kisten mit der Klatschhand auf die Felder, die zu ihrem Buchstaben passen."},
 	{"id": "db7", "g": "Datenbank", "name": "Zwischen den Pressen", "mit": "zeit", "tipp": "Ganz im Nordwesten geht es an fünf Pressen vorbei nach oben. Halt sie mit dem Zeitlupen-Knopf an."},
 	{"id": "see1", "g": "Glitch-Ecksee", "name": "Flackernde Blöcke", "tipp": "Am Westufer vom See führen Blöcke übers Wasser, die ständig verschwinden. Achte darauf, wann sie flackern."},
-	{"id": "see2", "g": "Glitch-Ecksee", "name": "Das Pixelfloß", "tipp": "Das Floß fährt immer in die Richtung, in der du draufstehst. Fahr damit einmal quer über den See."},
+	{"id": "see2", "g": "Glitch-Ecksee", "name": "Das Pixelfloß", "tipp": "Das Floß fährt immer in die Richtung, in der du draufstehst. Fahr damit quer über den See und leg am Steg im Norden an."},
 	{"id": "see3", "g": "Glitch-Ecksee", "name": "Die Virenkinder", "tipp": "Auf der Insel mitten im See haben sich Kopirrs Virenkinder breitgemacht. Schmeiß sie alle raus."},
-	{"id": "see4", "g": "Glitch-Ecksee", "name": "Der Würfelfall", "tipp": "Im Norden stürzt der See in die Tiefe. Spring auf den fallenden Würfeln gegen den Strom nach oben."},
-	{"id": "see5", "g": "Glitch-Ecksee", "name": "Der unsichtbare Weg", "tipp": "Im Süden vom See sieht man nur dort Platten, wo der Suchscheinwerfer gerade hinleuchtet."},
+	{"id": "see4", "g": "Glitch-Ecksee", "name": "Der Würfelfall", "tipp": "Im Norden stürzt der See in die Tiefe. Die Würfel sinken langsam. Spring von einem zum nächsten, immer weiter nach oben. Der Zeitlupen-Knopf hilft dir hier nicht."},
+	{"id": "see5", "g": "Glitch-Ecksee", "name": "Der unsichtbare Weg", "tipp": "Im Süden vom See sieht man nur dort Platten, wo der Suchscheinwerfer gerade hinleuchtet. Stell dich auf jede einmal drauf, dann bekommst du am Ende das Licht."},
 	{"id": "wald1", "g": "Bauteilwald", "name": "Strom für Volta", "tipp": "Dreh die Leitungen auf der großen Platine, bis der Strom vom Akku bis zur Lampe fließt."},
 	{"id": "wald2", "g": "Bauteilwald", "name": "Die Kondensatoren", "tipp": "Kondensatoren laden sich auf und schießen dich dann hoch. Stell dich drauf und warte, bis sie voll sind."},
 	{"id": "wald3", "g": "Bauteilwald", "name": "Und, oder, nicht", "tipp": "Stell die sechs Schalter so, dass am Ende die Lampe angeht. An den Kästen steht, was sie machen."},
@@ -101,7 +101,7 @@ const L := {"insel": [], "suess": [
 const QUELLE := {
 	"suess": {"buddel": "strand2", "zimt": "dorf2", "kinder": "dorf3", "kirschen": "wald2", "vier": "wald3", "ringe": "gelee2", "kerzen": "torte1", "beisser_gross": "torte2"},
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
-	"cyber": {"tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
+	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
 }
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)
