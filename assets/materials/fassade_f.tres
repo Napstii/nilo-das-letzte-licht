@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/fassade.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/wand = Color(0.07, 0.045, 0.15, 1)
+shader_parameter/licht_a = Color(1.0, 0.1, 0.45, 1)
+shader_parameter/licht_b = Color(0.06, 0.6, 1.0, 1)
+shader_parameter/an = 0.62
+shader_parameter/rund = 0.0
+shader_parameter/feld = Vector2(1.5, 4.0)
+shader_parameter/glas = Vector2(0.55, 0.84)
