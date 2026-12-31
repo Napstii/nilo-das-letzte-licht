@@ -5,10 +5,12 @@ func umgebung() -> void:
 	super(); var pm := ((lvl.get_node("Umgebung") as WorldEnvironment).environment.sky.sky_material as ShaderMaterial); pm.shader = load("res://shaders/himmel_traum.gdshader"); pm.set_shader_parameter("wolken_t", load("res://assets/textures/wolken_pano.png"))
 func build() -> void:
 	rng.seed = 91; lvl = Node3D.new(); lvl.name = "Traum"; lvl.set_script(load("res://scripts/traum.gd")); umgebung()
-	var gl := glb("gelaende_traum", Vector3.ZERO); gl.name = "Gelaende"; belegt.clear(); var ms: Array = []; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
-	bo = Boden.aus(ms, -148, -156, 156, 136); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
+	var ms: Array = []
+	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
+	belegt.clear()
+	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
 	ballen()
-	ent(Nilo.new(), "Nilo", g(0, 100, 0.05)); glb("boat", Vector3(4, 4.6, 118), 0, 1.6).name = "Boot"
+	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
 ## Wolkenballen unter den Inseln, kachelweise zusammengefasst

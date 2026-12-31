@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://16246to8msyn"
-path="res://.godot/imported/gelaende_traum.glb-42efc5d074b9f1f1a9882226cdb6ade3.scn"
+uid="uid://8j5t2wwa63cq"
+path="res://.godot/imported/aufsatz_schirm.glb-bae54a8b84d8b4783e026de3f8f46809.scn"
 
 [deps]
 
-source_file="res://assets/models/gelaende_traum.glb"
-dest_files=["res://.godot/imported/gelaende_traum.glb-42efc5d074b9f1f1a9882226cdb6ade3.scn"]
+source_file="res://assets/models/aufsatz_schirm.glb"
+dest_files=["res://.godot/imported/aufsatz_schirm.glb-bae54a8b84d8b4783e026de3f8f46809.scn"]
 
 [params]
 
@@ -25,7 +25,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=false
+meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2

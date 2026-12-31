@@ -4,9 +4,15 @@ from zirkus_neu import *
 import traum_common as tc
 from mathutils.geometry import delaunay_2d_cdt
 
-def terrain():
+TEILE = (("ufer", "nacht"), ("schaf", "schaf2", "alb"), ("kind", "treppe"), ("mond", "bett"))
+def terrain_0(): boden_(0)
+def terrain_1(): boden_(1)
+def terrain_2(): boden_(2)
+def terrain_3(): boden_(3)
+def boden_(teil):
+    """vier Teile, damit sie nebeneinander gerechnet werden koennen"""
     out = []
-    for n, i in tc.ISL.items():
+    for n, i in [(n, tc.ISL[n]) for n in TEILE[teil]]:
         cell = .72; loops = []; klein = min(i["r"]) < 12
         R = tc.rand(n, .62); loops += [tc.versetzt(R, o) for o in (.25, 0., -.07, -.19, -.36, -.62, -1.15)]
         for P in tc.terrassen(n, .6): loops += [tc.versetzt(P, o) for o in (.62, .25, 0., -.07, -.19, -.36, -.62, -1.15)]
@@ -31,7 +37,7 @@ def terrain():
             lv = np.empty(len(p.data.loops), np.int32); p.data.loops.foreach_get("vertex_index", lv); hz = np.stack([kd[w], 1 - wand[w]], 1).astype(np.float32); zo = np.stack([np.full(len(w), i["zone"]), 1 - np.clip(bd[w] / 4., 0, 1)], 1).astype(np.float32)
             for nm, A_ in (("UVMap", hz), ("UV2", zo)): l = p.data.uv_layers.new(name=nm); l.data.foreach_set("uv", A_[lv].ravel())
             p.data.normals_split_custom_set_from_vertices([tuple(v) for v in nor[w]]); out.append(p)
-    export("gelaende_traum", out)
+    export("gelaende_traum%d" % teil, out)
 
 def ballen():
     """Wolkenballen: mehrere Kugeln zu einem weichen Koerper verschmolzen, Radius rund 1"""

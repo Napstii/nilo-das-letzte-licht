@@ -124,7 +124,11 @@ def platten():
     for i, R in enumerate((1.7, 2.4)): wo([wolke_(R, i)], "wolkentritt%d" % i)
     o = wolke_(2.1, 5, 1.2, 13); ey = [sphere("ey", (s * .62, -1.86, -.62), (.34, .16, .38), D("weisslack"), 20, 14) for s in (-1, 1)] + [sphere("pu", (s * .60, -2.0, -.62), (.17, .06, .20), K("schwarz"), 16, 12) for s in (-1, 1)] + [sphere("gl", (s * .60 + .06, -2.05, -.54), (.05, .03, .06), D("weisslack"), 8, 6) for s in (-1, 1)]
     li = [tube("li", [(s * .62 + C(a) * .32, -2.0 + .06 * abs(C(a)), -.60 - S(a) * .16) for a in np.linspace(0, PI, 10)], .045, D("lila"), 8) for s in (-1, 1)] + [tube("wi", [(s * .62 + dx * .3, -2.02, -.60 - .13), (s * .62 + dx * .42, -2.10, -.60 - .28)], .025, D("lila"), 5) for s in (-1, 1) for dx in (-.7, 0, .7)]
-    br = [tube("br", [(s * .95, -1.95, -.04), (s * .60, -2.05, -.12), (s * .28, -2.0, -.24)], .07, D("lila"), 8) for s in (-1, 1)]; mu = [tube("mu", [(-.26, -1.98, -1.18), (0, -2.02, -1.10), (.26, -1.98, -1.18)], .05, D("lila"), 8)]; wo([o], "wachwolke", (("augen", ey), ("lider", li), ("brauen", br), ("mund", mu)))
+    from mathutils.bvhtree import BVHTree; bv = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons]); vorn = lambda x, z: (bv.ray_cast(Vector((x, -6, z)), Vector((0, 1, 0)))[0] or Vector((x, -1.4, z))).y
+    ey = [sphere("ey", (s * .62, vorn(s * .62, -.62) - .02, -.62), (.34, .16, .38), D("weisslack"), 20, 14) for s in (-1, 1)]; yo = {s: vorn(s * .62, -.62) - .02 for s in (-1, 1)}; ey += [sphere("pu", (s * .60, yo[s] - .14, -.62), (.17, .06, .20), K("schwarz"), 16, 12) for s in (-1, 1)] + [sphere("gl", (s * .60 + .06, yo[s] - .19, -.54), (.05, .03, .06), D("weisslack"), 8, 6) for s in (-1, 1)]
+    li = [tube("li", [(s * .62 + C(a) * .32, vorn(s * .62 + C(a) * .32, -.60 - S(a) * .16) - .03, -.60 - S(a) * .16) for a in np.linspace(0, PI, 10)], .045, D("lila"), 8) for s in (-1, 1)] + [tube("wi", [(s * .62 + dx * .3, vorn(s * .62 + dx * .3, -.73) - .03, -.73), (s * .62 + dx * .42, vorn(s * .62 + dx * .42, -.88) - .06, -.88)], .025, D("lila"), 5) for s in (-1, 1) for dx in (-.7, 0, .7)]
+    auf_ = lambda x, z, d=.05: (x, vorn(x, z) - d, z)
+    br = [tube("br", [auf_(s * .98, -.16), auf_(s * .62, -.20, .12), auf_(s * .27, -.33, .12)], .07, D("lila"), 8) for s in (-1, 1)]; mu = [tube("mu", [auf_(-.26, -1.14), auf_(-.12, -1.08), auf_(0, -1.06), auf_(.12, -1.08), auf_(.26, -1.14)], .05, D("lila"), 8)]; wo([o], "wachwolke", (("augen", ey), ("lider", li), ("brauen", br), ("mund", mu)))
     # Sternplatte (nur nachts fest) und Tagplatte (nur im Hellen)
     def stern(R, r_, n, h, m, z=0., e=.14):
         pt = []
@@ -154,7 +158,7 @@ def bruecken(nur=None):
         c = obj("weg-colonly", v, f, D("creme")); o = join(ps, n); bake_ao(o, dist=.8, rays=12); wear(o); o.name = n; export(n, [o, c]); [bpy.data.objects.remove(x) for x in (o, c)]
 def himmelstreppe():
     """30 Matratzen"""
-    N = 30; ps = []; z0, z1 = -51.4, -79.6; y0, y1 = 14.0, 25.95; col = []
+    N = 30; ps = []; z0, z1 = -61.2, -90.4; y0, y1 = 14.0, 25.95; col = []
     for i in range(N):
         t = i / (N - 1); z = z0 + (z1 - z0) * t; y = y0 + (y1 - y0) * (i + 1) / N; ps += matratze((0, -z, y - .62), 6.4 - .3 * S(PI * t), 1.35, .62, D(("nacht_stern", "lila_satin")[i % 2]), D("nacht"), D("gold_satin"), None, 7., .11, 36, .04, 1.5)
         if i % 5 == 0:
@@ -164,6 +168,7 @@ def himmelstreppe():
             for s in (-1, 1): ps.append(tube("ge", [(s * 3.45, -(z + (zb - z) * k), y + (yb - y) * k + 1.35 - .45 * 4 * k * (1 - k)) for k in np.linspace(0, 1, 10)], .07, D("rosa_satin"), 8))
     v = [(s * 3.2, -(z0 + .55 + (z1 - z0 - 1.1) * t), y0 + .02 + (y1 - y0) * t + dz) for dz in (.0, -.6) for t in (0, 1) for s in (-1, 1)]; c = obj("weg-colonly", v, [(0, 1, 3, 2), (6, 7, 5, 4), (0, 2, 6, 4), (3, 1, 5, 7), (1, 0, 4, 5), (2, 3, 7, 6)], D("creme")); o = join(ps, "himmelstreppe"); bake_ao(o, dist=.8, rays=10); wear(o); o.name = "himmelstreppe"; export("himmelstreppe", [o, c])
 
+# je zwei Bruecken
 def bruecken_0(): bruecken(0)
 def bruecken_1(): bruecken(1)
 def bruecken_2(): bruecken(2)

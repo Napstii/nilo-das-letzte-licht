@@ -3,28 +3,32 @@ Koordinaten wie im Spiel: x nach Osten, z nach Sueden, y nach oben. Zonen: 0 Ste
 import math, os, json
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-X0, X1, Z0, Z1 = -148., 156., -156., 136.
+X0, X1, Z0, Z1 = -176., 184., -188., 156.
 TAU = math.tau
 # c = Mitte, r = Radius oder (halbe Breite, halbe Tiefe) mit ecke = Exponent; ter = Matratzen darauf: (x, z, rx, rz, Drehung, Hoehe, Exponent); hill = (x, z, Hoehe, Streuung)
 ISL = {
-    "ufer": dict(c=(0, 72), r=(39, 37), e=2.0, wob=.075, seed=1, y=5., zone=0, dreh=.30,
-                 ter=[(25, 62, 10, 8, .35, 7.0, 4.), (28, 59, 5.6, 4.6, .35, 9.0, 4.), (-25, 86, 9, 7, -.4, 7.0, 4.)], hill=[(-22, 60, 3.4, 9.), (6, 98, .9, 8.), (12, 84, 1.0, 6.), (-6, 48, 1.4, 8.)]),
-    "nacht": dict(c=(-62, 104), r=(8, 7.4), e=2.0, wob=.06, seed=2, y=7., zone=0, dreh=.9, ter=[], hill=[]),
-    "schaf": dict(c=(92, 34), r=(33, 31), e=2.0, wob=.085, seed=3, y=9., zone=1, dreh=0., ter=[(104, 20, 11, 8, -.3, 11.0, 3.5), (108, 16, 5.5, 4.5, -.3, 13.0, 3.5)], hill=[(74, 26, 2.2, 8.), (96, 50, 1.8, 8.), (84, 40, .8, 6.)]),
-    "schaf2": dict(c=(142, 62), r=(9, 8.4), e=2.0, wob=.07, seed=4, y=12., zone=1, dreh=0., ter=[], hill=[]),
-    "kind": dict(c=(-94, 26), r=(35, 28), e=9.0, wob=0., seed=5, y=9., zone=2, dreh=0., ter=[], hill=[]),
-    "treppe": dict(c=(0, -26), r=(27, 26), e=2.6, wob=.02, seed=6, y=14., zone=3, dreh=.785, ter=[(0, -30, 15, 13, 0., 15.2, 6.), (0, -31, 11.5, 9.5, 0., 16.4, 6.)], hill=[]),
-    "mond": dict(c=(92, -62), r=(31, 28), e=2.2, wob=.06, seed=7, y=18., zone=4, dreh=.1, ter=[(100, -74, 11, 8, .2, 20.0, 4.), (76, -50, 7, 6, -.2, 19.6, 4.)], hill=[]),
-    "alb": dict(c=(-92, -66), r=(31, 29), e=2.3, wob=.13, seed=8, y=12., zone=5, dreh=-.2, ter=[(-104, -80, 10, 8, .5, 14.0, 5.), (-76, -52, 6, 6, -.3, 13.6, 5.)], hill=[]),
-    "bett": dict(c=(0, -112), r=(34, 33), e=2.2, wob=.03, seed=9, y=26., zone=6, dreh=0., ter=[], hill=[]),
+    "ufer": dict(c=(0.0, 83.5), r=(47.6, 45.1), e=2.0, wob=0.075, seed=1, y=5.0, zone=0, dreh=0.3, ter=[(30.5, 71.3, 12.2, 9.8, 0.35, 7.0, 4.0), (34.2, 67.6, 6.8, 5.6, 0.35, 9.0, 4.0), (-30.5, 100.6, 11.0, 8.5, -0.4, 7.0, 4.0)], hill=[(-26.8, 68.9, 3.4, 11.0), (7.3, 115.2, 0.9, 9.8), (14.6, 98.1, 1.0, 7.3), (-7.3, 54.2, 1.4, 9.8)]),
+    "nacht": dict(c=(-72.0, 121.0), r=(9.8, 9.0), e=2.0, wob=0.06, seed=2, y=7.0, zone=0, dreh=0.9, ter=[], hill=[]),
+    "schaf": dict(c=(106.7, 39.4), r=(40.3, 37.8), e=2.0, wob=0.085, seed=3, y=9.0, zone=1, dreh=0.0, ter=[(121.3, 22.3, 13.4, 9.8, -0.3, 11.0, 3.5), (126.2, 17.4, 6.7, 5.5, -0.3, 13.0, 3.5)], hill=[(84.7, 29.6, 2.2, 9.8), (111.6, 58.9, 1.8, 9.8), (96.9, 46.7, 0.8, 7.3)]),
+    "schaf2": dict(c=(165.0, 73.0), r=(11.0, 10.2), e=2.0, wob=0.07, seed=4, y=12.0, zone=1, dreh=0.0, ter=[], hill=[]),
+    "kind": dict(c=(-109.0, 30.2), r=(42.7, 34.2), e=9.0, wob=0.0, seed=5, y=9.0, zone=2, dreh=0.0, ter=[], hill=[]),
+    "treppe": dict(c=(0.0, -30.2), r=(32.9, 31.7), e=2.6, wob=0.02, seed=6, y=14.0, zone=3, dreh=0.785, ter=[(0.0, -35.1, 18.3, 15.9, 0.0, 15.2, 6.0), (0.0, -36.3, 14.0, 11.6, 0.0, 16.4, 6.0)], hill=[]),
+    "mond": dict(c=(106.7, -71.9), r=(37.8, 34.2), e=2.2, wob=0.06, seed=7, y=18.0, zone=4, dreh=0.1, ter=[(116.5, -86.5, 13.4, 9.8, 0.2, 20.0, 4.0), (87.2, -57.3, 8.5, 7.3, -0.2, 19.6, 4.0)], hill=[]),
+    "alb": dict(c=(-106.7, -76.6), r=(37.8, 35.4), e=2.3, wob=0.13, seed=8, y=12.0, zone=5, dreh=-0.2, ter=[(-121.3, -93.7, 12.2, 9.8, 0.5, 14.0, 5.0), (-87.2, -59.5, 7.3, 7.3, -0.3, 13.6, 5.0)], hill=[]),
+    "bett": dict(c=(0.0, -129.9), r=(41.5, 40.3), e=2.2, wob=0.03, seed=9, y=26.0, zone=6, dreh=0.0, ter=[], hill=[]),
 }
-PATHS = {"ufer": [[(0, 118), (1, 104), (-3, 92), (0, 80), (2, 68), (0, 56), (0, 34)], [(0, 80), (14, 78), (28, 74), (40, 66)], [(0, 76), (-14, 72), (-28, 66), (-40, 58)]],
-         "schaf": [[(56, 44), (70, 42), (84, 38), (98, 36), (114, 46), (126, 50)], [(92, 36), (92, 20), (90, 2)]],
-         "mond": [[(90, -32), (90, -46), (92, -60), (88, -74), (70, -82)]], "bett": [[(0, -78), (0, -90)]], "alb": [[(-92, -36), (-90, -50), (-94, -64), (-88, -80), (-70, -90)]]}
+PATHS = {"ufer": [[(0.0, 139.6), (1.2, 122.5), (-3.7, 107.9), (0.0, 93.3), (2.4, 78.6), (0.0, 64.0), (0.0, 37.1)], [(0.0, 93.3), (17.1, 90.8), (34.2, 85.9), (48.8, 76.2)], [(0.0, 88.4), (-17.1, 83.5), (-34.2, 76.2), (-48.8, 66.4)]], "schaf": [[(62.8, 51.6), (79.9, 49.2), (96.9, 44.3), (114.0, 41.8), (133.5, 54.0), (148.2, 58.9)], [(106.7, 41.8), (106.7, 22.3), (104.3, 0.4)]], "mond": [[(104.3, -35.3), (104.3, -52.4), (106.7, -69.5), (101.8, -86.5), (79.9, -96.3)]], "bett": [[(0.0, -88.4), (0.0, -103.1)]], "alb": [[(-106.7, -40.0), (-104.3, -57.1), (-109.1, -74.2), (-101.8, -93.7), (-79.9, -105.9)]]}
 # Kissenbruecken: Name -> ((Insel, (x, z)), (Insel, (x, z)), Pfostenfarbe, Stoffe oder None)
-BRK = {"bruecke_kind": (("ufer", (-35.5, 60.5)), ("kind", (-60.2, 42)), "blau", None), "bruecke_schaf": (("ufer", (36.0, 67.0)), ("schaf", (62.0, 43.5)), "gruen", None), "bruecke_treppe": (("ufer", (0, 37.5)), ("treppe", (0, -1.4)), "rosa", ("lila_streif", "creme_blume", "rosa_satin")),
-       "bruecke_mond": (("schaf", (90, 5.0)), ("mond", (90, -35.5)), "gelb", ("nacht_stern", "himmel_punkt", "grau_strick")), "bruecke_alb": (("kind", (-92, -.8)), ("alb", (-92, -38.5)), "dunkel", ("lila_satin", "nacht", "grau_streif")),
-       "bruecke_osten": (("treppe", (25.4, -32)), ("mond", (62.6, -54)), "gelb", ("blau_stern", "lila_satin", "himmel_karo")), "bruecke_westen": (("treppe", (-25.4, -32)), ("alb", (-62.4, -56)), "dunkel", ("grau_karo", "lila_streif", "nacht"))}
+BRK = {"bruecke_kind": (("ufer", (-43.3, 69.5)), ("kind", (-67.8, 49.7)), "blau", None), "bruecke_schaf": (("ufer", (43.9, 77.4)), ("schaf", (70.1, 51.0)), "gruen", None), "bruecke_treppe": (("ufer", (0.0, 41.4)), ("treppe", (0.0, -0.2)), "rosa", ("lila_streif", "creme_blume", "rosa_satin")), "bruecke_mond": (("schaf", (104.3, 4.0)), ("mond", (104.3, -39.6)), "gelb", ("nacht_stern", "himmel_punkt", "grau_strick")), "bruecke_alb": (("kind", (-106.6, -2.5)), ("alb", (-106.7, -43.0)), "dunkel", ("lila_satin", "nacht", "grau_streif")), "bruecke_osten": (("treppe", (31.0, -37.5)), ("mond", (70.8, -62.1)), "gelb", ("blau_stern", "lila_satin", "himmel_karo")), "bruecke_westen": (("treppe", (-31.0, -37.5)), ("alb", (-70.6, -64.4)), "dunkel", ("grau_karo", "lila_streif", "nacht"))}
+# Rodelbahn: Stuetzpunkte (x, z, y), einmal hinten um das Himmelbett herum, unter der Himmelstreppe durch bis ans Kissenufer
+RODEL = [(29, -119, 27.3), (39, -130, 27.0), (51, -146, 26.0), (44, -168, 24.6), (18, -178, 23.4), (-12, -178, 22.4), (-39, -171, 21.4), (-54, -152, 20.2), (-51, -126, 19.0), (-56, -105, 17.8), (-43, -87, 16.6), (-21, -81, 15.6), (2, -78, 14.6), (26, -83, 13.4), (45, -74, 12.0), (52, -53, 10.6), (45, -32, 10.0), (55, -14, 9.4), (51, 7, 8.6), (38, 21, 7.8), (33, 37, 7.1), (29, 50, 6.5), (24, 61, 6.3)]
+def rodel(n=6):
+    """glatte Bahn: Liste (x, y, z), je Stuetzpunkt n Schritte"""
+    P = [np.array((x, y, z), float) for x, z, y in RODEL]; P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]; o = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        for k in range(n): t = k / n; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return o + [P[-2]]
 PB = 1.05                                                       # halbe Breite der Satinbaender
 def st(a, b, x): t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 _G = [np.random.default_rng(100 + i).random((64, 64)) for i in range(4)]
