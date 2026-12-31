@@ -71,6 +71,7 @@ Der Controller wird erkannt, Texte und Symbole wechseln beim ersten Tastendruck.
 | `tools/test.sh` | Spieltests: ein Bot spielt alle Welten mit echten Eingaben |
 | `tools/film.sh <ordner> <szene>` | Einzelbilder aus Spiel und Zwischensequenzen, mit `R=forward_plus` in der PC-Fassung |
 | `tools/pixel.py <bilder>` | sucht ungültige Bildpunkte in diesen Einzelbildern |
+| `tools/trailer/dreh.sh`, dann `tools/trailer/musik.py`, `tools/trailer/schnitt.py` | der Trailer: Einstellungen im Spiel drehen, Musik, Schnitt (Zeitplan in `tools/trailer/zeiten.py`) |
 | `tools/build.sh` | beide Fassungen: `build/Nilo-Windows.zip` und `build/Nilo-Android.apk` |
 
 Der Signaturschlüssel liegt bewusst nicht im Repository. Einen eigenen Testschlüssel erzeugt:
