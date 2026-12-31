@@ -172,6 +172,20 @@ def wear(o):
     for p in me.polygons:
         n = p.normal; ax = max(range(3), key=lambda k: abs(n[k]))
         for li, vi in zip(p.loop_indices, p.vertices): c = me.vertices[vi].co; l.data[li].uv = (c[(ax + 1) % 3], c[(ax + 2) % 3])
+    fe = me.uv_layers.get("Fest")                          # eigene Abwicklung (Muetzen, Matratzenseiten), siehe uv_fest
+    if fe:
+        for a, b in zip(l.data, fe.data):
+            if b.uv[0] or b.uv[1]: a.uv = b.uv
+        me.uv_layers.remove(me.uv_layers["Fest"])
+def uv_fest(o, fn):
+    """Muster folgt der Form statt dem Kasten: fn(Punktnummer) -> (u, v) in Metern; Naht: Umfang springt nicht zurueck"""
+    me = o.data; l = me.uv_layers.get("Fest") or me.uv_layers.new(name="Fest")
+    for p in me.polygons:
+        q = [fn(v) for v in p.vertices]; per = q[0][2] if len(q[0]) > 2 else 0
+        for li, (u, *w) in zip(p.loop_indices, q):
+            if per and max(a[0] for a in q) - u > per / 2: u += per
+            l.data[li].uv = (u + 1e-3, w[0] + 1e-3)
+    return o
 
 def screw(name, p, d, r, m, dark):
     """Schlitzschraube mit Kopf in Richtung d"""

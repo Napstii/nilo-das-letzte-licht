@@ -21,6 +21,10 @@ ISL = {
 PATHS = {"ufer": [[(0, 118), (1, 104), (-3, 92), (0, 80), (2, 68), (0, 56), (0, 34)], [(0, 80), (14, 78), (28, 74), (40, 66)], [(0, 76), (-14, 72), (-28, 66), (-40, 58)]],
          "schaf": [[(56, 44), (70, 42), (84, 38), (98, 36), (114, 46), (126, 50)], [(92, 36), (92, 20), (90, 2)]],
          "mond": [[(90, -32), (90, -46), (92, -60), (88, -74), (70, -82)]], "bett": [[(0, -78), (0, -90)]], "alb": [[(-92, -36), (-90, -50), (-94, -64), (-88, -80), (-70, -90)]]}
+# Kissenbruecken: Name -> ((Insel, (x, z)), (Insel, (x, z)), Pfostenfarbe, Stoffe oder None)
+BRK = {"bruecke_kind": (("ufer", (-35.5, 60.5)), ("kind", (-60.2, 42)), "blau", None), "bruecke_schaf": (("ufer", (36.0, 67.0)), ("schaf", (62.0, 43.5)), "gruen", None), "bruecke_treppe": (("ufer", (0, 37.5)), ("treppe", (0, -1.4)), "rosa", ("lila_streif", "creme_blume", "rosa_satin")),
+       "bruecke_mond": (("schaf", (90, 5.0)), ("mond", (90, -35.5)), "gelb", ("nacht_stern", "himmel_punkt", "grau_strick")), "bruecke_alb": (("kind", (-92, -.8)), ("alb", (-92, -38.5)), "dunkel", ("lila_satin", "nacht", "grau_streif")),
+       "bruecke_osten": (("treppe", (25.4, -32)), ("mond", (62.6, -54)), "gelb", ("blau_stern", "lila_satin", "himmel_karo")), "bruecke_westen": (("treppe", (-25.4, -32)), ("alb", (-62.4, -56)), "dunkel", ("grau_karo", "lila_streif", "nacht"))}
 PB = 1.05                                                       # halbe Breite der Satinbaender
 def st(a, b, x): t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 _G = [np.random.default_rng(100 + i).random((64, 64)) for i in range(4)]

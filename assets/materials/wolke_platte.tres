@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/wolke.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+[ext_resource type="Texture2D" path="res://assets/textures/wolken_n.png" id="wolken_n"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/wolken_n = ExtResource("wolken_n")
+shader_parameter/franse = 0.0
+shader_parameter/hell = Color(1.0, 0.985, 0.97, 1)
+shader_parameter/dunkel = Color(0.52, 0.56, 0.98, 1)

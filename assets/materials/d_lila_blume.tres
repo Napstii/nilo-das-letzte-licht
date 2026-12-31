@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/druck.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/art = 4.0
+shader_parameter/a = Color(0.36, 0.26, 0.66, 1)
+shader_parameter/b = Color(0.92, 0.87, 0.78, 1)
+shader_parameter/mass = 0.42
