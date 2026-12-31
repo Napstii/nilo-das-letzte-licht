@@ -67,6 +67,10 @@ reflections/sky_reflections/roughness_layers=6
 environment/defaults/default_clear_color=Color(0.055, 0.075, 0.1, 1)
 
 [shader_globals]
+abend={
+"type": "float",
+"value": 0.0
+}
 freisicht={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

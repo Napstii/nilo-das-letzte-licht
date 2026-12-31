@@ -85,3 +85,7 @@ for n_, c in (("y_salbei", (.20, .30, .22)), ("y_salbei2", (.30, .42, .32)), ("v
 # Popcorn: matt und luftig, nicht wie Zuckerguss
 std("popcorn", col=(.90, .83, .64), rough=.95); std("popcorn_b", col=(.88, .62, .22), rough=.85); std("popcorn_k", col=(.36, .17, .05), rough=.5)
 open(os.path.join(O, "glas_klar.tres"), "w").write('[gd_resource type="StandardMaterial3D" format=3]\n\n[resource]\ntransparency = 1\nalbedo_color = Color(0.92, 0.96, 1, 0.05)\nroughness = 0.04\nmetallic = 0.0\nmetallic_specular = 0.6\n')
+
+# ---------- Schlummerland ----------
+tres("m_traum", "traum", dict(noise_t="noise", detail_n="detail_n", holz_a="wood_a", holz_n="wood_n", teppich="teppich"), {}); tres("wolke", "wolke", dict(noise_t="noise", wolken_n="wolken_n"), {})
+tres("wolkenmeer", "wolkenmeer", dict(wolken_n="wolken_n"), {})

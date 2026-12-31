@@ -13,6 +13,7 @@ const WELTEN := {
 	"suess": {"name": "Süßes Paradies", "scene": "res://scenes/suess.scn", "karte": "res://assets/welt/karte_suess.webp"},
 	"zirkus": {"name": "Zirkus Absurdio", "scene": "res://scenes/zirkus.scn", "karte": "res://assets/welt/karte_zirkus.webp"},
 	"cyber": {"name": "Bin-Bin-Insel", "scene": "res://scenes/cyber.scn", "karte": "res://assets/welt/karte_cyber.webp"},
+	"traum": {"name": "Schlummerland", "scene": "res://scenes/traum.scn", "karte": "res://assets/welt/karte_traum.webp"},
 }
 const ITEM_NAMES: Array[String] = ["Miras Schraubenzieher", "Miras linker Handschuh", "Unser Sternenheft", "Ein Zettel aus der Küche", "Miras Thermoskanne"]
 const ITEM_TEXTS: Array = [

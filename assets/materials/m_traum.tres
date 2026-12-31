@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/traum.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail_n.png" id="detail_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_a.png" id="holz_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_n.png" id="holz_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/teppich.png" id="teppich"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/detail_n = ExtResource("detail_n")
+shader_parameter/holz_a = ExtResource("holz_a")
+shader_parameter/holz_n = ExtResource("holz_n")
+shader_parameter/teppich = ExtResource("teppich")

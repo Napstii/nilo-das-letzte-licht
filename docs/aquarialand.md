@@ -39,7 +39,7 @@ Eine alte Ballhupe. N0L1 drückt zu, und ein **runder Schallring** läuft 12 m w
 - **Herr Gluck**, Aufziehtaucher, hat immer Wasser im Helm. Redet zu schnell, muss zwischendrin den Helm auskippen.
 - **Frau Tonkrug-Schmidt**, Einsiedlerkrebs in einem Blumentopf, Bürgermeisterin, ordentlich, zählt jedes Kieselsteinchen.
 - **Turbo**, Aufzieh-Schildkröte, Rennfahrer, lässig, gibt an, verliert ungern.
-- **Käpt'n Hering**, Bademeister-Ente auf der Futterinsel? Nein: **Bademeister Quack**, Gummiente mit Trillerpfeife. Regeln über Regeln.
+- **Bademeister Quack**, Gummiente mit Trillerpfeife auf der Futterinsel. Regeln über Regeln.
 - **Perla**, Laden, Muschel mit Lippenstift, vornehm.
 - **Die Ölsardinen**, reden alle gleichzeitig, wollen zurück in ihre Dose.
 - **Pips, Paps, Pups, Pops und Peps**, fünf kleine Kraken, Oktavias Kinder.

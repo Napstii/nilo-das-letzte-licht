@@ -28,7 +28,7 @@ var _soll := {}                   ## ... und wie viele Teile es von Anfang an wa
 
 func grund(name_: String) -> void:
 	welt = name_; Game.level = self; Game.world = name_; _sun = $Sonne; look = Look.new(); add_child(look); look.setup($Umgebung, _sun); fast = "--fast" in OS.get_cmdline_user_args()
-	add_child(Hud.new()); player = $Nilo; start = player.position; var cam := CamRig.new(); cam.target = player; add_child(cam); cam.snap(0.0); spuren = Spuren.new(); add_child(spuren); boat = $Boot; _setup_boat(); fern = FernCyber.new() if name_ == "cyber" else Fernsicht.new(); add_child(fern); RoteMuenze.auslegen(self)
+	add_child(Hud.new()); player = $Nilo; start = player.position; var cam := CamRig.new(); cam.target = player; add_child(cam); cam.snap(0.0); spuren = Spuren.new(); add_child(spuren); boat = $Boot; _setup_boat(); fern = {"cyber": FernCyber, "traum": FernTraum}.get(name_, Fernsicht).new(); add_child(fern); RoteMuenze.auslegen(self)
 func set_quality(q: int) -> void:
 	look.quality(q); var pc := Look.plus(); q = mini(q, 2)
 	for g in _grass: g.multimesh.visible_instance_count = int(g.multimesh.instance_count * [0.35, 0.65, 1.0][q]); g.visibility_range_end = [22.0, 34.0, 46.0][q] * (1.7 if pc else 1.0); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pc and q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fern.stufe(q)
