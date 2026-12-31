@@ -50,6 +50,8 @@ func muendung() -> Vector3: return _lauf.to_global(Vector3(0, 0, 0.27)) if _lauf
 ## Klatschhand: solange sie unterwegs ist, fehlt sie vorn am Automaten
 func hand(da: bool) -> void:
 	var h := _auf.get_node_or_null("hand") as Node3D if _auf else null; if h: h.visible = da
+## Nachtschirm: solange er ueber Nilo steht, fehlt der zusammengeklappte
+func schirm_offen(da: bool) -> void: if _lauf and _id == "schirm": _lauf.visible = not da
 func schuss() -> void: _rueck = 1.0; if anim.current_animation == ruhe: spiel("druck", 0.04, 1.3)
 func _process(dt: float) -> void:
 	_t += dt; _rueck = maxf(0.0, _rueck - dt * 7.0); if _lauf: _lauf.position.z = _lz - 0.075 * _rueck; _lauf.scale = Vector3(1.0 + 0.22 * _rueck, 1.0 + 0.22 * _rueck, 1.0 - 0.16 * _rueck)

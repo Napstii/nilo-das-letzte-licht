@@ -34,6 +34,9 @@ func _ready() -> void:
 			var q := a[i].substr(1).split(">")[0].split_floats(","); var p: Nilo = Game.player; Game.state = Game.State.PLAY; Game.hud._title.visible = false; Game.hud.visible = true; Game.set_device(OS.get_environment("GERAET") if OS.has_environment("GERAET") else "key"); p.teleport(Vector3(q[0], q[1], q[2]), q[3]); Game.cam.snap(q[3] + PI); Game.cam.make_current()
 			for e in OS.get_environment("GEMERKT").split(",", false): if not a[0] + ":" + e in Game.gemerkt: Game.tips.append(a[0] + ":" + e); Game.gemerkt.append(a[0] + ":" + e)
 			for k in 80: await get_tree().physics_frame
+			if a[i].contains(">schirm"):                               # Nachtschirm auf, N Bilder warten: >schirm[:N]
+				if not "schirm" in Game.aufsaetze: Game.aufsaetze.append("schirm")
+				Game.aufsatz = "schirm"; Game.n0l1 = true; p.mit_n0l1(); p.n0l1.setze("schirm"); p.schirm.los(); var sw := a[i].split(">schirm")[1].split(">")[0]; for k in (int(sw.substr(1)) if sw.begins_with(":") else 50): await get_tree().physics_frame
 			if a[i].contains(">ziel"): Game.zeig_ziel()
 			if OS.has_environment("HERZEN"): Game.herzen = Array(OS.get_environment("HERZEN").split(",")); Game.buttons = 1234; p.hp = Game.hp_max() - 1; Game.changed.emit()
 			if a[i].contains(">karte"): Game.buttons = 1234; Game.rote[a[0]] = range(int(OS.get_environment("ROTE"))); Game.hud.karte.oeffne()

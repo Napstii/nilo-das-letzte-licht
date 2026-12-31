@@ -136,8 +136,22 @@ def platten():
         fe = []; N = len(pt)
         for k in range(N): a, b, c = pt[k - 1], pt[k], pt[(k + 1) % N]; t0, t1 = b.lerp(a, .32), b.lerp(c, .32); fe += [t0 * (1 - t) ** 2 + b * 2 * t * (1 - t) + t1 * t * t for t in np.linspace(0, 1, 7)]
         L = [(0., 1 - .09 / R), (e * .4, 1.), (h - e, 1.), (h - e * .35, 1 - .06 / R), (h, 1 - .20 / R)]; v = [(p.x * s, p.y * s, z + z_) for z_, s in L for p in fe] + [(0, 0, z), (0, 0, z + h + .02)]; m_ = len(fe); f = [(k * m_ + i, k * m_ + (i + 1) % m_, (k + 1) * m_ + (i + 1) % m_, (k + 1) * m_ + i) for k in range(len(L) - 1) for i in range(m_)] + [((i + 1) % m_, i, len(v) - 2) for i in range(m_)] + [((len(L) - 1) * m_ + i, (len(L) - 1) * m_ + (i + 1) % m_, len(v) - 1) for i in range(m_)]; return obj("st", v, f, m), fe
-    o, fe = stern(2.25, 1.42, 5, .34, D("nacht")); ko = ring_([(p.x * .985, p.y * .985, .30) for p in fe], .055, D("gold_satin")); nx = [ring_([(p.x * k, p.y * k, .355) for p in fe], .020, D("gold_satin"), 5) for k in (.72,)]; g = [M(q, T(0, 0, .345)) for q in (stern(.62, .27, 5, .05, D("leucht"), 0., .02)[0],)]; [M(q, T(0, 0, -.34)) for q in [o, ko] + nx + g]; wo([o, ko] + nx + g, "sternplatte")
+    o, fe = stern(2.25, 1.42, 5, .34, D("nacht")); ko = ring_([(p.x * .985, p.y * .985, .30) for p in fe], .055, D("sterngold")); nx = [ring_([(p.x * k, p.y * k, .355) for p in fe], .024, D("sterngold"), 5) for k in (.72, .52)]; g = [M(q, T(0, 0, .345)) for q in (stern(.62, .27, 5, .05, D("leucht"), 0., .02)[0],)]; [M(q, T(0, 0, -.34)) for q in [o, ko] + nx + g]; wo([o, ko] + nx + g, "sternplatte")
     o, fe = stern(2.15, 1.72, 12, .34, D("holzgelb")); ko = ring_([(p.x * .985, p.y * .985, .30) for p in fe], .055, D("creme")); g = [lathe("so", [(1.05, .335), (1.0, .375), (.9, .36), (0, .37)], D("leucht"), 32)]; [M(q, T(0, 0, -.34)) for q in [o, ko] + g]; wo([o, ko] + g, "tagplatte")
+def naehte():
+    """Umriss der Stern- und Sonnenplatte aus einzelnen Stichen: So sieht man, wo sie erscheinen, solange sie nicht fest sind"""
+    for name, (ra, ri, n), farbe in (("sternnaht", (2.05, 1.30, 5), "d_naht_nacht"), ("tagnaht", (2.02, 1.62, 12), "d_naht_tag")):
+        pt = [Vector((C(PI / 2 + PI * k / n) * (ra if k % 2 == 0 else ri), S(PI / 2 + PI * k / n) * (ra if k % 2 == 0 else ri), 0)) for k in range(2 * n)]; P = []; N = len(pt); ps = []; L = [0.]
+        for k in range(N): a, b, c = pt[k - 1], pt[k], pt[(k + 1) % N]; t0, t1 = b.lerp(a, .32), b.lerp(c, .32); P += [t0 * (1 - t) ** 2 + b * 2 * t * (1 - t) + t1 * t * t for t in np.linspace(0, 1, 7)]
+        for a, b in zip(P, P[1:] + P[:1]): L.append(L[-1] + (b - a).length)
+        def bei(s):
+            s %= L[-1]; k = next(i for i in range(len(P)) if L[i + 1] >= s); return P[k].lerp(P[(k + 1) % len(P)], (s - L[k]) / max(1e-6, L[k + 1] - L[k]))
+        m = int(L[-1] / .62); st_ = L[-1] / m
+        for k in range(m): ps.append(schlauch([bei(k * st_ + q * st_ * .62) + Vector((0, 0, z)) for q, z in ((0, -.02), (.2, .02), (.5, .035), (.8, .02), (1, -.02))], [.02, .055, .06, .055, .02], mat(farbe), 8))
+        [M(p, T(0, 0, -.17)) for p in ps]; fertig(name, ps, False, ground=None)
+    reset(); r = random.Random(4); b = sphere("fl", (0, 0, 0), .30, D("grau_strick"), 20, 14); displace(b, .10, 3.2, 3); ps = [b]
+    for k in range(7): a = r.random() * math.tau; h = r.uniform(-.8, .8); d = Vector((C(a) * math.sqrt(1 - h * h), S(a) * math.sqrt(1 - h * h), h)); ps.append(schlauch([d * .24, d * .36 + Vector((0, 0, .03)), d * .40 + d.orthogonal() * .10], [.03, .022, .008], D(r.choice(("grau_strick", "rosa_strick", "himmel_strick"))), 6))
+    fertig("flusenball", ps, False, ground=None)
 def nadel():
     L = 4.6; pr = [(0, -L), (.05, -L + .25), (.14, -L + 1.2), (.24, -L + 2.6), (.30, -.4), (.32, L - 2.4), (.30, L - 1.9)]; ps = [M(lathe("na", pr, mat("n_steel"), 20), Rx(PI / 2))]                       # Spitze zeigt nach +y
     for s in (-1, 1): ps.append(tube("oe", [(0, -L + 1.95, 0), (s * .24, -L + 1.6, 0), (s * .30, -L + 1.1, 0), (s * .24, -L + .6, 0), (0, -L + .30, 0)], [.24, .17, .14, .17, .20], mat("n_steel"), 12))

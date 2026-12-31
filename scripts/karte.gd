@@ -71,7 +71,7 @@ func _zeile(t: String, cb: Callable, an := true) -> Button:
 ## und ganz rechts bei gekauften Tipps das Fragezeichen: gefuellt = steht auf der Minimap
 func _braucht(b: Button, mit: String, hat: bool, id := "") -> void:
 	var pin := id != ""; if mit == "" and not pin: return
-	var q: Array = [] if mit == "" else (["kugeln", "hand", "zeit"] if mit == "alle" else [mit]); if pin: q.append("")
+	var q: Array = [] if mit == "" else (Aufsaetze.alle(Game.world) if mit == "alle" else [mit]); if pin: q.append("")
 	for k in ["normal", "hover", "pressed", "focus"]: (b.get_theme_stylebox(k) as StyleBoxFlat).content_margin_right = 14 + 36 * q.size()
 	b.draw.connect(func() -> void:
 		if pin:

@@ -9,7 +9,14 @@ static var LISTE := {
 		"fund": "Meine Klatschhand! Damit kann ich nach allem greifen, was weit weg ist. An den Ringen ziehe ich dich sogar hoch.", "hinweis": "Schau zum Ring über dem Graben.\nSobald du den türkisen Kreis siehst, drück {gadget}."},
 	"zeit": {"welt": "cyber", "name": "Zeitlupen-Knopf", "kurz": "Hält eine Sache fünf Sekunden lang an. Noch mal drücken lässt sie wieder los", "kalt": 1.5, "mitte": Vector3(0.25, -0.24, -0.02),
 		"fund": "Mein Zeitlupen-Knopf! Damit halte ich eine Sache an, die sich bewegt. Nach fünf Sekunden läuft sie wieder los, oder sobald du noch mal drückst.", "hinweis": "Schau die Laser an.\nSobald du den Kreis siehst, drück {gadget}. Dann stehen sie fünf Sekunden still."},
+	"schirm": {"welt": "traum", "name": "Nachtschirm", "kurz": "Macht es um dich herum sechs Sekunden lang Nacht. Noch mal drücken klappt ihn zu", "kalt": 1.5, "mitte": Vector3(0.25, -0.30, -0.02),
+		"fund": "Mein Nachtschirm! Wenn ich ihn aufspanne, wird es um dich herum Nacht, sechs Sekunden lang.", "hinweis": "Drück {gadget}, dann ist es kurz Nacht.\nAuf den Sternen kannst du nur stehen, solange es dunkel ist."},
 }
+## Alle Aufsaetze, die es bis zu dieser Welt gibt. Von Schlummerland und Aquarialand kennt jede nur ihren eigenen
+static func alle(w: String) -> Array:
+	var a: Array = ["kugeln", "hand", "zeit"]
+	for id: String in LISTE: if LISTE[id].welt == w and not id in a: a.append(id)
+	return a
 static func bild(id: String) -> Texture2D: return load("res://assets/ui/aufsatz_%s.png" % id)
 static func modell(id: String) -> Node3D: return Ent.glb("aufsatz_" + str(LISTE[id].get("modell", id)))
 ## Wie viel noch drin ist; die Nachkommastelle ist das Stueck, das gerade nachkommt
@@ -21,7 +28,9 @@ static func bereit(id: String) -> float:
 	if LISTE[id].has("vorrat"): return minf(rest(id), 1.0)
 	return clampf(1.0 - float(Game.kalt.get(id, 0.0)) / float(LISTE[id].kalt), 0.0, 1.0)
 ## Zeitlupen-Knopf: Rest der Zeit (0..1), solange gerade etwas steht. Dann heisst der Knopf "loslassen"
-static func haelt(id: String) -> float: var z: Zeitknopf = Game.player.zeit if id == "zeit" and is_instance_valid(Game.player) else null; return clampf(z.jetzt.rest / Standbild.DAUER, 0.01, 1.0) if z and z.haelt() else 0.0
+static func haelt(id: String) -> float:
+	if id == "schirm" and is_instance_valid(Game.player): return clampf(Game.player.schirm.rest / Nachtschirm.DAUER, 0.01, 1.0) if Game.player.schirm.offen else 0.0
+	var z: Zeitknopf = Game.player.zeit if id == "zeit" and is_instance_valid(Game.player) else null; return clampf(z.jetzt.rest / Standbild.DAUER, 0.01, 1.0) if z and z.haelt() else 0.0
 ## Runde Plakette mit Bild und Ring, der sich beim Abklingen fuellt. Dieselbe fuer PC, Controller und Handy
 static func plakette(c: Control, id: String, o: Vector2, r: float, grund: Color, an := false, a := 1.0) -> void:
 	var k := bereit(id); var hell := Color(0.93, 0.89, 0.79, a); var tinte := Color(0.13, 0.12, 0.14, a); var tuerkis := Color(0.36, 0.95, 0.84, a)

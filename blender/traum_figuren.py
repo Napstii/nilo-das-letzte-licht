@@ -144,7 +144,7 @@ def bodo():
 def lotte():
     """Lotte und Lina: zwei Sofakissen mit Knopfaugen"""
     for nm, st1, ko, sch, z in (("volk23", "rosa_streif", "gelb", "mint_strick", 0), ("volk24", "blau_stern", "gold_satin", "rot_strick", 1)):
-        f = Figur(); A = f.add; ks = kissen((0, 0, 0), 1.04, .96, .46, D(st1), D(ko), 3 + z, 1., 22); [A(M(o, T(0, .23, .84) @ Rx(PI / 2)), "body") for o in ks]; F = lambda x, zz: -.236 * max(.05, (1 - abs(x / .52) ** 3.2) * (1 - abs((zz - .84) / .48) ** 3.2)) ** .42
+        reset(); f = Figur(); A = f.add; ks = kissen((0, 0, 0), 1.04, .96, .46, D(st1), D(ko), 3 + z, 1., 22); [A(M(o, T(0, .23, .84) @ Rx(PI / 2)), "body") for o in ks]; F = lambda x, zz: -.236 * max(.05, (1 - abs(x / .52) ** 3.2) * (1 - abs((zz - .84) / .48) ** 3.2)) ** .42
         for s in (-1, 1): [A(o, "eye.L" if s > 0 else "eye.R") for o in knopf((s * .16, F(.16, .92) - .002, .92), .088, D("holzdunkel"), (0, -1, 0), WS())]; A(tube("nf", [(s * .16 - .024, F(.16, .92) - .030, .944), (s * .16 + .024, F(.16, .92) - .030, .896)], .007, WS(), 5), "eye.L" if s > 0 else "eye.R"); A(tube("nf", [(s * .16 + .024, F(.16, .92) - .030, .944), (s * .16 - .024, F(.16, .92) - .030, .896)], .007, WS(), 5), "eye.L" if s > 0 else "eye.R"); A(tube("br", [(s * .08, F(.08, 1.06) - .012, 1.055 + .02 * z), (s * .16, F(.16, 1.07) - .015, 1.085), (s * .25, F(.25, 1.05) - .010, 1.050 + .02 * z)], [.008, .014, .006], D("holzdunkel"), 7), "brow"); A(sphere("bk", (s * .27, F(.27, .80) + .008, .80), (.055, .022, .042), D("koralle"), 14, 8), "body")
         A(tube("mu", [(-.10, F(.10, .74) - .010, .745), (0, F(0, .71) - .012, .705), (.10, F(.10, .74) - .010, .745)], .016, D("mund"), 8), "mouth"); A(sphere("mz", (0, F(0, .72) - .001, .722), (.070, .014, .020), D("mund"), 14, 8), "mouth"); A(sphere("nn", (0, F(0, .83) - .012, .83), (.030, .025, .026), D(ko), 12, 8), "body")
         if z: [A(sphere("sf", (s * .085 - .30, -.10, 1.33), (.088, .040, .062), D("rot_punkt"), 14, 10), "body") for s in (-1, 1)]; A(sphere("sk", (-.30, -.12, 1.33), .032, D("rot"), 10, 8), "body")
@@ -209,7 +209,7 @@ def schatten():
 def schaf():
     """Zaehlschaf auf vier Beinen; Muetze, Schleife, Brille und Socken lassen sich einzeln zeigen"""
     for nm, w, h, hf in (("schaf", "wolle", "grau", "nacht"), ("schaf_schwarz", "wolle_schwarz", "creme", "braun")):
-        f = Figur(); A = f.add; W_, H, G = D(w), D(h), D(hf); b = sphere("ko", (0, .06, .74), (.36, .52, .36), W_, 30, 20); displace(b, .04, 3.4, 2); A(b, "body")
+        reset(); f = Figur(); A = f.add; W_, H, G = D(w), D(h), D(hf); b = sphere("ko", (0, .06, .74), (.36, .52, .36), W_, 30, 20); displace(b, .04, 3.4, 2); A(b, "body")
         for k in range(24): a, q = k * 2.399, 1 - 2 * (k + .5) / 24; e = math.sqrt(1 - q * q); A(bommel((C(a) * e * .35, .06 + S(a) * e * .50, .74 + q * .345), .115 + .02 * (k % 3), W_, k), "body")
         kf = sphere("kf", (0, -.62, 1.02), (.175, .22, .205), H, 28, 20); A(kf, "head"); A(sphere("sn", (0, -.80, .945), (.110, .095, .085), H, 22, 14), "head"); [A(sphere("nl", (s * .036, -.888, .97), (.015, .010, .020), G, 8, 6), "head") for s in (-1, 1)]; A(tube("mu", [(-.045, -.875, .905), (0, -.888, .892), (.045, -.875, .905)], .010, G, 6), "head")
         for s in (-1, 1):

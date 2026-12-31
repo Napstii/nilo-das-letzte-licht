@@ -4,6 +4,8 @@ shader_type spatial;
 #include "frei.gdshaderinc"
 uniform float art = 0.0;          // 0 uni, 1 Punkte, 2 Streifen, 3 Karo, 4 Bluemchen, 5 Cord, 6 Sterne, 7 Strick, 8 Satin, 9 Locken
 uniform vec3 a : source_color = vec3(0.5); uniform vec3 b : source_color = vec3(0.9); uniform float mass = 0.3; uniform float glanz = 0.0; uniform sampler2D noise_t : filter_linear_mipmap;
+uniform float nachtglanz = 0.0;     // leuchtet unter dem Nachtschirm nach
+global uniform vec4 nacht;
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -25,5 +27,6 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	RIM = 0.10; RIM_TINT = 0.8;
 #endif
+	if (nachtglanz > 0.0) EMISSION = c * nachtglanz * (1.0 - smoothstep(nacht.w - 0.9, nacht.w, distance(wp, nacht.xyz)));
 	if (!IN_SHADOW_PASS && im_weg(wp, FRAGCOORD.xy)) discard;
 }
