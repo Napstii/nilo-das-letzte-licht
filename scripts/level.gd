@@ -19,6 +19,9 @@ var kette2: Kette                 ## die Birnen aus dem Zirkus
 var _pf2: Array[Node3D] = []
 var kette3: Kette                 ## die Birnen von der Bin-Bin-Insel
 var _pf3: Array[Node3D] = []
+var kette4: Kette                 ## die Birnen aus dem Schlummerland
+var kette5: Kette                 ## die Birnen aus dem Aquarialand
+var _besuch: Array[Volk] = []     ## Nummer 48 und Herr Gluck warten hier, bis ihre Welt dran ist
 var wolke: Eckwolke
 var mira_da: MiraDa
 const LIEGEPLATZ := Vector3(21.5, -0.12, -133.4)
@@ -30,7 +33,8 @@ func _ready() -> void:
 	kette2 = Kette.new(); add_child(kette2); kette2.bauen([TOWER + Vector3(-2.6, 12.0, 4.5), hof + Vector3(-10.8, 6.6, 4.2), hof + Vector3(-14.4, 5.4, -3.4)], Game.light_count("zirkus"), 30); for q: Vector3 in [Vector3(-10.8, 6.7, 4.2), Vector3(-14.4, 5.5, -3.4)]: _pf2.append_array(_pfosten(hof + Vector3(q.x, 0, q.z), q.y))
 	kette2_an(Game.flags.has("zehn"))
 	kette3 = Kette.new(); add_child(kette3); var vorn := [Vector3(-10.8, 6.7, 4.2), Vector3(-1.0, 7.2, 9.6), Vector3(9.5, 6.5, 6.5)]; kette3.bauen(vorn.map(func(q: Vector3) -> Vector3: return hof + q), Game.light_count("cyber"), 38, 0.52); _pf3 = _pfosten(hof + Vector3(-1.0, 0, 9.6), 7.3)
-	kette3_an(Game.flags.has("fernrohr")); ballons(Game.flags.has("fernrohr")); if Game.flags.has("zirkus_fertig"): wolke_an()
+	kette4 = Kette.new(); add_child(kette4); kette4.bauen(_wendel(0.5), Game.light_count("traum"), 33); kette5 = Kette.new(); add_child(kette5); kette5.bauen(_wendel(0.5 + PI), Game.light_count("aqua"), 33)
+	ketten(); kette3_an(Game.flags.has("fernrohr")); ballons(Game.flags.has("fernrohr")); if Game.flags.has("zirkus_fertig"): wolke_an()
 	story = Story.new(); add_child(story); story.setup(self); ($Klingel as DeskBell).rung.connect(_bridge); ($Bommel as Bommel).beaten.connect(_boss_down); ($Knopf_Feder as Schalter).gedrueckt.connect(_feder_raus)
 	boot_heim(); if Game.flags.has("feder"): _feder_an(true); ($Knopf_Feder as Schalter).an = true
 	if Game.flags.has("bruecke"): _bruecke(0.01)
@@ -95,6 +99,23 @@ func kette2_an(on: bool) -> void:
 	kette2.visible = on; for q in _pf2: q.visible = on; q.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 func kette3_an(on: bool) -> void:
 	kette3.visible = on; for q in _pf3: q.visible = on; q.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+## Die Ketten fuer die beiden neuen Welten winden sich um den Turm, sobald die zwei Besucher da waren
+func _wendel(ab: float) -> Array:
+	var z: Array = []
+	for i in 34: var k := i / 33.0; var y := lerpf(22.9, 5.2, k); var a := ab + k * TAU * 1.3; var r := 4.02 - y * 0.055 + 0.20; z.append(TOWER + Vector3(sin(a) * r, y, cos(a) * r))
+	return z
+func ketten() -> void: var on := Game.flags.has("besucher"); kette4.visible = on; kette5.visible = on
+## Nummer 48 und Herr Gluck trinken bei Mira Kakao, bis Nilo mit ihnen losfaehrt
+func besuch_da(an: bool) -> void:
+	for v in _besuch: v.queue_free()
+	_besuch.clear(); if not an or not Game.flags.has("besucher"): return
+	for q: Array in [["traum_da", 18, "Nummer 48", "nr48", 7.4, -139.0, 0.5, "schlaf"], ["aqua_da", 26, "Herr Gluck", "gluck", 5.4, -137.2, 0.8, "idle"]]:
+		if Game.flags.has(q[0]): continue
+		var v := Volk.new(); v.form = q[1]; v.wer = q[2]; v.rolle = q[3]; v.laune = q[7]; v.position = boden_an(Vector3(q[4], 15.2, q[5])); v.rotation.y = q[6]; add_child(v); _besuch.append(v)
+func rede(v: Volk) -> String:
+	if v.rolle == "nr48": return "Chrrr ... Was? Ich hab nicht geschlafen.\nSchön wär's. Fahren wir bald ins Schlummerland?"
+	if v.rolle == "gluck": return "Der Kakao ist gut, der Kakao ist sehr gut, blubb!\nNur die Haut schwimmt mir jetzt immer vor den Augen."
+	return v.text
 ## Die dicke Wolke bleibt da haengen, wo Mira sie zum ersten Mal gesehen hat
 func wolke_an() -> void:
 	if wolke: return
@@ -110,19 +131,23 @@ func zuhause() -> void:
 	mira_da = MiraDa.new(); mira_da.position = boden_an(HOF + Vector3(1.6, 0, -2.4)); mira_da.rotation.y = -0.5; add_child(mira_da)
 	var t := StaticBody3D.new(); t.position = boden_an(TOWER + Vector3(2.3, 0, 6.6)); t.rotation.y = 0.25; add_child(t); var m := Ent.glb("grummel"); m.scale = Vector3.ONE * 2.2; t.add_child(m); (m.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("idle", -1, 0.55); Ent.cyl(t, 0.95, 1.6, 0.8)
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; t.add_child(a); Ent.sphere(a, 3.0, 0.6); a.body_entered.connect(func(n: Node3D) -> void: if n is Nilo and Game.state == Game.State.PLAY: Game.hint.emit("@Bommel@Hmpf.")); a.body_exited.connect(func(n: Node3D) -> void: if n is Nilo: Game.hint.emit(""))
-	kette.zeige(Game.light_count("suess")); kette2.zeige(Game.light_count("zirkus")); kette3.zeige(Game.light_count("cyber"))
+	kette.zeige(Game.light_count("suess")); kette2.zeige(Game.light_count("zirkus")); kette3.zeige(Game.light_count("cyber")); kette4.zeige(Game.light_count("traum")); kette5.zeige(Game.light_count("aqua")); besuch_da(true)
 func boden_an(p: Vector3) -> Vector3: var h := boden.hoehe(p.x, p.z) if boden else p.y; return Vector3(p.x, h if h > -50.0 else p.y, p.z)
 func mira_sagt() -> String:
 	var n := Game.light_count("suess"); var alle := Lichter.zahl("suess")
 	if n == 0: return "Steig ruhig in den Eimer, der hält dich aus.\nIch lasse dich damit zum Boot runter."
 	if n < Lichter.noetig("suess"): return "Toll, du hast schon %s gefunden!\nJetzt %s, dann ist es hell genug." % ["eine Birne" if n == 1 else "%d Birnen" % n, "fehlt nur noch eine" if Lichter.noetig("suess") - n == 1 else "fehlen noch %d" % (Lichter.noetig("suess") - n)]
 	var z := Game.light_count("zirkus"); var rest := alle - n + Lichter.zahl("zirkus") - z + (Lichter.zahl("cyber") - Game.light_count("cyber") if Game.flags.has("cyber_da") else 0)
+	for w_: String in ["traum", "aqua"]: if Game.flags.has(w_ + "_da"): rest += Lichter.zahl(w_) - Game.light_count(w_)
 	if not Game.flags.has("zirkus_da"): return "Hast du das Blinken gesehen? Das kommt vom Zirkus Absurdio,\nund da ruft jemand um Hilfe. Fahr bitte mal hin."
 	if not Game.flags.has("show"): return "Im Zirkus ist also der Strom weg? Die Armen!\nHoffentlich kannst du ihnen helfen."
 	if not Game.flags.has("cyber_da"): return "Die Wolke hängt immer noch da. Mit den Ballons am Boot\nkommst du bestimmt rauf. Aber zieh dir einen Schal an!"
 	if not Game.flags.has("bin_fest"): return "Eine ganze Stadt in einer Wolke? Das gibt es doch gar nicht!\nHilf den Leuten da oben ruhig, ich komme hier klar."
-	if rest == 0: return "Du hast wirklich alle Birnen gefunden, sogar die aus der Wolke!\nIch bin so stolz auf dich, Nilo."
-	return "Ich habe schon drei Seiten an Ida geschrieben!\nWenn du magst, kannst du noch die restlichen Birnen suchen.\n%s noch." % ("Eine fehlt" if rest == 1 else "%d fehlen" % rest)
+	if Game.flags.has("rakete"): return "Du hast wirklich jede einzelne Birne gefunden, Nilo!\nFehlt nur noch, dass der Turm endlich abhebt." if rest == 0 else "Ich bau schon mal weiter. Hast du meinen Schraubenschlüssel gesehen?\nUnd %s noch irgendwo rum." % ("eine Birne liegt" if rest == 1 else "%d Birnen liegen" % rest)
+	var t := Game.flags.has("traum_fest"); var a := Game.flags.has("aqua_fest")
+	if t and a: return "Da fehlen noch ein paar Birnen an den alten Ketten.\nSchau auf die Karte, dann findest du sie bestimmt."
+	if t or a: return "%s ist gerettet, das hast du toll gemacht!\nJetzt wartet noch %s auf dich." % ["Das Schlummerland" if t else "Das Aquarialand", "das Aquarialand" if t else "das Schlummerland"]
+	return "Hast du dich schon entschieden? Schlummerland oder Aquarialand?\nBeide sind auf deiner Karte, nimm einfach das Boot."
 func _boss_down() -> void:
 	if fast: make_lift(); Sfx.music("world", 2.0)
 	else: story.boss_down()

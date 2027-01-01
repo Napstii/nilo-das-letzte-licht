@@ -494,8 +494,22 @@ func cyber_faden() -> void:
 	check("Ankunft laeuft durch", l is Cyber and Game.state == Game.State.PLAY and Game.flags.has("cyber_da")); check("Neue Lichter zaehlen", Game.light_count("cyber") == 0)
 	Game.aufsaetze.append("zeit"); for i: Dictionary in Lichter.alle("cyber"): if Game.light_count("cyber") < 15 and not i.id.begins_with("turm"): Game.add_light("cyber", i.id)
 	Game.flags.merge({"bin5": true, "bin10": true, "firewall": true}); Game.add_light("cyber", "turm1"); await _f(5); var ja: Volk = l.get_node("Jojo"); await put(ja.global_position.x + 1.2, ja.global_position.y + 0.3, ja.global_position.z); for i in 60 * 150: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("bin_fest"): break
-	check("Eroeffnung laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("bin_fest") and l.has_node("Automat"), str(Game.flags)); Game.entry = "test"; await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 150: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("bin_fertig"): break
-	check("Postabend laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("bin_fertig") and Game.flags.gezeigt_cyber == 16, str(Game.flags)); _ziel("Rest wird genannt", "22 Lichter auf der Bin-Bin-Insel"); check("Mira hat an Ida geschrieben", "Ida" in l.mira_sagt())
+	check("Eroeffnung laeuft durch", Game.state == Game.State.PLAY and Game.flags.has("bin_fest") and l.has_node("Automat"), str(Game.flags)); Game.entry = "test"; await _neue_welt("insel"); await _f(10); l.story.heimkehr(); for i in 60 * 150: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("besucher"): break
+	check("Zwei Besucher laufen durch", Game.state == Game.State.PLAY and Game.flags.has("besucher") and Game.flags.gezeigt_cyber == 16, str(Game.flags)); _ziel("Freie Wahl", "Such dir aus"); check("Mira fragt nach der Wahl", "Schlummerland" in l.mira_sagt() and "Aquarialand" in l.mira_sagt()); await _wahl_und_rakete()
+## Beide neuen Welten, in der Reihenfolge Aquarialand zuerst, danach die Szene mit der Rakete
+func _wahl_und_rakete() -> void:
+	await _f(30); check("Beide Besucher warten im Hof", l._besuch.size() == 2); check("Beide neuen Ketten haengen", l.kette4.visible and l.kette5.visible)
+	var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Schlummerland") or x.text.begins_with("Aquarialand")); check("Beide Welten stehen auf der Reisekarte", z.size() == 2, str(z.size())); await _taste(KEY_M); await _f(20)
+	for w: String in ["aqua", "traum"]:
+		for i in 20: Game.add_light(w, Lichter.alle(w)[i].id)
+		Game.flags[w + "_da"] = true; Game.flags[w + "_fest"] = true; Game.kam_von = w; Game.entry = "test"; await _neue_welt("insel"); await _f(10); l.story.heimkehr()
+		var fertig := "gezeigt_" + w if w == "aqua" else "rakete"
+		for i in 60 * 260:
+			await _f(1)
+			if Game.state == Game.State.PLAY and Game.flags.has(fertig): break
+		check("Heimkehr aus %s laeuft durch" % w, Game.state == Game.State.PLAY and int(Game.flags.get("gezeigt_" + w, 0)) == 20, str(Game.flags)); check("Mira weiss Bescheid", l.mira_sagt().length() > 20, l.mira_sagt())
+		if w == "aqua": _ziel("Jetzt das Schlummerland", "Schlummerland"); check("Nur das Schaf wartet noch", l._besuch.size() == 1)
+	check("Rakete gezeigt", Game.flags.has("rakete")); _ziel("Danach nur noch der Rest", "restlichen Lichter")
 func insel_karte() -> void:
 	await frames(5); await _karte("insel"); await _taste(KEY_M); check("Vor dem Abschied: Fundstuecke statt Lichter", Game.hud.karte._rest.text == "0 von 5 Fundstücken", Game.hud.karte._rest.text); await _taste(KEY_M)
 func _neue_welt(w: String) -> void:

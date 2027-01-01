@@ -17,7 +17,8 @@ void fragment() {
 	} else {
 		vec3 N = normalize(vec3(n.x * 1.1, -1.0, n.y * 1.1)); float co = clamp(-dot(v, vec3(0.0, 1.0, 0.0)) + dot(n, v.xz) * 0.55, 0.0, 1.0); float fen = smoothstep(0.60, 0.72, co); float gl = texture(kaust, p * 0.045 + n * 0.2 + TIME * 0.006).r;
 		vec3 wt = wasser_trueb.rgb * 1.35; vec3 spie = wt * (0.95 + 1.0 * (n.x + n.y)) * 1.15; vec3 hell = mix(vec3(0.50, 0.70, 0.50), vec3(0.46, 0.88, 0.95), wasser.y); vec3 col = mix(spie, hell * (0.95 + 0.9 * (n.x - n.y)), fen) + vec3(0.8, 1.0, 0.95) * gl * 0.35 * (0.3 + fen);
-		float fern = 1.0 - exp(-max(d - 2.0, 0.0) * wasser_trueb.a); ALBEDO = vec3(0.0); EMISSION = max(mix(col, wt, fern), vec3(0.0)); ALPHA = clamp(mix(0.90, 1.0, max(fern, 1.0 - fen)), 0.0, 1.0); ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz);
+		float fern = 1.0 - exp(-max(d - 2.0, 0.0) * wasser_trueb.a); ALBEDO = vec3(0.0); EMISSION = max(mix(col, wt, fern), vec3(0.0)); ALPHA = clamp(mix(0.90, 1.0, max(fern, 1.0 - fen)), 0.0, 1.0);
+		if (wasser.w < 0.5) { float w2 = texture(kaust, p * 0.022 + n * 0.25 + TIME * 0.004).r; EMISSION = mix(wasser_trueb.rgb * 2.1, vec3(0.34, 0.62, 0.62), 0.45) * (0.72 + 0.9 * (n.x - n.y)) + vec3(0.7, 0.95, 0.9) * w2 * 0.28; ALPHA = 0.90; }      // von draussen durch die Scheibe: ein heller Deckel aus Wasser ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz);
 	}
 	ALBEDO = rein3(ALBEDO);
 }

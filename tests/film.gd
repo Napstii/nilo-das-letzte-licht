@@ -10,11 +10,12 @@ func _ready() -> void:
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
 	if tag.begins_with("z") and tag[1] != "e" and not tag.begins_with("zi"): Game.world = "zirkus"; Game.entry = "test"
 	if tag.begins_with("tr_"): Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"; Game.flags.merge({"insel_da": true, "traum_da": true}); tag = tag.replace("tr_", "tr"); for i in 15: Game.add_light("traum", Lichter.alle("traum")[i].id)
+	if tag.begins_with("aq_"): Game.world = "aqua"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm", "hupe"]; Game.aufsatz = "hupe"; Game.flags.merge({"insel_da": true, "aqua_da": true}); tag = tag.replace("aq_", "aq")
 	if tag.begins_with("cy"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"; Game.flags["insel_da"] = true
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "post", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("insel"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "besuch", "geschafft", "rakete", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("insel"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -292,7 +293,10 @@ func cydown(teil := 0) -> void: _cylicht(12); l.kopirr._seen = true; await put(6
 func cyfest(teil := 0) -> void: _cylicht(17); Game.lights.cyber.append("turm1"); l.kopirr.zahm(); await put(66, 5.2, 14, PI); l.story.eroeffnung(); await rolle(1.4 + teil * 30.0, 2.5, 12)
 func _heimstand() -> void: Game.flags.merge({"zehn": true, "hilferuf": true, "show": true, "gezeigt": 12, "zirkus_da": true, "gezeigt_zirkus": 12, "zirkus_fertig": true}); Game.lights["suess"] = Lichter.alle("suess").slice(0, 12).map(func(i: Dictionary) -> String: return i.id); Game.lights["zirkus"] = Lichter.alle("zirkus").slice(0, 12).map(func(i: Dictionary) -> String: return i.id); Game.intro_done = true; l.zuhause(); l.kette2_an(true); l.kette3_an(true)
 func rohr(teil := 0) -> void: _heimstand(); l.story.begin(); l.story.fernrohr(l.boden_an(Level.HOF)); await rolle(0.8 + teil * 30.0, 2.5, 12)
-func post(teil := 0) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.kam_von = "cyber"; l.story.heimkehr(); await rolle(0.8 + teil * 30.0, 2.5, 12)
+func besuch(teil := 0) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.kam_von = "cyber"; l.story.heimkehr(); await rolle(0.8 + teil * 30.0, 2.5, 12)
+func _heimlicht(t: int, a: int) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true, "bin_fertig": true, "besucher": true, "traum_da": true, "gezeigt_cyber": 17}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.lights["traum"] = Lichter.alle("traum").slice(0, t).map(func(i: Dictionary) -> String: return i.id); Game.lights["aqua"] = Lichter.alle("aqua").slice(0, a).map(func(i: Dictionary) -> String: return i.id); l.ketten()
+func geschafft(teil := 0) -> void: _heimlicht(21 if teil == 0 else 0, 0 if teil == 0 else 22); Game.flags[["traum_fest", "aqua_fest"][teil]] = true; Game.kam_von = ["traum", "aqua"][teil]; l.story.heimkehr(); await rolle(4.6, 2.9, 12)
+func rakete(teil := 0) -> void: _heimlicht(21, 22); Game.flags.merge({"traum_fest": true, "aqua_fest": true, "aqua_da": true, "gezeigt_traum": 21, "gezeigt_aqua": 22}); Game.kam_von = "aqua"; l.story.heimkehr(); await rolle(5.0 + teil * 30.0, 2.45, 12)
 func ballonfahrt() -> void: _heimstand(); Game.flags["fernrohr"] = true; Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("cyber"); await rolle(0.6, 0.8, 9)
 ## Papier der Bin-Bin-Insel: Karte, Reisekarte, Ladebilder, Laden, neue Sachen an Nilo
 func cypapier(teil := 0) -> void:
@@ -307,3 +311,14 @@ func cypapier(teil := 0) -> void:
 		for q: Array in [["insel", "cyber"], ["cyber", "suess"], ["zirkus", "cyber"]]: Game.hud._fahrt.zeige(q[0], q[1]); Game.hud._fahrt.fortschritt(0.6); await sec(1.2); await ui.call(); Game.hud._fahrt.visible = false; await frames(2)
 	else:
 		var q: Laden = l.get_node("Laden"); var m := q.matte(); Game.buttons = 500; await put(m.x, m.y + 0.2, m.z); await sec(2.0); var z := Game.hud.laden._liste.get_children(); (z[0] as Button).grab_focus(); await sec(1.0); await snap(); z[0].pressed.emit(); (z[1] as Button).grab_focus(); await sec(1.0); z[1].pressed.emit(); await sec(0.8); await snap(); Game.hud.laden.schliesse(); await sec(1.0); var f := q.global_basis.z; await put(m.x + f.x * 5, m.y + 0.3, m.z + f.z * 5, 0.6); Game.move_touch = Vector2(0.4, 1); await sec(0.35); await snap(); stop(); await sec(0.12); await snap()
+
+# ---------------------------------------------------------------- Aquarialand
+func _aqlicht(k: int, dazu: Array = []) -> void: Game.lights["aqua"] = (Lichter.alle("aqua").slice(0, k).map(func(i: Dictionary) -> String: return i.id) + dazu); l.stand(k, 0.0)
+func aqankunft(teil := 0) -> void: _aqlicht(0); Game.flags.erase("aqua_da"); l.story.ankunft(); await rolle(1.4 + teil * 30.0, 2.45, 12)
+func aqklarer() -> void: _aqlicht(6); await put(0, 20, 30); l.story.klarer(); await rolle(1.0, 2.7, 16)
+func aqmusik(teil := 0) -> void: _aqlicht(12); await put(0, 20, 30); l.story.musikstunde(); await rolle(1.0 + teil * 30.0, 2.45, 12)
+func aqrad() -> void: _aqlicht(14); Game.flags["rad"] = true; await put(-10, 10, -64, PI); l.story.rad(l.get_node("Filterrad")); await rolle(0.6, 1.8, 12)
+func aqintro(teil := 0) -> void: _aqlicht(16); await put(-10, 8, -160, PI); l.oktavia.st = Oktavia.K.WAKE; l.story.boss_intro(l.oktavia); await rolle(0.8 + teil * 29.0, 2.4, 12)
+func aqdown(teil := 0) -> void: _aqlicht(16); await put(-10, 8, -160, PI); l.oktavia.st = Oktavia.K.DEAD; l.story.boss_down(l.oktavia); await rolle(0.8 + teil * 31.0, 2.55, 12)
+func aqkonzert(teil := 0) -> void: _aqlicht(20, ["orgel1"]); Game.flags["rad"] = true; await put(0, 20, 30); l.oktavia.zahm(); l.story.konzert(); await rolle(0.8 + teil * 30.0, 2.45, 12)
+func aqabfahrt() -> void: await put(3, 41, 64, 0); l.story.abfahrt("insel"); await rolle(0.5, 0.5, 9)

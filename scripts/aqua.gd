@@ -14,6 +14,7 @@ var trocken: Array[Trockenraum] = []     ## Luft unter Wasser, mit eigenem Wasse
 func _ready() -> void:
 	lied = "aqua"; tagzeit = "aqua"; schwimmbar = true; grund("aqua"); start_yaw = PI; _boat_y = WASSER - 0.15; boat_at(Vector3(6.5, _boat_y, 70.0), 0.4); stand(Game.light_count(welt), 0.0)
 	story = StoryAqua.new(); add_child(story); story.setup(self); oktavia = get_node_or_null("Oktavia"); if oktavia: oktavia.beaten.connect(_geschafft)
+	var he := get_node_or_null("Pumpenhebel") as Node3D; if he: he.rotation.x = StoryAqua._hebel(Game.flags.has("aqua_fest"))
 	set_quality(Game.quality)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame

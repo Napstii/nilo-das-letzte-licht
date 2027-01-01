@@ -86,8 +86,27 @@ def tonkrug():
             return d
         return g
     f.fertig("volk27", B_, [(n, d, L2(fn, n)) for n, d, fn in leute(.8)])
-def turbo():
-    """Turbo: Aufzieh-Schildkroete mit Rennhelm, Startnummer und Schal"""
+def gitarre(A):
+    """Surfgitarre: der Korpus ist ein kleines Surfbrett. Haengt Turbo vor dem Bauch"""
+    X = T(-.10, -.415, .70) @ Ry(-.42); H_ = A_("creme"); TU = A_("tuerkis"); n = 34; top = []; mi = []
+    def um(k): return [(.37 * C(a) * k + (.02 if C(a) > 0 else 0), .185 * S(a) * k * (1 - .22 * C(a)) * (1 - .10 * math.exp(-((C(a) - .25) / .25) ** 2))) for a in np.linspace(0, math.tau, n, endpoint=False)]
+    def korpus(k, m, y0, d): U = um(k); o = obj("gk", [(x, y0, z) for x, z in U] + [(x, y0 + d, z) for x, z in U], [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m, False); mod(o, "BEVEL", width=.018, segments=4, limit_method="ANGLE", angle_limit=.9); bpy_sm(o); return o
+    def bpy_sm(o): [setattr(p, "use_smooth", True) for p in o.data.polygons]
+    teile = [korpus(1., TU, 0, .075), korpus(.80, H_, -.012, .02)]
+    teile += [rb((-.02, -.016, -.030), (.60, .012, .060), A_("rot"), .004)]                                                                                # Streifen laengs wie auf einem Brett
+    teile += [rb((.52, .030, -.030), (.52, .034, .060), A_("braun"), .010), rb((.52, .006, -.026), (.50, .016, .052), A_("schwarz"), .004)]                     # Hals und Griffbrett
+    teile += [rb((.295 + .062 * i * (1 - .018 * i), -.004, -.026), (.006, .008, .052), ME(), .002) for i in range(8)]                                          # Buende
+    k_ = rb((.855, .026, -.058), (.19, .034, .110), TU, .014); teile += [k_]                                                                               # Kopfplatte
+    for i in range(3):
+        for s in (-1, 1): teile += [M(lathe("wi", [(0, 0), (.011, 0), (.011, .05), (0, .05)], ME(), 12), T(.800 + .055 * i, .022, s * .058) @ (Matrix() if s > 0 else Rx(PI))), sphere("wk", (.800 + .055 * i, .022, s * .122), (.014, .010, .020), A_("creme"), 12, 8)]
+    for i in range(6): z = -.020 + .008 * i; teile += [tube("st", [(-.20, -.030, z * 1.25), (.27, -.016, z), (.77, -.012, z * .9), (.800 + .055 * (i % 3), .004, .040 * (1 if i > 2 else -1))], .0022, A_("silber"), 5)]
+    teile += [rb((x, -.022, -.038), (.040, .022, .076), A_("schwarz"), .006) for x in (.06, .17)] + [rb((-.215, -.024, -.046), (.05, .026, .092), ME(), .006)]
+    teile += [M(lathe("kn", [(0, 0), (.022, 0), (.020, .020), (0, .022)], A_("gelb"), 16), T(-.06 - .075 * i, -.010, -.100 + .012 * i) @ Rx(PI / 2)) for i in range(3)]
+    teile += [tube("tr", [(-.20, -.045, .035), (-.14, -.075, .060), (-.02, -.080, .075)], .006, A_("silber"), 7), sphere("tk", (-.01, -.080, .076), .012, A_("creme"), 10, 7)]
+    [A(M(o, X), "body") for o in teile]
+    P, q = fein([X @ Vector((-.33, .03, .05)), Vector((-.36, -.22, .86)), Vector((-.22, .10, 1.12)), Vector((.10, .22, 1.16)), Vector((.30, -.02, 1.08)), X @ Vector((.60, .05, .0))], [.020] * 6, 6); A(tube("gu", P, q, A_("rot"), 8), "body")                      # Gurt
+def turbo(band=False):
+    """Turbo: Aufzieh-Schildkroete mit Rennhelm, Startnummer und Schal. band: mit Surfgitarre, nur fuers Konzert"""
     f = Figur(); A = f.add; HA = Q_("gras"); PA = A_("rot"); ST = A_("weiss"); GE = A_("gelb")
     pz = sphere("pz", (0, .06, .72), (.42, .33, .46), PA, 40, 28); [setattr(v.co, "y", v.co.y if v.co.y > -.02 else -.02 + (v.co.y + .02) * .35) for v in pz.data.vertices]; A(pz, "body"); bu = sphere("bu", (0, -.10, .70), (.33, .16, .38), A_("creme"), 30, 20); A(bu, "body"); [A(tube("bl", [(x, -.10 - .16 * math.sqrt(max(0, 1 - (x / .33) ** 2 - ((z - .70) / .38) ** 2)) - .003, z) for x in np.linspace(-.30, .30, 11) if (x / .33) ** 2 + ((z - .70) / .38) ** 2 < .97], .008, A_("braun"), 5), "body") for z in (.52, .68, .86)]
     A(torus("ra", (0, 0, 0), .40, .048, ST, 44, 10), "body"); M(f.P[-1], T(0, .0, .72) @ Matrix.Diagonal((1, 1, 1.10, 1)) @ Rx(PI / 2)); weight(f.P[-1], "body"); Xk = T(0, .385, .74) @ Rx(-PI / 2)
@@ -107,7 +126,13 @@ def turbo():
     L_ = [(n, d, (lambda fn: lambda t: {**fn(t), "key": {"r": (0, 360 * t, 0)}, "schal": {"r": (6 * S(T_(t)), 0, 5 * C(T_(t)))}})(fn)) for n, d, fn in leute(.9)]
     L_ += [("schwimm-loop", .8, lambda t: {"root": {"r": (80, 0, 0), "l": (0, 0, .4)}, "body": {"r": (4 * S(T_(t)), 0, 0)}, "head": {"r": (-66, 0, 0)}, "arm.L": {"r": (0, -34 - 46 * S(T_(t)), 30 * C(T_(t)))}, "arm.R": {"r": (0, 34 + 46 * S(T_(t)), -30 * C(T_(t)))}, "leg.L": {"r": (40 + 26 * S(T_(t)), 0, 0)}, "leg.R": {"r": (40 - 26 * S(T_(t)), 0, 0)}, "key": {"r": (0, 1080 * t, 0)}, "schal": {"r": (-30 + 9 * S(T_(t) * 2), 0, 9 * C(T_(t) * 2))}}),
         ("aufziehen-loop", .5, lambda t: {"body": {"r": (6, 0, 0), "s": (1 + .03 * S(T_(t)), 1, 1 - .03 * S(T_(t)))}, "head": {"r": (-4, 0, 6 * S(T_(t)))}, "key": {"r": (0, -720 * t, 0)}, "arm.L": {"r": (0, -14, 0)}, "arm.R": {"r": (0, 14, 0)}})]
+    if band:
+        gitarre(A); sch = lambda t: S(math.tau * 4 * t)            # vier Schlaege je Runde
+        L_ = [("gitarre-loop", 1.905, lambda t: {"root": {"l": (0, 0, .025 * abs(S(math.tau * t * 2)))}, "body": {"r": (-5 + 3 * S(T_(t) * 2), 0, 5 * S(T_(t))), "s": (1 + .02 * S(T_(t) * 4), 1, 1 - .02 * S(T_(t) * 4))}, "head": {"r": (-4 + 9 * S(T_(t) * 4), 0, 8 * S(T_(t)))}, "arm.L": {"r": (6 * S(T_(t) * 2), 4 * S(T_(t)), -52)}, "arm.R": {"r": (18 * sch(t), -22, 62)}, "leg.L": {"r": (0, 0, 0)}, "leg.R": {"r": (-16 * max(0, S(T_(t) * 4)), 0, 0)}, "key": {"r": (0, 720 * t, 0)}, "schal": {"r": (8 * S(T_(t) * 2), 0, 6 * C(T_(t)))}, "mouth": {"s": (1.15, 1, 1.1)}}),
+              ("solo-loop", 1.905, lambda t: {"root": {"l": (0, 0, .07 * abs(S(math.tau * t * 2)))}, "body": {"r": (-20 + 4 * S(T_(t) * 2), 0, 12 * S(T_(t)))}, "head": {"r": (-22 + 8 * S(T_(t) * 4), 0, 10 * S(T_(t)))}, "arm.L": {"r": (10 * S(T_(t) * 4), 6 * S(T_(t) * 2), -48 + 8 * S(T_(t) * 2))}, "arm.R": {"r": (26 * S(math.tau * 8 * t), -22, 62)}, "leg.L": {"r": (14, 0, 0)}, "leg.R": {"r": (-10, 0, 0)}, "key": {"r": (0, 1440 * t, 0)}, "schal": {"r": (-20 + 10 * S(T_(t) * 2), 0, 6 * C(T_(t)))}, "mouth": {"s": (1.2, 1, 1.7)}})]
+        return f.fertig("turbo_band", B_, L_)
     f.fertig("volk28", B_, L_)
+def turbo_band(): turbo(True)
 def quack():
     """Bademeister Quack: Gummiente mit Kappe, Sonnenbrille und Trillerpfeife"""
     f = Figur(); A = f.add; GE = Q_("gelb"); OR = Q_("orange")
@@ -213,7 +238,7 @@ def krake_(name, farbe, deko, k=1.):
         return d
     bl = lambda t: {"eye.L": {"s": (1, 1, 1 - .92 * max(0, 1 - abs(t - .5) / .04))}, "eye.R": {"s": (1, 1, 1 - .92 * max(0, 1 - abs(t - .5) / .04))}}
     f.fertig(name, B_, [("idle-loop", 2.2, lambda t: {**ar(t, 5, 1.3), "head": {"r": (0, 0, 7 * S(T_(t))), "s": (1 + .02 * S(T_(t)), 1, 1 - .02 * S(T_(t)))}, **bl(t)}), ("talk-loop", 1.0, lambda t: {**ar(t, 12, 1.3, 6), "head": {"r": (6 * S(T_(t) * 2), 6 * S(T_(t)), 0)}, "mouth": {"s": (1.1, 1, 1 + 1.6 * abs(S(T_(t) * 3)))}, **bl(t)}), ("wave-loop", .9, lambda t: {**ar(t, 6, 1.3), "b0": {"r": (0, 0, 0)}, "b6": {"r": (-30, 95 + 22 * S(T_(t) * 2), 0)}, "head": {"r": (0, 8 * S(T_(t)), 0)}, "mouth": {"s": (1.4, 1, 1.8)}}), ("jubel-loop", .7, lambda t: {**ar(t, 16, .8, 52), "root": {"l": (0, 0, .36 * abs(S(PI * t)))}, "mouth": {"s": (1.5, 1, 2.4)}, "head": {"s": (1 + .05 * C(T_(t)), 1, 1 - .07 * C(T_(t)))}}),
-        ("sorge-loop", 1.6, lambda t: {**ar(t, 4, .9, 8), "head": {"r": (12, 0, 12 * S(T_(t)))}, "brow": {"l": (0, 0, .03)}}), ("walk-loop", .7, lambda t: {**ar(t, 16, 1.57), "root": {"l": (0, 0, .04 * abs(S(T_(t))))}}), ("schwimm-loop", 1.0, lambda t: {**ar(t, 0, 0, 0), **{"b%d" % i: {"r": (S(math.tau * (i + .5) / 8 - PI / 2) * -(26 + 34 * S(T_(t))), C(math.tau * (i + .5) / 8 - PI / 2) * (26 + 34 * S(T_(t))), 0)} for i in range(8)}, "root": {"l": (0, 0, .12 * S(T_(t) - 1))}, "head": {"s": (1 - .05 * S(T_(t)), 1 - .05 * S(T_(t)), 1 + .09 * S(T_(t)))}})]); reset()
+        ("trommel-loop", .952, lambda t: {**ar(t, 3, 1.3), **{"b%d" % i: {"r": (S(math.tau * (i + .5) / 8 - PI / 2) * (w_ := 48 + 30 * S(T_(t) * 2 + ph)), -C(math.tau * (i + .5) / 8 - PI / 2) * w_, 0)} for i, ph in ((0, 0), (7, PI))}, "head": {"r": (7 * S(T_(t) * 2), 0, 9 * S(T_(t)))}, "body": {"l": (0, 0, .03 * abs(S(T_(t) * 2)))}, "mouth": {"s": (1.2, 1, 1.9)}}), ("sorge-loop", 1.6, lambda t: {**ar(t, 4, .9, 8), "head": {"r": (12, 0, 12 * S(T_(t)))}, "brow": {"l": (0, 0, .03)}}), ("walk-loop", .7, lambda t: {**ar(t, 16, 1.57), "root": {"l": (0, 0, .04 * abs(S(T_(t))))}}), ("schwimm-loop", 1.0, lambda t: {**ar(t, 0, 0, 0), **{"b%d" % i: {"r": (S(math.tau * (i + .5) / 8 - PI / 2) * -(26 + 34 * S(T_(t))), C(math.tau * (i + .5) / 8 - PI / 2) * (26 + 34 * S(T_(t))), 0)} for i in range(8)}, "root": {"l": (0, 0, .12 * S(T_(t) - 1))}, "head": {"s": (1 - .05 * S(T_(t)), 1 - .05 * S(T_(t)), 1 + .09 * S(T_(t)))}})]); reset()
 def kraken():
     def pips(f, A): A(lathe("mu", [(.20, .86), (.215, .90), (.20, .97), (.12, 1.03), (0, 1.05)], WE(), 30), "head"); A(torus("mb", (0, 0, .875), .212, .026, A_("blau"), 30, 7), "head"); [A(tube("bd", [(.0, .22, .87), (s * .06, .30, .80), (s * .09, .32, .70)], [.02, .018, .008], A_("blau"), 6), "head") for s in (-1, 1)]; A(sphere("bo", (0, 0, 1.06), .035, A_("rot"), 12, 8), "head")      # Matrosenmuetze
     def paps(f, A): [A(M(torus("br", (0, 0, 0), .115, .014, A_("rot"), 26, 7), T(s * .122, -.335, .62) @ Rx(PI / 2)), "head") for s in (-1, 1)]; A(tube("bs", [(-.02, -.345, .63), (.02, -.345, .63)], .011, A_("rot"), 6), "head"); A(tube("lo", [(0, 0, .92), (.02, -.03, 1.0), (.08, -.02, 1.02)], [.03, .02, .006], Q_("gras"), 7), "head")

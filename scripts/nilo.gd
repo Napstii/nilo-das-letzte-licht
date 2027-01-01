@@ -76,7 +76,7 @@ var _sicher_yaw := 0.0
 static func v0(h: float) -> float: return sqrt(2.0 * G_UP * h)
 
 func _ready() -> void:
-	Game.player = self
+	Game.player = self; rotation = Vector3.ZERO      # gedreht wird nur das Modell (yaw)
 	collision_layer = 2; collision_mask = 1 | 4
 	floor_snap_length = 0.35; floor_max_angle = deg_to_rad(52); platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
 	var c := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.30; cap.height = 1.20; c.shape = cap; c.position.y = 0.60; add_child(c); _cap = cap; _capn = c

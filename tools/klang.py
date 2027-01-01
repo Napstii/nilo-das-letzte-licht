@@ -368,6 +368,7 @@ def okt():
     reihe("arm_hol", lambda i: raum(mix(filt(q("m", "WHSH_WhooshMedium_OS_02", None, (.5, .9), 1.), 1500), filt(q("rpg", "creak3", .6, .5 + .08 * i, .5, .05), 1600)), .6, .12), n=3, wie="whoosh", dazu=0)
     reihe("arm_schlag", lambda i: raum(mix(sh("impactSoft_heavy_00%d" % i, .55, 1.2, 0, .5), sh("impactPunch_heavy_00%d" % i, .6, .9, .005, .4), rausch(.5, 320) * np.exp(-T(.5) * 9) * 1.8, bl(i, .5, .7, .06), bl(i + 2, .8, .5, .14)), .8, .16), n=3, wie="slam", dazu=0)
     reihe("arm_autsch", lambda i: raum(mix(filt(q("m", BOING + str(3 - i), .5, (1.5, .8), 1.), 3400), sh("impactSoft_heavy_001", .9, .8, 0, .25), bl(i, 1.1, .5, .06)), .5, .10), n=3, wie="bounce", dazu=2)
+    save("pumpen", raum(mix(*[sh("impactPlate_heavy_00%d" % (k % 3), .5, .8 * (1 - .07 * k), sum(.42 * .80 ** j for j in range(k)), .12) for k in range(9)], rausch(3.4, 220) * np.interp(np.linspace(0, 3.4, int(3.4 * SR)), [0, 1.6, 2.6, 3.4], [0, 1.6, 1.2, 0]), q("nass", "loop_water_01", 3.2, (.5, .9), .9, .3, an=1.2, aus=.9, hi=2400), q("nass", "loop_bubbles_02", 2.8, (.6, 1.1), .9, .6, an=.8, aus=.7, hi=3200)), 1.2, .16), wie="rutsch", dazu=6)
     save("schief", raum(mix(spiel(19, [(0, .3, 61, 112), (0, .3, 62, 108), (0, .3, 67, 90)], .9, aus=.2), spiel(114, [(0, .3, 73, 100), (0.02, .3, 74, 100)], .6, aus=.4)), .6, .12), wie="leer", dazu=5)
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")

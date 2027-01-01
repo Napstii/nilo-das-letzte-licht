@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7hgai67d8qt4"
-path.s3tc="res://.godot/imported/postkarte_hinten.webp-98cb9e12fa342a5dfc6fcc0375704b69.s3tc.ctex"
-path.etc2="res://.godot/imported/postkarte_hinten.webp-98cb9e12fa342a5dfc6fcc0375704b69.etc2.ctex"
+uid="uid://hf0x1evm0mbo"
+path.s3tc="res://.godot/imported/sternkarte.png-5f441590946305f74087c176bc64ba0f.s3tc.ctex"
+path.etc2="res://.godot/imported/sternkarte.png-5f441590946305f74087c176bc64ba0f.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/welt/postkarte_hinten.webp"
-dest_files=["res://.godot/imported/postkarte_hinten.webp-98cb9e12fa342a5dfc6fcc0375704b69.s3tc.ctex", "res://.godot/imported/postkarte_hinten.webp-98cb9e12fa342a5dfc6fcc0375704b69.etc2.ctex"]
+source_file="res://assets/textures/sternkarte.png"
+dest_files=["res://.godot/imported/sternkarte.png-5f441590946305f74087c176bc64ba0f.s3tc.ctex", "res://.godot/imported/sternkarte.png-5f441590946305f74087c176bc64ba0f.etc2.ctex"]
 
 [params]
 

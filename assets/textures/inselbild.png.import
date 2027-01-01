@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b11is4cnnwnjm"
-path.s3tc="res://.godot/imported/postkarte_vorn.webp-be9f523ec9b4dce16f6c239dbf00902a.s3tc.ctex"
-path.etc2="res://.godot/imported/postkarte_vorn.webp-be9f523ec9b4dce16f6c239dbf00902a.etc2.ctex"
+uid="uid://b0y2vph15uoxq"
+path.s3tc="res://.godot/imported/inselbild.png-8e8b688738b615e183db115a4acf8071.s3tc.ctex"
+path.etc2="res://.godot/imported/inselbild.png-8e8b688738b615e183db115a4acf8071.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/welt/postkarte_vorn.webp"
-dest_files=["res://.godot/imported/postkarte_vorn.webp-be9f523ec9b4dce16f6c239dbf00902a.s3tc.ctex", "res://.godot/imported/postkarte_vorn.webp-be9f523ec9b4dce16f6c239dbf00902a.etc2.ctex"]
+source_file="res://assets/textures/inselbild.png"
+dest_files=["res://.godot/imported/inselbild.png-8e8b688738b615e183db115a4acf8071.s3tc.ctex", "res://.godot/imported/inselbild.png-8e8b688738b615e183db115a4acf8071.etc2.ctex"]
 
 [params]
 

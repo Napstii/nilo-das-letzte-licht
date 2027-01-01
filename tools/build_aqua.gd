@@ -12,7 +12,7 @@ func build() -> void:
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
 	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); filterwerk(); orgelsaal(); bewuchs(); pflanzen()
-	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
+	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0)); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
 ## Hoehe auf der Futterinsel
@@ -184,6 +184,7 @@ func filterwerk() -> void:
 	ent(Filterrad.new(), "Filterrad", Vector3(-10, 11, -80)); licht("filter1", Vector3(-10, 11, -83.5), "rad"); laterne("Filtertor", "Vor dem großen Rad", g(-22.5, -66.0), 0.4)
 	spiegel_(Vector3(-10, 15, -109.1), Vector3(101, 31, 50.5), Color(0.40, 0.54, 0.60), 4.0)
 	glatt(glb("filterhalle", Vector3.ZERO)); laterne("Filterhalle", "Filterwerk", Vector3(-3.5, 0, -88.5), PI)
+	glatt(glb("pumpenpult", Vector3(-12.5, 0, -86.2), 180)).name = "Pumpenpult"; glb("pumpenhebel", Vector3(-12.5 - 0.52, 1.145, -86.2 - 0.188), 180).name = "Pumpenhebel"
 	# ---- Schwamm
 	glatt(glb("filterschwamm", Vector3.ZERO)); var sg := Schwammgang.new(); sg.weg = PackedVector3Array(bahn_("schwamm")); ent(sg, "Schwammgang", Vector3.ZERO); var w := bahn_("schwamm"); licht("filter2", w[-1]); laterne("Schwamm", "Der große Schwamm", Vector3(-19.5, 0, -104.5), -0.6)
 	# ---- Das lange Rohr

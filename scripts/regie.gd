@@ -142,9 +142,3 @@ func karten() -> Node3D:
 	for i in 2:
 		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.30, 0.15, 0.006); m.mesh = b; m.material_override = load("res://assets/materials/c_%s.tres" % ["gelb", "rot"][i]); m.position = Vector3(0.02 * i, 0.19, 0.012 * i); m.rotation.z = PI / 2 - 0.15 + 0.3 * i; n.add_child(m); var st := MeshInstance3D.new(); var b2 := BoxMesh.new(); b2.size = Vector3(0.21, 0.09, 0.009); st.mesh = b2; st.material_override = load("res://assets/materials/c_creme.tres"); m.add_child(st)
 	return n
-## Idas Postkarte in Nilos rechter Hand
-func _postkarte() -> Node3D:
-	var sk := p.model.find_child("Skeleton3D", true, false) as Skeleton3D; var n := BoneAttachment3D.new(); n.bone_name = "hand.R"; sk.add_child(n); var k := karte_ida(0.34); k.position = Vector3(0.02, 0.20, 0); k.rotation.z = PI / 2 - 0.1; n.add_child(k); return n
-func karte_ida(breit: float) -> Node3D:
-	var n := Node3D.new(); for i in 2: var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(breit, breit * 0.664); m.mesh = q; var mt := StandardMaterial3D.new(); mt.albedo_texture = load("res://assets/welt/postkarte_%s.webp" % ["vorn", "hinten"][i]); mt.roughness = 0.85; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.material_override = mt; m.rotation.y = PI * i; m.position.z = 0.002 - 0.004 * i; n.add_child(m)
-	return n

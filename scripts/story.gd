@@ -1,5 +1,5 @@
 class_name Story
-extends Regie
+extends Buehne
 ## Titel, Vorspann, Fundstuecke, Bommel, Finale, der Morgen danach und das Zuhause am Leuchtturm.
 
 const KEY_LIE := Vector3(0, 0.74, -0.26)
@@ -21,7 +21,7 @@ func title() -> void:
 	l.light(0.0, 0.01); weiter()
 ## Weiterspielen auf der Insel. Fehlt noch eine Szene mit Mira (beendet, bevor sie lief, oder ein aelterer Spielstand), kommt sie jetzt
 func weiter() -> void:
-	if Game.intro_done and ((Game.light_count("suess") >= Lichter.noetig("suess") and not Game.flags.has("zehn")) or (Game.flags.has("show") and not Game.flags.has("zirkus_fertig")) or (Game.flags.has("bin_fest") and not Game.flags.has("bin_fertig"))): heimkehr()
+	if Game.intro_done and ((Game.light_count("suess") >= Lichter.noetig("suess") and not Game.flags.has("zehn")) or (Game.flags.has("show") and not Game.flags.has("zirkus_fertig")) or (Game.flags.has("bin_fest") and not Game.flags.has("besucher")) or _rakete_dran()): heimkehr()
 	elif Game.flags.has("zirkus_fertig") and not Game.flags.has("fernrohr"): begin(); Game.hud.black(1.0, 0.0); fernrohr(l.boden_an(Level.HOF))
 	else: landen("insel", "world")
 func _titel_weg() -> void: Sfx.play("ui"); Game.hud.title(false); Game.hud.black(1.0, 0.7); await get_tree().create_timer(0.75).timeout
@@ -140,7 +140,7 @@ func abfahrt(w_: String) -> void:
 
 # ---------------------------------------------------------------- Heimkommen
 func heimkehr() -> void:
-	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); var neu2 := Game.light_count("zirkus"); var alt2: int = Game.flags.get("gezeigt_zirkus", 0); var neu3 := Game.light_count("cyber"); var alt3: int = Game.flags.get("gezeigt_cyber", 0); var flug := Game.kam_von == "cyber"; Game.kam_von = ""; begin(); l.ballons(flug); l.kette3.zeige(alt3); Game.hud.black(1.0, 0.0); l.look.mood("insel"); l.turmlicht(0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt); l.kette2.zeige(alt2)
+	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); var neu2 := Game.light_count("zirkus"); var alt2: int = Game.flags.get("gezeigt_zirkus", 0); var neu3 := Game.light_count("cyber"); var alt3: int = Game.flags.get("gezeigt_cyber", 0); var flug := Game.kam_von != "" and fliegt(Game.kam_von, "insel"); Game.kam_von = ""; begin(); l.ballons(flug); l.kette3.zeige(alt3); Game.hud.black(1.0, 0.0); l.look.mood("insel"); l.turmlicht(0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt); l.kette2.zeige(alt2); l.kette4.zeige(Game.flags.get("gezeigt_traum", 0)); l.kette5.zeige(Game.flags.get("gezeigt_aqua", 0))
 	var a := Vector3(64, 15.0 if flug else -0.12, -112); var z := Vector3(30, -0.12, -131); var bt := im_boot(a, z, 9.0); var f := (z - a).normalized(); var s := f.cross(Vector3.UP); p.funke.stage(a + f * 2.0 + Vector3.UP * 1.7, 3.0, true)
 	c.shot(a - f * 6.8 + s * 2.4 + Vector3.UP * 2.7, a + f * 10 + Vector3.UP * 3.4, a + f * 6.0 + s * 3.2 + Vector3.UP * 2.6, a + f * 34 + Vector3.UP * 9.5, 4.4, 50, {"blur": 0.02, "hand": 1.4}); Game.hud.black(0.0, 0.8); await w(4.2); if bt: bt.kill()
 	var h: Vector3 = l.boden_an(Level.HOF); p.stage(h, 2.4); p.act("idle"); p.funke.stage(h + Vector3(0.6, 1.4, 0.4), 6.0, true); l.boot_heim(); l.ballons(Game.flags.has("fernrohr")); l.lantern(0.0)
@@ -150,15 +150,23 @@ func heimkehr() -> void:
 	if Game.flags.has("show") and not Game.flags.has("zirkus_fertig"): await zirkusabend(h, alt2, neu2); return
 	if neu2 > alt2: await _einschrauben(h, l.kette2, alt2, neu2)
 	Game.flags["gezeigt_zirkus"] = neu2
-	if Game.flags.has("bin_fest") and not Game.flags.has("bin_fertig"): await postabend(h, alt3, neu3); return
+	if Game.flags.has("bin_fest") and not Game.flags.has("besucher"): await besucher(h, alt3, neu3); return
 	if neu3 > alt3: await _einschrauben(h, l.kette3, alt3, neu3)
 	Game.flags["gezeigt_cyber"] = neu3
+	for q: Array in [["traum", l.kette4], ["aqua", l.kette5]]:
+		var n := Game.light_count(q[0]); var vor: int = Game.flags.get("gezeigt_" + q[0], 0); if n <= vor: continue
+		if Game.flags.has(q[0] + "_fest") and vor < Lichter.noetig(q[0]): await geschafft(h, q[0])
+		await _einschrauben(h, q[1], vor, n); Game.flags["gezeigt_" + q[0]] = n
+	if _rakete_dran(): await rakete(h); return
 	if Game.flags.has("zirkus_fertig") and not Game.flags.has("fernrohr"): await dip(1.0, 0.6); await fernrohr(h); return
 	Game.save_game(); _daheim(h, 2.4); finish(1.0)
+## Alle noetigen Lichter aus beiden neuen Welten haengen: jetzt reicht die Kraft
+func _rakete_dran() -> bool: return Game.flags.has("traum_fest") and Game.flags.has("aqua_fest") and not Game.flags.has("rakete") and ["suess", "zirkus", "cyber", "traum", "aqua"].all(func(w_: String) -> bool: return Game.light_count(w_) >= Lichter.noetig(w_))
 ## Neue Birnen leuchten eine nach der anderen auf
 func _einschrauben(h: Vector3, k: Kette, alt: int, neu: int) -> void:
 	var m := k.ort((alt + neu) / 2); var o := h + Vector3(-4.0, 1.4, 5.0); var o2 := h + Vector3(-3.2, 1.9, 4.4)
 	if k == l.kette2: o = _hof(-7.0, -123.6) + Vector3.UP * 1.4; o2 = _hof(-7.6, -124.2) + Vector3.UP * 1.9
+	if k in [l.kette4, l.kette5]: m = Level.TOWER + Vector3(0, 13.4, 0); o = Level.TOWER + Vector3(-3.0, 5.0, 24.0); o2 = Level.TOWER + Vector3(7.0, 8.0, 21.0)
 	if k == l.kette3: o = _hof(2.6, -133.0) + Vector3.UP * 1.3; o2 = _hof(1.0, -134.4) + Vector3.UP * 1.7
 	c.shot(o, m + Vector3(0, -0.4, 0), o2, m, 3.2 + (neu - alt) * 0.16, 52, {"blur": 0.02}); await w(0.7)
 	for i in range(alt + 1, neu + 1): k.zeige(i); snd("coin", -6, 0.7 + i * 0.03); if not _all: Fx.burst("glow", k.ort(i - 1) + Vector3.DOWN * 0.4, 0.8); await w(0.16)
@@ -186,7 +194,7 @@ func zirkusabend(h: Vector3, alt: int, neu: int) -> void:
 	l.mira_da.visible = false; l.look.mood("abend"); var mh := _hof(8.4, -136.2); var d := mh - h; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.stage(h, atan2(d.x, d.z)); p.act("win"); ashore(mh, atan2(-d.x, -d.z)); act("idle", 1.0, 0.0, 0.0); p.funke.stage(h - s * 0.9 + Vector3.UP * 1.3, 5.0, true)
 	var ka := karten()
 	c.shot(h - d * 2.2 + s * 1.5 + Vector3.UP * 1.4, mh + Vector3.UP * 1.18, h - d * 2.0 + s * 1.3 + Vector3.UP * 1.38, mh + Vector3.UP * 1.2, 7.6, 46, {"blur": 0.09, "fill": 0.4}); snd("nilo_happy", -3); p.act("offer", 0.3, 1.2, 0.55); await w(0.6); await say("Mira, guck mal, was ich mitgebracht habe! Zwei Karten für die erste Reihe!", 0.3); act("bend", 1.0, 0.0, 0.5); await say("Vom Zirkus Absurdio? Dann haben die wieder Licht?", 0.3, "mira")
-	c.shot(mh + s * 0.8 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.3 + s * 0.7 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 6.2, 40, {"blur": 0.12, "fill": 0.45}); await say("Ja, und es war total voll! Kasimir hat mit vier Bällen jongliert.", 0.4)
+	c.shot(mh - s * 0.75 - d * 0.1 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.4 - s * 0.62 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 6.2, 40, {"blur": 0.12, "fill": 0.45}); await say("Ja, und es war total voll! Kasimir hat mit vier Bällen jongliert.", 0.4)
 	c.shot(h - d * 0.35 + s * 0.95 + Vector3.UP * 1.25, mh + Vector3.UP * 1.36, h - d * 0.1 + s * 0.85 + Vector3.UP * 1.25, mh + Vector3.UP * 1.38, 6.6, 38, {"blur": 0.12, "fill": 0.5}); act("meet", 1.0, 3.4, 0.35); await say("Kasimir, der Springteufel? Den gibt es noch? Vor dem hatte ich als Kind immer Angst!", 0.4, "mira")
 	c.shot(h - d * 1.9 - s * 1.7 + Vector3.UP * 1.1, (h + mh) * 0.5 + Vector3.UP * 0.95, h - d * 1.7 - s * 1.5 + Vector3.UP * 1.08, (h + mh) * 0.5 + Vector3.UP * 0.97, 9.0, 42, {"blur": 0.07, "fill": 0.45}); p.funke.stage(h - d * 0.7 + s * 0.9 + Vector3.UP * 1.2, 5.0, true); p.act("achseln", 0.2); await say("Brauchst du nicht. Der ist eigentlich total nett, der wollte nur auch mal mitmachen.", 0.4); act("idle", 1.0, 0.0, 0.4); await say("Dann gehen wir da zusammen hin. Aber erst schrauben wir die Birnen rein!", 0.4, "mira")
 	ka.queue_free(); if neu > alt: await _einschrauben(h, l.kette2, alt, neu)
@@ -219,19 +227,50 @@ func fernrohr(h: Vector3) -> void:
 func _rundblick() -> CanvasLayer:
 	var cl := CanvasLayer.new(); cl.layer = 9; l.add_child(cl); var q := ColorRect.new(); q.set_anchors_preset(Control.PRESET_FULL_RECT); q.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/fernrohr.gdshader"); q.material = m; cl.add_child(q); return cl
 
+# ---------------------------------------------------------------- Eine der beiden neuen Welten ist geschafft
+func geschafft(h: Vector3, w_: String) -> void:
+	l.mira_da.visible = false; l.besuch_da(false); l.look.mood("abend"); var mh := _hof(8.4, -136.2); var d := mh - h; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.stage(h, atan2(d.x, d.z)); p.act("win"); ashore(mh, atan2(-d.x, -d.z)); act("idle", 1.0, 0.0, 0.0); p.funke.stage(h - s * 0.9 + Vector3.UP * 1.3, 5.0, true); var tr := w_ == "traum"; var noch: bool = not Game.flags.has("aqua_fest" if tr else "traum_fest")
+	c.shot(h - d * 2.2 + s * 1.5 + Vector3.UP * 1.4, mh + Vector3.UP * 1.18, h - d * 2.0 + s * 1.3 + Vector3.UP * 1.38, mh + Vector3.UP * 1.2, 10.5, 46, {"blur": 0.09, "fill": 0.4}); snd("nilo_happy", -3); act("bend", 1.0, 0.0, 0.5); await say("Na, schlafen sie jetzt im Schlummerland?" if tr else "Na, ist das Wasser wieder klar?", 0.3, "mira")
+	p.act("greet", 0.2); await say("Alle! Sogar die Königin. Die hat vorher noch mit Kissen nach mir geworfen." if tr else "Ganz klar! Und hinten wohnt eine Krake, die spielt mit acht Armen Orgel.", 0.5)
+	c.shot(h - d * 0.35 + s * 0.95 + Vector3.UP * 1.25, mh + Vector3.UP * 1.36, h - d * 0.1 + s * 0.85 + Vector3.UP * 1.25, mh + Vector3.UP * 1.38, 9.4, 38, {"blur": 0.12, "fill": 0.5}); act("meet", 1.0, 3.4, 0.35); await say("Eine Königin! Und hast du zurückgeworfen?" if tr else "Mit acht Armen! Ich kann nicht mal mit zweien Blockflöte.", 0.5, "mira")
+	c.shot(mh - s * 0.75 - d * 0.1 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.4 - s * 0.62 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 7.4, 40, {"blur": 0.12, "fill": 0.45}); p.act("achseln" if tr else "win", 0.2); await say("Nur ganz wenig. Und ganz viele Birnen habe ich auch dabei!" if tr else "Und guck mal, wie viele Birnen in dem Filter gesteckt haben!", 0.4)
+	if noch: act("idle", 1.0, 0.0, 0.3); await say("Dann schrauben wir sie rein. Danach ist %s dran, ja?" % ("das Aquarialand" if tr else "das Schlummerland"), 0.3, "mira")
+	else: act("idle", 1.0, 0.0, 0.3); await say("Dann ist das jetzt die letzte Kette. Komm, schnell rein damit!", 0.3, "mira")
+
 # ---------------------------------------------------------------- Zurueck aus der Wolke
-## Nilo erzaehlt von der Stadt, und Mira bekommt nach vielen Jahren eine Postkarte
-func postabend(h: Vector3, alt: int, neu: int) -> void:
-	l.mira_da.visible = false; l.look.mood("abend"); var mh := _hof(8.4, -136.2); var d := mh - h; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.stage(h, atan2(d.x, d.z)); p.act("win"); ashore(mh, atan2(-d.x, -d.z)); act("idle", 1.0, 0.0, 0.0); p.funke.stage(h - s * 0.9 + Vector3.UP * 1.3, 5.0, true); Sfx.music("world", 1.0)
-	c.shot(h - d * 2.2 + s * 1.5 + Vector3.UP * 1.4, mh + Vector3.UP * 1.18, h - d * 2.0 + s * 1.3 + Vector3.UP * 1.38, mh + Vector3.UP * 1.2, 10.5, 46, {"blur": 0.09, "fill": 0.4}); snd("nilo_happy", -3); await w(0.5); act("bend", 1.0, 0.0, 0.5); await say("Da bist du ja wieder! Und, was ist jetzt in der Wolke drin?", 0.2, "mira"); await say("Eine ganze Stadt! Mit einer Bahn auf Stelzen und einer Spielhalle, und überall leuchtet was!", 0.4)
-	c.shot(mh + s * 0.8 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.3 + s * 0.7 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 7.0, 40, {"blur": 0.12, "fill": 0.45}); p.act("achseln", 0.2); await say("Und alle hatten Angst vor einem Virus, dabei war das gar keiner. Der wollte nur spielen!", 0.4)
-	act("meet", 1.0, 3.4, 0.35); c.shot(h - d * 0.35 + s * 0.95 + Vector3.UP * 1.25, mh + Vector3.UP * 1.36, h - d * 0.1 + s * 0.85 + Vector3.UP * 1.25, mh + Vector3.UP * 1.38, 6.0, 38, {"blur": 0.12, "fill": 0.5}); await say("Das musst du mir gleich beim Abendbrot alles erzählen. Hast du auch Birnen dabei?", 0.4, "mira")
+## Es klopft: Ein muedes Schaf und ein nasser Taucher brauchen beide sofort Hilfe, und Nilo sucht sich aus, wem er zuerst hilft
+func besucher(h: Vector3, alt: int, neu: int) -> void:
+	l.mira_da.visible = false; l.besuch_da(false); l.look.mood("abend"); var mh := _hof(8.4, -136.2); var d := mh - h; d.y = 0; d = d.normalized(); var s := d.cross(Vector3.UP); p.stage(h, atan2(d.x, d.z)); p.act("win"); ashore(mh, atan2(-d.x, -d.z)); act("idle", 1.0, 0.0, 0.0); p.funke.stage(h - s * 0.9 + Vector3.UP * 1.3, 5.0, true); Sfx.music("world", 1.0); var erst: bool = not Game.flags.has("bin_fertig")
+	if erst:
+		c.shot(h - d * 2.2 + s * 1.5 + Vector3.UP * 1.4, mh + Vector3.UP * 1.18, h - d * 2.0 + s * 1.3 + Vector3.UP * 1.38, mh + Vector3.UP * 1.2, 10.5, 46, {"blur": 0.09, "fill": 0.4}); snd("nilo_happy", -3); await w(0.5); act("bend", 1.0, 0.0, 0.5); await say("Da bist du ja wieder! Und, was ist jetzt in der Wolke drin?", 0.2, "mira"); await say("Eine ganze Stadt! Mit einer Bahn auf Stelzen und einer Spielhalle, und überall leuchtet was!", 0.4)
+		c.shot(mh - s * 0.75 - d * 0.1 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.4 - s * 0.62 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 7.0, 40, {"blur": 0.12, "fill": 0.45}); p.act("achseln", 0.2); await say("Und alle hatten Angst vor einem Virus, dabei war das gar keiner. Der wollte nur spielen!", 0.4)
+		act("meet", 1.0, 3.4, 0.35); c.shot(h - d * 0.35 + s * 0.95 + Vector3.UP * 1.25, mh + Vector3.UP * 1.36, h - d * 0.1 + s * 0.85 + Vector3.UP * 1.25, mh + Vector3.UP * 1.38, 6.0, 38, {"blur": 0.12, "fill": 0.5}); await say("Das musst du mir gleich beim Abendbrot alles erzählen. Hast du auch Birnen dabei?", 0.4, "mira")
 	if neu > alt: await _einschrauben(h, l.kette3, alt, neu)
-	# Die Postkarte
-	Sfx.music("memory", 1.5); act("idle", 1.0, 0.0, 0.2); var ka := _postkarte(); p.act("offer", 0.2, 1.2, 0.55); c.shot(h - d * 1.9 - s * 1.7 + Vector3.UP * 1.1, (h + mh) * 0.5 + Vector3.UP * 0.95, h - d * 1.7 - s * 1.5 + Vector3.UP * 1.08, (h + mh) * 0.5 + Vector3.UP * 0.98, 7.4, 46, {"blur": 0.07, "fill": 0.45}); p.funke.stage(h - d * 0.2 + s * 1.3 + Vector3.UP * 1.5, 5.0, true); await w(0.4); await say("Ach ja, und du hast Post! Die lag da oben schon ein paar Jahre rum.", 0.2); act("bend", 1.0, 0.0, 0.5); await say("Post? Für mich? Zeig mal her.", 0.4, "mira"); ka.queue_free(); p.act("idle", 0.3)
-	var kk := karte_ida(0.42); l.add_child(kk); var ko := mh - d * 1.15 + Vector3.UP * 1.30; kk.global_position = ko; kk.look_at(ko + d + Vector3.UP * 0.28, Vector3.UP); c.shot(ko + d * 0.60 + Vector3.UP * 0.20 - s * 0.05, ko, ko + d * 0.50 + Vector3.UP * 0.16, ko, 9.6, 42, {"blur": 0.04, "fill": 0.7, "hand": 0.6}); mira.visible = false; snd("karte", -4); await w(0.6); await say("Liebe Mira, hier ist es noch viel schöner als auf dem Foto! Komm mich doch mal besuchen. Deine Ida.", 0.9, "mira")
-	kk.visible = false; act("see", 1.0, 0.0, 0.3); c.shot(h + s * 0.95 + Vector3.UP * 1.45, mh + Vector3.UP * 1.84, h + d * 0.25 + s * 0.85 + Vector3.UP * 1.45, mh + Vector3.UP * 1.86, 13.0, 40, {"blur": 0.12, "fill": 0.55}); await w(0.7); await say("Ida! Mit der habe ich früher jeden Tag am Steg gesessen. Dann ist sie weggezogen.", 0.5, "mira"); await say("Ich dachte immer, sie hat mich vergessen. Dabei hat sie mir geschrieben!", 0.8, "mira")
-	c.shot(mh + s * 0.8 + Vector3.UP * 1.3, h + Vector3.UP * 0.92, mh - d * 0.2 + s * 0.7 + Vector3.UP * 1.25, h + Vector3.UP * 0.95, 4.6, 40, {"blur": 0.12, "fill": 0.45}); p.act("notice", 0.2); await say("Dann musst du sie besuchen! Wo wohnt sie denn?", 0.3)
-	kk.visible = true; kk.rotate_object_local(Vector3.UP, PI); mira.visible = false; snd("karte", -6); c.shot(ko + d * 0.56 + Vector3.UP * 0.18, ko, ko + d * 0.50 + Vector3.UP * 0.16, ko, 6.2, 42, {"blur": 0.04, "fill": 0.7, "hand": 0.6}); await say("Das steht leider nicht drauf. Und das Bild ist so verwaschen, man erkennt gar nichts mehr.", 0.6, "mira"); kk.queue_free()
-	act("idle", 1.0, 0.0, 0.4); p.act("win", 0.2); snd("nilo_happy", -4); c.shot(h - d * 1.9 + s * 1.9 + Vector3.UP * 1.2, (h + mh) * 0.5 + Vector3.UP * 1.0, h - d * 2.6 + s * 2.5 + Vector3.UP * 1.5, (h + mh) * 0.5 + Vector3.UP * 1.3, 15.0, 44, {"blur": 0.06, "fill": 0.5}); await say("Das kriegen Funke und ich schon raus! Wir kommen doch überall rum.", 0.4); act("bend", 1.0, 0.0, 0.5); await say("Das wäre wirklich lieb von euch. Dann schreibe ich ihr heute Abend schon mal zurück.", 0.4, "mira"); await say("Und ich male den Leuchtturm dazu, dann weiß sie gleich, von wem das ist!", 0.8)
-	await dip(1.0, 0.9); Game.flags["gezeigt_cyber"] = neu; Game.flags["bin_fertig"] = true; Game.save_game(); Game.changed.emit(); _daheim(h, 2.4); Game.hud.black(0.0, 0.7); finish(0.0)
+	# Es klopft, aber die beiden stehen ja draussen
+	act("idle", 1.0, 0.0, 0.2); p.play("idle", 0.2); c.shot(h - d * 1.9 - s * 1.7 + Vector3.UP * 1.1, (h + mh) * 0.5 + Vector3.UP * 0.95, h - d * 1.7 - s * 1.5 + Vector3.UP * 1.08, (h + mh) * 0.5 + Vector3.UP * 0.98, 9.6, 46, {"blur": 0.07, "fill": 0.45}); await w(0.5); await say("So, jetzt gibt es Abendbrot. Heute kommt ja bestimmt keiner mehr.", 0.1, "mira")
+	var tu := Level.TOWER + Vector3(0, 1.3, 5.0); for i in 3: snd("klopf", 0, 0.9 + i * 0.05); await w(0.24)
+	p.act("notice", 0.1); var ty := atan2(tu.x - h.x, tu.z - h.z); p.yaw = ty; mira.rotation.y = ty; await w(0.35); var tv := Vector3(sin(ty), 0, cos(ty)); var tm := (h + mh) * 0.5; c.shot(tm + tv * 3.5 + tv.cross(Vector3.UP) * 0.7 + Vector3.UP * 1.35, tm + Vector3.UP * 1.12, tm + tv * 3.1 + tv.cross(Vector3.UP) * 0.5 + Vector3.UP * 1.35, tm + Vector3.UP * 1.14, 4.4, 44, {"blur": 0.08, "fill": 0.5}); await w(0.3); await say("Mira? Wer klopft denn da an unsere Tür?", 0.6); Sfx.music("", 0.6)
+	var ka := _hof(-4.85, -139.55); var kb := _hof(-3.45, -139.4); var gl := _gast("volk26", ka, PI + 0.1, 1.0, "wave"); var sf := _gast("volk18", kb, PI - 0.1, 1.0, "schlaf"); _licht(tu + Vector3(-0.8, 2.0, 2.4), Color(1.0, 0.80, 0.52), 2.4, 8.0)
+	c.shot(Vector3(-4.1, kb.y + 2.0, -134.9), tu + Vector3(-0.1, -0.05, 0), Vector3(-4.1, kb.y + 1.75, -135.9), tu + Vector3(-0.1, -0.15, 0), 9.4, 46, {"blur": 0.05, "fill": 0.45}); Sfx.music("suess", 0.5)
+	for i in 4: snd("klopf", -1, 1.1); await w(0.13)
+	await say("Hallo? Ist da wer? Aufmachen, bitte, schnell, ganz schnell, blubb!", 0.2, "gluck"); snd("klopf", -7, 0.6); await say("Nicht so laut. Ich versuche gerade, im Stehen zu schlafen.", 0.5, "nummer")
+	# Hinter den beiden
+	var g := _hof(-5.1, -136.3); var m := _hof(-3.0, -135.7); p.stage(g, PI); p.act("idle"); p.funke.stage(g + Vector3(-0.9, 1.4, 0), 5.0, true); ashore(m, PI - 0.15); act("idle", 1.0, 0.0, 0.0); c.shot(Vector3(-7.9, g.y + 1.5, -140.2), Vector3(-4.2, g.y + 1.0, -137.5), Vector3(-7.5, g.y + 1.45, -139.9), Vector3(-4.2, g.y + 1.0, -137.5), 4.6, 50, {"blur": 0.05, "fill": 0.45}); _spiel(gl, "idle"); await w(0.3); p.act("greet", 0.15); await say("Wir stehen hinter euch!", 0.0)
+	_spiel(gl, "sorge"); _spiel(sf, "sorge"); snd("alert", -6, 1.2); var td := create_tween().set_parallel(); _tw.append(td); td.tween_property(gl, "rotation:y", -0.25, 0.3); td.tween_property(sf, "rotation:y", 0.1, 0.7); await w(1.2)
+	c.shot(Vector3(-0.3, g.y + 1.5, -134.3), Vector3(-2.3, g.y + 1.2, -138.4), Vector3(-0.5, g.y + 1.45, -134.7), Vector3(-2.2, g.y + 1.2, -138.4), 4.4, 50, {"blur": 0.05, "fill": 0.45}); act("idle", 1.0, 0.0, 0.0); await say("Bommel, du sitzt doch daneben! Warum sagst du denn nichts?", 0.1, "mira"); await say("Hmpf.", 0.5, "bommel")
+	# Beide zuerst
+	mira.visible = false; var kk := (ka + kb) * 0.5; c.shot(kk + Vector3(0.7, 1.5, 4.1), kk + Vector3.UP * 0.95, kk + Vector3(0.4, 1.35, 3.3), kk + Vector3.UP * 0.98, 15.6, 44, {"blur": 0.07, "fill": 0.5}); _spiel(gl, "talk"); _spiel(sf, "idle"); await say("Ihr müsst mitkommen! Bei uns im Aquarialand wird das ganze Wasser trüb, ganz trüb!", 0.0, "gluck"); _spiel(gl, "idle"); _spiel(sf, "talk"); await say("Nein, zu uns ins Schlummerland. Da kann keiner mehr schlafen.", 0.1, "nummer"); _spiel(sf, "idle"); _spiel(gl, "sorge"); await say("Ich hab aber zuerst geklopft!", 0.0, "gluck"); _spiel(gl, "idle"); _spiel(sf, "gaehn"); await say("Und ich hab zuerst ge... ge... gegähnt.", 0.3, "nummer"); _spiel(sf, "schlaf"); _spiel(gl, "talk"); await say("Das zählt doch gar nicht!", 0.1, "gluck")
+	# Der Helm
+	c.shot(kk + Vector3(-1.0, 1.3, 3.0), kk + Vector3(0.05, 0.95, 0), kk + Vector3(-0.8, 1.25, 2.6), kk + Vector3(0.05, 0.95, 0), 7.4, 46, {"blur": 0.07, "fill": 0.5}); await say("Ich, ich bin nämlich den ganzen Meeresboden, blubb, blubb, blubb ...", 0.0, "gluck"); gl.rotation.y = 1.1; _spiel(gl, "kippen", 1.0, "idle"); await w(0.9); snd("splash", 0, 1.2); Fx.burst("splash", kb + Vector3.UP * 1.2, 1.4); await w(0.7); _spiel(sf, "talk"); await say("Siebenundvierzig, mach das Fenster zu. Es regnet rein.", 0.7, "nummer"); _spiel(sf, "schlaf"); _spiel(gl, "sorge"); gl.rotation.y = -0.1
+	# Dieselben Birnen
+	var mm := (g + m) * 0.5; c.shot(mm + Vector3(1.3, 1.5, -3.5), mm + Vector3(0.1, 1.2, 0), mm + Vector3(1.0, 1.45, -3.1), mm + Vector3(0.1, 1.2, 0), 4.4, 46, {"blur": 0.07, "fill": 0.5}); act("bend", 1.0, 0.0, 0.3); snd("lach", -6, 0.9); await say("Jetzt mal langsam, ihr zwei. Was ist denn bei euch passiert?", 0.3, "mira")
+	c.shot(kk + Vector3(1.0, 0.9, 3.0), kk + Vector3(0, 1.15, 0), kk + Vector3(0.8, 0.85, 2.7), kk + Vector3(0, 1.2, 0), 9.4, 46, {"blur": 0.07, "fill": 0.5}); _spiel(gl, "jubel"); await say("Glühbirnen! Nach dem Sturm! Die stecken bei uns in jedem Rohr! Genau solche wie die da oben!", 0.1, "gluck"); _spiel(gl, "idle"); _spiel(sf, "talk"); await say("Bei uns hängen die auch überall. Und keiner findet den Schalter.", 0.4, "nummer"); _spiel(sf, "schlaf")
+	act("see", 1.0, 0.0, 0.3); p.act("win", 0.15); snd("nilo_happy", -3); c.shot(g + Vector3(1.2, 1.0, -2.3), g + Vector3(0.2, 0.95, 0), g + Vector3(1.0, 1.0, -2.0), g + Vector3(0.2, 0.97, 0), 4.4, 42, {"blur": 0.10, "fill": 0.5}); await say("Das sind unsere! Der Sturm hat sie bis zu euch geweht!", 0.5)
+	c.shot(m + Vector3(-1.1, 1.3, -2.4), m + Vector3.UP * 1.36, m + Vector3(-0.9, 1.3, -2.1), m + Vector3.UP * 1.38, 10.6, 40, {"blur": 0.11, "fill": 0.5}); act("bend", 1.0, 0.0, 0.3); mira.rotation.y = _zu(m, g) + 0.35; p.yaw = _zu(g, m) - 0.2; p.play("idle", 0.2); await say("Auf einmal geht das aber nicht. Such du dir aus, Nilo, wem du zuerst hilfst.", 0.2, "mira"); await say("Wer warten muss, bleibt so lange bei mir und kriegt einen Kakao.", 0.3, "mira")
+	gl.rotation.y = 0.25; _spiel(gl, "jubel"); c.shot(ka + Vector3(0.9, 1.5, 3.0), ka + Vector3(0.45, 1.05, 0), ka + Vector3(0.7, 1.45, 2.6), ka + Vector3(0.45, 1.08, 0), 4.4, 44, {"blur": 0.09, "fill": 0.5}); await say("Kakao? Au ja! Den bitte oben rein, direkt, blubb, in den Helm!", 0.5, "gluck"); Sfx.music("world", 1.5)
+	c.shot(Vector3(-4.0, g.y + 2.2, -131.8), Vector3(-4.1, g.y + 1.6, -138.0), Vector3(-2.0, g.y + 4.6, -124.0), Vector3(-4.0, g.y + 5.6, -140.0), 8.4, 48, {"ease": "io", "fill": 0.3}); await w(0.6); snd("karte", -3); await say("Ich zeichne dir beide Orte auf die Karte. Jetzt kommt erst mal rein, ihr holt euch ja was weg!", 0.3, "mira"); snd("daunela_schnarch", -10, 1.5); await say("Chrrr ...", 1.3, "nummer")
+	await dip(1.0, 0.9); _abbau(); Game.flags["gezeigt_cyber"] = neu; Game.flags["bin_fertig"] = true; Game.flags["besucher"] = true; Game.save_game(); l.ketten(); l.besuch_da(true); Game.changed.emit(); _daheim(h, 2.4); Game.hud.black(0.0, 0.7); finish(0.0); await get_tree().create_timer(1.0).timeout; if Game.state == Game.State.PLAY: Game.hint.emit("Auf der Karte stehen jetzt zwei neue Orte.\nSpring in den Eimer am Kran und such dir einen aus."); await get_tree().create_timer(8.0).timeout; if Game.hud._note_raw.begins_with("Auf der Karte stehen"): Game.hint.emit("")
+
+# ---------------------------------------------------------------- Die Insel des Lichts und der Leuchtturm als Rakete
+func rakete(h: Vector3) -> void:
+	Game.flags["rakete"] = true; Game.save_game(); _daheim(h, 2.4); finish(1.0)
