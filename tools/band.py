@@ -1,6 +1,6 @@
 """Die Musik des Spiels, gespielt mit Instrumentenaufnahmen aus dem SoundFont MuseScore_General (MIT):
   apt-get install fluidsynth musescore-general-soundfont-lossless; pip install mido numpy scipy
-Aufruf: python3 tools/band.py [insel suess kampf titel erinnerung finale zirkus kasimir cyber kopirr spiel_ tusch traum daunela aqua oktavia meister konzert]   -> assets/audio/mus_*.ogg
+Aufruf: python3 tools/band.py [insel suess kampf titel erinnerung finale zirkus kasimir cyber kopirr spiel_ tusch traum daunela aqua oktavia meister konzert lichtinsel rakete]   -> assets/audio/mus_*.ogg
 insel und suess haben zwei Ebenen: _a klingt immer, _b kommt dazu, wenn Nilo laeuft; zirkus, cyber und traum haben eine dritte (_c, die Kapelle, das Orchester), die mit den Lichtern dazukommt"""
 import os, subprocess, sys, tempfile, itertools, random, warnings, numpy as np, mido
 from multiprocessing.pool import ThreadPool
@@ -719,6 +719,40 @@ def konzert():
         for k, v in ((.5, 78), (1.5, 84), (2.5, 74), (3.5, 82)): [note("ukulele", t + k + j * .015, .28, m, v) for j, m in enumerate(q)]
         [note("surf", t + k * .25, .23, leiter(c, 57, 76)[(0, 0, 1, 1, 2, 2, 1, 1)[k % 8]], 92 if k % 2 == 0 else 74) for k in range(16)] if i >= 24 else [note("surf", t + k, .4, m, 84) for k in (1, 2.5, 3) for m in q]
     return ("surf", "trompete", "bass", "geigen"), "konzert", -14.8
+def lichtinsel():
+    """Der Strahl steigt auf und weckt die Insel: erst nur Glas und Harfe, dann das volle Orchester mit Miras Lied, danach bleibt eine einzelne Celesta uebrig. 69 Schlaege, zwanzig Takte"""
+    AK.update({"Dadd": (2, [2, 4, 6, 9]), "Gmaj": (7, [7, 11, 2, 6]), "Gm6": (7, [7, 10, 2, 4])}); st = lambda t: 50 + min(t, 8) * 2 if t < 8 else 92 if t < 40 else 58; r = random.Random(4)
+    neu(69, 80, ["Dadd", "Gmaj"] + PROG[:8] + "D Gmaj Bm Gm6 D Gmaj Em A Dadd Dadd".split(), hall=(3.2, 2.4), hin={"glas": (0, 92, "a", -9., -.1, .46, -60, 200), "geigen": (20, 48, "a", 0., -.15, .40, -50, 180), "horn": (0, 60, "a", -1.5, -.28, .40, -85, 90), "celesta": (0, 8, "a", -1., -.12, .44, 0, 250), "floete": (0, 73, "a", -2., .14, .36, -40, 220), "flaeche": (0, 49, "a", -7., .05, .42, -140, 130), "harfe": (0, 46, "a", -5., .30, .38, 0, 80), "celli": (0, 48, "a", -6., .25, .34, -75, 60)})
+    liegend("glas", 62, 81, 74, 0, 8); liegend("glas", 62, 81, 52, 40); liegend("flaeche", 55, 74, st); [note("celesta", t, 2.5, m, v) for t, m, v in ((0, 81, 72), (1.5, 86, 66), (3, 88, 70), (4, 90, 72), (5, 93, 68), (6, 95, 74), (7, 98, 78))]
+    # die Lampen gehen an: Harfe hinauf, Becken, Hoerner und Geigen
+    for k in range(16): note("harfe", 6 + k / 8, 2.5, (62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90, 93, 95, 98)[k], 64 + k * 3)
+    for k in range(12): note("becken", 7 + k / 12, .2, 51, 30 + k * 6); note("pauke", 7 + k / 12, .12, 45, 44 + k * 5)
+    note("becken", 8, 5, 49, 104); note("becken", 24, 5, 49, 88); M32 = [q for q in MEL if q[0] < 32]
+    singt("horn", M32, 96, -12, 8); singt("geigen", M32, 100, 12, 8); singt("trompete", [q for q in M32 if q[0] >= 16], 84, 0, 8); singt("floete", [q for q in M32 if q[0] >= 16], 90, 12, 8); singt("glocken", [q for q in M32 if q[1] >= 1], 70, 24, 8)
+    zerlegt("harfe", 50, 86, (0, 2, 4, 6, 8, 6, 4, 2), lambda t: 82, lang=3, von=8, bis=40)
+    for t, d, c in CH:
+        g = gt(c, 38); note("celli", t, 3.95, g + (12 if g < 43 else 0), st(t))
+        if 8 <= t < 40: note("tiefbass", t, 3.95, g - 12 if g > 42 else g, 92); note("tuba", t, 3.8, g, 80); note("pauke", t, 1.5, g, 92); note("pauke", t + 3, .8, g, 70)
+    # danach ganz leise und einsam weiter; jede zweite Zeile bleibt unvollstaendig, wie die Lampen da oben
+    singt("celesta", [q for q in M32 if q[0] < 14], 76, 12, 40); singt("celesta", [q for q in M32 if 16 <= q[0] < 27], 68, 12, 40); singt("floete", [q for q in M32 if q[0] < 6], 66, 0, 64); zerlegt("harfe", 55, 76, (0, 2, 4, 5), 54, lang=4, von=40, bis=72, schritt=1)
+    return ("horn", "celli"), "lichtinsel", -15.6
+def rakete():
+    """Start: erst stampft es nur, dann reisst Miras Lied den ganzen Turm in die Hoehe. 140 Schlaege, zwanzig Takte"""
+    AK.update({"Dsus": (2, [2, 7, 9]), "C/D": (2, [0, 4, 7]), "Gm/D": (2, [7, 10, 2])}); r = random.Random(12)
+    neu(140, 80, "D C/D Gm/D Dsus".split() + PROG, sanft=False, hall=(2.0, 1.6), hin={"geigen": (20, 48, "a", -1., -.18, .30, -50, 180), "stakkato": (0, 48, "a", -3., .22, .22, -60, 120), "trompete": (0, 56, "a", 0., .12, .30, -4, 180), "horn": (0, 60, "a", -1., -.26, .36, -85, 90), "posaunen": (0, 57, "a", -3., .30, .26, -38, 70), "glocken": (0, 9, "a", -9., -.30, .34, 0, 500), "tuba": (0, 58, "a", -7., .05, .2, -45, 42), "bass": (0, 32, "a", -6., 0, .06, -12, 42), "taiko": (0, 116, "a", -8., .0, .28, 0, 42), "pauke": (0, 47, "a", -8., .0, .34, 0, 45), "trommel": (128, 48, "a", -4., -.06, .2, 0, 50), "schlagzeug": (128, 0, "a", -6., 0, .12, 0, 40)})
+    for i, (t, d, c) in enumerate(CH):
+        vor = i < 4; g = 38 if vor else gt(c, 36); q = leiter(c, 57, 76); st = 70 + i * 9 if vor else 98
+        for k in range(8): note("stakkato", t + k * .5, .24, g + (12 if k % 4 in (0, 3) else 0) + 12, st + (10 if k % 4 == 0 else 0)); note("bass", t + k * .5, .4, g if k % 4 != 3 else g + 12 if g < 42 else g, st - 4)
+        for k in range(16 if vor else 8): note("trommel", t + k * (.25 if vor else .5), .1, 38, int(34 + i * 12 + k * 1.2 if vor else (92 if k % 4 == 2 else 62)) + r.randint(-4, 4))
+        note("tuba", t, 1.4, g - 12 if g > 42 else g, st); note("tuba", t + 2, 1.2, g - 12 if g > 42 else g, st - 10)
+        for k in (0, 2) if vor else (0, 1.5, 2, 3): note("taiko", t + k, .5, 48 if k % 2 == 0 else 43, st + 6)
+        note("pauke", t, .9, g, st)
+        if vor: [note("horn", t, 3.9, m, 58 + i * 14) for m in lage(c, 52, 69, 3, (57, 62, 66))]; [note("geigen", t + k * .25, .22, m, 52 + i * 12 + k) for k in range(16) for m in (74 + (k % 2) * (2 if i < 3 else 4),)]
+        else: [note("glocken", t + k * .5, .8, q[(0, 2, 4, 2, 5, 4, 2, 4)[k] % len(q)] + 24, 62) for k in range(8)]; [note("posaunen", t + k, .5, m, 92) for k in (0, 1.5, 3) for m in lage(c, 48, 64, 3, (50, 57, 62))]; [note("schlagzeug", t + k * .5, .1, 42, 66 if k % 2 else 82) for k in range(8)]; note("schlagzeug", t, .2, 36, 104); note("schlagzeug", t + 2, .2, 36, 92); note("schlagzeug", t + 1, .2, 38, 96); note("schlagzeug", t + 3, .2, 38, 100)
+        if i in (4, 8, 12, 16): note("becken", t, 5, 49, 108)
+    for k in range(16): note("geigen", 14 + k / 8, .2, 62 + k * 2 if k < 12 else 86 + (k - 12), 70 + k * 3)
+    singt("trompete", MEL, 104, 0, 16); singt("horn", MEL, 104, -12, 16); singt("geigen", MEL, 100, 12, 16); singt("xylofon", [q for q in MEL if q[0] >= 32], 80, 24, 16)
+    return ("trompete", "horn", "tuba"), "rakete", -13.8
 LEISER = ("suess", "world", "zirkus", "cyber", "traum", "aqua")                 # mehrere Ebenen
 def spiele(fn):
     einzeln, name, pegel = fn(); [nachstimmen(q) for q in einzeln if q in SPUR]; st = spuren(); m = mische(st); m = {k: v for k, v in m.items() if np.ndim(v)}
@@ -726,7 +760,7 @@ def spiele(fn):
     for k in m: x = .62 * np.tanh(m[k] * g / .62); save(f"mus_{name}_{k}" if name in LEISER else f"mus_{name}", x, np.abs(x).max(), 4, ln)
     return st
 if __name__ == "__main__":
-    was = [q for q in sys.argv[1:] if "=" not in q] or ["insel", "suess", "kampf", "titel", "erinnerung", "finale", "zirkus", "kasimir", "cyber", "kopirr", "spiel_", "tusch", "traum", "daunela", "aqua", "oktavia", "meister", "konzert"]; ab = [q[7:] for q in sys.argv if q.startswith("spuren=")]
+    was = [q for q in sys.argv[1:] if "=" not in q] or ["insel", "suess", "kampf", "titel", "erinnerung", "finale", "zirkus", "kasimir", "cyber", "kopirr", "spiel_", "tusch", "traum", "daunela", "aqua", "oktavia", "meister", "konzert", "lichtinsel", "rakete"]; ab = [q[7:] for q in sys.argv if q.startswith("spuren=")]
     if len(was) > 1: sys.exit(max(p.wait() for p in [subprocess.Popen([sys.executable, __file__, q]) for q in was]))     # jedes Stueck fuer sich, nebeneinander
     st = spiele(globals()[was[0]])
     if ab: np.savez(ab[0], **{k: v.astype(np.float32) for k, v in st.items()})

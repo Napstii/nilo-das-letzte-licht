@@ -267,6 +267,9 @@ func _ringe_weg() -> void:
 	_ringe.clear()
 func _noten_weg() -> void:
 	for n in _noten.duplicate(): if is_instance_valid(n): n._platz(false)
+## Fuer Szenen: Blasenvorhang und Trichter sofort weg, sonst liegen sie ueber jedem Gesicht
+func ruhig() -> void:
+	_vk = 0.0; _sog = 0.0; _vorhang.visible = false; _trichter.visible = false; _vbl.emitting = false; _vbl.visible = false
 func _raeum() -> void:
 	_ringe_weg(); _noten_weg(); _spaeter.clear(); _putzer = -1; _sog_bis = -1.0; Sfx.dumpf(false)
 	for a in _arme: a.fest_ziel = Vector3.INF; a.sofort_weg()
@@ -286,7 +289,7 @@ func _bild(dt: float, p: Nilo) -> void:
 		if h.ring != null: (h.ring as MeshInstance3D).rotation.z = sin(_b * 5.0 + i) * 0.05; ((h.ring as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("weg", _b * 0.5)
 	if _putzer >= 0 and _arme[_loch(HOERNER[_putzer].x)].z in [Fangarm.Z.WEG, Fangarm.Z.RUNTER]: if _h[_putzer].zu >= 0.0: _h[_putzer].zu = _b
 	if _putzer >= 0 and _arme[_loch(HOERNER[_putzer].x)].z in [Fangarm.Z.WEG, Fangarm.Z.RUNTER]: _putzer = -1
-	_vorhang.visible = _vk > 0.02; _vmt.set_shader_parameter("k", _vk * 0.95); _vbl.emitting = _vk > 0.4; _trichter.visible = _sog > 0.02; _tmt.set_shader_parameter("k", _sog * 1.9); _trichter.rotation.y -= dt * 2.4
+	_vorhang.visible = _vk > 0.02; _vmt.set_shader_parameter("k", _vk * 0.95); _vbl.emitting = _vk > 0.4; _vbl.visible = true; _trichter.visible = _sog > 0.02; _tmt.set_shader_parameter("k", _sog * 1.9); _trichter.rotation.y -= dt * 2.4
 	if not freund: _licht.light_energy = lerpf(_licht.light_energy, (4.2 + 1.2 * sin(_b * PI)) if st == K.LUFT else 1.8, 1.0 - exp(-dt * 5.0)); _birne.hell = st == K.LUFT
 	if p == null or st in [K.SLEEP, K.DEAD]: return
 	# Die Kamera schaut dorthin, wo gerade etwas herkommt

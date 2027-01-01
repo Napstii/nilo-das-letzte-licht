@@ -12,6 +12,7 @@ static func jetzt() -> Dictionary:
 		"zirkus": z = _zirkus(l as Zirkus)
 		"cyber": z = _cyber(l)
 		"traum": z = _traum(l as Traum)
+		"aqua": z = _aqua(l as Aqua)
 	if not z.is_empty(): for b: Licht in l.lichter(): if b.ort().distance_to(z.ort) < 0.1 and not Game.has_light(l.welt, b.id): var i := Lichter.info(l.welt, b.id); z.wo = "Das nächste ist hier: " + (i.g as String)
 	return z
 ## Satz und, wenn es um Lichter geht, die Gegend dazu
@@ -19,10 +20,11 @@ static func lang() -> String: var z := jetzt(); return z.get("text", "") + ("\n"
 static func _z(t: String, ort := WEIT) -> Dictionary: return {"text": t, "ort": ort}
 static func _bei(l: Node, n: String, ab := Vector3.ZERO) -> Vector3: var q := l.get_node_or_null(n) as Node3D; return q.global_position + ab if q else WEIT
 static func _fehlt(k: int) -> String: return "ein Licht" if k == 1 else "%d Lichter" % k
+static func _reihe(a: Array) -> String: return str(a[0]) if a.size() == 1 else "%s und %s" % [", ".join(a.slice(0, -1)), a[-1]]
 static func _rest() -> Dictionary:
 	var offen: Array = []; for w: String in Lichter.L: if (w in ["suess", "zirkus"] or Game.flags.has(w + "_da")) and Lichter.zahl(w) > 0 and Game.light_count(w) < Lichter.zahl(w): offen.append(w)
 	if offen.is_empty(): return {}
-	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % " und ".join(offen.map(func(w: String) -> String: return "%s %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "im Süßen Paradies", "zirkus": "im Zirkus Absurdio", "cyber": "auf der Bin-Bin-Insel", "traum": "im Schlummerland", "aqua": "im Aquarialand"}[w]])))
+	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % _reihe(offen.map(func(w: String) -> String: return "%s %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "im Süßen Paradies", "zirkus": "im Zirkus Absurdio", "cyber": "auf der Bin-Bin-Insel", "traum": "im Schlummerland", "aqua": "im Aquarialand"}[w]])))
 ## Nach der Bin-Bin-Insel sind Schlummerland und Aquarialand gleichzeitig offen, die Reihenfolge bestimmt der Spieler
 static func _wahl(ort: Vector3) -> Dictionary:
 	var t := Game.flags.has("traum_fest"); var a := Game.flags.has("aqua_fest")
@@ -123,3 +125,20 @@ static func _traum(l: Traum) -> Dictionary:
 	var wei := _weiter(boot); if not wei.is_empty(): return wei
 	if n < Lichter.zahl("traum"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("traum") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("traum") - n), licht(l, [], schwer))
 	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfliegen.", boot)
+
+static func _aqua(l: Aqua) -> Dictionary:
+	var n := Game.light_count("aqua"); var boot := _bei(l, "Abreise"); var schwer := ["ober4", "kies4", "kies6", "burg3", "burg4", "burg6", "wald3", "wald5", "taucher2", "wels1", "filter5", "orgel2"]
+	if not "hupe" in Game.aufsaetze: return _z("Hol dir die Blubberhupe aus der alten Truhe im Kiesgarten.", _bei(l, "Fund"))
+	var rad := Game.flags.has("rad"); var ruhig := Game.erledigt("aqua", "orgel1"); var zu: Array = ["orgel1"]; if not ruhig: zu.append("orgel2")
+	if not rad: zu.append_array(["filter1", "filter2", "filter3", "filter4", "filter5"])
+	if not Game.has_light("aqua", "kies3"): zu.append("kies4")
+	if not Game.has_light("aqua", "orgel1"):
+		if n < Aqua.TOR and not rad: return _z("Finde noch %s, dann lässt sich das große Rad am Filterwerk drehen." % _fehlt(Aqua.TOR - n), licht(l, zu, schwer))
+		if not rad: return _z("Schieb das große Rad an der Nordscheibe an. Dahinter liegt das Filterwerk.", _bei(l, "Filterrad"))
+		if ruhig: return _z("Nimm Oktavias Licht mit.", _bei(l, "Oktavia"))
+		return _z("Bring Oktavia dazu, mit dem Orgelspielen aufzuhören." if l.oktavia._seen else "Schwimm durch das Filterwerk bis ganz nach hinten, zu Oktavia.", _bei(l, "Oktavia"))
+	if n < Aqua.NOETIG: return _z("Finde noch %s, dann springen die Pumpen wieder an." % _fehlt(Aqua.NOETIG - n), licht(l, zu, schwer))
+	if not Game.flags.has("aqua_fest"): return _z("Sag Herrn Gluck auf der Futterinsel Bescheid. Das Licht reicht jetzt für die Pumpen!", _bei(l, "Gluck"))
+	var wei := _weiter(boot); if not wei.is_empty(): return wei
+	if n < Lichter.zahl("aqua"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("aqua") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("aqua") - n), licht(l, [], schwer))
+	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfahren.", boot)

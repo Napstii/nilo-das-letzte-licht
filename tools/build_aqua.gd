@@ -32,7 +32,7 @@ func kiesgarten() -> void:
 	# ---- Laden im Spielzeug-U-Boot
 	ent(s(Laden.new(), {"bude": "uboot", "form": 30, "wer": "Perla", "hut": "taucherhelm", "hut_y": 1.14, "topf": "schuppeneimer", "theke": Vector3(0.9, 1.73, 1.45), "platz": Vector3(-0.6, 1.19, 0.0), "staender": "helmstaender", "lampe": Vector3(0, 3.5, 0.5), "hell": 3.0, "matte_modell": "matte_aqua"}), "Laden", g(32.0, 46.5), -150)
 	# ---- Die alte Truhe mit der Blubberhupe
-	glb("truhe_alt", g(-33, 51.6), 176).name = "TruheAlt"; ent(s(AufsatzFund.new(), {"id": "hupe"}), "Fund", g(-33, 50.0, 1.35)); laterne("Truhe", "Alte Truhe", g(-27.6, 48.2), 0.6)
+	glb("truhe_alt", g(-33, 51.6), 176).name = "TruheAlt"; ent(s(AufsatzFund.new(), {"id": "hupe"}), "Fund", g(-33, 50.0, 1.35)); laterne("AlteTruhe", "Alte Truhe", g(-27.6, 48.2), 0.6)
 	# ---- Muschelgasse
 	for i in GASSE.size(): var m: Array = GASSE[i]; tier("muschel", g(m[0], m[1], -0.05), m[3], {"art": m[2], "gruppe": "muscheln", "sek": [5.0, 4.4, 4.0, 3.6, 3.4, 3.2][i]})
 	laterne("Gasse", "Muschelgasse", g(-22.5, 40.8), -2.0); licht("kies1", g(-82.0, 40.0, 1.6), "muscheln"); tier("krabbe", g(-32, 32.5, 0.1)); tier("krabbe", g(-60.5, 40, 0.1)); tier("krabbe", g(-71, 41.5, 0.1)); tier("muraene", g(-51.5, 29.6, 1.2), 0, {"lang": 5.5}); tier("muraene", g(-62.0, 47.2, 1.2), 180, {"art": 1, "lang": 5.5})

@@ -9,6 +9,10 @@ const MOODS := {
 	"abend": {"sky": 0.52, "tint": Color(1.02, 0.66, 0.52, 0.10), "amb": 0.85, "fog": Color(0.62, 0.40, 0.36), "dens": 0.0026, "sun": 1.75, "sunc": Color(1.0, 0.50, 0.24), "dir": Vector3(-0.72, 0.20, 0.52), "exp": 1.12, "beam": 0.38},
 	"suess": {"sky": 1.0, "tint": Color(1.10, 0.86, 0.92, 0.07), "amb": 0.92, "fog": Color(0.93, 0.76, 0.76), "sat": 1.12, "dens": 0.0010, "sun": 1.95, "sunc": Color(1.0, 0.88, 0.74), "dir": Vector3(-0.62, 0.62, 0.42), "exp": 1.10, "beam": 0.0},
 	"nacht": {"sky": 0.26, "tint": Color(0.34, 0.52, 0.92, 1.0), "amb": 1.25, "fog": Color(0.055, 0.090, 0.165), "dens": 0.0030, "sun": 0.55, "sunc": Color(0.52, 0.68, 1.0), "dir": Vector3(0.55, 0.62, 0.45), "exp": 1.20, "beam": 0.24},
+	# im Steuerraum unter dem Turm gibt es keinen Himmel, nur Lampen
+	"kammer": {"sky": 0.05, "tint": Color(0.60, 0.48, 0.40, 0.6), "amb": 0.34, "fog": Color(0.05, 0.035, 0.03), "sat": 1.04, "dens": 0.0008, "sun": 0.0, "sunc": Color(1.0, 0.8, 0.6), "dir": Vector3(0.55, 0.62, 0.45), "exp": 1.16, "beam": 0.0},
+	# hoch ueber den Wolken, bei der Insel des Lichts
+	"hoch": {"vol": 0.0, "sky": 0.16, "tint": Color(0.30, 0.44, 1.02, 1.0), "amb": 1.9, "fog": Color(0.050, 0.070, 0.160), "sat": 1.10, "dens": 0.0006, "sun": 1.5, "sunc": Color(0.62, 0.72, 1.0), "dir": Vector3(-0.55, 0.52, 0.62), "exp": 1.16, "beam": 0.0},
 	"zirkus_dunkel": {"sky": 0.34, "tint": Color(0.50, 0.42, 0.86, 0.85), "amb": 1.25, "fog": Color(0.115, 0.105, 0.20), "sat": 0.86, "dens": 0.0032, "sun": 0.70, "sunc": Color(0.60, 0.64, 1.0), "dir": Vector3(-0.52, 0.55, 0.50), "exp": 1.18, "beam": 0.0},
 	"manege": {"sky": 0.10, "tint": Color(0.50, 0.42, 0.86, 0.85), "amb": 0.42, "fog": Color(0.05, 0.035, 0.07), "sat": 1.05, "dens": 0.0010, "sun": 0.0, "sunc": Color(0.60, 0.64, 1.0), "dir": Vector3(-0.52, 0.55, 0.50), "exp": 1.18, "beam": 0.0},
 	"cyber": {"sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 1.28, "fog": Color(0.034, 0.028, 0.090), "sat": 1.10, "dens": 0.0030, "sun": 0.85, "sunc": Color(0.62, 0.66, 1.0), "dir": Vector3(0.45, 0.70, 0.42), "exp": 1.20, "beam": 0.0},

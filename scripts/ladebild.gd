@@ -4,18 +4,20 @@ extends Control
 
 const HEIM := "insel"
 ## Wege auf dem Papier (Einheiten der Karte, y nach unten), dieselben wie in blender/karte_see_papier.py
-const WEGE := {"zirkus": [Vector2(-45, 22), Vector2(-30, 18), Vector2(-22, 4), Vector2(-16, -6), Vector2(-9, -14)], "zirkus_suess": [Vector2(38, 9), Vector2(26, 8), Vector2(12, 0), Vector2(2, -8), Vector2(-5, -13)], "cyber": [Vector2(-45, 22), Vector2(-37, 31), Vector2(-24, 36), Vector2(-10, 35)], "cyber_suess": [Vector2(38, 9), Vector2(36, 17), Vector2(31, 23), Vector2(24, 27)], "cyber_zirkus": [Vector2(-5, -13), Vector2(-3, -2), Vector2(3, 10), Vector2(7, 22)], "suess": [Vector2(-45, 22), Vector2(-24, 32), Vector2(2, 25), Vector2(16, 6), Vector2(30, 6), Vector2(38, 9)]}
+const WEGE := {"zirkus": [Vector2(-45, 22), Vector2(-30, 18), Vector2(-22, 4), Vector2(-16, -6), Vector2(-9, -14)], "zirkus_suess": [Vector2(38, 9), Vector2(26, 8), Vector2(12, 0), Vector2(2, -8), Vector2(-5, -13)], "cyber": [Vector2(-45, 22), Vector2(-37, 31), Vector2(-24, 36), Vector2(-10, 35)], "cyber_suess": [Vector2(38, 9), Vector2(36, 17), Vector2(31, 23), Vector2(24, 27)], "cyber_zirkus": [Vector2(-5, -13), Vector2(-3, -2), Vector2(3, 10), Vector2(7, 22)], "suess": [Vector2(-45, 22), Vector2(-24, 32), Vector2(2, 25), Vector2(16, 6), Vector2(30, 6), Vector2(38, 9)],
+	"traum": [Vector2(-45, 22), Vector2(-37, 33), Vector2(-34, 46), Vector2(-32, 62)], "traum_suess": [Vector2(38, 9), Vector2(34, 20), Vector2(32, 36), Vector2(24, 52), Vector2(0, 60), Vector2(-32, 62)], "traum_zirkus": [Vector2(-5, -13), Vector2(-14, 4), Vector2(-20, 24), Vector2(-27, 44), Vector2(-32, 62)], "traum_cyber": [Vector2(-10, 35), Vector2(-20, 42), Vector2(-28, 52), Vector2(-32, 62)], "aqua": [Vector2(-45, 22), Vector2(-36, 36), Vector2(-18, 50), Vector2(6, 57), Vector2(27, 66)], "aqua_suess": [Vector2(38, 9), Vector2(34, 20), Vector2(32, 34), Vector2(30, 50), Vector2(27, 66)], "aqua_zirkus": [Vector2(-5, -13), Vector2(-14, 4), Vector2(-19, 24), Vector2(-13, 46), Vector2(6, 57), Vector2(27, 66)], "aqua_cyber": [Vector2(20, 45), Vector2(23, 53), Vector2(27, 66)], "aqua_traum": [Vector2(-32, 62), Vector2(-14, 61), Vector2(6, 61), Vector2(27, 66)]}
 const ZETTEL := [
-	"Du kannst nicht schwimmen.\nPass am Wasser also gut auf.",
 	"Zünde unterwegs die Laternen an.\nDann kannst du von dort weitermachen.",
 	"Wenn der Boden unter dir wackelt,\nspring schnell weiter.",
 	"Wirf Funke auf Klingeln und Kerzen.\nEr kommt immer zu dir zurück.",
-	"Zehn Birnen reichen für den Leuchtturm.\nDu darfst aber gern mehr mitbringen.",
 	"Weißt du nicht weiter?\nDann frag Funke, der zeigt dir den Weg.",
 	"Auf der Karte steht immer,\nwas du als Nächstes machen kannst.",
 	"Halt den Sprungknopf gedrückt,\ndann schwebst du noch ein Stück.",
 	"Auf der Karte siehst du auch,\nwelchen Aufsatz du für ein Licht brauchst.",
 	"Manche Aufgaben brauchen einen Aufsatz\naus einer anderen Welt. Nimm alle mit!"]
+## Zettel, die nur vor einer bestimmten Welt liegen
+const NUR := {"insel": ["Du kannst nicht schwimmen.\nPass am Wasser also gut auf."], "suess": ["Du kannst nicht schwimmen.\nPass am Wasser also gut auf."], "zirkus": ["Du kannst nicht schwimmen.\nPass am Wasser also gut auf."],
+	"traum": ["Der Boden ist da oben aus Kissen.\nRunterfallen kannst du trotzdem.", "Manche Brücken gibt es nur nachts.\nZum Glück kannst du es Nacht werden lassen."], "aqua": ["Im Aquarium kannst du schwimmen,\nsolange du magst. Luft brauchst du keine.", "Mit dem Schwimmstoß kommst du\ndurch fast jede Strömung."]}
 var _karte: TextureRect
 var _boot: Texture2D
 var _m: Array = []
@@ -31,11 +33,15 @@ func _ready() -> void:
 	_karte = TextureRect.new(); _karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _karte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _karte.set_anchors_preset(PRESET_FULL_RECT); _karte.offset_left = 24; _karte.offset_right = -24; _karte.offset_top = 10; _karte.offset_bottom = -10; add_child(_karte)
 	var o := Control.new(); o.set_anchors_preset(PRESET_FULL_RECT); o.draw.connect(_male.bind(o)); add_child(o)
 func zeige(von: String, nach: String) -> void:
-	_karte.texture = load("res://assets/welt/karte_%s.webp" % ("see3" if Game.flags.has("fernrohr") else "see2" if Game.flags.has("zehn") else "see")); _boot = load("res://assets/welt/boot.webp"); var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")); _m = js.get("see3" if Game.flags.has("fernrohr") else "see", []) if js is Dictionary else []
+	_karte.texture = load("res://assets/welt/karte_%s.webp" % _blatt()); _boot = load("res://assets/welt/boot.webp"); var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")); _m = js.get(_blatt(), js.get("see", [])) if js is Dictionary else []
 	var quer := von != HEIM and nach != HEIM; var p: Array = WEGE.get(nach + "_" + von, WEGE.get(von + "_" + nach, WEGE.suess)) if quer else WEGE.get(nach if nach != HEIM else von, WEGE.suess); _w = _fein(p); if nach == HEIM or (quer and WEGE.has(von + "_" + nach)): _w.reverse()
 	_flug = Regie.fliegt(von, nach)
-	_k = 0.0; _ziel = 0.0; _t = 0.0; _z = ZETTEL[randi() % ZETTEL.size()]; visible = true
+	_k = 0.0; _ziel = 0.0; _t = 0.0; _z = _zettel(nach); visible = true
 	while is_instance_valid(self) and visible: var dt := get_process_delta_time(); _t += dt; _k = move_toward(_k, _ziel, dt * 0.55); (get_child(2) as Control).queue_redraw(); await get_tree().process_frame
+static func _blatt() -> String: return "see4" if Game.flags.has("besucher") else "see3" if Game.flags.has("fernrohr") else "see2" if Game.flags.has("zehn") else "see"
+static func _zettel(nach: String) -> String:
+	var o := ZETTEL.duplicate(); o.append_array(NUR.get(nach, [])); o.append_array(NUR.get(nach, [])); if Lichter.noetig(nach) > 0: o.append("%d Birnen reichen für den Leuchtturm.\nDu darfst aber gern mehr mitbringen." % Lichter.noetig(nach))
+	return o.pick_random()
 func fortschritt(k: float) -> void: _ziel = maxf(_ziel, k)
 func da() -> bool: return _k > 0.995
 static func _fein(p: Array) -> PackedVector2Array:

@@ -30,6 +30,7 @@ func _abbau() -> void:
 ## Gegner in der Naehe verschwinden fuer die Dauer der Szene
 func _weg(ort: Vector3, r: float) -> void:
 	for n in get_tree().get_nodes_in_group("hittable"): if (n is Grummel or n is Albtraeumchen) and (n as Node3D).global_position.distance_to(ort) < r and (n as Node3D).visible: _fort.append(n); (n as Node3D).visible = false
+	for n in l.get_children(): if (n is Coin or n is RoteMuenze) and (n as Node3D).global_position.distance_to(ort) < r and (n as Node3D).visible: _fort.append(n); (n as Node3D).visible = false
 func _fest(v: Vector3) -> Vector3:
 	var h := l.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(v + Vector3.UP * 1.6, v + Vector3.DOWN * 4.0, 1)); return Vector3(v.x, h.position.y, v.z) if h else v
 func _licht(ort: Vector3, farbe: Color, e := 2.0, weit := 8.0) -> OmniLight3D: var o := OmniLight3D.new(); o.omni_range = weit; o.light_color = farbe; o.light_energy = e; l.add_child(o); o.global_position = ort; _da.append(o); return o

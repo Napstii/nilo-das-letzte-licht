@@ -23,6 +23,8 @@ var kette4: Kette                 ## die Birnen aus dem Schlummerland
 var kette5: Kette                 ## die Birnen aus dem Aquarialand
 var _besuch: Array[Volk] = []     ## Nummer 48 und Herr Gluck warten hier, bis ihre Welt dran ist
 var wolke: Eckwolke
+var rakete: Turmrakete            ## steckt im Turm; erst da, wenn sie gebraucht wird
+var quer := 1.0                   ## wie hell die beiden waagerechten Strahlen sind
 var mira_da: MiraDa
 const LIEGEPLATZ := Vector3(21.5, -0.12, -133.4)
 const HOF := Vector3(9.6, 15.2, -134.6)        ## hier steht Nilo, wenn er heimkommt
@@ -36,6 +38,7 @@ func _ready() -> void:
 	kette4 = Kette.new(); add_child(kette4); kette4.bauen(_wendel(0.5), Game.light_count("traum"), 33); kette5 = Kette.new(); add_child(kette5); kette5.bauen(_wendel(0.5 + PI), Game.light_count("aqua"), 33)
 	ketten(); kette3_an(Game.flags.has("fernrohr")); ballons(Game.flags.has("fernrohr")); if Game.flags.has("zirkus_fertig"): wolke_an()
 	story = Story.new(); add_child(story); story.setup(self); ($Klingel as DeskBell).rung.connect(_bridge); ($Bommel as Bommel).beaten.connect(_boss_down); ($Knopf_Feder as Schalter).gedrueckt.connect(_feder_raus)
+	if Game.flags.has("rakete"): raketenteile().baustelle()
 	boot_heim(); if Game.flags.has("feder"): _feder_an(true); ($Knopf_Feder as Schalter).an = true
 	if Game.flags.has("bruecke"): _bruecke(0.01)
 	if Game.intro_done: zuhause()
@@ -53,7 +56,7 @@ func boot_heim() -> void: boat_at(LIEGEPLATZ + (Vector3.UP * 0.78 if Game.flags.
 func _process(dt: float) -> void:
 	beat_time += dt; _spin += dt * 0.55
 	if _sails: _sails.rotation.z = _spin
-	if _beam: _beam.rotation.y = beat_time * 0.45; _beam_m.set_shader_parameter("power", _lamp * look.beam)
+	if _beam: _beam.rotation.y = beat_time * 0.45; _beam_m.set_shader_parameter("power", _lamp * look.beam * quer)
 	schaukeln()
 	if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
@@ -104,6 +107,9 @@ func _wendel(ab: float) -> Array:
 	var z: Array = []
 	for i in 34: var k := i / 33.0; var y := lerpf(22.9, 5.2, k); var a := ab + k * TAU * 1.3; var r := 4.02 - y * 0.055 + 0.20; z.append(TOWER + Vector3(sin(a) * r, y, cos(a) * r))
 	return z
+func raketenteile() -> Turmrakete:
+	if rakete == null: rakete = Turmrakete.new(); rakete.setup(self)
+	return rakete
 func ketten() -> void: var on := Game.flags.has("besucher"); kette4.visible = on; kette5.visible = on
 ## Nummer 48 und Herr Gluck trinken bei Mira Kakao, bis Nilo mit ihnen losfaehrt
 func besuch_da(an: bool) -> void:
@@ -129,7 +135,7 @@ func zuhause() -> void:
 	var b := get_node_or_null("Bommel"); if b: b.name = "Weg"; b.queue_free()
 	if _lift: _lift.queue_free(); _lift = null
 	mira_da = MiraDa.new(); mira_da.position = boden_an(HOF + Vector3(1.6, 0, -2.4)); mira_da.rotation.y = -0.5; add_child(mira_da)
-	var t := StaticBody3D.new(); t.position = boden_an(TOWER + Vector3(2.3, 0, 6.6)); t.rotation.y = 0.25; add_child(t); var m := Ent.glb("grummel"); m.scale = Vector3.ONE * 2.2; t.add_child(m); (m.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("idle", -1, 0.55); Ent.cyl(t, 0.95, 1.6, 0.8)
+	var t := StaticBody3D.new(); t.name = "BommelDa"; t.position = boden_an(TOWER + Vector3(2.3, 0, 6.6)); t.rotation.y = 0.25; add_child(t); var m := Ent.glb("grummel"); m.scale = Vector3.ONE * 2.2; t.add_child(m); (m.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("idle", -1, 0.55); Ent.cyl(t, 0.95, 1.6, 0.8)
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = 2; t.add_child(a); Ent.sphere(a, 3.0, 0.6); a.body_entered.connect(func(n: Node3D) -> void: if n is Nilo and Game.state == Game.State.PLAY: Game.hint.emit("@Bommel@Hmpf.")); a.body_exited.connect(func(n: Node3D) -> void: if n is Nilo: Game.hint.emit(""))
 	kette.zeige(Game.light_count("suess")); kette2.zeige(Game.light_count("zirkus")); kette3.zeige(Game.light_count("cyber")); kette4.zeige(Game.light_count("traum")); kette5.zeige(Game.light_count("aqua")); besuch_da(true)
 func boden_an(p: Vector3) -> Vector3: var h := boden.hoehe(p.x, p.z) if boden else p.y; return Vector3(p.x, h if h > -50.0 else p.y, p.z)

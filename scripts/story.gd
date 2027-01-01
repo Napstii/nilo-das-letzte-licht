@@ -1,5 +1,5 @@
 class_name Story
-extends Buehne
+extends Raketenabend
 ## Titel, Vorspann, Fundstuecke, Bommel, Finale, der Morgen danach und das Zuhause am Leuchtturm.
 
 const KEY_LIE := Vector3(0, 0.74, -0.26)
@@ -140,7 +140,8 @@ func abfahrt(w_: String) -> void:
 
 # ---------------------------------------------------------------- Heimkommen
 func heimkehr() -> void:
-	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); var neu2 := Game.light_count("zirkus"); var alt2: int = Game.flags.get("gezeigt_zirkus", 0); var neu3 := Game.light_count("cyber"); var alt3: int = Game.flags.get("gezeigt_cyber", 0); var flug := Game.kam_von != "" and fliegt(Game.kam_von, "insel"); Game.kam_von = ""; begin(); l.ballons(flug); l.kette3.zeige(alt3); Game.hud.black(1.0, 0.0); l.look.mood("insel"); l.turmlicht(0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt); l.kette2.zeige(alt2); l.kette4.zeige(Game.flags.get("gezeigt_traum", 0)); l.kette5.zeige(Game.flags.get("gezeigt_aqua", 0))
+	var neu := Game.light_count("suess"); var alt: int = Game.flags.get("gezeigt", 0); var neu2 := Game.light_count("zirkus"); var alt2: int = Game.flags.get("gezeigt_zirkus", 0); var neu3 := Game.light_count("cyber"); var alt3: int = Game.flags.get("gezeigt_cyber", 0); var flug := Game.kam_von != "" and fliegt(Game.kam_von, "insel"); Game.kam_von = ""; begin(); l.ballons(flug); if _rakete_dran(): l.raketenteile()
+	l.kette3.zeige(alt3); Game.hud.black(1.0, 0.0); l.look.mood("insel"); l.turmlicht(0.01); Sfx.music("world", 1.0); p.funke.visible = true; p.glow_k = 1.0; l.kette.zeige(alt); l.kette2.zeige(alt2); l.kette4.zeige(Game.flags.get("gezeigt_traum", 0)); l.kette5.zeige(Game.flags.get("gezeigt_aqua", 0))
 	var a := Vector3(64, 15.0 if flug else -0.12, -112); var z := Vector3(30, -0.12, -131); var bt := im_boot(a, z, 9.0); var f := (z - a).normalized(); var s := f.cross(Vector3.UP); p.funke.stage(a + f * 2.0 + Vector3.UP * 1.7, 3.0, true)
 	c.shot(a - f * 6.8 + s * 2.4 + Vector3.UP * 2.7, a + f * 10 + Vector3.UP * 3.4, a + f * 6.0 + s * 3.2 + Vector3.UP * 2.6, a + f * 34 + Vector3.UP * 9.5, 4.4, 50, {"blur": 0.02, "hand": 1.4}); Game.hud.black(0.0, 0.8); await w(4.2); if bt: bt.kill()
 	var h: Vector3 = l.boden_an(Level.HOF); p.stage(h, 2.4); p.act("idle"); p.funke.stage(h + Vector3(0.6, 1.4, 0.4), 6.0, true); l.boot_heim(); l.ballons(Game.flags.has("fernrohr")); l.lantern(0.0)
@@ -273,4 +274,4 @@ func besucher(h: Vector3, alt: int, neu: int) -> void:
 
 # ---------------------------------------------------------------- Die Insel des Lichts und der Leuchtturm als Rakete
 func rakete(h: Vector3) -> void:
-	Game.flags["rakete"] = true; Game.save_game(); _daheim(h, 2.4); finish(1.0)
+	await raketenabend(h); _abbau(); _heim(); r.baustelle(); l.quer = 1.0; Game.flags["rakete"] = true; Game.save_game(); Game.changed.emit(); _daheim(h, 2.4); Game.hud.black(0.0, 0.6); finish(0.0)

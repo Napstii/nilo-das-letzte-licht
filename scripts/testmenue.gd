@@ -14,21 +14,24 @@ const ETAPPEN := {
 		{"t": "Szene: Heimkehr aus dem Süßen Paradies", "bis": 2, "ohne": ["zehn", "hilferuf", "gezeigt"], "wie": "heim", "von": "suess"},
 		{"t": "Szene: Heimkehr aus dem Zirkus", "bis": 3, "ohne": ["zirkus_fertig", "gezeigt_zirkus"], "wie": "heim", "von": "zirkus"},
 		{"t": "Zuhause, mit Ballons vor der Wolke", "bis": 4},
-		{"t": "Szene: Heimkehr von der Bin-Bin-Insel", "bis": 5, "ohne": ["bin_fertig", "gezeigt_cyber"], "wie": "heim", "von": "cyber"},
-		{"t": "Zuhause, Geschichte durchgespielt", "bis": 5}],
+		{"t": "Szene: Heimkehr von der Bin-Bin-Insel, zwei Besucher", "bis": 5, "ohne": ["bin_fertig", "besucher", "gezeigt_cyber"], "wie": "heim", "von": "cyber"},
+		{"t": "Zuhause, freie Wahl zwischen den zwei neuen Welten", "bis": 5},
+		{"t": "Szene: Heimkehr aus dem Schlummerland", "bis": 6, "ohne": ["gezeigt_traum"], "wie": "heim", "von": "traum"},
+		{"t": "Szene: Heimkehr mit allem Licht, die Rakete", "bis": 7, "ohne": ["rakete", "gezeigt_aqua"], "wie": "heim", "von": "aqua"},
+		{"t": "Zuhause, Geschichte durchgespielt", "bis": 7}],
 	"suess": [
 		{"t": "Ankunft mit Szene", "bis": 1, "licht": 0, "wie": "reise"},
 		{"t": "Mit N0L1 und Kugelspucker im Dorf", "bis": 1, "dazu": ["suess_da"], "auf": ["kugeln"], "licht": 3, "lampe": "LaterneDorf"},
 		{"t": "Kurz vor dem Beißer", "bis": 1, "dazu": ["suess_da"], "auf": ["kugeln"], "licht": 8, "lampe": "LaterneTorte3"},
 		{"t": "Zehn Lichter, vor der Heimfahrt", "bis": 1, "dazu": ["suess_da"], "auf": ["kugeln"], "licht": 10, "lampe": "LaterneStrand"},
-		{"t": "Später, Geschichte durchgespielt", "bis": 5, "licht": 10, "lampe": "LaterneDorf"}],
+		{"t": "Später, Geschichte durchgespielt", "bis": 7, "licht": 10, "lampe": "LaterneDorf"}],
 	"zirkus": [
 		{"t": "Ankunft mit Szene", "bis": 2, "licht": 0, "wie": "reise"},
 		{"t": "Mit Klatschhand auf dem Festplatz", "bis": 2, "dazu": ["zirkus_da"], "auf": ["hand"], "licht": 3, "lampe": "LaternePlatz"},
 		{"t": "Acht Lichter, kurz vor Kasimir", "bis": 2, "dazu": ["zirkus_da"], "auf": ["hand"], "licht": 8, "lampe": "LaterneZelt"},
 		{"t": "Zwölf Lichter, vor der Vorstellung", "bis": 2, "dazu": ["zirkus_da"], "auf": ["hand"], "licht": 12, "mit": ["zelt1"], "lampe": "LaternePlatz"},
 		{"t": "Nach der Vorstellung, vor der Heimfahrt", "bis": 2, "dazu": ["zirkus_da", "show"], "auf": ["hand"], "licht": 12, "mit": ["zelt1"], "lampe": "LaterneStrand"},
-		{"t": "Später, Geschichte durchgespielt", "bis": 5, "licht": 12, "mit": ["zelt1"], "lampe": "LaternePlatz"}],
+		{"t": "Später, Geschichte durchgespielt", "bis": 7, "licht": 12, "mit": ["zelt1"], "lampe": "LaternePlatz"}],
 	"cyber": [
 		{"t": "Ankunft mit Szene", "bis": 4, "licht": 0, "wie": "reise"},
 		{"t": "In der Datenbank, vor dem Zeitlupen-Knopf", "bis": 4, "dazu": ["cyber_da"], "licht": 0, "lampe": "LaterneArchiv"},
@@ -36,9 +39,25 @@ const ETAPPEN := {
 		{"t": "Zehn Lichter, vor der Firewall", "bis": 4, "dazu": ["cyber_da"], "auf": ["zeit"], "licht": 10, "lampe": "LaterneCityNord"},
 		{"t": "Kurz vor Kopirr", "bis": 4, "dazu": ["cyber_da", "firewall"], "auf": ["zeit"], "licht": 10, "lampe": "LaterneTurmdach"},
 		{"t": "Sechzehn Lichter, vor der Eröffnung", "bis": 4, "dazu": ["cyber_da", "firewall"], "auf": ["zeit"], "licht": 16, "mit": ["turm1"], "lampe": "LaterneSpielhalle"},
-		{"t": "Später, Geschichte durchgespielt", "bis": 5, "licht": 16, "mit": ["turm1"], "lampe": "LaterneCitySued"}],
+		{"t": "Später, Geschichte durchgespielt", "bis": 7, "licht": 16, "mit": ["turm1"], "lampe": "LaterneCitySued"}],
+	"traum": [
+		{"t": "Ankunft mit Szene", "bis": 5, "licht": 0, "wie": "reise"},
+		{"t": "Auf dem Marktplatz, vor dem Nachtschirm", "bis": 5, "dazu": ["traum_da"], "licht": 0, "lampe": "LaterneAnkunft"},
+		{"t": "Mit Nachtschirm, fünf Lichter", "bis": 5, "dazu": ["traum_da"], "auf": ["schirm"], "licht": 5, "lampe": "LaterneAnkunft"},
+		{"t": "Vierzehn Lichter, vor der Himmelstreppe", "bis": 5, "dazu": ["traum_da"], "auf": ["schirm"], "licht": 14, "lampe": "LaterneTreppenhaus"},
+		{"t": "Kurz vor Königin Daunela", "bis": 5, "dazu": ["traum_da", "bettor"], "auf": ["schirm"], "licht": 14, "lampe": "LaterneHimmelbett"},
+		{"t": "Neunzehn Lichter, kurz vor der guten Nacht", "bis": 5, "dazu": ["traum_da", "bettor"], "auf": ["schirm"], "licht": 19, "mit": ["bett1"], "lampe": "LaterneAnkunft"},
+		{"t": "Später, Geschichte durchgespielt", "bis": 7, "licht": 20, "mit": ["bett1"], "lampe": "LaterneAnkunft"}],
+	"aqua": [
+		{"t": "Ankunft mit Szene", "bis": 5, "licht": 0, "wie": "reise"},
+		{"t": "Im Kiesgarten, vor der Blubberhupe", "bis": 5, "dazu": ["aqua_da"], "licht": 0, "lampe": "LaterneKiesgarten"},
+		{"t": "Mit Blubberhupe, fünf Lichter", "bis": 5, "dazu": ["aqua_da"], "auf": ["hupe"], "licht": 5, "lampe": "LaterneKiesgarten"},
+		{"t": "Vierzehn Lichter, vor dem großen Rad", "bis": 5, "dazu": ["aqua_da"], "auf": ["hupe"], "licht": 14, "lampe": "LaterneFiltertor"},
+		{"t": "Kurz vor Oktavia", "bis": 5, "dazu": ["aqua_da", "rad"], "auf": ["hupe"], "licht": 15, "mit": ["filter1"], "lampe": "LaterneOrgelsaal"},
+		{"t": "Neunzehn Lichter, bevor die Pumpen laufen", "bis": 5, "dazu": ["aqua_da", "rad"], "auf": ["hupe"], "licht": 19, "mit": ["filter1", "orgel1"], "lampe": "LaterneAnkunft"},
+		{"t": "Später, Geschichte durchgespielt", "bis": 7, "licht": 20, "mit": ["filter1", "orgel1"], "lampe": "LaterneKiesgarten"}],
 }
-const BOSS := {"suess": ["torte2"], "zirkus": ["zelt1", "zelt3"], "cyber": ["turm1", "turm2"]}      ## zaehlen erst mit, wenn es ausdruecklich dazugehoert oder alle anderen schon da sind
+const BOSS := {"suess": ["torte2"], "zirkus": ["zelt1", "zelt3"], "cyber": ["turm1", "turm2"], "traum": ["bett1", "bett2", "rodel1", "rodel2"], "aqua": ["filter1", "filter2", "filter3", "filter4", "filter5", "orgel1", "orgel2"]}      ## zaehlen erst mit, wenn es ausdruecklich dazugehoert oder alle anderen schon da sind
 var hud: Hud
 var _welt := "cyber"
 var _nr := 0
@@ -67,13 +86,15 @@ static func lichter(w: String, n: int, mit: Array = []) -> Array:
 	for i: String in spaet: if not i in r: r.append(i)
 	return r.slice(0, n)
 static func _hat(a: String) -> void: Game.n0l1 = true; if not a in Game.aufsaetze: Game.aufsaetze.append(a); Game.aufsatz = a
-## Alles, was bis dahin passiert ist: 1 Leuchtturm brennt, 2 Suesses Paradies, 3 Zirkus, 4 Fernrohr gefunden, 5 Bin-Bin-Insel
+## Alles, was bis dahin passiert ist: 1 Leuchtturm brennt, 2 Suesses Paradies, 3 Zirkus, 4 Fernrohr gefunden, 5 Bin-Bin-Insel und die zwei Besucher, 6 Schlummerland, 7 Aquarialand und Rakete
 static func _bis(k: int) -> void:
 	if k >= 1: Game.intro_done = true; Game.flags.merge({"feder": true, "bruecke": true}); Game.items.fill(true); Game.last_lamp["insel"] = "Laterne6"; Game.lamps["insel"] = ["Laterne1", "Laterne2", "Laterne3", "Laterne4", "Laterne5", "Laterne6"]
 	if k >= 2: _hat("kugeln"); Game.lights["suess"] = lichter("suess", 10); Game.flags.merge({"suess_da": true, "zehn": true, "hilferuf": true, "gezeigt": 10})
 	if k >= 3: _hat("hand"); Game.lights["zirkus"] = lichter("zirkus", 12, ["zelt1"]); Game.flags.merge({"zirkus_da": true, "show": true, "zirkus_fertig": true, "gezeigt_zirkus": 12})
 	if k >= 4: Game.flags["fernrohr"] = true
-	if k >= 5: _hat("zeit"); Game.lights["cyber"] = lichter("cyber", 16, ["turm1"]); Game.flags.merge({"cyber_da": true, "bin5": true, "bin10": true, "firewall": true, "bin_fest": true, "bin_fertig": true, "gezeigt_cyber": 16})
+	if k >= 5: _hat("zeit"); Game.lights["cyber"] = lichter("cyber", 16, ["turm1"]); Game.flags.merge({"cyber_da": true, "bin5": true, "bin10": true, "firewall": true, "bin_fest": true, "bin_fertig": true, "besucher": true, "gezeigt_cyber": 16})
+	if k >= 6: _hat("schirm"); Game.lights["traum"] = lichter("traum", 20, ["bett1"]); Game.flags.merge({"traum_da": true, "traum6": true, "traum12": true, "bettor": true, "traum_fest": true, "gezeigt_traum": 20})
+	if k >= 7: _hat("hupe"); Game.lights["aqua"] = lichter("aqua", 20, ["filter1", "orgel1"]); Game.flags.merge({"aqua_da": true, "aqua6": true, "aqua12": true, "rad": true, "aqua_fest": true, "gezeigt_aqua": 20, "rakete": true})
 ## Stellt Game auf eine Etappe ein und sagt, wie die Welt beginnen soll. n: Lichter in dieser Welt, -1 = wie vorgesehen
 static func stelle(w: String, nr: int, n := -1) -> String:
 	var e: Dictionary = ETAPPEN[w][nr]; var alle := Game.alle_aufsaetze; Game.reset_run(); Game.world = w; Game.buttons = 150; _bis(e.bis)
@@ -83,7 +104,8 @@ static func stelle(w: String, nr: int, n := -1) -> String:
 	if Lichter.zahl(w) > 0: Game.lights[w] = lichter(w, n if n >= 0 else int(e.licht), e.get("mit", []))
 	if w == "cyber": var k := Game.light_count(w); if k >= 5: Game.flags["bin5"] = true
 	if w == "cyber" and Game.light_count(w) >= 10: Game.flags["bin10"] = true
-	if e.bis >= 5: for q: Array in [["suess", "gezeigt"], ["zirkus", "gezeigt_zirkus"], ["cyber", "gezeigt_cyber"]]: if Game.flags.has(q[1]): Game.flags[q[1]] = Game.light_count(q[0])
+	for q: Array in [["traum", 6, "traum6"], ["traum", 12, "traum12"], ["aqua", 6, "aqua6"], ["aqua", 12, "aqua12"]]: if w == q[0] and Game.light_count(w) >= q[1]: Game.flags[q[2]] = true
+	if e.bis >= 5: for q: Array in [["suess", "gezeigt"], ["zirkus", "gezeigt_zirkus"], ["cyber", "gezeigt_cyber"], ["traum", "gezeigt_traum"], ["aqua", "gezeigt_aqua"]]: if Game.flags.has(q[1]): Game.flags[q[1]] = Game.light_count(q[0])
 	if alle: for a: String in Aufsaetze.LISTE: _hat(a)
 	if e.bis >= 2: Game.flags["rot_erklaert"] = true
 	if Game.alle_roten: for q: String in RoteOrte.ORTE: Game.rote[q] = range(RoteOrte.SOLL)
@@ -99,7 +121,7 @@ func bauen(h: Hud) -> void:
 	var kopf := HBoxContainer.new(); kopf.add_theme_constant_override("separation", 18); v.add_child(kopf); var t := hud._label("Testmenü", hud.f_big, 46, Hud.PAPER); kopf.add_child(t)
 	_stand = hud._label("", hud.f_hand, 25, Color(1.0, 0.82, 0.5)); _stand.size_flags_horizontal = SIZE_EXPAND_FILL; _stand.size_flags_vertical = SIZE_SHRINK_CENTER; _stand.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; kopf.add_child(_stand); kopf.add_child(_knopf("Schließen", 170, schliesse))
 	var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 10); v.add_child(r)
-	for w: String in ["insel", "suess", "zirkus", "cyber"]: var b := _knopf(Game.WELTEN[w].name, 0, _zeig_welt.bind(w)); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.set_meta("welt", w); r.add_child(b); _reiter.append(b)
+	for w: String in ["insel", "suess", "zirkus", "cyber", "traum", "aqua"]: var b := _knopf(Game.WELTEN[w].name, 0, _zeig_welt.bind(w)); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.set_meta("welt", w); r.add_child(b); _reiter.append(b)
 	var mitte := HBoxContainer.new(); mitte.add_theme_constant_override("separation", 28); mitte.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(mitte)
 	var sc := ScrollContainer.new(); sc.size_flags_horizontal = SIZE_EXPAND_FILL; sc.size_flags_stretch_ratio = 1.5; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; mitte.add_child(sc)
 	_liste = VBoxContainer.new(); _liste.size_flags_horizontal = SIZE_EXPAND_FILL; _liste.add_theme_constant_override("separation", 7); sc.add_child(_liste)

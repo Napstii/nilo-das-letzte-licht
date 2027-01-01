@@ -51,7 +51,7 @@ def flosse_(ab=0.):
         for r, z in [(r - .17, z - .05) for r, z in bo((wand(9.0) + .3, 9.0), (4.9, 7.6), (6.1, 4.4), 9)[1:] + bo((6.1, 4.4), (6.95, 2.3), (7.05, .55), 6)[1:5]]: ps.append(M(sphere("ni", (0, 0, 0), (.052, .052, .030), MES(), 12, 7), T(r, s * .17, z) @ Rx(PI / 2)))
     ps += [lathe("fu", [(0, 0), (.50, 0), (.56, .05), (.56, .16), (.46, .24), (.30, .30), (.26, .62), (0, .62)], SCH(), 36, (6.75, 0, 0)), lathe("fr", [(.28, .28), (.36, .30), (.36, .42), (.28, .44)], MES(), 36, (6.75, 0, 0))]
     return ps
-def flosse(): fertig("turm_flosse", flosse_(), False, [], 1.2, 18, None)
+def flosse(): fertig("turm_flosse", flosse_(), False, [box("fl%d-colonly" % i, ((a + b) / 2, 0, (c + d) / 2), (b - a, .36, d - c), ROT(), 0) for i, (a, b, c, d) in enumerate(((6.1, 7.2, 0, 2.6), (3.6, 6.6, 2.4, 5.2), (3.4, 5.1, 5.2, 8.6)))], 1.2, 18, None)
 def schlitz():
     """Rahmen, durch den die Flosse aus der Turmwand faehrt"""
     nei = math.atan(.055); z0, z1 = 2.1, 9.95; L = z1 - z0; X = T(wand((z0 + z1) / 2) + .02, 0, (z0 + z1) / 2) @ Ry(-nei)
@@ -63,14 +63,14 @@ def startplatte():
     ps = [lathe("pl", [(0, -1.2), (6.2, -1.2), (6.3, -.05), (6.15, .08), (0, .08)], EIS(), 80), torus("rg", (0, 0, .08), 5.75, .09, GELB(), 80, 8)]
     for i in range(24): a = math.tau * i / 24; ps.append(M(rb((0, 0, .075), (.55, .26, .02), GELB() if i % 2 else SCH(), .004), Rz(a) @ T(5.35, 0, 0)))
     for x, y, r in [(0, 0, 1.95)] + [(3.1 * C(a), 3.1 * S(a), 1.0) for a in np.arange(4) * PI / 2 + PI / 4]: ps += [lathe("lo", [(0, .082), (r, .082), (r, .088), (0, .088)], SCH(), 48, (x, y, 0)), torus("lr", (x, y, .09), r, .07, STA(), 48, 8)]
-    fertig("startplatte", ps, False, [], .5, 12, None)
+    fertig("startplatte", ps, False, [lathe("pl-colonly", [(0, -.6), (6.25, -.6), (6.15, .08), (0, .08)], EIS(), 40)], .5, 12, None)
 def leiter(h, b=.42, m=None): return [rb((s * b / 2, 0, 0), (.06, .05, h), m or HOL(), .014) for s in (-1, 1)] + [tube("sp", [(-b / 2, 0, z), (b / 2, 0, z)], .020, m or HOL(), 10) for z in np.arange(.28, h - .1, .30)]
 def brett_(c, s, m=None): return rb(c, s, m or HOL(), .012)
 def geruest():
     """Holzgeruest in drei Stockwerken, steht an der Turmwand (Wand bei -y): mit Leitern, Flaschenzug, Farbeimern"""
     ps = []; r = np.random.default_rng(5); H = [2.5, 5.0, 7.5]; B, D = 4.6, 1.35
     for x in (-B / 2, 0, B / 2):
-        for y in (-D / 2, D / 2): ps += [tube("mast", [(x, y, 0), (x + r.uniform(-.02, .02), y, 4.4), (x, y, 8.5 if y > 0 else 7.9)], .065, HOL(), 12), lathe("ft", [(0, 0), (.13, 0), (.13, .05), (0, .05)], EIS(), 18, (x, y, 0))]
+        for y in (-D / 2, D / 2): z = {(0, -1): .43, (1, -1): .36, (0, 1): .12, (1, 1): .0}[(int(x != 0), int(np.sign(y)))]; ps += [tube("mast", [(x, y, z), (x + r.uniform(-.02, .02), y, 4.4), (x, y, 8.5 if y > 0 else 7.9)], .065, HOL(), 12), lathe("ft", [(0, 0), (.13, 0), (.13, .05), (0, .05)], EIS(), 18, (x, y, z))]                     # innen stehen die Masten auf dem Steinsockel
     for z in H:
         for y in (-D / 2, D / 2): ps.append(tube("ri", [(-B / 2 - .25, y, z - .10), (B / 2 + .25, y, z - .10)], .052, HOL(), 10))
         for x in (-B / 2, 0, B / 2): ps.append(tube("qu", [(x, -D / 2 - .2, z - .02), (x, D / 2 + .2, z - .02)], .048, HOL(), 10))

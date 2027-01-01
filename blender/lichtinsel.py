@@ -55,6 +55,16 @@ def insel():
         a = math.tau * i / 9 + .35; q = (17.5, 21.5, 14.)[i % 3]; x, y = q * C(a), q * S(a); z = oben(x, y) - .3; h = (5.2, 3.6, 4.4)[i % 3]; X = T(x, y, z) @ Rx(r.uniform(-.06, .06)) @ Ry(r.uniform(-.06, .06)); w = mat("m_plaster") if i % 2 else mat("m_red")
         ps += [M(o, X) for o in (lathe("tu", [(0, 0), (1.25, 0), (1.3, .25), (1.05, .35), (.78, h), (1.15, h + .1), (1.15, h + .3), (0, h + .3)], w, 22), lathe("ba", [(1.0, h * .36), (1.06, h * .37), (1.0, h * .58), (.94, h * .58)], mat("m_red") if i % 2 else mat("m_plaster"), 22), lathe("da", [(0, h + 1.9), (1.05, h + 1.75), (.9, h + 2.0), (.35, h + 2.7), (0, h + 2.9)], KU(), 22))] + [M(tube("sä", [(.72 * C(b), .72 * S(b), h + .3), (.72 * C(b), .72 * S(b), h + 1.85)], .07, MS(), 7), X) for b in np.arange(5) * math.tau / 5]
         gr[i % 6].append(M(sphere("li", (0, 0, h + 1.05), (.52, .52, .66), BI(), 18, 12), X))
+    # Goldene Wiese: Bueschel aus gebogenen Halmen, zum Rand hin hoeher
+    hv = []; hf = []
+    for _ in range(3400):
+        a = r.uniform(0, math.tau); q = rand(a) * math.sqrt(r.uniform(.02, .985))
+        if q < 4.5: continue
+        x, y = q * C(a), q * S(a); z = oben(x, y) - .06; hh = r.uniform(.55, 1.15) * (1 + .5 * (q > 20))
+        for k in range(6):
+            w = r.uniform(0, math.tau); dx, dy = C(w), S(w); px, py = x + r.normal(0, .16), y + r.normal(0, .16); b = .075; lx, ly = r.uniform(.25, .6) * hh * dx, r.uniform(.25, .6) * hh * dy; n = len(hv)
+            hv += [(px - dy * b, py + dx * b, z), (px + dy * b, py - dx * b, z), (px + lx * .35 + dy * b * .7, py + ly * .35 - dx * b * .7, z + hh * .6), (px + lx * .35 - dy * b * .7, py + ly * .35 + dx * b * .7, z + hh * .6), (px + lx, py + ly, z + hh)]; hf += [(n, n + 1, n + 2, n + 3), (n + 3, n + 2, n + 4)]
+    ps.append(obj("halme", hv, hf, mat("o_halm", (.95, .7, .25), 0, .8), True))
     for i, g in enumerate(gr): o = join(g, "birnen%d" % i); o.name = "birnen%d" % i; gr[i] = o
     k = join(kern, "kern"); k.name = "kern"; fertig("lichtinsel", ps, False, gr + [k], 6., 12, None)
 def ring():

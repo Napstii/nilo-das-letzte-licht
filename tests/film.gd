@@ -15,7 +15,7 @@ func _ready() -> void:
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
 	if su: p.release(); p.glow_k = 1.0; p.funke.visible = true
-	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "besuch", "geschafft", "rakete", "ballonfahrt"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("insel"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
+	elif tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "rohr", "besuch", "geschafft", "rakete", "ballonfahrt", "inselbild"] or tag in ["sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.hud._title.modulate.a = 0; Game.hud._title.position.x = 9999; Game.hud.black(0.0, 0.0); l.look.mood("insel"); p.release(); p.glow_k = 1.0; p.funke.visible = true; p.st = Nilo.S.NORMAL; Game.cam.make_current(); Game.state = Game.State.PLAY
 	var tl := tag.split("_"); if tl.size() > 1: await call(tl[0], int(tl[1]))
 	else: await call(tag)
 	print("FILM ", tag, " bilder=", n); get_tree().quit()
@@ -51,7 +51,7 @@ func rolle(start: float, step: float, count: int) -> void:
 	if _wacht:
 		for i in 60 * 170: await get_tree().process_frame; if i > 120 and Game.state != Game.State.CUTSCENE: break
 		return
-	if OS.has_environment("AB"): var ab := int(OS.get_environment("AB")); start += step * ab; count = int(OS.get_environment("N"))
+	if OS.has_environment("AB"): var ab := int(OS.get_environment("AB")); start += step * ab; count = int(OS.get_environment("N")); if OS.has_environment("ST"): step = float(OS.get_environment("ST"))
 	await sec(start); for i in count: await snap(); await sec(step)
 func intro(teil := 0) -> void:
 	await sec(1.5); if teil == 0: await snap()
@@ -296,6 +296,9 @@ func rohr(teil := 0) -> void: _heimstand(); l.story.begin(); l.story.fernrohr(l.
 func besuch(teil := 0) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.kam_von = "cyber"; l.story.heimkehr(); await rolle(0.8 + teil * 30.0, 2.5, 12)
 func _heimlicht(t: int, a: int) -> void: _heimstand(); Game.flags.merge({"fernrohr": true, "cyber_da": true, "bin_fest": true, "bin_fertig": true, "besucher": true, "traum_da": true, "gezeigt_cyber": 17}); Game.lights["cyber"] = Lichter.alle("cyber").slice(0, 17).map(func(i: Dictionary) -> String: return i.id); Game.lights["traum"] = Lichter.alle("traum").slice(0, t).map(func(i: Dictionary) -> String: return i.id); Game.lights["aqua"] = Lichter.alle("aqua").slice(0, a).map(func(i: Dictionary) -> String: return i.id); l.ketten()
 func geschafft(teil := 0) -> void: _heimlicht(21 if teil == 0 else 0, 0 if teil == 0 else 22); Game.flags[["traum_fest", "aqua_fest"][teil]] = true; Game.kam_von = ["traum", "aqua"][teil]; l.story.heimkehr(); await rolle(4.6, 2.9, 12)
+func inselbild() -> void:
+	l.story._hoch_oben(); var i: Lichtinsel = l.story.insel; i.alle(1.0); l.look.mood("hoch"); l.story._stab.visible = false; Game.hud.visible = false; var o: Vector3 = i.global_position; l.story.begin(); l.story.c.make_current(); await sec(0.5)
+	for q: Array in [[Vector3(78, -20, 74), Vector3(0, -14, 0)], [Vector3(62, -30, 66), Vector3(0, 0, 0)], [Vector3(31, 11, 30), Vector3(0, 15, 0)], [Vector3(-34, -62, 52), Vector3(0, -40, 0)], [Vector3(40, 17, 46), Vector3(0, 19, 0)], [Vector3(-95, 12, 70), Vector3(0, -6, 0)]]: l.story.c.shot(o + q[0], o + q[1], o + q[0], o + q[1], 1.0, 50, {"hand": 0.0}); await sec(0.4); await snap()
 func rakete(teil := 0) -> void: _heimlicht(21, 22); Game.flags.merge({"traum_fest": true, "aqua_fest": true, "aqua_da": true, "gezeigt_traum": 21, "gezeigt_aqua": 22}); Game.kam_von = "aqua"; l.story.heimkehr(); await rolle(5.0 + teil * 30.0, 2.45, 12)
 func ballonfahrt() -> void: _heimstand(); Game.flags["fernrohr"] = true; Game.mover = _bleib; await put(9.6, 15.4, -134.6); l.story.abfahrt("cyber"); await rolle(0.6, 0.8, 9)
 ## Papier der Bin-Bin-Insel: Karte, Reisekarte, Ladebilder, Laden, neue Sachen an Nilo
