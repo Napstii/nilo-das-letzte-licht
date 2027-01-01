@@ -12,7 +12,8 @@ func _ready() -> void:
 	Game.hud.black(1.0, 0.0); await get_tree().process_frame
 	if Game.entry in ["reise", "weiter"] and not Game.flags.has("traum_da"): story.ankunft()
 	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
-	else: story.landen("", lied)
+	else:
+		await story.landen("", lied); nach_licht(0)      # wer vor einer der Szenen gespeichert hat, sieht sie jetzt
 var daunela: Daunela
 ## Kuno gibt es nur einmal: Zu sehen ist immer nur der in der Naehe
 func _ein_kuno() -> void:

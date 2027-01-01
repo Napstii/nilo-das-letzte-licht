@@ -93,6 +93,15 @@ func schief(k: float) -> void: _schief_soll = k
 ## Im Zirkus, auf der Bin-Bin-Insel und im Schlummerland kommen die Musiker erst nach und nach dazu: 0 = nur Spieluhr oder Chip, 1 = alle spielen
 func wach(_lied: String, k: float) -> void: _wach_goal = k
 
+## Unter Wasser klingt alles ein wenig dumpfer. Beim Eintauchen kurz sehr dumpf, dann so hell, dass man es lange hoeren mag
+var _nass := false
+var _filter: AudioEffectLowPassFilter
+func tauchen(an: bool) -> void:
+	if an == _nass: return
+	_nass = an; if _filter == null: _filter = AudioEffectLowPassFilter.new(); _filter.resonance = 0.35; AudioServer.add_bus_effect(0, _filter)
+	AudioServer.set_bus_effect_enabled(0, AudioServer.get_bus_effect_count(0) - 1, true); var t := create_tween().set_ignore_time_scale(true)
+	if an: _filter.cutoff_hz = 700.0; t.tween_property(_filter, "cutoff_hz", 5200.0, 1.3).set_trans(Tween.TRANS_QUAD)
+	else: t.tween_property(_filter, "cutoff_hz", 20000.0, 0.25); t.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(0, AudioServer.get_bus_effect_count(0) - 1, _nass))
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
 func duck(on: bool) -> void:
 	var t := create_tween().set_parallel().set_ignore_time_scale(true)

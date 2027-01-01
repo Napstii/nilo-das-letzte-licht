@@ -41,6 +41,13 @@ func tief(_p: Vector3) -> float: return -0.55
 ## Hoehe der Oberflaeche, an der es spritzt, und ob man darin in Pixel zerfaellt
 func spiegel(_p: Vector3) -> float: return 0.1
 func pixelig(_p: Vector3) -> bool: return false
+## Wasser zum Schwimmen gibt es nur im Aquarialand. tauch: wie tief der Punkt unter der naechsten Oberflaeche liegt (negativ = an der Luft), ober: wohin es dort hinausgeht
+var schwimmbar := false
+func tauch(_p: Vector3) -> float: return -99.0
+func ober(_p: Vector3) -> Vector3: return Vector3.UP
+func spiegel_ort(p: Vector3) -> Vector3: return p + ober(p) * tauch(p)
+## Wo die Kamera stehen darf: nie genau auf der Wasserlinie
+func kamera_ort(o: Vector3) -> Vector3: return o
 static func netz_von(m: String) -> Mesh: var s := (load("res://assets/models/%s.glb" % m) as PackedScene).instantiate(); var q: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return q
 func rede(v: Volk) -> String: return v.text
 func laternen() -> Array: return get_tree().get_nodes_in_group("laternen")

@@ -16,6 +16,7 @@ const DEF := {
 	"schoko": {"tex": "p_puff", "n": 22, "life": 0.8, "speed": [3.0, 7.0], "size": 0.30, "col": Color(0.16, 0.07, 0.035, 0.95), "grav": -16.0, "spread": 38.0},
 	"milch": {"tex": "p_puff", "n": 26, "life": 0.8, "speed": [3.0, 8.0], "size": 0.34, "col": Color(1.0, 0.86, 0.86, 0.9), "grav": -16.0, "spread": 35.0},
 	"blasen": {"tex": "p_blase", "n": 16, "life": 0.9, "speed": [0.5, 2.2], "size": 0.16, "col": Color(1.0, 0.80, 0.88, 0.95), "grav": 1.6, "spread": 180.0},
+	"blubber": {"tex": "p_blase", "n": 12, "life": 1.3, "speed": [0.4, 2.0], "size": 0.17, "col": Color(0.88, 0.98, 1.0, 0.9), "grav": 3.2, "spread": 120.0},
 	"gummi": {"mesh": true, "n": 12, "life": 0.5, "speed": [1.5, 5.0], "size": 0.09, "col": Color(0.95, 0.28, 0.45), "grav": -14.0, "spread": 120.0},
 	"funken": {"tex": "p_star", "n": 14, "life": 0.35, "speed": [2.0, 6.0], "size": 0.14, "col": Color(0.7, 1.8, 1.9, 1.0), "grav": -12.0, "spread": 100.0, "add": true},
 	"konfetti": {"bunt": true, "mesh": true, "n": 46, "life": 2.2, "speed": [4.0, 11.0], "size": 0.10, "col": Color.WHITE, "grav": -7.0, "spread": 60.0},

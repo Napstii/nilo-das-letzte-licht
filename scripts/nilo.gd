@@ -21,7 +21,7 @@ const DASH_V := 13.0
 const DASH_T := 0.42
 const HP_MAX := 3          ## ohne Extra-Leben, sonst Game.hp_max()
 
-enum S { NORMAL, WALL, POUND_UP, POUND, POUND_LAND, DASH, HURT, LOCK, LIFT, ZUG }
+enum S { NORMAL, WALL, POUND_UP, POUND, POUND_LAND, DASH, HURT, LOCK, LIFT, ZUG, SWIM }
 
 var st := S.NORMAL
 var hp := Game.hp_max()
@@ -86,7 +86,7 @@ func _ready() -> void:
 	model.add_child(Warten.new(self)); _setup_material(model); _dreh = Zieldreh.new(); (model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(_dreh)
 	_light = OmniLight3D.new(); _light.position = Vector3(0, 0.95, 0.25); _light.light_color = Color(1.0, 0.66, 0.32); _light.omni_range = 4.2; _light.light_energy = 0.9; visual.add_child(_light)
 	var scarf := Scarf.new(); scarf.body = self; add_child(scarf)
-	hand = Klatschhand.new(self); add_child(hand); zeit = Zeitknopf.new(self); add_child(zeit); schirm = Nachtschirm.new(self); add_child(schirm); funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
+	hand = Klatschhand.new(self); add_child(hand); zeit = Zeitknopf.new(self); add_child(zeit); schirm = Nachtschirm.new(self); add_child(schirm); schwimm = Schwimmen.new(self); add_child(schwimm); funke = Funke.new(); funke.owner_p = self; get_parent().add_child.call_deferred(funke)
 	_ray = RayCast3D.new(); _ray.position.y = 0.4; _ray.target_position = Vector3(0, -30, 0); _ray.collision_mask = 1; add_child(_ray)
 	_shadow = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.1, 1.1); _shadow.mesh = q; _shadow.top_level = true
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = load("res://assets/textures/p_glow.png"); m.albedo_color = Color(0.02, 0.02, 0.05, 0.75); _shadow.material_override = m
@@ -99,6 +99,8 @@ var n0l1: N0l1
 var hand: Klatschhand
 var zeit: Zeitknopf
 var schirm: Nachtschirm
+var schwimm: Schwimmen
+var _trocken := 0.0        ## gerade versetzt: da spritzt es nicht
 var _takt := 0.0            ## bis zum naechsten Schuss
 var _auf_neu := false
 var _auf_buf := 0.0        ## ein etwas zu frueher Druck zaehlt noch
@@ -109,7 +111,7 @@ var visier_punkt := Vector3.ZERO
 var _dreh: Zieldreh
 func kann_zielen() -> bool: return Game.aufsatz != "" and n0l1 != null and Aufsaetze.LISTE[Game.aufsatz].has("vorrat")
 func _zielen(ctl: bool) -> void:
-	var war := zielt; zielt = ctl and st == S.NORMAL and kann_zielen() and Game.gedrueckt("aim"); visier_ziel = null
+	var war := zielt; zielt = ctl and st in [S.NORMAL, S.SWIM] and kann_zielen() and Game.gedrueckt("aim"); visier_ziel = null
 	if zielt and not war: Game.cam.anlegen(); Sfx.play("servo", -12, 0.05, 1.5); _hovering = false
 	elif war and not zielt: Sfx.play("servo", -17, 0.05, 1.1); _anim_hold = 0.0
 	if not zielt: return
@@ -164,7 +166,7 @@ func _setup_material(n: Node) -> void:
 func _physics_process(dt: float) -> void:
 	if schutz != Vector3.INF and global_position.distance_to(schutz) > 1.8: schutz = Vector3.INF
 	RenderingServer.global_shader_parameter_set("player_pos", global_position)
-	_t += dt; inv = maxf(0.0, inv - dt); _anim_hold -= dt; _lock_air -= dt
+	_t += dt; _trocken -= dt; inv = maxf(0.0, inv - dt); _anim_hold -= dt; _lock_air -= dt
 	var ctl := st != S.LOCK and st != S.HURT and Game.state == Game.State.PLAY and not _dead
 	var inp := Game.move_input() if ctl else Vector2.ZERO
 	var dir := Vector3.ZERO
@@ -175,9 +177,11 @@ func _physics_process(dt: float) -> void:
 	var floor_now := is_on_floor()
 	if floor_now: _coy = COYOTE; _chain_t += dt
 	else: _coy = maxf(0.0, _coy - dt)
-	_duck(st == S.DASH or (_low and _blocked()))
+	if Game.level.schwimmbar: schwimm.pruefe()
+	if st != S.SWIM: _duck(st == S.DASH or (_low and _blocked()))
 	match st:
 		S.NORMAL: _normal(dt, dir, ctl)
+		S.SWIM: schwimm.schritt(dt, ctl)
 		S.WALL: _wall(dt, dir)
 		S.POUND_UP:
 			velocity = Vector3.ZERO
@@ -190,9 +194,9 @@ func _physics_process(dt: float) -> void:
 			elif _t > 0.30: st = S.NORMAL
 		S.DASH: _dash(dt, dir)
 		S.HURT:
-			velocity.y -= G_DOWN * dt
+			velocity = velocity * exp(-dt * 3.5) if schwimm.nass else velocity + Vector3.DOWN * G_DOWN * dt
 			if _t > 0.45 and (floor_now or _t > 0.9): st = S.NORMAL
-		S.LOCK: velocity = Vector3.ZERO if _still else Vector3(0, velocity.y - G_DOWN * dt, 0)
+		S.LOCK: velocity = Vector3.ZERO if _still or schwimm.nass else Vector3(0, velocity.y - G_DOWN * dt, 0)
 		S.LIFT: velocity = velocity.lerp(Vector3(0, 9.0, 0), dt * 3.0)
 		S.ZUG: hand.ziehe(dt, dir)
 	_fall_v = velocity.y
@@ -205,7 +209,7 @@ func _physics_process(dt: float) -> void:
 	for q: String in Game.vorrat.keys(): Game.vorrat[q] = minf(Aufsaetze.LISTE[q].vorrat, Game.vorrat[q] + dt / float(Aufsaetze.LISTE[q].nach))
 	_takt -= dt; _auf_buf -= dt; var maus := zielt and Game.desktop() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); var druck := maus or Game.gedrueckt("gadget"); var neu := druck or Game.frisch("gadget"); if ctl and neu and not _auf_neu: _auf_buf = 0.2
 	_auf_neu = neu      # beides zusammen: ein Druck aus dem Touchknopf gilt erst einen Schritt spaeter als frisch und schoesse sonst doppelt
-	if ctl and st in [S.NORMAL, S.WALL] and (_auf_buf > 0.0 or druck): _aufsatz(_auf_buf > 0.0)
+	if ctl and st in [S.NORMAL, S.WALL, S.SWIM] and (_auf_buf > 0.0 or druck): _aufsatz(_auf_buf > 0.0)
 	if ctl and not maus and Game.frisch("throw") and st in [S.NORMAL, S.WALL, S.DASH]: _throw()
 	if global_position.y < Game.level.tief(global_position) and not _dead: _drown()
 	_visuals(dt, dir)
@@ -366,7 +370,7 @@ func hurt(from: Vector3, force := 7.0) -> void:
 		schutz = Vector3.INF
 	hp -= 0 if Game.unverwundbar else 1; inv = 1.7; st = S.HURT; _t = 0; _hovering = false; Sfx.hover(false)
 	var d := global_position - from; d.y = 0; d = d.normalized() if d.length() > 0.05 else -facing()
-	velocity = d * force + Vector3.UP * 8.0; yaw = atan2(-d.x, -d.z); play("hurt", 0.03); Sfx.play("hurt"); Game.cam.shake(0.55); Game.buzz(90, 1.0); Fx.burst("spark", global_position + Vector3.UP * 0.9); Game.changed.emit()
+	velocity = d * force + Vector3.UP * (1.5 if schwimm.nass else 8.0); yaw = atan2(-d.x, -d.z); play("hurt", 0.03); Sfx.play("hurt"); Game.cam.shake(0.55); Game.buzz(90, 1.0); Fx.burst("spark", global_position + Vector3.UP * 0.9); Game.changed.emit()
 	Fx.hitstop(0.07)
 	Game.hud.hit_pulse()
 	if hp <= 0: _run_down()
@@ -415,7 +419,7 @@ func _rewound() -> void:
 	Sfx.play("nilo_happy", -5); funke.release(); Sfx.duck(false); Game.cam.closeup(0.0, 0.9); await _w(0.50); st = S.NORMAL; _anim_hold = 0.35; inv = 1.4; _dead = false; Game.changed.emit()
 
 # ---------------------------------------------------------------- Regie
-func stage(pos: Vector3, y: float) -> void: hand.einpacken(); zeit.einpacken(); schirm.einpacken(); _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
+func stage(pos: Vector3, y: float) -> void: hand.einpacken(); zeit.einpacken(); schirm.einpacken(); schwimm.einpacken(); _still = true; st = S.LOCK; teleport(pos, y); _anim_hold = 0.0; _squash = 0.0; _squash_v = 0.0; _lean = Vector2.ZERO; Sfx.hover(false)
 func stop_all() -> void: velocity = Vector3.ZERO; _hovering = false; Sfx.hover(false)
 func release() -> void: _still = false; st = S.NORMAL; velocity = Vector3.ZERO; _anim_hold = 0.0
 ## Spielt eine Szene immer von vorn (oder ab from), auch wenn sie schon laeuft
@@ -429,18 +433,23 @@ func hold(m: Node3D, i := 0) -> void:
 	var sk := _held.get_parent() as Skeleton3D; m.reparent(_held, false); m.transform = sk.get_bone_global_rest(sk.find_bone("spine")).affine_inverse() * Transform3D(Basis.from_euler([Vector3(0.0, 0.0, 1.95), Vector3(-0.35, 0, 0.10), Vector3(-0.45, 0, 0.06), Vector3(-0.45, 0, -0.05), Vector3(-0.15, 0.4, 0.10)][i]).scaled(Vector3.ONE * 0.44), Vector3(0, 0.575, 0.355))
 
 func teleport(p: Vector3, y: float) -> void:
-	schirm.einpacken(); _mit = Vector3.ZERO; _mit_luft = false; global_position = p; velocity = Vector3.ZERO; _sicher = Vector3.INF; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
+	schirm.einpacken(); schwimm.einpacken(); _trocken = 0.2; _mit = Vector3.ZERO; _mit_luft = false; global_position = p; velocity = Vector3.ZERO; _sicher = Vector3.INF; yaw = y; visual.rotation.y = y; reset_physics_interpolation(); funke.snap_home()
 
+## Steht er still genug, um etwas zu bedienen? Im Wasser zaehlt auch ruhiges Schweben dicht ueber dem Boden
+func steht() -> bool: return is_on_floor() or (st == S.SWIM and _ray.is_colliding() and global_position.y - _ray.get_collision_point().y < 1.1)
 # ---------------------------------------------------------------- Darstellung
 func play(a: String, blend := 0.12, speed := 1.0) -> void:
 	if anim.has_animation(a) and _anim != a: anim.play(a, blend, speed); _anim = a
 	anim.speed_scale = speed
 
 func _visuals(dt: float, _dir: Vector3) -> void:
-	var hv := Vector3(velocity.x, 0, velocity.z); var sp := hv.length(); var on := is_on_floor()
-	if zielt: yaw = lerp_angle(yaw, Game.cam.yaw + PI, 1.0 - exp(-dt * 24.0))
+	var hv := Vector3(velocity.x, 0, velocity.z); var sp := hv.length(); var on := is_on_floor(); var swim := st == S.SWIM
+	if swim: pass
+	elif zielt: yaw = lerp_angle(yaw, Game.cam.yaw + PI, 1.0 - exp(-dt * 24.0))
 	elif st == S.NORMAL and sp > 0.6 and _lock_air <= 0.0: yaw = lerp_angle(yaw, atan2(hv.x, hv.z), 1.0 - exp(-dt * (17.0 if on else 9.0)))
-	var turn := wrapf(yaw - visual.rotation.y, -PI, PI); visual.rotation.y = yaw
+	var turn := 0.0 if swim else wrapf(yaw - visual.rotation.y, -PI, PI)
+	if swim: schwimm.bild(dt)
+	else: visual.rotation.y = yaw
 	# Beim Zielen zeigen die Beine dorthin, wo er laeuft, und der Rumpf dreht sich zum Ziel zurueck
 	var zurueck := false; var quer := 0.0
 	if zielt and on and sp > 0.35: quer = wrapf(atan2(hv.x, hv.z) - yaw, -PI, PI); zurueck = absf(quer) > PI * 0.56; if zurueck: quer = wrapf(quer + PI, -PI, PI)

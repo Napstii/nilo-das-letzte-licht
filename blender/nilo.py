@@ -122,6 +122,27 @@ def anims(arm, o):
         for n, ph in ((".L", 0), (".R", PI)): p["thigh" + n] = (-22 + 24 * S(a + ph), 0, 0); p["shin" + n] = (42 + 24 * S(a + ph + 1), 0, 0); p["foot" + n] = (30, 0, 0)
         return p
     A("hover-loop", .28, hover)
+    # --- schwimmen: baeuchlings, der Koerper dreht um seine Mitte; der Schluessel auf dem Ruecken laeuft wie eine Schiffsschraube
+    vorn = {"arm.L": (-168, -6, 0), "arm.R": (-168, 6, 0), "fore.L": (-6, 0, 0), "fore.R": (-6, 0, 0)}; weit = {"arm.L": (-62, -96, 0), "arm.R": (-62, 96, 0), "fore.L": (-16, 0, 0), "fore.R": (-16, 0, 0)}
+    eng = {"arm.L": (-58, -6, 0), "arm.R": (-58, 6, 0), "fore.L": (-112, 0, 0), "fore.R": (-112, 0, 0)}; hint = {"arm.L": (28, -14, 0), "arm.R": (28, 14, 0), "fore.L": (-6, 0, 0), "fore.R": (-6, 0, 0)}
+    def welle(t, tief, schub):
+        """Delfinwelle: laeuft von der Brust in die Fuesse"""
+        a = tw(t); return {"body": {"r": (80 + 5 * S(a) * tief, 0, 0), "l": (0, 0, .022 * S(a + .6) * tief)}, "spine": (-4 - 7 * S(a - .5) * tief, 0, 0), "head": (-52 - 7 * S(a - .9) * tief, 0, 0), "thigh.L": (4 + 21 * S(a - 1.5) * tief, -3, 0), "thigh.R": (4 + 21 * S(a - 1.5) * tief, 3, 0), "shin.L": (16 + 20 * S(a - 2.4) * tief, 0, 0), "shin.R": (16 + 20 * S(a - 2.4) * tief, 0, 0), "foot.L": (52 + 14 * S(a - 3.0) * tief, 0, 0), "foot.R": (52 + 14 * S(a - 3.0) * tief, 0, 0), "key": (0, 360 * schub * t, 0)}
+    def zug(t):
+        a = keys(t, [(0, vorn), (.16, vorn), (.42, weit), (.58, hint), (.74, eng), (1, vorn)]); return {**welle(t, 1., 2), **a}
+    A("schwimm-loop", 1.10, zug)
+    A("schwimm_stoss-loop", .30, lambda t: {**welle(t, 1.25, 2), **hint, "arm.L": (34, -8, 0), "arm.R": (34, 8, 0), "eye.L": {"s": (1.1, 1, .62)}, "eye.R": {"s": (1.1, 1, .62)}})
+    def paddel(t):
+        a = tw(t); p = {"body": {"r": (9 + 2 * S(a), 2.5 * S(a * 1), 0)}, "spine": (3, 0, 4 * S(a)), "head": (-10 - 2 * S(a - .7), 0, -5 * S(a)), "key": (0, 360 * t, 0), **eyes(blinkf(t, .36, .03) * blinkf(t, .46, .03))}
+        for n, s, ph in ((".L", 1, 0), (".R", -1, PI)):
+            p["arm" + n] = (-34 - 16 * C(a * 2 + ph * 0), s * (-58 + 20 * S(a * 2)), 0); p["fore" + n] = (-20 - 14 * S(a * 2 - .8), 0, 0); p["hand" + n] = (18 * C(a * 2), 0, 0); p["thigh" + n] = (-30 + 24 * S(a * 2 + ph), s * -5, 0); p["shin" + n] = (40 + 22 * S(a * 2 + ph - 1.2), 0, 0); p["foot" + n] = (28 - 12 * S(a * 2 + ph - 1.9), 0, 0)
+        return p
+    A("schwimm_ruhe-loop", 2.4, paddel)
+    A("schwimm_dreh-loop", .5, lambda t: {"body": (62, 0, 0), "spine": (-8, 0, 0), "head": (-44, 0, 0), "arm.L": (-30, -92 + 4 * S(tw(t)), 0), "arm.R": (-30, 92 - 4 * S(tw(t)), 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "thigh.L": (8, -24, 0), "thigh.R": (8, 24, 0), "shin.L": (16, 0, 0), "shin.R": (16, 0, 0), "foot.L": (40, 0, 0), "foot.R": (40, 0, 0), "mouth": {"s": (1.3, 1, 1.5)}})
+    bogen = {**vorn, "body": {"r": (18, 0, 0)}, "spine": (-14, 0, 0), "head": (-18, 0, 0), "thigh.L": (22, -4, 0), "thigh.R": (22, 4, 0), "shin.L": (24, 0, 0), "shin.R": (24, 0, 0), "foot.L": (40, 0, 0), "foot.R": (40, 0, 0), "mouth": {"s": (1.5, 1, 1.6)}}
+    def delfin(t):
+        p = blend(bogen, {**tuck, "mouth": {"s": (1.5, 1, 1.6)}}, ease((t - .18) / .22)) if t < .62 else blend({**tuck, "mouth": {"s": (1.5, 1, 1.6)}}, fall, ease((t - .62) / .38)); q = dict(p); q["body"] = {"r": (18 + 342 * ease((t - .14) / .72), 0, 0)}; return q
+    A("delfin", .86, delfin)
     w0 = {"spine": (-6, 0, -34), "head": (0, 0, 28), "arm.R": (70, 70, 0), "fore.R": (-80, 0, 0), "arm.L": (-60, -20, 0), "hips": (0, 0, -8), "thigh.L": (-28, 0, 0), "thigh.R": (18, 0, 0), "shin.L": (20, 0, 0), "shin.R": (14, 0, 0)}
     w1 = {"spine": (18, 0, 42), "head": (-12, 0, -34), "arm.R": (-105, 6, 20), "fore.R": (-6, 0, 0), "arm.L": (48, -28, 0), "hips": (0, 0, 12), "thigh.L": (-34, 0, 0), "thigh.R": (28, 0, 0), "shin.L": (30, 0, 0), "shin.R": (18, 0, 0)}
     A("throw", .36, lambda t: keys(t, [(0, w0), (.12, w0), (.40, w1), (.7, w1), (1, idle(0))]))

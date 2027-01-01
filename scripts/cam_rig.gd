@@ -72,7 +72,9 @@ func _process(dt: float) -> void:
 	_manual = maxf(0.0, _manual - dt); _zielen(dt); var zk := smoothstep(0.0, 1.0, ziel_k)
 	var p := target.get_global_transform_interpolated().origin; var v := target.velocity; var hv := Vector3(v.x, 0, v.z)
 	# Hoehe: folgt dem Boden, nicht jedem Huepfer
-	if target.is_on_floor() or target.st in [Nilo.S.WALL, Nilo.S.LIFT]: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 7.0))
+	var swim := target.st == Nilo.S.SWIM
+	if swim: _ground = lerpf(_ground, p.y - 0.25, 1.0 - exp(-dt * 11.0))      # im Wasser geht der Blick jede Hoehe mit
+	elif target.is_on_floor() or target.st in [Nilo.S.WALL, Nilo.S.LIFT]: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 7.0))
 	elif ziel_k > 0.3: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 16.0))
 	elif p.y > _ground + 2.6: _ground = lerpf(_ground, p.y - 2.6, 1.0 - exp(-dt * 7.0))
 	elif p.y < _ground - 0.2: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 11.0))
@@ -90,7 +92,7 @@ func _process(dt: float) -> void:
 	# dreht beim Laufen langsam hinter Nilo
 	if ziel_k <= 0.0 and _manual <= 0.0 and hv.length() > 2.5 and boss_focus == null:
 		var diff := wrapf(atan2(-hv.x, -hv.z) - yaw, -PI, PI); yaw += diff * dt * 0.85 * sin(minf(absf(diff), PI * 0.5)) * clampf(hv.length() / 7.6, 0, 1) * (1.0 if absf(diff) < 2.5 else 0.0)
-		pitch = lerpf(pitch, -0.33, dt * 0.5)
+		if not swim: pitch = lerpf(pitch, -0.33, dt * 0.5)
 	# Ring hoch ueber ihm, den die Klatschhand fassen koennte: von selbst so weit hinaufschauen, dass man ihn sieht
 	if ziel_k <= 0.0 and _manual <= 0.0 and target.hand and is_instance_valid(target.hand.vor) and target.hand.vor is Griffring:
 		var hz := minf(_winkel(Klatschhand.punkt(target.hand.vor)).y - deg_to_rad(fov) * 0.30, 0.75); if hz > pitch: pitch = lerpf(pitch, hz, 1.0 - exp(-dt * 3.0))
@@ -112,5 +114,5 @@ func _place(dt: float) -> void:
 	# Wand dicht im Ruecken: nicht hindurch, sondern ueber Nilos Kopf steigen und nach vorn unten schauen (ausser man schaut gerade hinauf)
 	var heb := clampf(2.4 - _d, 0.0, 2.1) * 0.85 * (1.0 - near_k) * (1.0 - zk) * (1.0 - smoothstep(-0.05, 0.30, pitch)); if heb > 0.05: heb *= _weit(_focus + b.z * _d, _focus + b.z * _d + Vector3.UP * heb)
 	_heb = heb if dt == 0.0 else lerpf(_heb, heb, 1.0 - exp(-dt * 7.0)); b = Basis.from_euler(Vector3(maxf(b.get_euler().x - _heb * 0.43, -1.3), b.get_euler().y, 0)); var zur := Basis.from_euler(Vector3(b.get_euler().x + _heb * 0.43, b.get_euler().y, 0)).z
-	var o := _focus + zur * _d + Vector3.UP * _heb; o = _focus.lerp(o, _weit(_focus, o, 0.2)); o.y = maxf(o.y, 0.5) if _focus.y > -20.0 else o.y; _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
+	var o := _focus + zur * _d + Vector3.UP * _heb; o = _focus.lerp(o, _weit(_focus, o, 0.2)); o.y = maxf(o.y, 0.5) if _focus.y > -20.0 else o.y; o = Game.level.kamera_ort(o) if Game.level else o; _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma; var t := Time.get_ticks_msec() * 0.001
 	global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 53.0) * 0.030, sin(t * 47.0 + 1.0) * 0.030, sin(t * 61.0 + 2.0) * 0.045) * s), o + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s * 0.16)
