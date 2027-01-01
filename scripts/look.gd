@@ -16,6 +16,11 @@ const MOODS := {
 	"traum": {"vol": 0.0018, "sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 0.95, "fog": Color(0.86, 0.80, 0.92), "sat": 1.12, "dens": 0.0012, "sun": 1.75, "sunc": Color(1.0, 0.92, 0.82), "dir": Vector3(-0.55, 0.62, 0.52), "exp": 1.06, "beam": 0.0},
 	"traum_abend": {"vol": 0.0018, "sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 1.05, "fog": Color(0.62, 0.36, 0.42), "sat": 1.12, "dens": 0.0020, "sun": 1.70, "sunc": Color(1.0, 0.58, 0.36), "dir": Vector3(-0.66, 0.30, 0.60), "exp": 1.12, "beam": 0.0},
 	"traum_nacht": {"vol": 0.0018, "sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 1.55, "fog": Color(0.050, 0.060, 0.170), "sat": 1.08, "dens": 0.0022, "sun": 0.95, "sunc": Color(0.62, 0.72, 1.0), "dir": Vector3(0.50, 0.55, 0.60), "exp": 1.22, "beam": 0.0},
+	# Aquarialand: Mittag ueber dem Becken; unter Wasser erst gruene Bruehe, mit jedem Licht klarer und blauer
+	"aqua": {"vol": 0.0020, "sky": 1.0, "tint": Color(1, 1, 1, 0), "amb": 0.92, "fog": Color(0.66, 0.80, 0.86), "sat": 1.12, "dens": 0.0014, "sun": 2.05, "sunc": Color(1.0, 0.93, 0.80), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.08, "beam": 0.0},
+	"aqua_trueb": {"vol": 0.0140, "sky": 0.60, "tint": Color(1, 1, 1, 0), "amb": 1.35, "fog": Color(0.115, 0.185, 0.110), "sat": 0.92, "dens": 0.0270, "sun": 1.15, "sunc": Color(0.78, 1.0, 0.62), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.12, "beam": 0.0},
+	"aqua_klar": {"vol": 0.0085, "sky": 0.80, "tint": Color(1, 1, 1, 0), "amb": 1.55, "fog": Color(0.018, 0.190, 0.265), "sat": 1.20, "dens": 0.0118, "sun": 1.75, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.14, "beam": 0.0},
+	"aqua_dunkel": {"vol": 0.0060, "sky": 0.22, "tint": Color(1, 1, 1, 0), "amb": 1.20, "fog": Color(0.012, 0.050, 0.070), "sat": 1.10, "dens": 0.0200, "sun": 0.0, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.16, "beam": 0.0},
 	"zirkus": {"sky": 0.62, "tint": Color(1.10, 0.60, 0.66, 0.35), "amb": 1.12, "fog": Color(0.48, 0.28, 0.34), "sat": 1.10, "dens": 0.0020, "sun": 1.55, "sunc": Color(1.0, 0.62, 0.38), "dir": Vector3(-0.66, 0.34, 0.50), "exp": 1.14, "beam": 0.0},
 }
 const SONST := {"vol": 0.0075, "sat": 0.98, "glut": Color(0, 0, 0, 0)}

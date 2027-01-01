@@ -67,6 +67,19 @@ reflections/sky_reflections/roughness_layers=6
 environment/defaults/default_clear_color=Color(0.055, 0.075, 0.1, 1)
 
 [shader_globals]
+
+kaust={
+"type": "sampler2D",
+"value": "res://assets/textures/kaust.png"
+}
+wasser={
+"type": "vec4",
+"value": Vector4(-500, 1, 0, 0)
+}
+wasser_trueb={
+"type": "vec4",
+"value": Vector4(0.03, 0.3, 0.38, 0.01)
+}
 abend={
 "type": "float",
 "value": 0.0

@@ -12,6 +12,7 @@ func _ready() -> void:
 	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part in ["aufsatz", "aufgaben_suess"]: Game.world = "suess"; Game.entry = "test"
 	if part.begins_with("zirkus") or part == "aufgaben_zirkus": Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
 	if part.begins_with("cyber") or part == "aufgaben_cyber": Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
+	if part.begins_with("aqua") or part == "aufgaben_aqua": Game.world = "aqua"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "kugeln"
 	if part.begins_with("traum") or part == "aufgaben_traum": Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"
 	if _foto.size() > 1: get_viewport().disable_3d = true      # sonst kostet jedes Bild bis zum ersten Foto eine Sekunde
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
@@ -2627,3 +2628,35 @@ func traum_wege() -> void:
 			await put(g.x, l.boden.hoehe(g.x, g.y, 60.0) + 0.1, g.y, atan2(u.x, u.y)); await go(z.x, z.y, 0.7, a.distance_to(b) / 6.0 + 3.0); var o := p.global_position
 			check("Bruecke %s %s" % [q[0], "hin" if r == 0 else "zurueck"], Vector2(o.x, o.z).distance_to(z) < 1.5 and absf(o.y - l.boden.hoehe(o.x, o.z, 60.0)) < 0.5 and p.hp == leben, "%s Ziel %s" % [o.snapped(Vector3.ONE * 0.1), z])
 func traum_rodel() -> void: await _an_den_start(); await _rodle(2); await _f(330); print("      ", (l.get_node("Rodelbahn") as Rodelbahn).zeit)
+
+# ================================================================ Aquarialand
+## Schwimmt wie ein Mensch: Kamera dorthin drehen, Stick nach vorn. stoss = Schwimmstoss, sooft es geht
+func _schw(z: Vector3, tol := 1.2, sec := 10.0, stoss := false) -> bool:
+	for i in int(sec * 60):
+		var d := z - p.schwimm.mitte(); if d.length() < tol: stop(); rel("pound"); return true
+		Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()) / 1.35 - 0.22, -1.25, 0.85); Game.move_touch = Vector2(0, -1)
+		if stoss and i % 44 == 0 and d.length() > 4.0: press("pound")
+		else: rel("pound")
+		await _f(1)
+		if OS.has_environment("SPUR") and i % 10 == 0: print("      ", i, " ", p.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " st", p.st)
+	stop(); rel("pound"); print("    Schwimmen nach %s endet bei %s" % [z.snapped(Vector3.ONE * 0.1), p.schwimm.mitte().snapped(Vector3.ONE * 0.1)]); return false
+## Ins Wasser setzen, Blick nach yaw
+func _wasser(x: float, y: float, z: float, yaw := PI) -> void:
+	stop(); rel("jump"); rel("pound"); rel("throw"); p.teleport(Vector3(x, y - Schwimmen.MITTE, z), yaw); Game.cam.snap(yaw + PI); Game.cam.pitch = -0.22; await _f(20)
+func aqua_schwimmen() -> void:
+	await _wasser(0, 20, 30); check("Im Wasser schwimmt er", p.st == Nilo.S.SWIM, Nilo.S.keys()[p.st]); var o := p.global_position; await _f(60); check("Ohne Eingabe bleibt er stehen", p.global_position.distance_to(o) < 0.3, str(p.global_position - o))
+	o = p.global_position; Game.move_touch = Vector2(0, -1); await _f(90); var d := p.global_position - o; check("Geradeaus bleibt er auf einer Hoehe", d.z < -10.0 and absf(d.y) < 0.6, str(d.snapped(Vector3.ONE * 0.1))); var v := p.velocity.length(); check("Tempo", absf(v - Schwimmen.V) < 0.4, "%.1f m/s" % v)
+	press("pound"); await _f(3); rel("pound"); var mx := 0.0; for i in 20: await _f(1); mx = maxf(mx, p.velocity.length())
+	check("Schwimmstoss", mx > 14.5, "%.1f m/s" % mx); await _f(60); stop(); await _f(30)
+	check("Nach oben", await _schw(Vector3(6, 34, 20), 1.0, 5.0), str(p.global_position.round())); check("Nach unten", await _schw(Vector3(0, 9, 30), 1.0, 7.0), str(p.global_position.round()))
+	o = p.global_position; press("jump"); await _f(40); rel("jump"); check("Sprungtaste hebt ihn", p.global_position.y > o.y + 3.0, "%.1f" % (p.global_position.y - o.y)); stop(); await _f(20); o = p.global_position; press("pound"); await _f(50); rel("pound"); check("Stosstaste ohne Richtung taucht ab", p.global_position.y < o.y - 2.5, "%.1f" % (p.global_position.y - o.y))
+	await _wasser(0, 36, 30); press("jump"); await _f(150); rel("jump"); var t := 40.0 - p.schwimm.mitte().y; check("Oben treibt er, Kopf ueber Wasser", p.st == Nilo.S.SWIM and absf(t - Schwimmen.TREIB) < 0.15, "%.2f m tief" % t); await _f(60)
+	o = p.global_position; var top := 0.0; press("jump"); for i in 70: await _f(1); top = maxf(top, p.global_position.y - o.y); if i == 40: rel("jump")
+	check("Sprung von der Oberflaeche", top > 2.3 and top < 3.9, "%.2f m" % top); await _f(90); check("Danach wieder im Wasser", p.st == Nilo.S.SWIM, Nilo.S.keys()[p.st])
+	await _wasser(0, 32, 30); top = 0.0; Game.cam.pitch = 0.80; Game.move_touch = Vector2(0, -1); var luft := false
+	for i in 110: Game.cam.pitch = 0.8; (press("pound") if i % 46 == 0 else rel("pound")); await _f(1); top = maxf(top, p.global_position.y + 0.62 - 40.0); luft = luft or p.st == Nilo.S.NORMAL; if luft and p.st == Nilo.S.SWIM: break
+	stop(); rel("pound"); check("Delfinsprung", luft and top > 3.2 and top < 5.6, "%.2f m ueber dem Wasser" % top); await _f(60)
+	await _wasser(0, 20, 30); press("throw"); await _f(2); check("Drehung", p.schwimm.dreht()); rel("throw"); await _f(40); p.inv = 0.0; p.hurt(p.global_position + Vector3.FORWARD); await _f(50); check("Nach einem Treffer schwimmt er weiter", p.st == Nilo.S.SWIM and p.hp == 2, "%s hp %d" % [Nilo.S.keys()[p.st], p.hp])
+	o = p.global_position; Game.cam.yaw = 0.0; Game.move_touch = Vector2(0, -1); await _f(600); stop(); check("Die Nordwand haelt", p.global_position.z > -80.5, str(p.global_position.round())); await _wasser(98, 20, 0); Game.cam.yaw = -PI / 2; for i in 120: Game.cam.yaw = -PI / 2; Game.move_touch = Vector2(0, -1); (press("pound") if i % 46 == 0 else rel("pound")); await _f(1)
+	stop(); rel("pound"); check("Die Ostscheibe haelt auch gegen den Stoss", p.global_position.x < 100.1, str(p.global_position.round()))
+	await _wasser(0, 34, 30); p.teleport(Vector3(0, 60, 130), 0.0); await _f(300); check("Neben dem Becken faellt er ins Meer und kommt zurueck", Aqua.im_becken(p.global_position), str(p.global_position.round()))

@@ -96,6 +96,40 @@ const L := {"insel": [], "suess": [
 	{"id": "lift1", "g": "Electri*CITY", "name": "Der Fahrstuhlschacht", "mit": "zeit", "tipp": "Im Hochhaus an der Ostseite sind die Fahrstühle außer Kontrolle. Halt sie mit dem Zeitlupen-Knopf an und kletter nach oben."},
 	{"id": "turm1", "g": "Serverturm", "name": "Kopirr", "mit": "zeit", "tipp": "Besiege Kopirr oben auf dem Serverturm. Die Firewall geht auf, sobald zehn Lichter eingesammelt sind."},
 	{"id": "turm2", "g": "Serverturm", "name": "Die Antennenspitze", "mit": "alle", "tipp": "Noch höher als die Arena. An der Antenne vom Serverturm brauchst du alle drei Aufsätze."},
+], "aqua": [
+	{"id": "ober1", "g": "An der Oberfläche", "name": "Die Delfinrunde", "tipp": "Hol unter Wasser Schwung und spring nacheinander durch alle sechs Reifen, die über dem Wasser hängen."},
+	{"id": "ober2", "g": "An der Oberfläche", "name": "Der dickste Fisch", "tipp": "Im Westen hängen Angelhaken im Wasser. Halt dich an einem fest und lass dich hochziehen."},
+	{"id": "ober3", "g": "An der Oberfläche", "name": "Wasserball gegen die Zwicks", "tipp": "Im Osten schwimmt ein Wasserballfeld. Wer zuerst drei Tore hat, gewinnt."},
+	{"id": "ober4", "g": "An der Oberfläche", "name": "Heiße Röhren", "tipp": "Ganz oben auf dem Lampenbalken, 20 Meter über dem Wasser. Tritt nur auf die Röhren, die gerade aus sind."},
+	{"id": "kies1", "g": "Kiesgarten", "name": "Die Muschelgasse", "mit": "hupe", "tipp": "Hup die Riesenmuscheln auf und hol alle sechs Perlen heraus, bevor sie wieder zuklappen."},
+	{"id": "kies2", "g": "Kiesgarten", "name": "Zurück in die Dose", "mit": "hupe", "tipp": "Die Ölsardinen schwimmen immer vom Hupen weg. Treib sie alle acht zurück in ihre Dose."},
+	{"id": "kies3", "g": "Kiesgarten", "name": "Rennen gegen Turbo", "tipp": "Turbo wartet im Südosten am Start. Schwimm vor ihm durchs Ziel und lass keinen Ring aus."},
+	{"id": "kies4", "g": "Kiesgarten", "name": "Turbo zieht sich ganz auf", "tipp": "Beim zweiten Rennen ist Turbo viel schneller. Nutz die Strömungen und halt dich innen."},
+	{"id": "kies5", "g": "Kiesgarten", "name": "Unter dem Kies", "tipp": "Im Südwesten ragen zwei Rohre aus dem Kies. Darunter ist es eng, und es wohnen Seeigel dort."},
+	{"id": "kies6", "g": "Kiesgarten", "name": "Fünf kleine Kraken", "mit": "hupe", "tipp": "Die fünf haben sich als Deko verkleidet und überall im Becken versteckt. Beim Hupen verraten sie sich."},
+	{"id": "burg1", "g": "Plastikschloss", "name": "Die Flutkammern", "tipp": "Im Schloss kannst du das Wasser steigen und sinken lassen. So kommst du Kammer für Kammer höher."},
+	{"id": "burg2", "g": "Plastikschloss", "name": "Der trockene Turm", "tipp": "Im großen Turm schweben Wasserkugeln in der Luft. Schwimm hinein und spring von einer zur nächsten."},
+	{"id": "burg3", "g": "Plastikschloss", "name": "Ganz oben im Turm", "tipp": "Über dem ersten Licht im trockenen Turm geht es weiter. Dort oben sind die Kugeln klein und bleiben nicht stehen."},
+	{"id": "burg4", "g": "Plastikschloss", "name": "Hauklotz", "tipp": "Der Hummer im Schlosshof hat einen harten Panzer. Nur hinten ist er weich."},
+	{"id": "burg5", "g": "Plastikschloss", "name": "Das Glockenspiel", "mit": "kugel", "tipp": "Am Glockenturm spielt die Spieluhr eine Melodie vor. Schieß sie mit dem Kugelspucker nach."},
+	{"id": "burg6", "g": "Plastikschloss", "name": "Der Zahnradschacht", "mit": "zeit", "tipp": "Im schmalen Turm drehen sich Zahnräder. Mit dem Zeitlupen-Knopf passt du zwischen den Zähnen durch."},
+	{"id": "wald1", "g": "Plastikwald", "name": "Laternen für den Tang", "mit": "hupe", "tipp": "Im Tang ist es stockdunkel. Hup die Quallen an, dann leuchten sie dir eine Weile den Weg."},
+	{"id": "wald2", "g": "Plastikwald", "name": "Die Strömungsrutsche", "tipp": "Östlich vom Wald zieht dich die Strömung in eine Röhre. Lenk einfach mit und halt dich fest."},
+	{"id": "wald3", "g": "Plastikwald", "name": "Jede einzelne Perle", "tipp": "Nimm auf der Strömungsrutsche alle dreißig Perlen in einer Fahrt mit."},
+	{"id": "wald4", "g": "Plastikwald", "name": "Der Anemonengang", "mit": "hupe", "tipp": "Die Anemonen brennen. Beim Hupen ziehen sie sich ein, aber nur für drei Sekunden."},
+	{"id": "wald5", "g": "Plastikwald", "name": "Kugelfisch-Billard", "mit": "hupe", "tipp": "Hup die Kugelfische auf und stoß sie an, bis alle fünf in den Löchern stecken. Zähl deine Stöße!"},
+	{"id": "truhe1", "g": "Taucher und Truhe", "name": "In der Schatztruhe", "tipp": "Die große Truhe geht auf und zu. Bleib nicht im Spalt stecken."},
+	{"id": "taucher1", "g": "Taucher und Truhe", "name": "Im Taucheranzug", "tipp": "Hinten im Stiefel vom großen Taucher ist ein Loch. Innen geht es hoch bis in den Helm."},
+	{"id": "taucher2", "g": "Taucher und Truhe", "name": "Die Perlenschnur", "tipp": "Vom Helm des Tauchers führt eine Perlenschnur durchs Becken. Hol die nächste Perle, bevor die letzte verblasst."},
+	{"id": "putz1", "g": "Taucher und Truhe", "name": "Schrubb, der Scheibenputzer", "tipp": "Der Magnetputzer an der Ostscheibe ist durchgedreht. Lock ihn gegen die Saugnäpfe."},
+	{"id": "wels1", "g": "Taucher und Truhe", "name": "Ritt auf dem Wels", "tipp": "Der alte Wels schläft beim Taucher. Halt dich an ihm fest, so lange du kannst."},
+	{"id": "filter1", "g": "Filterwerk", "name": "Das große Rad", "tipp": "Das große Rad steht still. Schieb es an, dann geht der Weg ins Filterwerk auf."},
+	{"id": "filter2", "g": "Filterwerk", "name": "Im Schwamm verlaufen", "tipp": "Der Schwamm im Filterwerk ist ein Irrgarten. Die Blasen kommen immer vom Ausgang."},
+	{"id": "filter3", "g": "Filterwerk", "name": "Gegen den Strom", "tipp": "Im langen Rohr drückt dich das Wasser zurück. Ruh dich hinter den Blechen aus und stoß dich dann weiter."},
+	{"id": "filter4", "g": "Filterwerk", "name": "Die Rohrpost", "tipp": "Steig in die Kapsel und stell die Weichen um, bevor du an ihnen vorbeisaust."},
+	{"id": "filter5", "g": "Filterwerk", "name": "Der Wartungsschacht", "mit": "alle", "tipp": "Ganz hinten im Filterwerk. Hier brauchst du jeden Aufsatz, den du schon gefunden hast."},
+	{"id": "orgel1", "g": "Orgelsaal", "name": "Oktavia", "mit": "hupe", "tipp": "Hinter dem Filterwerk spielt Oktavia auf ihrer Orgel. Mit der Blubberhupe wirfst du ihre Töne zurück."},
+	{"id": "orgel2", "g": "Orgelsaal", "name": "Oktavias Meisterstück", "mit": "hupe", "tipp": "Spiel mit Oktavia zusammen ihr schwerstes Stück. Hup genau dann, wenn der Ring bei dir ankommt."},
 ], "traum": [
 	{"id": "ufer1", "g": "Kissenufer", "name": "Der Kissenberg", "tipp": "Westlich vom Marktplatz stapeln sich die Kissen. Bleib nirgends lange stehen, sie geben nach."},
 	{"id": "ufer2", "g": "Kissenufer", "name": "Die erste Nacht", "mit": "schirm", "tipp": "Die Sternbrücke am Westufer gibt es nur, wenn es dunkel ist. Mach unterwegs den Nachtschirm auf."},
@@ -137,8 +171,9 @@ const QUELLE := {
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
 	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
 	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6", "treppe": "haus3", "nikolaus": "mond2", "wal": "mond3", "regen": "mond4", "mondlauf": "mond5", "bodo": "alb1", "flur": "alb2", "pruefung": "alb4", "daunela": "bett1", "rodel": "rodel1", "rodel_meister": "rodel2"},
+	"aqua": {"reifen": "ober1", "wasserball": "ober3", "muscheln": "kies1", "sardinen": "kies2", "turbo": "kies3", "turbo_schnell": "kies4", "kraken": "kies6", "hauklotz": "burg4", "glocken": "burg5", "perlen": "wald3", "billard": "wald5", "schnur": "taucher2", "schrubb": "putz1", "wels": "wels1", "rad": "filter1", "rohrpost": "filter4", "oktavia": "orgel1", "meisterstueck": "orgel2"},
 }
-const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
+const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20, "aqua": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)
 ## Erst zaehlt nur, was man zum Weiterkommen braucht, danach alles
 static func stand(w: String) -> String: var n := Game.light_count(w); return "%d / %d" % [n, noetig(w) if n < noetig(w) else zahl(w)]

@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "safe.gdshaderinc"
+#include "wasser.gdshaderinc"
 // Bonbon, Guss, Gelee, Schokolade: durchscheinender Rand, Lackglanz, wahlweise mit Zucker bestreut (grain) oder wabbelnd (wob)
 uniform vec3 col : source_color = vec3(0.8, 0.2, 0.3); uniform float rough = 0.16; uniform float trans = 0.4; uniform float grain = 0.0; uniform float coat = 0.8; uniform float wob = 0.0;
 uniform sampler2D noise_t : filter_linear_mipmap; uniform sampler2D detail_n : filter_linear_mipmap;
@@ -14,4 +15,5 @@ void fragment() {
 	CLEARCOAT = coat * (1.0 - sug); CLEARCOAT_ROUGHNESS = 0.10 + n.b * 0.10; RIM = 0.18 * trans; RIM_TINT = 0.7;
 #endif
 	vec2 d = texture(detail_n, UV * (1.4 + grain * 7.0)).rg * 2.0 - 1.0; NORMAL = safe_n(N + vec3(d * (0.05 + 0.40 * grain), 0.0), VIEW); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0); BACKLIGHT = rein3(BACKLIGHT);
+	if (wasser.z > 0.01) EMISSION += rein3(ALBEDO * wellenlicht((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 }

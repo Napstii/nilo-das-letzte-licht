@@ -1,4 +1,5 @@
 #include "safe.gdshaderinc"
+#include "wasser.gdshaderinc"
 // Bemaltes Blech/Holz mit Abplatzern an den Kanten. Vertexfarbe: r = Verdeckung, g = Kante. UV = Ruhepose in Metern
 uniform vec3 paint : source_color = vec3(0.2, 0.4, 0.5); uniform vec3 under : source_color = vec3(0.46, 0.44, 0.42); uniform float under_metal = 1.0;
 uniform float rough = 0.38; uniform float metal = 0.0; uniform float chips = 0.5; uniform float lack = 1.0; uniform float scale = 3.0; uniform sampler2D noise_t : filter_linear_mipmap; uniform sampler2D detail_n : filter_linear_mipmap;
@@ -22,4 +23,5 @@ void fragment() {
 	CLEARCOAT = 0.65 * lack * (1.0 - chip) * (1.0 - dust); CLEARCOAT_ROUGHNESS = 0.16 + n1.b * 0.14; RIM = 0.16; RIM_TINT = 0.85;      // Lackschicht und Randlicht (PC)
 #endif
 	vec2 d = texture(detail_n, UV * scale * 0.7).rg * 2.0 - 1.0; NORMAL = safe_n(safe_n(NORMAL, VIEW) + vec3(d * 0.06, 0.0), VIEW); ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
+	if (wasser.z > 0.01) EMISSION += rein3(ALBEDO * wellenlicht((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 }

@@ -1,5 +1,6 @@
 // Holz, Stein, Putz: Triplanar im Objektraum + gebackene Verdeckung (Vertexfarbe.r)
 #include "tri.gdshaderinc"
+#include "wasser.gdshaderinc"
 uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D nrm : filter_linear_mipmap; uniform sampler2D noise_t : filter_linear_mipmap;
 uniform vec3 tint : source_color = vec3(1.0); uniform float scale = 0.4; uniform float bump = 0.7; uniform float rough = 0.8; uniform float metal = 0.0; uniform float grime = 0.4; uniform float moss = 0.0;
 varying vec3 op; varying vec3 on;
@@ -27,4 +28,5 @@ void fragment() {
 	ALBEDO *= mix(vec3(1.0), vec3(0.94, 1.10, 1.0), METALLIC);      // Messing bleibt auch im grossen Farbraum golden
 #endif
 	ALBEDO = rein3(ALBEDO); ROUGHNESS = rein1(ROUGHNESS, 0.04, 1.0); AO = rein1(AO, 0.0, 1.0);
+	if (wasser.z > 0.01) EMISSION += rein3(ALBEDO * wellenlicht((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 }
