@@ -416,7 +416,7 @@ func zirkus_ziele() -> void:
 		var ort: Vector3 = Ziele.jetzt().ort; var b: Array = z.lichter().filter(func(q: Licht) -> bool: return q.global_position.distance_to(ort) < 0.1); if b.is_empty(): check("Ziel %d ist ein Licht" % i, false); return
 		alle[b[0].id] = true; Game.add_light("zirkus", b[0].id); ids.erase(b[0].id)
 	check("Acht verschiedene Lichter, nichts Gesperrtes", alle.size() == 8 and not alle.has("zelt3") and not alle.has("rad1"), str(alle.keys())); _ziel("Vorhang", "Quaste"); z.vorhang.auf(); _ziel("Kasimir", "großen Zelt", "Kasimir"); Game.add_light("zirkus", "zelt1"); _ziel("Noch drei", "Finde noch 3 Lichter für die große Vorstellung"); for i in 3: Game.add_light("zirkus", ids[i])
-	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Fernrohr", "Dachboden", "Abreise"); Game.flags["fernrohr"] = true; _ziel("Wolke", "dicke Wolke", "Abreise"); Game.flags["bin_fertig"] = true; _ziel("Rest", "fehlen dir noch 18")
+	_ziel("Vorstellung", "Vorstellung", "Firlefanz"); Game.flags["show"] = true; _ziel("Heim zu Mira", "Eintrittskarten", "Abreise"); Game.flags["zirkus_fertig"] = true; _ziel("Fernrohr", "Dachboden", "Abreise"); Game.flags["fernrohr"] = true; _ziel("Wolke", "dicke Wolke", "Abreise"); Game.flags["rakete"] = true; _ziel("Rest", "fehlen dir noch 18")
 ## Der rote Faden von Mira zum Zirkus und zurueck, mit echten Szenen und echter Ueberfahrt
 ## Warte-Bewegung je Bemalung: laeuft an, das passende Ding ist da, und beim Loslaufen, Umziehen oder Getroffenwerden verschwindet es wieder
 func warten() -> void:
@@ -537,7 +537,7 @@ func cyber_ziele() -> void:
 		alle[b[0].id] = true; Game.add_light("cyber", b[0].id)
 	check("Zehn verschiedene, nichts Gesperrtes", alle.size() == 10 and not alle.has("turm1") and not alle.has("turm2"), str(alle.keys())); _ziel("Firewall", "Serverturm", "Turmtuer"); Game.flags["firewall"] = true; _ziel("Aufzug", "Kopirr", "AufzugHoch"); Game.add_light("cyber", "turm1"); _ziel("Noch fuenf", "Finde noch 5 Lichter, dann laufen")
 	for i: Dictionary in Lichter.alle("cyber"): if Game.light_count("cyber") < 16: Game.add_light("cyber", i.id)
-	_ziel("Jojo", "Spielhalle", "Jojo"); Game.flags["bin_fest"] = true; _ziel("Heim", "Post", "Abreise"); Game.flags["bin_fertig"] = true; _ziel("Rest", "fehlen dir noch 22"); for i: Dictionary in Lichter.alle("cyber"): Game.add_light("cyber", i.id)
+	_ziel("Jojo", "Spielhalle", "Jojo"); Game.flags["bin_fest"] = true; _ziel("Heim", "erzähl Mira", "Abreise"); Game.flags["besucher"] = true; _ziel("Zwei neue Welten", "Schlummerland", "Abreise"); Game.flags["rakete"] = true; _ziel("Rest", "fehlen dir noch 22"); for i: Dictionary in Lichter.alle("cyber"): Game.add_light("cyber", i.id)
 	_ziel("Fertig", "alle Lichter gefunden", "Abreise")
 ## Vom Abend beim Zirkus ueber das Fernrohr in die Wolke und mit der Post zurueck
 func cyber_faden() -> void:
@@ -2893,6 +2893,7 @@ func aqua_kies2() -> void:
 		for f in s._f: if not f.drin: var d := f.global_position.distance_to(oben); if d < bd: bd = d; best = f
 		if best == null: break
 		var z := oben + Vector3.DOWN * 0.3; var ri := (best.global_position - z).normalized(); var st := best.global_position + ri * 3.0; st.y = maxf(st.y, oben.y + 0.5)
+		if best.global_position.y < oben.y + 0.9: st = best.global_position + Vector3(ri.x, 0, ri.z).normalized() * 1.0 + Vector3.DOWN * 1.5; st.y = maxf(st.y, Game.level.boden.hoehe(st.x, st.z) + 0.6)      # zu tief fuer den Dosenrand: erst von unten hochscheuchen
 		await _schw(st, 0.9, 0.35); await _f(2); t = Engine.get_physics_frames() - t0; if p.hp < 2: p.hp = Game.hp_max()
 		if p.schwimm.mitte().distance_to(st) < 1.6 and Game.kalt.get("hupe", 0.0) <= 0.0: press("gadget"); await _f(3); rel("gadget")
 	for f in s._f: if not f.drin: print("      noch draussen: ", f.global_position.snapped(Vector3.ONE * 0.1), " Dose ", oben.snapped(Vector3.ONE * 0.1))

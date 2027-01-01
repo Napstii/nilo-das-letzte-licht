@@ -48,13 +48,13 @@ func _physics_process(dt: float) -> void:
 		if f.drin: f.sw.rotation.y = 0.18 * sin(f.t * 2.0); continue
 		f.schreck = maxf(0.0, f.schreck - dt); f.zt -= dt; var o := f.position
 		if f.schreck <= 0.0:
-			if f.zt <= 0.0 or o.distance_to(f.ziel) < 0.8: f.zt = randf_range(2.5, 5.0); var a := randf() * TAU; var r := randf_range(5.0, weit); f.ziel = Vector3(cos(a) * r, randf_range(3.6, hoch), sin(a) * r)
+			if f.zt <= 0.0 or o.distance_to(f.ziel) < 0.8: f.zt = randf_range(2.5, 5.0); var a := randf() * TAU; var r := randf_range(5.0, weit); f.ziel = Vector3(cos(a) * r, randf_range(maxf(3.6, OBEN + 0.8), hoch), sin(a) * r)
 			var w := (f.ziel - o).normalized() * 1.9; var n := o - np; if n.length() < 2.6: w += n.normalized() * 2.6
 			if Vector2(o.x, o.z).length() < 5.6 and o.y < 6.0: w += Vector3(o.x, 1.5, o.z).normalized() * 1.0     # freiwillig geht da keiner hinein
 			f.v = f.v.lerp(w, 1.0 - exp(-dt * 2.2))
 		else:
 			f.v *= exp(-dt * 0.75); var zu := Vector3(0, OBEN - 0.4, 0) - o
-			if zu.length() < 5.5 and o.y > OBEN and f.v.normalized().dot(zu.normalized()) > 0.55: f.v = f.v.slerp(zu.normalized() * f.v.length(), 1.0 - exp(-dt * 5.0))      # stimmt die Richtung, rutscht er auch hinein
+			if zu.length() < 7.0 and o.y > OBEN and f.v.normalized().dot(zu.normalized()) > 0.45: f.v = f.v.slerp(zu.normalized() * f.v.length(), 1.0 - exp(-dt * 5.0))      # stimmt die Richtung, rutscht er auch hinein
 		o += f.v * dt
 		# Rand des Gebiets: weich zurueck, am Kies entlang
 		var h := Vector2(o.x, o.z); if h.length() > weit + 4.0: h = h.normalized() * (weit + 4.0); o.x = h.x; o.z = h.y

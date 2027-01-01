@@ -360,7 +360,7 @@ func load_game() -> void:
 		else: set(k, v)
 	aufsaetze = aufsaetze.filter(func(a: Variant) -> bool: return Aufsaetze.LISTE.has(a)); if not aufsatz in aufsaetze: aufsatz = aufsaetze[0] if not aufsaetze.is_empty() else ""
 	var alt := tips.filter(func(t: Variant) -> bool: return not ":" in str(t)); tips = tips.filter(func(t: Variant) -> bool: return ":" in str(t))      # Stand von vor 1.2: ohne Welt davor
-	for t: Variant in alt: for w: String in Lichter.L: if Lichter.alle(w).any(func(i: Dictionary) -> bool: return i.id == str(t)) and not hat_tipp(w, str(t)): tips.append(w + ":" + str(t))
+	for t: Variant in alt: for w: String in ["suess", "zirkus", "cyber"]: if Lichter.alle(w).any(func(i: Dictionary) -> bool: return i.id == str(t)) and not hat_tipp(w, str(t)): tips.append(w + ":" + str(t))
 	if flags.has("zehn") and not flags.has("hilferuf"): flags.erase("zehn"); flags["gezeigt"] = 0      # Stand von vor 0.8: Da hat noch niemand vom Zirkus erzaehlt
 	rote = _saubere_rote(rote); herzen = herzen.filter(func(w: Variant) -> bool: return WELTEN.has(w))
 	while herzen.size() > 0 and rote_kasse() < 0: herzen.pop_back()
