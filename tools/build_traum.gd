@@ -9,7 +9,7 @@ func build() -> void:
 	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear()
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
-	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); albtraum(); bewuchs()
+	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); albtraum(); himmelbett(); bewuchs()
 	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
@@ -183,11 +183,12 @@ func albtraum() -> void:
 	var wo := Vector3(-700, -300, 0); ent(s(Langerflur.new(), {"gruppe": "alb2"}), "Langerflur", wo); var o := g(-87.2, -59.5); ent(s(Traumtuer.new(), {"nr": 4, "raum": "Langerflur"}), "Traumtuer4", o, -56); licht("alb2", wo + Vector3(0, 1.35, -6.0), "flur"); s(lvl.get_child(lvl.get_child_count() - 1), {"tuer": o + Vector3.UP * 1.6}); belegt.append(Vector3(o.x, 3.0, o.z))
 	# 3 Tag und Nacht: helle Platten gibt es bei Tag, dunkle nur unter dem Schirm
 	var w: Array = [[-124.2, 14.0, -101.6]]
-	w.append(nplatte("tag", Vector3(-127.6, 14.6, -110.6), 15)); w.append(nplatte(STERN, Vector3(-131.4, 15.4, -118.8), 40)); w.append(nplatte("tag", Vector3(-135.9, 16.2, -126.6), 70)); w.append(nplatte(STERN, Vector3(-141.0, 17.0, -134.0), 10)); w.append(wolke(-146.6, 17.6, -141.0, 30, true))
-	w.append(nplatte("tag", Vector3(-138.6, 18.4, -143.6), 0, {"travel": Vector3(0, 0, -6.0), "period": 5.2})); w.append(nplatte(STERN, Vector3(-129.6, 18.0, -148.0), 25, {"travel": Vector3(0, 3.2, 0), "period": 4.6})); w.append(nplatte("tag", Vector3(-121.8, 20.2, -148.8), 50, {"travel": Vector3(5.2, 0, -2.0), "period": 5.0, "phase": 0.5})); w.append(nplatte(STERN, Vector3(-107.8, 20.8, -151.6), 80, {"gross": 0.8})); w.append(wolke(-99.4, 21.2, -153.8, 75, true))
-	for i in 7: w.append(nplatte("tag" if i % 2 == 0 else STERN, Vector3(-92.6, 22.4 + i * 1.95, -157.4), i * 33.0))
-	w.append(wolke(-85.6, 34.6, -161.6, 10, true)); weg("alb3", w); licht("alb3", Vector3(-84.9, 35.9, -161.2)); ent(s(Traumtuer.new(), {"nr": 4, "heim": g(-113.4, -93.0, 0.05), "heim_yaw": 0.0}), "Heimtuer", Vector3(-86.2, 34.56, -162.6), 20)
-	gegner_("albtraeumchen", -126.0, -100.0); lvl.get_child(lvl.get_child_count() - 1).position = Vector3(-122.0, 22.0, -157.0)
+	# Von hell zu hell sind es immer ueber 3,3 m hinauf: das schafft auch ein Weitsprung mit Schweben nicht, die dunkle Platte dazwischen braucht es wirklich
+	w.append(nplatte("tag", Vector3(-127.6, 14.9, -110.6), 15)); w.append(nplatte(STERN, Vector3(-131.4, 16.6, -118.8), 40)); w.append(nplatte("tag", Vector3(-135.9, 18.4, -126.6), 70)); w.append(nplatte(STERN, Vector3(-141.0, 20.1, -134.0), 10)); w.append(wolke(-146.6, 21.6, -141.0, 30, true))
+	w.append(nplatte("tag", Vector3(-138.6, 22.5, -143.6), 0, {"travel": Vector3(0, 0, -6.0), "period": 5.2})); w.append(nplatte(STERN, Vector3(-129.6, 22.6, -148.0), 25, {"travel": Vector3(0, 3.0, 0), "period": 4.6})); w.append(nplatte("tag", Vector3(-121.8, 26.2, -148.8), 50, {"travel": Vector3(5.2, 0, -2.0), "period": 5.0, "phase": 0.5})); w.append(nplatte(STERN, Vector3(-107.8, 27.8, -151.6), 80, {"gross": 0.8})); w.append(wolke(-99.4, 29.4, -153.8, 75, true))
+	for i in 7: w.append(nplatte("tag" if i % 2 == 0 else STERN, Vector3(-92.6, 30.6 + i * 1.95, -157.4), i * 33.0))
+	w.append(wolke(-85.6, 42.8, -161.6, 10, true)); weg("alb3", w); licht("alb3", Vector3(-84.9, 44.1, -161.2)); ent(s(Traumtuer.new(), {"nr": 4, "heim": g(-113.4, -93.0, 0.05), "heim_yaw": 0.0}), "Heimtuer", Vector3(-86.2, 42.76, -162.6), 20)
+	gegner_("albtraeumchen", -126.0, -100.0); lvl.get_child(lvl.get_child_count() - 1).position = Vector3(-122.0, 28.0, -157.0)
 	# 4 Der Pruefungstraum
 	var W := g(-90.0, -86.0); ent(Pruefung.new(), "Pruefung", W, -60.6); licht("alb4", W + Vector3(0, 3.1, 0), "pruefung"); var v := Basis(Vector3.UP, deg_to_rad(-60.6))
 	for q: Vector3 in [Vector3.ZERO, Vector3(-4, 0, -11.4), Vector3(4, 0, -11.4), Vector3(0, 0, 12.6)]: var a := W + v * q; belegt.append(Vector3(a.x, 9.2 if q == Vector3.ZERO else 5.0, a.z))
@@ -198,6 +199,15 @@ func albtraum() -> void:
 	gegner_("albtraeumchen", -106.0, -96.0); gegner_("albtraeumchen", -138.0, -58.0); gegner_("wutkissen", -112.0, -90.0); gegner_("wutkissen", -134.0, -84.0); gegner_("bettwanze", -101.0, -60.6); gegner_("klingler", -79.4, -66.0)
 	kiste(-141.0, -66.0); kiste(-108.6, -106.4); kiste(-74.4, -77.0); line(Vector2(-106.6, -46.0), Vector2(-106.6, -58.0), 5); line(Vector2(-108.0, -66.0), Vector2(-111.0, -66.0), 2); line(Vector2(-101.0, -78.0), Vector2(-97.0, -81.0), 3)
 ## Gestricktes und Gehaekeltes, das hier waechst
+## Himmelbett: hier wohnt Koenigin Daunela. Ueber die Schubladen am Fussende geht es auf die Matratze
+const BETT := Vector3(0, 0, -136)
+func himmelbett() -> void:
+	ent(Bettor.new(), "Bettor", g(0, -59.4)); glatt(glb("himmelstreppe", Vector3.ZERO))
+	var o := Vector3(BETT.x, y(0, -118) - 0.06, BETT.z); var m := o + Vector3.UP * 8.0; glatt(glb("himmelbett", o)); glatt(glb("koenigsdecke", m)); glb("baldachin", o + Vector3.UP * 24.3)
+	for q: Array in [[-15.0, 17.0, 0], [15.0, 17.0, 180], [-15.0, -17.0, 0], [15.0, -17.0, 180]]: glb("vorhang", o + Vector3(q[0], 8.6, q[1]), q[2])
+	for q: Array in [[0, -13.7, 3.4, 90], [0, -13.7, 11.6, 90], [0, 13.7, 3.4, 90], [0, 13.7, 11.6, 90], [0, -9.1, 15.7, 0], [1, -1.5, 15.7, 0], [1, 5.6, 15.7, 0]]: glatt(glb("bettrolle%d" % q[0], m + Vector3(q[1], -0.04, q[2]), q[3]))
+	laterne("Himmelbett", "Himmelbett", g(5.0, -101.0), 0.0); laterne("Bettkante", "Bettkante", m + Vector3(12.7, 0.0, 14.9), PI)
+	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(0, 1.5, 3.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z))
 func bewuchs() -> void:
 	var W := [Boden.WIESE, Boden.SAND]; var H := ["haekelblume0", "haekelblume1", "haekelblume2", "haekelblume3"]
 	for q: Array in [[Vector2(106.7, 39.4), 40.0, 1.0], [Vector2(165, 73), 15.0, 0.16], [Vector2(0, 83.5), 44.0, 0.25], [Vector2(-72, 121), 15.0, 0.10]]:

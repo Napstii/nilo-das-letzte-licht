@@ -2345,6 +2345,67 @@ func traum_auf24() -> void:
 	check("alb3 geholt", Game.has_light("traum", "alb3")); var h := l.get_node("Heimtuer") as Traumtuer; var hd := h.davor(); await go(hd.x, hd.z, 0.5, 3.0)
 	for i in 240: steer(h.global_position.x, h.global_position.z); await _f(1); if p.st == Nilo.S.LOCK: break
 	stop(); await _bis(func() -> bool: return p.st == Nilo.S.NORMAL, 200); await _f(30); check("Die Tuer bringt ihn zurueck auf die Insel", p.global_position.distance_to(h.heim) < 1.5 and p.is_on_floor(), str(p.global_position))
+## Koenigin Daunela: der Bot spielt den ganzen Kampf wirklich, weicht aus, macht die Lampen aus und steigt ihr auf den Kopf
+func traum_auf26() -> void:
+	var b := l.get_node("Daunela") as Daunela; var o := b.home; await put(o.x + 11.0, o.y + 0.2, o.z + 14.0, PI); await _f(30); check("Auf der Bettkante schlaeft der Kampf noch", b.st == Daunela.K.SLEEP); await go(o.x + 6.0, o.z + 9.0); await _f(20); check("In der Mitte wacht sie auf", b.st != Daunela.K.SLEEP, str(b.st))
+	p.hp = Game.hp_max(); var vor := 0; _schaden = 0; var t := await _daunela(b, 0, 60 * 300); check("Koenigin besiegt", b.hp <= 0, "hp=%d nach %d s, %d mal getroffen worden" % [b.hp, t / 60, _schaden]); await _f(160); vor = _schaden
+	check("Birne liegt da", _leuchte("bett1") != null and _leuchte("bett1").da); await _hol("bett1"); check("Sie schlaeft und tut nichts mehr", b.freund and not b.is_in_group("hittable")); await put(o.x, o.y + 0.3, o.z + 2.0); await _f(200); check("kein Schaden mehr", _schaden == vor)
+## In Runde 2 sterben, danach geht es mit voller Runde 2 weiter; wer weggeht, findet sie schlafend
+func traum_auf27() -> void:
+	var b := l.get_node("Daunela") as Daunela; var o := b.home; await put(o.x + 10.6, o.y + 0.2, o.z + 15.0, PI); check("Laterne Bettkante ist an", p.checkpoint.distance_to(o + Vector3(12.7, 0, 14.9)) < 4.0, str(p.checkpoint)); await go(o.x + 2.0, o.z + 9.0); await _bis(func() -> bool: return b.st == Daunela.K.KAMPF, 300); b.hp = 3; b._raeum(); b._los(); await _f(200); check("Vier Lampen laufen am Rand", b._lampen.size() == 4)
+	p.inv = 0; while p.hp > 0 and not p._dead: p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD, 1.0); await _f(3)
+	await _bis(func() -> bool: return not p._dead and p.st == Nilo.S.NORMAL and p.hp > 0, 600); await _f(40); check("Nach dem Tod von vorn in Runde 2", b.st == Daunela.K.SLEEP and b.hp == 4 and b._lampen.is_empty() and get_tree().get_nodes_in_group("fluechtig").size() > 0, "st=%d hp=%d" % [b.st, b.hp]); check("Er steht wieder auf dem Bett oder bei der Laterne", p.global_position.distance_to(o) < 24.0, str(p.global_position))
+	await put(o.x + 2.0, o.y + 0.2, o.z + 9.0, PI); await _f(160); check("Sie wacht wieder auf", b.st == Daunela.K.KAMPF, str(b.st)); await put(0, 26.5, -98.0); await _f(60 * 11); check("Weggegangen: sie gibt Ruhe", b.st == Daunela.K.SLEEP and b.hp == 4 and not Game.hud._boss_ui.visible, "st=%d hp=%d" % [b.st, b.hp])
+	# Ohne Schirm kommt keiner an die Birne
+	await put(o.x + 2.0, o.y + 0.2, o.z + 9.0, PI); await _f(160); var hp := b.hp; await put(o.x + Daunela.KRONE.x, o.y + 9.5, o.z + Daunela.KRONE.z); press("pound"); await _f(2); rel("pound"); await _f(60); check("Stampfen ohne Nacht bringt nichts", b.hp == hp)
+var _schaden := 0
+func _daunela(b: Daunela, ziel: int, n: int) -> int:
+	var o := b.home; var hp := p.hp; var t := 0; var alt := -1; var ohne := 0
+	while b.hp > ziel and t < n:
+		t += 1; if p.hp < hp: _schaden += 1; print("    getroffen bei ", p.global_position - o, " st ", b.st, " hp ", b.hp, " t ", t)
+		hp = p.hp; if p.hp <= 1 and not p._dead: p.hp = Game.hp_max(); hp = p.hp; ohne += 1
+		if b.st != alt: alt = b.st; if OS.has_environment("SPUR"): print("   t ", t, " st ", b.st, " hp ", b.hp, " lampen ", b._lampen.size())
+		if b.st == Daunela.K.NICK and not p._dead: t += await _zur_birne(b); continue
+		var q := p.global_position - o; var z := Vector3(0, 0, 6.5); var brennt: Wachlampe = null
+		for la in b._lampen: if la.an and (brennt == null or la.global_position.distance_to(p.global_position) < brennt.global_position.distance_to(p.global_position)): brennt = la
+		if brennt: z = (brennt.global_position - o) * Vector3(0.86, 0, 0.9) + Vector3(0, 0, 0.6)
+		if b.st == Daunela.K.MUEDE: z = Vector3(2.5, 0, 1.6)
+		for w: Dictionary in b._wellen:
+			if w.a == 1 and float(w.z) < q.z + 1.0: z = Vector3(4.0, 0, q.z)
+			if w.a == 2 and float(w.z) < q.z + 1.0: z = Vector3(-4.0, 0, q.z)
+		for k: Dictionary in b._kissen: var d := q - ((k.nach as Vector3) - o); d.y = 0; if d.length() < 2.9 and float(k.d) - float(k.t) < 1.0: z = q + (d.normalized() if d.length() > 0.1 else Vector3.RIGHT) * 3.0; z.x = clampf(z.x, -12.0, 12.0); z.z = clampf(z.z, 0.0, 14.0)
+		if Vector2(z.x - q.x, z.z - q.z).length() > 0.4: steer(o.x + z.x, o.z + z.z)
+		else: stop()
+		var huepf := false; for w: Dictionary in b._wellen: if w.a == 0 and float(w.z) < q.z and q.z - float(w.z) < 1.9: huepf = true
+		for r in b.get_parent().get_children(): if r is Schallring: var e := p.global_position - (r as Schallring).global_position; var l_ := Vector2(e.x, e.z).length(); if l_ > (r as Schallring)._w and l_ - (r as Schallring)._w < 1.6: huepf = true
+		if huepf and p.is_on_floor(): press("jump")
+		elif p.velocity.y < 0.5: rel("jump")
+		if float(Game.kalt.get("schirm", 0.0)) <= 0.0 and not p.schirm.offen:
+			if b.st == Daunela.K.MUEDE and b._t > 0.5 and q.z < 5.0: p.schirm.los()
+			elif brennt and brennt._fall >= 1.0 and brennt.global_position.distance_to(p.global_position) < 3.4: p.schirm.los()
+		elif p.schirm.offen and b.st == Daunela.K.KAMPF and not brennt and not b._lampen.is_empty(): p.schirm.zu()
+		await _f(1)
+	stop(); rel("jump"); print("    %d s, %d mal getroffen, %d mal aufgefuellt" % [t / 60, _schaden, ohne]); return t
+## Ueber die Sternstufen hinauf und auf die Birne
+func _zur_birne(b: Daunela) -> int:
+	var hp := b.hp; var v := Engine.get_physics_frames()
+	for i in 3:
+		for z in (60 if b.stufe() == 3 else 1):
+			if Vector2(b._stufen[i].global_position.x - p.global_position.x, b._stufen[i].global_position.z - p.global_position.z).length() < 6.0: break
+			await _f(1)
+		if b.st != Daunela.K.NICK: break
+		if not await leap(b._stufen[i].global_position.x, b._stufen[i].global_position.z, true, false, b._stufen[i]): print("    Stufe ", i, " daneben ", p.global_position - b.home)
+		await _f(2)
+	if b.st == Daunela.K.NICK and p.global_position.y > b.home.y + 5.0:
+		var k := b.home + Daunela.KRONE
+		for i in 200:
+			if b.st != Daunela.K.NICK or b.stufe() < 3 or Vector2(k.x - p.global_position.x, k.z - p.global_position.z).length() < 4.6: break
+			await _f(1)
+		press("jump"); await _f(2)
+		for i in 90: steer(k.x, k.z); await _f(1); if Vector2(k.x - p.global_position.x, k.z - p.global_position.z).length() < 0.5: break
+		stop(); rel("jump"); press("pound"); await _f(2); rel("pound"); for i in 60: await _f(1); if b.hp < hp: break
+	else: await _f(10)
+	return int(Engine.get_physics_frames() - v)
 ## Sprung auf die naechste Platte: Schirm unterwegs auf oder zu
 func _platte(n: Nachtplatte, z: Vector3, _i: int) -> bool:
 	var nachts := n != null and n.art == "stern"; var hoch := Vector2(z.x - p.global_position.x, z.z - p.global_position.z).length() < 1.5
@@ -2401,7 +2462,7 @@ func _test(q: Pruefung, falsch: bool) -> bool:
 	stop(); return false
 func traum_weit() -> void:
 	var w: Array = l.get_meta("wege")["alb3"]
-	for paar: Array in [[1, 3], [3, 5], [6, 8], [8, 10]]:
+	for paar: Array in [[1, 3], [3, 5], [6, 8], [8, 10], [11, 13]]:
 		var a := Vector3(w[paar[0]][0], w[paar[0]][1], w[paar[0]][2]); var b := Vector3(w[paar[1]][0], w[paar[1]][1], w[paar[1]][2]); var best := 99.0
 		for dash in [0, 1, 3, 5, 7, 9]:
 			for lauf_ in [0, 8, 14]:

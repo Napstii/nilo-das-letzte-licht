@@ -21,6 +21,7 @@ const DEF := {
 	"konfetti": {"bunt": true, "mesh": true, "n": 46, "life": 2.2, "speed": [4.0, 11.0], "size": 0.10, "col": Color.WHITE, "grav": -7.0, "spread": 60.0},
 	"pixel": {"pixel": true, "mesh": true, "n": 30, "life": 0.8, "speed": [1.5, 6.0], "size": 0.13, "col": Color.WHITE, "grav": -5.0, "spread": 180.0},
 	"karton": {"mesh": true, "n": 14, "life": 1.0, "speed": [2.0, 5.5], "size": 0.24, "col": Color(0.56, 0.38, 0.21), "grav": -16.0, "spread": 85.0},
+	"daunen": {"modell": "daune", "mesh": true, "n": 16, "life": 2.6, "speed": [2.5, 7.5], "size": 1.0, "col": Color.WHITE, "grav": -2.6, "spread": 75.0},
 	"wood": {"mesh": true, "n": 14, "life": 0.9, "speed": [3.0, 6.5], "size": 0.17, "col": Color(0.55, 0.33, 0.17), "grav": -20.0, "spread": 75.0},
 }
 var _pool: Dictionary = {}
@@ -60,6 +61,8 @@ func _make(d: Dictionary) -> CPUParticles3D:
 		if d.get("pixel", false): m.vertex_color_use_as_albedo = true; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; b.size = Vector3.ONE * d.size; var g3 := Gradient.new(); g3.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT; g3.set_color(0, Color(0.1, 0.9, 1.3)); g3.set_color(1, Color(1.3, 0.1, 0.7)); g3.add_point(0.4, Color(0.5, 0.15, 1.2)); g3.add_point(0.6, Color(1.2, 0.9, 0.1)); g3.add_point(0.72, Color(0.9, 0.95, 1.1)); p.color_initial_ramp = g3
 		if d.get("bunt", false): m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; b.size.y = 0.01; var g2 := Gradient.new(); g2.set_color(0, Color(0.9, 0.3, 0.4)); g2.set_color(1, Color(0.3, 0.6, 0.9)); g2.add_point(0.35, Color(1.0, 0.8, 0.3)); g2.add_point(0.7, Color(0.45, 0.85, 0.6)); p.color_initial_ramp = g2
 		p.angular_velocity_min = -500; p.angular_velocity_max = 500
+		if d.has("modell"):
+			var v := Ent.glb(d.modell); p.mesh = (v.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; v.free(); p.angular_velocity_min = -130; p.angular_velocity_max = 130; p.damping_min = 3.0; p.damping_max = 6.0; p.scale_amount_min = 0.9; p.scale_amount_max = 1.7
 	else:
 		var q := QuadMesh.new(); q.size = Vector2.ONE * d.size; q.material = _mat(d.tex, d.get("add", false)); p.mesh = q
 	add_child(p)

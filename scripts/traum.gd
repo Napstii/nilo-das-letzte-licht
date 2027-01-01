@@ -6,8 +6,16 @@ const TOR := 14                   ## so viele Lichter braucht der Weg zum Himmel
 
 func _ready() -> void:
 	lied = "traum"; tagzeit = "traum"; grund("traum"); start_yaw = PI; _boat_y = 4.6; ballons(true); stand(Game.light_count(welt), 0.0)
-	story = StoryTraum.new(); add_child(story); story.setup(self)
+	story = StoryTraum.new(); add_child(story); story.setup(self); daunela = get_node_or_null("Daunela") as Daunela; if daunela: daunela.beaten.connect(_geschafft)
 	set_quality(Game.quality); Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1)
+var daunela: Daunela
+func _geschafft() -> void:
+	if fast: fertig("daunela"); daunela.zahm(); Sfx.music(lied)
+	else: story.boss_down(daunela)
+## Die Himmelstreppe: erst mit vierzehn Lichtern haengen die Wachen die Kordel aus
+func bettor(t: Bettor) -> void:
+	Game.flags["bettor"] = true; Game.save_game(); if fast: t.auf()
+	else: story.bettor(t)
 func _process(dt: float) -> void: beat_time += dt; schaukeln(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
 # ---------------------------------------------------------------- Es wird Abend
@@ -30,6 +38,13 @@ func nass(_p: Vector3) -> String: return "wolke"
 func spiegel(p: Vector3) -> float: return 1.0 if p.y > -60.0 else p.y
 func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
 
+# ---------------------------------------------------------------- Gespraeche
+func rede(v: Volk) -> String:
+	var n := Game.light_count(welt); var fehlt := TOR - n
+	match v.rolle:
+		"wache0": return "Halt! Hier geht es zur Königin.\nKomm wieder, wenn es nicht mehr so grell ist!" if not Game.flags.has("bettor") else "Chrrr ... keiner kommt hier ... chrrr ..."
+		"wache1": return ("Ab vierzehn Lichtern hängen wir die Kordel aus.\n%s noch." % ("Eins fehlt dir" if fehlt == 1 else "%s fehlen dir" % wort(fehlt).capitalize())) if not Game.flags.has("bettor") else "Chrrr ... Losungswort ... chrrr ..."
+	return v.text
 # ---------------------------------------------------------------- Hinweise
 func _merk(t: String, sek := 3.5) -> void:
 	if t == "": return

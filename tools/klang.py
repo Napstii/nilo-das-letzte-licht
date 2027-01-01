@@ -259,6 +259,24 @@ def alb():
     save("richtig", raum(mix(spiel(10, [(0, .5, 79, 90), (.11, .9, 84, 100)], .8, aus=.9), q("orch", "Triangle6-HitM_v1_rr1_Sum", .6, 1.2, .2, .11)), .6, .10), wie="bereit")
     save("falsch", raum(mix(q("orch", "Claves1_Hit_v3_rr1_Sum", .1, .62, .7), q("floete", "Wobble Fall", .55, .9, .55, .04, hi=2600), q("orch", "BDrumNewhit_v7_rr1_Sum", .3, 1.1, .5, .05)), .5, .08), wie="hoppla")
     reihe("diele", lambda i: raum(mix(q("rpg", f"creak{i + 1}", .32, [1.5, 1.35, 1.6][i], .8, an=.02, aus=.1), q("imp", f"impactWood_light_00{i}", .07, .9, .5)), .3, .06), n=3, wie="crate", dazu=-4)
+    daunela()
+def _stimme(d, hz, form, hell=2400, luft=.25, gut=4., q_=None):
+    """Eine Stimme aus einer gesungenen Aufnahme, Ton fuer Ton neu zusammengesetzt; hz(k) = Tonhoehe, k laeuft von 0 bis 1"""
+    n = int(d * SR); t = np.arange(n) / SR; k = t / d; oo = roh("tier", "ooh"); o = np.where(np.abs(oo) > .1)[0]; kern = oo[o[0] + 1500:o[0] + 1500 + int(.16 * SR)]; kern = kern * np.hanning(len(kern)); hopp = len(kern) // 4; s = np.zeros(n + 3 * len(kern)); h = hz(k)
+    for j in range(0, n, hopp): y = dreh(kern, float(h[min(j, n - 1)] / 330)); s[j:j + len(y)] += y[:len(s) - j]
+    e = np.minimum(1, k / .08) * np.minimum(1, (1 - k) / .16); s = vokal(filt(s[:n], hell) * e, form, gut); b = q("tier", "breath", d, .8, 1., hi=3200, lo=350); b = np.pad(b, (0, max(0, n - len(b))))[:n] * e; return s + b * luft
+def daunela():
+    """Koenigin Daunela: gaehnt, schimpft, holt aus, schnarcht; dazu Kissen, Bettdecke und Matratze"""
+    A_ = [(700, 1.), (1150, .7), (2500, .2)]; E_ = [(520, 1.), (1700, .7), (2500, .3)]
+    save("daunela_gaehn", raum(_stimme(2.1, lambda k: 150 * (1 + .75 * np.sin(np.pi * np.minimum(1, k * 1.45)) ** 1.3 - .25 * k), A_, 2200, .5), 1.1, .18), wie="roar", dazu=-4)
+    save("daunela_wut", raum(mix(zittern(_stimme(.34, lambda k: 250 + 130 * k, E_, 3200, .2), 24, .45), dly(zittern(_stimme(.52, lambda k: 430 - 190 * k ** 1.5, A_, 3200, .25), 26, .5), .30), q("imp", "impactSoft_heavy_001", .3, .8, .5, .30)), .9, .16), wie="roar", dazu=-3)
+    save("daunela_hau", raum(mix(_stimme(.42, lambda k: 210 + 160 * np.sin(np.pi * k) ** 1.2, A_, 2600, .35), q("rpg", "cloth2", .35, .7, .6, .05), q("m", "SWSH_Swoosh_OS_02", None, .6, .5, .10)), .6, .12), wie="throw", dazu=-1)
+    save("daunela_autsch", raum(mix(_stimme(.62, lambda k: 520 - 250 * k + 26 * np.sin(k * 30), E_, 3400, .2), q("m", BOING + "3", .5, .7, .45), q("imp", "impactSoft_heavy_002", .3, .7, .9)), .9, .16), wie="roar", dazu=-3)
+    n = int(2.2 * SR); t = np.arange(n) / SR; r = np.random.default_rng(5); sä = (np.maximum(0, np.sin(2 * np.pi * (27 * t - 2.2 * t * t))) ** 3) * np.exp(-((t - .62) / .34) ** 4); schn = vokal(filt(r.standard_normal(n), 1800) * sä, [(420, 1.), (980, .6), (1900, .25)], 3.); pf = np.exp(-((t - 1.62) / .30) ** 4); f = np.cumsum(880 - 260 * np.clip((t - 1.3) / .7, 0, 1)) / SR
+    save("daunela_schnarch", raum(mix(schn * .9, np.sin(2 * np.pi * f) * pf * .10, filt(r.standard_normal(n), 2600) * pf * .05), .8, .14), wie="gaehn", dazu=-4)
+    reihe("kissen", lambda i: raum(mix(q("imp", f"impactSoft_heavy_00{i}", .28, [.85, .78, .92][i], .9), q("rpg", f"cloth{i + 1}", .28, .9, .6, .01), q("m", f"SWSH_Swoosh_OS_0{i + 3}", None, 1.2, .25)), .4, .06), n=3, wie="land")
+    save("decke", raum(mix(q("rpg", "cloth3", .5, .55, .9), q("rpg", "cloth4", .5, .6, .7, .18), q("m", "WHSH_WhooshMedium_OS_01", None, .55, .8), q("imp", "impactSoft_heavy_000", .3, .6, .6, .05)), .6, .10), wie="slam", dazu=-3)
+    save("matratze", raum(mix(q("imp", "impactSoft_heavy_001", .35, .6, 1.), q("m", BOING + "2", .5, .55, .55, .02), q("rpg", "creak2", .3, .7, .4, .04), q("rpg", "cloth1", .3, .7, .5)), .6, .10), wie="slam", dazu=-2)
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")
     if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
