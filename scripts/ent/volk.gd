@@ -32,6 +32,7 @@ func sag(t: String) -> void:
 func _ab() -> void: if _nah: _nah = false; _rede = 0.0; Game.hint.emit("")
 func _process(dt: float) -> void:
 	var p := Game.player; if p == null or global_position.distance_to(p.global_position) > 40.0: return
+	var nachts := Game.world == "traum" and Nacht.drin(global_position)      # unter dem Nachtschirm nicken alle ein
 	_rede -= dt; var ziel := _heim; if _nah: var d := p.global_position - global_position; ziel = atan2(d.x, d.z)
-	_yaw = lerp_angle(_yaw, ziel, 1.0 - exp(-dt * 6.0)); _m.rotation.y = _yaw; if _cur != "jubel": play("talk" if _rede > 0.0 else laune)
+	_yaw = lerp_angle(_yaw, ziel, 1.0 - exp(-dt * 6.0)); _m.rotation.y = _yaw; if _cur != "jubel": play("schlaf" if nachts else ("talk" if _rede > 0.0 else laune))
 func jubel(sek := 3.0) -> void: play("jubel"); await get_tree().create_timer(sek).timeout; play(laune)

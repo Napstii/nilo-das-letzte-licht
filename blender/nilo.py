@@ -147,6 +147,9 @@ def anims(arm, o):
     sit = ground({**F, "body": {"l": (0, 0, -.27), "r": (-5, 0, 0)}, "thigh.L": (-86, -12, 0), "thigh.R": (-86, 12, 0), "shin.L": (12, 0, 0), "shin.R": (16, 0, 0), "foot.L": (-6, 0, 10), "foot.R": (-10, 0, -14), "arm.L": (26, 14, 0), "arm.R": (26, -14, 0), "fore.L": (-10, 0, 0), "fore.R": (-10, 0, 0), "head": (4, 0, 0), "spine": (6, 0, 0)}, .01)
     rest = {**sit, "head": (0, 0, 0)}; SIT[:] = [sit]
     act(arm, "sit_floor-loop", 6., [(0, rest), (1.6, {**rest, "head": (-6, 4, 24), "spine": (4, 0, 5)}), (3.2, {**rest, "head": (-4, -3, -20), "spine": (4, 0, -4)}), (6, rest)], blinks=(.9, 2.6, 4.7), hold=0, over=lambda t, p: {**p, "foot.L": {"r": (p["foot.L"]["r"][0] + 9 * S(t * tw(1) / 1.5), 0, 10)}, "foot.R": {"r": (p["foot.R"]["r"][0] - 9 * S(t * tw(1) / 1.5), 0, -14)}, "key": {"r": (0, 60 * t, 0)}})
+    nk = lambda k, w=0., **o: {**rest, "spine": (3 + 11 * k, 7 * k + w, 0), "head": (-2 + 25 * k, 15 * k + w, 4 * k), "mouth": {"s": (.9, 1, .9 + .3 * k)}, **eyes(max(.10, 1 - 1.05 * k), 1 + .1 * k), **o}      # sitzt, wird muede und lehnt sich zur Seite
+    act(arm, "einnicken", 7.0, [(0, nk(0)), (.9, nk(.1)), (1.5, nk(0, head=(-16, 0, 8), spine=(-5, 0, 0), mouth={"s": (.8, 1, 3.6)}, **eyes(.2, 1.15))), (2.5, nk(0, head=(-19, 0, 10), spine=(-6, 0, 0), mouth={"s": (.9, 1, 4.2)}, **eyes(.10, 1.2))), (3.1, nk(.25)), (4.3, nk(.85)), (4.55, nk(.9)), (4.75, nk(.12, head=(-7, 0, 0), **eyes(1.15, 1.05)), e_out), (5.2, nk(.2)), (6.3, nk(.95)), (7.0, nk(1.))])
+    act(arm, "nickerchen-loop", 4.0, [(0, nk(1.)), (1.9, nk(1., .8, spine=(11, 7.5, 0), head=(20, 16, 4))), (4.0, nk(1.))], hold=0)
     act(arm, "sleep-loop", 4., [(0, lie), (4, lie)], hold=0.)
     jolt = lambda n: {**lie, "body": {**lie["body"], "l": (lie["body"]["l"][0], lie["body"]["l"][1], lie["body"]["l"][2] + .022), "r": (86, 3 * (-1) ** n, 0)}, "head": (-20, 0, 34), "key": (0, 180 * (n + 1), 0)}
     kr = lambda n: {**lie, "key": (0, 180 * (n + 1), 0)}

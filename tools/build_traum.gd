@@ -7,10 +7,10 @@ func build() -> void:
 	rng.seed = 91; lvl = Node3D.new(); lvl.name = "Traum"; lvl.set_script(load("res://scripts/traum.gd")); umgebung()
 	var ms: Array = []
 	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
-	belegt.clear()
+	belegt.clear(); for q: float in [123.0, 125.4, 127.8]: belegt.append(Vector3(0.4, 2.6, q))
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
 	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); albtraum(); himmelbett(); bewuchs()
-	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
+	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glatt(glb("buegelsteg", Vector3(0.4, 5.20, 125.0), 0)); glb("boat", Vector3(3.9, 4.6, 134.6), 0, 1.6).name = "Boot"; ent(s(Abreise.new(), {"raus": Vector3(-3.4, 1.5, -1.0), "radius": 1.7, "hoch": 2.2}), "Abreise", Vector3(3.9, 4.9, 134.4))
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
 ## Wolkenballen unter den Inseln, kachelweise zusammengefasst
@@ -216,7 +216,7 @@ func himmelbett() -> void:
 ## rodel1, rodel2: vom Podest neben dem Bett bis auf das grosse Kissen auf der Schafweide
 func kissenrennen() -> void:
 	var a := Vector3(29, 26, -119); var yw := rad_to_deg(atan2(1.02, -1.10)); var b := Basis(Vector3.UP, deg_to_rad(yw)); glatt(glb("rodeltor", a, yw)); for q: Vector3 in [Vector3(0, 0, -1.5), Vector3(0, 0, -4.5)]: var c := a + b * q; belegt.append(Vector3(c.x, 4.2, c.z))
-	var k := a + b * Vector3(-2.0, 1.28, -1.9); ent(s(Volk.new(), {"form": 21, "wer": "Kuno", "rolle": "kuno"}), "Kuno", k, yw + 150); var l := a + b * Vector3(3.4, 0, -4.6); laterne("Rodelbahn", "Kissenrennen", g(l.x, l.z), deg_to_rad(yw + 180))
+	var k := a + b * Vector3(-2.0, 1.28, -1.9); ent(s(Volk.new(), {"form": 21, "wer": "Kuno Wecker", "rolle": "kuno_rodel"}), "KunoOben", k, yw + 150); var l := a + b * Vector3(3.4, 0, -4.6); laterne("Rodelbahn", "Kissenrennen", g(l.x, l.z), deg_to_rad(yw + 180))
 	var la := g(94.6, 27.4); glatt(glb("landekissen", la, -18)); belegt.append(Vector3(la.x, 5.6, la.z)); belegt.append(Vector3(101.5, 4.6, 7.0))      # auf der Schafweide, hinter der Schanze
 	var rj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://level/rodel.json")); for q: Array in rj.boecke: glb("wolkentritt1", Vector3(q[0], q[1] - 5.02, q[2]), rng.randf() * 360, 1.9)
 	ent(s(Rodelbahn.new(), {"landung": la + Vector3.UP * 1.28, "aus": g(89.4, 29.0), "kuno_unten": g(88.0, 26.2), "lift": g(85.0, 33.0), "oben": a + b * Vector3(0.4, 1.34, -1.7)}), "Rodelbahn", Vector3.ZERO)

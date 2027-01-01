@@ -22,6 +22,7 @@ const DEF := {
 	"pixel": {"pixel": true, "mesh": true, "n": 30, "life": 0.8, "speed": [1.5, 6.0], "size": 0.13, "col": Color.WHITE, "grav": -5.0, "spread": 180.0},
 	"karton": {"mesh": true, "n": 14, "life": 1.0, "speed": [2.0, 5.5], "size": 0.24, "col": Color(0.56, 0.38, 0.21), "grav": -16.0, "spread": 85.0},
 	"daunen": {"modell": "daune", "mesh": true, "n": 16, "life": 2.6, "speed": [2.5, 7.5], "size": 1.0, "col": Color.WHITE, "grav": -2.6, "spread": 75.0},
+	"traumsand": {"tex": "p_glow", "n": 46, "life": 2.4, "speed": [0.8, 4.2], "size": 0.13, "col": Color(1.9, 1.35, 0.55, 1.0), "grav": -0.9, "spread": 85.0, "add": true},
 	"wood": {"mesh": true, "n": 14, "life": 0.9, "speed": [3.0, 6.5], "size": 0.17, "col": Color(0.55, 0.33, 0.17), "grav": -20.0, "spread": 75.0},
 }
 var _pool: Dictionary = {}

@@ -138,7 +138,7 @@ func _leg(d: Ding) -> void:
 	var w := lage(d, _uhr); var b := achsen(d.s); d.m.global_transform = Transform3D(Basis(-b.x, b.y, -b.z).scaled_local(d.m.scale), punkt(d.s, w.x, w.y))
 	if d.art == "garn": (d.m.get_child(0) as Node3D).position.y = 0.58; (d.m.get_child(0) as Node3D).rotation.z = w.x / 0.58
 func _kuno() -> Volk:
-	if _volk == null: for n: Node in get_tree().get_nodes_in_group("volk"): if (n as Volk).rolle == "kuno": _volk = n; _volk_ort = _volk.global_transform
+	if _volk == null: for n: Node in get_tree().get_nodes_in_group("volk"): if (n as Volk).rolle == "kuno_rodel": _volk = n; _volk_ort = _volk.global_transform
 	return _volk
 func _kuno_da(da: bool, wo := Transform3D()) -> void:
 	var k := _kuno(); if k == null: return

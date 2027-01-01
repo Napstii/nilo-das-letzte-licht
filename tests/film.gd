@@ -275,6 +275,11 @@ func _cykampf(k: Kopirr) -> void:
 ## Zwischensequenzen der Bin-Bin-Insel, teil = Abschnitt
 func _cylicht(k: int) -> void: Game.lights["cyber"] = Lichter.alle("cyber").slice(0, k).map(func(i: Dictionary) -> String: return i.id); l.stand(k, 0.0)
 ## Schlummerland: tr_intro_0 und so weiter
+func _trlicht(k: int, dazu: Array = []) -> void: Game.lights["traum"] = (Lichter.alle("traum").slice(0, k).map(func(i: Dictionary) -> String: return i.id) + dazu); l.stand(k, 0.0)
+func trankunft(teil := 0) -> void: _trlicht(0); Game.flags.erase("traum_da"); l.story.ankunft(); await rolle(1.4 + teil * 30.0, 2.45, 12)
+func trrosa() -> void: _trlicht(6); await put(-20, 5.4, 80, 0.0); await sec(0.3); l.story.rosa(); await rolle(0.9, 2.3, 12)
+func trwut() -> void: _trlicht(12); await put(-2, 5.4, 70, 0.0); await sec(0.3); l.story.wutruf(); await rolle(0.7, 2.1, 16)
+func trnacht(teil := 0) -> void: _trlicht(19, ["bett1"]); l.daunela.zahm(); await put(2, 5.4, 108, 0.0); l.story.gute_nacht(); await rolle(1.4 + teil * 29.0, 2.4, 12)
 func trwache() -> void: await put(0, 14.2, -50, PI); await sec(0.3); l.story.bettor(l.get_node("Bettor")); await rolle(0.6, 2.2, 12)
 func trintro(teil := 0) -> void: var d: Daunela = l.daunela; d._seen = true; await put(d.home.x, d.home.y + 0.2, d.home.z + 8.0, PI); Game.state = Game.State.CUTSCENE; l.story.boss_intro(d); await rolle(0.8 + teil * 22.0, 2.0, 12)
 func trdown(teil := 0) -> void: var d: Daunela = l.daunela; d._seen = true; await put(d.home.x, d.home.y + 0.2, d.home.z + 8.0, PI); Game.state = Game.State.CUTSCENE; d.st = Daunela.K.DEAD; d._sb.disabled = true; l.story.boss_down(d); await rolle(0.8 + teil * 26.0, 2.3, 12)

@@ -5,10 +5,20 @@ const NOETIG := 20
 const TOR := 14                   ## so viele Lichter braucht der Weg zum Himmelbett
 
 func _ready() -> void:
-	lied = "traum"; tagzeit = "traum"; grund("traum"); start_yaw = PI; _boat_y = 4.6; ballons(true); stand(Game.light_count(welt), 0.0)
+	lied = "traum"; tagzeit = "traum"; grund("traum"); start_yaw = PI; _boat_y = 4.6; ballons(true); boat_at(Vector3(3.9, 4.6, 134.6), 0.0); stand(Game.light_count(welt), 0.0)
 	story = StoryTraum.new(); add_child(story); story.setup(self); daunela = get_node_or_null("Daunela") as Daunela; if daunela: daunela.beaten.connect(_geschafft)
-	set_quality(Game.quality); Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1)
+	set_quality(Game.quality)
+	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
+	Game.hud.black(1.0, 0.0); await get_tree().process_frame
+	if Game.entry in ["reise", "weiter"] and not Game.flags.has("traum_da"): story.ankunft()
+	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
+	else: story.landen("", lied)
 var daunela: Daunela
+## Kuno gibt es nur einmal: Zu sehen ist immer nur der in der Naehe
+func _ein_kuno() -> void:
+	if Game.state != Game.State.PLAY or player == null: return
+	var a := get_node_or_null("Kuno") as Volk; var b := get_node_or_null("KunoOben") as Volk; if a == null or b == null: return
+	var nah := player.global_position.distance_squared_to(a.global_position) < player.global_position.distance_squared_to(b.global_position); a._m.visible = nah; b._m.visible = not nah
 func _geschafft() -> void:
 	if fast: fertig("daunela"); daunela.zahm(); Sfx.music(lied)
 	else: story.boss_down(daunela)
@@ -16,12 +26,13 @@ func _geschafft() -> void:
 func bettor(t: Bettor) -> void:
 	Game.flags["bettor"] = true; Game.save_game(); if fast: t.auf()
 	else: story.bettor(t)
-func _process(dt: float) -> void: beat_time += dt; schaukeln(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
+func _process(dt: float) -> void: beat_time += dt; schaukeln(); _ein_kuno(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
 
 # ---------------------------------------------------------------- Es wird Abend
 var abend := 0.0
-## 0 = viel zu hell, 1 = Abendrot, 2 = Nacht. Jedes Licht macht es ein Stueck dunkler; Nacht wird es erst, wenn die Koenigin schlaeft
-func abend_soll(n: int) -> float: return 2.0 if Game.flags.has("traum_fest") else clampf(n / float(NOETIG), 0.0, 1.0)
+## 0 = viel zu hell, 1 = Abendrot, 2 = Nacht. Jedes Licht macht es ein Stueck dunkler. Nacht wird es nur in der Szene gute_nacht;
+## gespielt wird immer vor dem Schlafengehen, denn Sternplatten soll es nur unter dem Schirm geben
+func abend_soll(n: int) -> float: return 1.0 if Game.flags.has("traum_fest") else pow(clampf(n / float(NOETIG), 0.0, 1.0), 0.6)
 func stand(n: int, sek: float) -> void: abend_an(abend_soll(n), sek)
 func abend_an(z: float, sek: float) -> void:
 	if sek <= 0.0: _abend(z)
@@ -38,16 +49,81 @@ func nass(_p: Vector3) -> String: return "wolke"
 func spiegel(p: Vector3) -> float: return 1.0 if p.y > -60.0 else p.y
 func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
 
+func licht_zahl() -> String:
+	var n := Game.light_count(welt); if n < TOR: return "%d von %d für die Wachen am Himmelbett" % [n, TOR]
+	return "%d von %d" % [n, NOETIG if n < NOETIG else Lichter.zahl(welt)]
+func bereit() -> bool: return not Game.flags.has("traum_fest") and Game.light_count(welt) >= NOETIG and Game.has_light(welt, "bett1")
+## Darf gerade eine Szene dazwischenkommen?
+func _ruhe() -> bool: return Game.state == Game.State.PLAY and zimmer == null and player.is_on_floor() and not player._dead and Game.cam.boss_focus == null and player.global_position.y > -50.0 and not Game.cam.fest.is_valid()
+## Bei sechs und zwoelf Lichtern eine kurze Szene, mit zwanzig und der schlafenden Koenigin die grosse Nacht
+var _wartet := false
+func nach_licht(_n: int) -> void:
+	if _wartet or Game.flags.has("traum_fest"): return
+	_wartet = true; await get_tree().create_timer(1.2).timeout
+	while is_inside_tree() and _dran() != "" and not _ruhe(): await get_tree().create_timer(0.5).timeout
+	_wartet = false; if not is_inside_tree(): return
+	var s: StoryTraum = story
+	match _dran():
+		"nacht": s.gute_nacht()
+		"traum12": Game.flags["traum12"] = true; Game.flags["traum6"] = true; Game.save_game(); s.wutruf()
+		"traum6": Game.flags["traum6"] = true; Game.save_game(); s.rosa()
+func _dran() -> String:
+	var n := Game.light_count(welt); if bereit(): return "nacht"
+	if n >= 12 and not Game.flags.has("traum12") and not Game.flags.has("bettor"): return "traum12"
+	return "traum6" if n >= 6 and n < 12 and not Game.flags.has("traum6") else ""
+
 static func komma(cs: int) -> String: return ("%.2f" % (cs / 100.0)).replace(".", ",")
 ## Stoppuhr beim Rodeln: 0:07,3
 static func zeit_text(t: float) -> String: return "%d:%02d,%d" % [int(t / 60.0), int(t) % 60, int(t * 10.0) % 10]
 # ---------------------------------------------------------------- Gespraeche
+func _hat(id: String) -> bool: return Game.erledigt(welt, id)
+static func _fehlt(k: int) -> String: return "ein Licht" if k <= 1 else "%s Lichter" % wort(k)
 func rede(v: Volk) -> String:
 	var n := Game.light_count(welt); var fehlt := TOR - n
+	var fest := Game.flags.has("traum_fest"); var ruhig := _hat("bett1"); var schirm := "schirm" in Game.aufsaetze
 	match v.rolle:
-		"wache0": return "Halt! Hier geht es zur Königin.\nKomm wieder, wenn es nicht mehr so grell ist!" if not Game.flags.has("bettor") else "Chrrr ... keiner kommt hier ... chrrr ..."
+		"koernchen":
+			if bereit(): return "Mit der Königin sind es zwanzig Lichter!\nIch hol nur schnell meinen Sand."
+			if fest: return "Zwanzig Uhr schlafen, sieben Uhr aufstehen.\nDazwischen habe ich endlich auch mal frei." if n < Lichter.zahl(welt) else "Dreiunddreißig von dreiunddreißig Birnen sind weg!\nDas trage ich mit Goldstift in den Plan ein."
+			if not schirm: return "In der Kiste da drüben im Westen liegt mein Nachtschirm.\nNimm ihn ruhig, ich hab ihn sowieso nur dreimal benutzt."
+			if ruhig: return "Die Königin schläft! Jetzt noch %s,\ndann kann ich endlich wieder Sand streuen." % _fehlt(NOETIG - n)
+			if n >= TOR: return "Die Wachen stehen auf der anderen Seite vom Treppenhaus,\nimmer geradeaus nach Norden. Grüß die Königin von mir.\nAber aus sicherer Entfernung!"
+			if n >= 6: return "Der Himmel ist schon ein bisschen rosa!\nNoch %s, dann lassen dich die Wachen hoch." % _fehlt(TOR - n)
+			return "Geh ruhig überall hin, wo es hell ist.\nWir brauchen zwanzig Lichter weniger, dann wird es\nhier wieder dunkel genug zum Schlafen."
+		"lotte":
+			if fest: return "Kommst du noch mal zur Kissenschlacht?\nAusgeschlafen werf ich viel besser!" if not _hat("ufer4") else "Ich hab heute zehn Stunden am Stück geschlafen.\nLina auch. Sagt sie."
+			if not _hat("ufer3"): return "Lina hat mir auf die Nase geatmet! Jetzt machen wir\neine Kissenschlacht, und wer verliert, der hat Schuld.\nStampf auf den Knopf am Bett, dann geht es los!"
+			if not _hat("ufer4"): return "Das war doch nur zum Aufwärmen! Diesmal machen\nalle mit, auch die vom Nachbarbett."
+			return "Gegen dich spielen wir nicht mehr. Du bist so wach,\ndas ist richtig gemein!"
+		"lina":
+			if fest: return "Lotte schnarcht doch. Ich hab es jetzt\nmit eigenen Ohren gehört."
+			if not _hat("ufer3"): return "Ich hab gar nicht geatmet! Also, doch.\nAber nicht ihr auf die Nase!"
+			if not _hat("ufer4"): return "Lotte will noch mal. Lotte will IMMER noch mal."
+			return "Lotte hat gesagt, dass sie gar nicht müde ist.\nDabei hat sie gestern ihren Kakao gekämmt."
+		"nr48":
+			if fest: return "Gestern bin ich bis sieben gekommen!\nNormal schlafen alle spätestens bei dreißig."
+			if not _hat("schaf1"): return "Stell dich in die Bude und stampf auf den Knopf,\ndann springen die Schafe. Du musst sie für mich\nzählen, ich komm immer nur bis ... chrrr ..."
+			if not _hat("schaf4"): return "Traust du dich an alle achtundvierzig? Das hat noch nie\njemand geschafft, normal schlafen alle bei drei ...\nchrrr ... ßig."
+			return "Du bist beim Zählen kein einziges Mal eingeschlafen.\nBist du vielleicht gar kein ... chrrr ... Schaf?"
+		"bodo":
+			if fest and _hat("alb1"): return "Nachts lass ich jetzt immer einen Stern an.\nEiner reicht. Na gut, zwei."
+			if not _hat("alb1"): return "Psst! Nicht so laut. Da unten ist es total dunkel,\nund meine fünf Leuchtsterne sind alle weggerollt.\nHolst du sie mir? Aber bleib bloß im Licht!"
+			return "Danke noch mal. Ich bin ja das Monster unterm Bett,\naber unterm Bett ist es echt gruselig."
+		"anton":
+			if fest: return "Da war wieder dieses Licht, ganz hinten.\nIch hab die längste Leiter genommen. Keine Chance."
+			if not _hat("mond2"): return "Ich flick hier die Sterne. Kann aber nichts sehen\nbei dem Licht. Lauf du mal die Sternbilder ab,\nin einem Zug, ohne eine Linie doppelt."
+			if not _hat("mond4"): return "Die Sternbilder hängen. Mir fehlt Nachschub.\nHau auf den Gong und fang, was runterkommt."
+			if not _hat("mond3"): return "Eins hab ich noch. Den Wal, den großen.\nDa beiß ich mir seit elf Jahren die Zähne dran aus."
+			if not _hat("mond5"): return "Mein Mond eiert. Einer muss mal drauf laufen,\ndamit er sich einrollt. Ich bin zu schwer."
+			return "Läuft alles. Mehr sag ich nicht,\nsonst geht wieder was kaputt."
+		"laden": return "Jetzt hast du alles, was ich habe, Schätzchen.\nSetz dich doch trotzdem ein bisschen zu mir." if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider) else ("So gut hab ich seit Jahren nicht geschlafen, Schätzchen!\nProbier die Mütze auf, die hält die Ohren warm." if fest else "Du siehst aber müde aus, Schätzchen. Stell dich auf\ndie Matte und probier mal die lange Mütze,\ndie hab ich selbst gestrickt.")
+		"wache0": return ("Guten Abend! Die Königin hat ausgeschlafen\nund ist jetzt viel netter. Meistens." if fest else "Halt! Hier geht es zur Königin.\nKomm wieder, wenn es nicht mehr so grell ist!") if fest or not Game.flags.has("bettor") else "Chrrr ... keiner kommt hier ... chrrr ..."
 		"wache1": return ("Ab vierzehn Lichtern hängen wir die Kordel aus.\n%s noch." % ("Eins fehlt dir" if fehlt == 1 else "%s fehlen dir" % wort(fehlt).capitalize())) if not Game.flags.has("bettor") else "Chrrr ... Losungswort ... chrrr ..."
 		"kuno":
+			if fest: return "Ich hab heute Morgen alle geweckt! Um fünf vor sieben!\nDie haben vielleicht geschimpft. Herrlich!"
+			if not _hat("kind4"): return "Ich hab seit neun Tagen keinen mehr geweckt. Und jetzt\nsind mir auch noch drei kleine Wecker ausgebüxt!\nDie schlafen aber ein, sobald es dunkel wird."
+			return "Da stehen sie ja alle drei wieder! Danke.\n" + ("Ich geh nachher rodeln, oben beim Himmelbett.\nKommst du mit?" if Game.flags.has("bettor") else "Ich drück sie heute Abend extra nicht so fest.")
+		"kuno_rodel":
 			var z := float(Game.flags.get("rodel_zeit", 0.0)); if Game.has_light(welt, "rodel2"): return "%s Sekunden! Ich hab extra noch mal nachgerechnet.\nDu stehst jetzt ganz oben auf der Liste." % komma(roundi(z * 100.0))
 			if Game.has_light(welt, "rodel1"): return "Mein Rekord steht bei %s Sekunden.\nDu hast bis jetzt %s geschafft. Noch eine Runde?" % [komma(roundi(Rodelbahn.MEISTER * 100.0)), komma(roundi(z * 100.0))]
 			return "Ich muss sowieso die ganze Nacht wach bleiben,\nalso rodel ich. Setz dich auf das rote Kissen, dann fahren wir um die Wette!" if z <= 0.0 else "Willst du noch mal? Das rote Kissen\nliegt schon wieder oben."
