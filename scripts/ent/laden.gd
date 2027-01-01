@@ -56,7 +56,7 @@ func _physics_process(dt: float) -> void:
 		_tz += dt; var fl := sin(_tz * 9.0) * 0.5 + sin(_tz * 5.3 + 1.0) * 0.5; _flamme.scale = Vector3(1.0 - fl * 0.05, 1.0 + fl * 0.09, 1.0 - fl * 0.05); _docht.light_energy = 0.5 + fl * 0.08
 	_hut.rotation.y += dt * 0.7; var d := p.global_position - matte(); var drauf := Vector2(d.x, d.z).length() < 0.95 and absf(d.y) < 0.8
 	if not drauf and Vector2(d.x, d.z).length() > 1.5: frei = true
-	_an = _an + dt if drauf and frei and Game.state == Game.State.PLAY and p.is_on_floor() and not p._dead and Vector2(p.velocity.x, p.velocity.z).length() < 3.0 else 0.0
+	_an = _an + dt if drauf and frei and Game.state == Game.State.PLAY and p.steht() and not p._dead and Vector2(p.velocity.x, p.velocity.z).length() < 3.0 else 0.0
 	if _an > 0.22: _an = 0.0; frei = false; bedienen()
 func bedienen() -> void:
 	var p := Game.player; var r: Regie = Game.level.story; r.begin(); r._run = false; volk._ab(); p.stop_all(); var f := global_basis.z; f.y = 0; f = f.normalized(); var s := f.cross(Vector3.UP); var b := matte(); b.y = p.floor_point().y

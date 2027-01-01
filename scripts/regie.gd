@@ -105,12 +105,12 @@ func landen(stimmung: String, musik: String) -> void:
 # ---------------------------------------------------------------- N0L1
 ## Neuer Aufsatz: Nilo hebt ihn hoch, N0L1 schnappt ihn sich und steckt ihn auf
 func aufsatz_szene(f: AufsatzFund) -> void:
-	begin(); var d: Dictionary = Aufsaetze.LISTE[f.id]; var g := p.floor_point(); var fw := freier_winkel(g, Game.cam.yaw + 0.35, [Vector3(1.0, 1.0, 4.3), Vector3(0.6, 0.95, 3.8)]); var yaw: float = fw.yaw; var nk: float = fw.k; var r := Basis(Vector3.UP, yaw); anhalten([f]); p.stage(g, yaw); p.act("win", 0.12); snd("appear", 0.0); Fx.burst("blasen", f.global_position + Vector3.UP * 0.6, 1.4); var m := f._m; m.top_level = true; var a := m.global_position
+	begin(); var d: Dictionary = Aufsaetze.LISTE[f.id]; var g := p.floor_point(); var fw := freier_winkel(g, Game.cam.yaw + 0.35, [Vector3(1.0, 1.0, 4.3), Vector3(0.6, 0.95, 3.8)]); var yaw: float = fw.yaw; var nk: float = fw.k; var r := Basis(Vector3.UP, yaw); anhalten([f]); p.stage(g, yaw); p.act("freu_nass" if nass() else "win", 0.12); snd("appear", 0.0); Fx.burst("blasen", f.global_position + Vector3.UP * 0.6, 1.4); var m := f._m; m.top_level = true; var a := m.global_position
 	var t := create_tween(); t.tween_method(func(k: float) -> void: m.global_position = a.lerp(g + Vector3.UP * 1.40, k) + Vector3.UP * sin(k * PI) * 0.4; m.rotation.y = yaw + PI + (1.0 - k) * 7.0; m.scale = Vector3.ONE * lerpf(1.7, 1.0, k), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	c.shot(g + r * (Vector3(1.0 * nk, 1.0, 4.3 * nk)), g + r * Vector3(-0.9, 1.15, 0), g + r * (Vector3(0.6 * nk, 0.95, 3.8 * nk)), g + r * Vector3(-0.85, 1.2, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.card(str(d.name).to_upper(), d.kurz); await w(0.5); snd("nilo_happy", -5); await w(1.7)
 	if t: t.kill()
 	var n := p.n0l1; fw = freier_winkel(g, yaw, [Vector3(1.2, 1.15, -2.0), Vector3(0.8, 1.0, -1.75)]); nk = fw.k; if absf(float(fw.yaw) - yaw) > 0.01: yaw = fw.yaw; r = Basis(Vector3.UP, yaw); p.stage(g, yaw)      # Schnitt: im neuen Bild darf er anders herum stehen
-	c.shot(g + r * Vector3(1.2 * nk, 1.15, -2.0 * nk), g + r * Vector3(0.02, 0.62, 0), g + r * Vector3(0.8 * nk, 1.0, -1.75 * nk), g + r * Vector3(0.0, 0.60, 0), 3.4, 42, {"blur": 0.10, "fill": 0.5}); p.play("idle", 0.2); n.setze(""); var von := m.global_position; var mi := f._i.position; n.spiel("einrasten", 0.1, 0.9); snd("servo", -8)
+	c.shot(g + r * Vector3(1.2 * nk, 1.15, -2.0 * nk), g + r * Vector3(0.02, 0.62, 0), g + r * Vector3(0.8 * nk, 1.0, -1.75 * nk), g + r * Vector3(0.0, 0.60, 0), 3.4, 42, {"blur": 0.10, "fill": 0.5}); p.play("schwimm_ruhe" if nass() else "idle", 0.2); n.setze(""); var von := m.global_position; var mi := f._i.position; n.spiel("einrasten", 0.1, 0.9); snd("servo", -8)
 	var t2 := create_tween(); t2.tween_method(func(k: float) -> void: m.global_position = von.lerp(g + r * Vector3(0, 0.325, -0.42), k) + r * Vector3(0, sin(k * PI) * 0.25, -sin(k * PI) * 0.3); m.rotation.y = yaw; m.scale = Vector3.ONE; f._i.position = mi * (1.0 - k), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await w(0.76); t2.kill(); f.queue_free(); n.setze(f.id); snd("aufsatz"); Fx.burst("blasen", g + r * Vector3(0, 0.4, -0.35), 1.0); Game.buzz(40, 0.6); await w(0.45); n.schleife("huck", 0.3); await say(d.fund, 0.2, "n0l1")
 	Game.cam.snap(yaw + PI); finish(0.9); n.schleife("huck", 0.2); Game.hud.gadget.zeige(4.0); await get_tree().create_timer(0.7).timeout; Game.hint.emit(d.hinweis); var los := Time.get_ticks_msec(); var fid := f_id(d)
@@ -119,19 +119,21 @@ func aufsatz_szene(f: AufsatzFund) -> void:
 func f_id(d: Dictionary) -> String: return Aufsaetze.LISTE.find_key(d)
 
 # ---------------------------------------------------------------- Lichter
+## Treibt Nilo gerade im Wasser?
+func nass() -> bool: return l.schwimmbar and l.tauch(p.global_position + Vector3.UP * 0.6) > 0.1
 ## Kurzer Blick auf etwas, das gerade erschienen ist
 func zeig(ziel: Vector3, sek := 2.0, laut := "", was: Node = null) -> void:
 	if l.fast or _run: return
-	begin(); anhalten([was]); var d := p.global_position - ziel; d.y = 0; d = d.normalized() if d.length() > 0.5 else Vector3.BACK; var s := d.cross(Vector3.UP); p.stage(p.global_position, p.yaw); p.play("idle", 0.2); if laut != "": snd(laut)
+	begin(); anhalten([was]); var d := p.global_position - ziel; d.y = 0; d = d.normalized() if d.length() > 0.5 else Vector3.BACK; var s := d.cross(Vector3.UP); p.stage(p.global_position, p.yaw); p.play("schwimm_ruhe" if nass() else "idle", 0.2); if laut != "": snd(laut)
 	var fw := freier_winkel(ziel - Vector3.UP, atan2(d.x, d.z), [Vector3(1.6, 3.2, 6.5), Vector3(1.0, 2.7, 5.0)]); var r := Basis(Vector3.UP, fw.yaw); var k: float = fw.k
 	c.shot(ziel + r * Vector3(1.6 * k, 2.2 * k, 6.5 * k), ziel, ziel + r * Vector3(1.0 * k, 1.7 * k, 5.0 * k), ziel + Vector3.UP * 0.2, sek, 42, {"blur": 0.05}); await w(sek); finish(0.8)
 ## Birnchen gefunden: Nilo haelt es hoch, Name und Zaehler
 func licht(b: Node3D, name_: String, zahl: String) -> void:
-	begin(); Sfx.play("licht"); Game.buzz(120, 0.8); p.inv = 0; var fp := p.floor_point(); var luft := p.global_position.y - fp.y > 2.5; var g := p.global_position if luft or fp.y < -0.3 else fp; var fw := freier_winkel(g, Game.cam.yaw + 0.30, [Vector3(1.3, 1.0, 3.6), Vector3(0.7, 0.9, 2.9)]); var yaw: float = fw.yaw; var nk: float = fw.k; anhalten([b]); p.stage(g, yaw); p.act("win", 0.12); var r := Basis(Vector3.UP, yaw)
+	begin(); Sfx.play("licht"); Game.buzz(120, 0.8); p.inv = 0; var fp := p.floor_point(); var luft := p.global_position.y - fp.y > 2.5; var g := p.global_position if luft or fp.y < -0.3 else fp; var fw := freier_winkel(g, Game.cam.yaw + 0.30, [Vector3(1.3, 1.0, 3.6), Vector3(0.7, 0.9, 2.9)]); var yaw: float = fw.yaw; var nk: float = fw.k; anhalten([b]); p.stage(g, yaw); p.act("freu_nass" if nass() else "win", 0.12); var r := Basis(Vector3.UP, yaw)
 	b.top_level = true; var from := b.global_position; Fx.burst("glow", from, 1.4); Fx.ring(g, 3.0, 0.5); var t := create_tween(); t.tween_method(func(k: float) -> void: b.global_position = from.lerp(g + Vector3.UP * 1.92, k) + Vector3.UP * sin(k * PI) * 0.5; b.rotation.y = k * TAU * 1.5; b.scale = Vector3.ONE * lerpf(1.0, 0.72, k), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	c.shot(g + r * Vector3(1.3 * nk, 1.0, 3.6 * nk), g + r * Vector3(-1.05, 1.32, 0), g + r * Vector3(0.7 * nk, 0.9, 2.9 * nk), g + r * Vector3(-0.92, 1.36, 0), 2.6, 42, {"blur": 0.09, "ease": "out", "fill": 0.35}); Game.hud.lichtkarte(name_, zahl); await w(0.6); snd("nilo_happy", -4); await w(1.75)
 	if t: t.kill()
-	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(yaw - 0.30); finish(0.6); if luft: p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER
+	Fx.burst("glow", g + Vector3.UP * 1.9, 1.0); b.queue_free(); Game.hud.lichtkarte_weg(); Game.cam.snap(yaw - 0.30); finish(0.6); if luft and not nass(): p.velocity.y = Nilo.v0(2.4); p._hover = Nilo.HOVER
 	l.nach_licht(Game.light_count(l.welt))
 
 ## Zwei bunte Eintrittskarten in Nilos rechter Hand

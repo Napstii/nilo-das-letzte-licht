@@ -13,9 +13,41 @@ var trocken: Array[Trockenraum] = []     ## Luft unter Wasser, mit eigenem Wasse
 
 func _ready() -> void:
 	lied = "aqua"; tagzeit = "aqua"; schwimmbar = true; grund("aqua"); start_yaw = PI; _boat_y = WASSER - 0.15; boat_at(Vector3(6.5, _boat_y, 70.0), 0.4); stand(Game.light_count(welt), 0.0)
+	story = StoryAqua.new(); add_child(story); story.setup(self); oktavia = get_node_or_null("Oktavia"); if oktavia: oktavia.beaten.connect(_geschafft)
 	set_quality(Game.quality)
 	if fast: Game.state = Game.State.PLAY; Game.cam.make_current(); Game.hud.iris_in(0.1); Sfx.music(lied); return
-	Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current()
+	Game.hud.black(1.0, 0.0); await get_tree().process_frame
+	if Game.entry in ["reise", "weiter"] and not Game.flags.has("aqua_da"): story.ankunft()
+	elif Game.entry == "test": Game.hud.black(0.0, 0.0); Game.state = Game.State.PLAY; Game.cam.make_current(); Sfx.music(lied)
+	else: await story.landen("", lied); nach_licht(0)      # wer vor einer der Szenen gespeichert hat, sieht sie jetzt
+var oktavia: Node3D
+func _geschafft() -> void:
+	if fast: fertig("oktavia"); oktavia.zahm(); Sfx.music(lied)
+	else: story.boss_down(oktavia)
+func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
+func licht_zahl() -> String:
+	var n := Game.light_count(welt); if n < TOR: return "%d von %d für das große Rad am Filterwerk" % [n, TOR]
+	return "%d von %d" % [n, NOETIG if n < NOETIG else Lichter.zahl(welt)]
+func bereit() -> bool: return not Game.flags.has("aqua_fest") and Game.light_count(welt) >= NOETIG and Game.has_light(welt, "orgel1")
+## Darf gerade eine Szene dazwischenkommen? Nicht im Filterwerk, nicht beim Rennen und nicht mitten in einer Aufgabe
+func _ruhe() -> bool: return Game.state == Game.State.PLAY and not player._dead and Game.cam.boss_focus == null and not Game.cam.fest.is_valid() and not beschaeftigt() and not finster(player.global_position) and (player.is_on_floor() or player.st == Nilo.S.SWIM)
+## Aufgaben mit Uhr oder Gegnern melden sich hier an
+func beschaeftigt() -> bool: return get_tree().get_nodes_in_group("laeuft").any(func(n: Node) -> bool: return n.laeuft())
+var _wartet := false
+func nach_licht(_n: int) -> void:
+	if _wartet or Game.flags.has("aqua_fest"): return
+	_wartet = true; await get_tree().create_timer(1.2).timeout
+	while is_inside_tree() and _dran() != "" and not _ruhe(): await get_tree().create_timer(0.5).timeout
+	_wartet = false; if not is_inside_tree(): return
+	var s: StoryAqua = story
+	match _dran():
+		"konzert": s.konzert()
+		"aqua12": Game.flags["aqua12"] = true; Game.flags["aqua6"] = true; Game.save_game(); s.musikstunde()
+		"aqua6": Game.flags["aqua6"] = true; Game.save_game(); s.klarer()
+func _dran() -> String:
+	var n := Game.light_count(welt); if bereit(): return "konzert"
+	if n >= 12 and not Game.flags.has("aqua12") and not Game.flags.has("rad"): return "aqua12"
+	return "aqua6" if n >= 6 and n < 12 and not Game.flags.has("aqua6") else ""
 func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("wasser", Vector4(-500, 1, 0, 0)); Sfx.tauchen(false)
 func _process(dt: float) -> void:
 	beat_time += dt; schaukeln(); _bild(dt)
@@ -30,16 +62,62 @@ static func finster(p: Vector3) -> bool: return im_werk(p) or p.y < 1.5 and im_b
 var _oben := Vector3.UP
 func tauch(p: Vector3) -> float:
 	_oben = Vector3.UP; var t := WASSER - p.y if im_becken(p) else (maxf(4.0, WASSER - p.y) if im_werk(p) else -99.0)
-	for r in trocken: if r.drin(p): t = r.pegel() - p.y; break
+	var ra := raum(p); if ra: t = ra.pegel() - p.y
 	for k in kugeln: var d := k.tiefe(p); if d > t: t = d; _oben = (p - k.global_position).normalized() if p.distance_to(k.global_position) > 0.05 else Vector3.UP
 	return t
 func ober(p: Vector3) -> Vector3: tauch(p); return _oben
 func kamera_ort(o: Vector3) -> Vector3:
 	if not im_becken(o) or player == null: return o
-	var unten := tauch(player.global_position + Vector3.UP * 0.62) > 1.3; var d := o.y - WASSER; if absf(d) > 0.40: return o
-	o.y = WASSER + (-0.40 if unten else 0.40); return o
+	var unten := tauch(player.global_position + Vector3.UP * 0.62) > 1.3; var s := spiegel(o); if absf(o.y - s) > 0.40: return o
+	o.y = s + (-0.40 if unten else 0.40); return o
 func tief(p: Vector3) -> float: return -1.3 if not im_becken(p) and not im_werk(p) else -99999.0
-func spiegel(p: Vector3) -> float: return WASSER if im_becken(p) else -1.0
+func spiegel(p: Vector3) -> float: var r := raum(p); return r.pegel() if r else (WASSER if im_becken(p) else -1.0)
+func raum(p: Vector3) -> Trockenraum:
+	for r in trocken: if r.drin(p): return r
+	return null
+
+# ---------------------------------------------------------------- Gespraeche
+func _hat(id: String) -> bool: return Game.erledigt(welt, id)
+static func _fehlt(k: int) -> String: return "ein Licht" if k <= 1 else "%s Lichter" % wort(k)
+func rede(v: Volk) -> String:
+	var n := Game.light_count(welt); var fehlt := TOR - n; var alle := n >= Lichter.zahl(welt); var fest := Game.flags.has("aqua_fest"); var ruhig := _hat("orgel1"); var hupe := "hupe" in Game.aufsaetze; var rad := Game.flags.has("rad")
+	match v.rolle:
+		"quack":
+			if fest: return "Ich habe die Regeln überarbeitet. Regel eins\nheißt jetzt: Nass werden ist erlaubt." if not _hat("ober3") else "Die Zwicks üben heimlich Kopfbälle.\nVerrat denen nicht, dass ich es dir gesagt hab."
+			if not hupe: return "Langsam gehen! Hier wird nicht gerannt!\nAch, du willst ins Wasser? Dann spring rein,\naber vom Rand, nicht vom Hochsitz."
+			if not _hat("ober1"): return "Siehst du die Reifen da draußen? Da springt man\ndurch. Einer nach dem anderen und ohne Trödeln!"
+			return "Hupen ist verboten, Regel drei! Na gut.\nBei dir mach ich eine Ausnahme." if n < 20 else "Ich pfeife heute mal gar nicht.\nEs macht ja keiner mehr was falsch."
+		"gluck":
+			if bereit(): return "Zwanzig Lichter! Und Oktavia auch! Ich muss sofort\ndie Pumpen, blubb, wo ist der Schalter?"
+			if fest: return "Alles läuft! Ich hab sogar den Helm dicht gekriegt,\nguck! ... Blubb. Fast." if not alle else "Dreiunddreißig! So klar war das Wasser nicht mal,\nals es noch, blubb, im Hahn war!"
+			if not hupe: return "Frau Tonkrug-Schmidt, unten, im Kiesgarten, die weiß,\nwo was zum Hupen liegt! Blubb. Moment, mein Helm\nist schon wieder voll."
+			if ruhig: return "Oktavia ist ja gar nicht böse! Jetzt noch %s,\ndann springen die Pumpen wieder an." % _fehlt(NOETIG - n)
+			if n >= TOR and not rad: return "Vierzehn Lichter! Das reicht für das große Rad,\nhinten an der Nordscheibe! Los, los, blubb, los!"
+			if rad: return "Warst du schon ganz hinten im Filterwerk? Da kommt\ndie Musik her. Ich geh da nicht rein, ich roste!"
+			return "Das Wasser wird schon klarer! Noch %s,\ndann, blubb, dreht sich das große Rad wieder." % _fehlt(fehlt) if n >= 6 else "Die Filter sind verstopft, mit Glühbirnen, lauter\nGlühbirnen! Hol sie raus, sonst sehen wir, blubb,\nbald die eigene Hand nicht mehr!"
+		"tonkrug":
+			if fest: return "Viertausendzweihundertelf Kiesel, und ich kann\njeden einzelnen sehen. Ist das nicht herrlich?"
+			if not hupe: return "Ich bin die Bürgermeisterin. In der alten Truhe\nim Westen liegt eine Hupe, die darfst du haben.\nAber leg sie danach wieder ordentlich hin!"
+			if not _hat("kies1"): return "Die Riesenmuscheln hinter dem Rathaus haben meine\nPerlen verschluckt. Hup sie mal an, aber kräftig."
+			if not _hat("kies6"): return "Oktavias fünf Kinder verstecken sich überall.\nGestern habe ich aus Versehen eins mitgezählt.\nAls Kiesel!"
+			return "Wer hat hier drei Kiesel verschoben?\nIch merke das, junger Mensch. Ich merke alles." if n < 14 else "Seit das Wasser klarer ist, finde ich ständig\nneue Kiesel. Ich muss noch mal von vorn zählen."
+		"post":
+			if fest: return "Ein Brief für dich! Von letztem März.\nDa steht, das Wasser wird trüb. Na, erledigt." if not _hat("filter4") else "Mit der Rohrpost bin ich jetzt doppelt so schnell.\nAlso ungefähr so schnell wie eine Muschel."
+			if not _hat("kies5"): return "Zwei Briefe muss ich noch unter den Kies bringen,\ndurch die Rohre im Südwesten. Da unten wohnen aber\nSeeigel, und die öffnen alles."
+			return "Ich bin die schnellste Post im ganzen Becken.\nEs gibt ja auch nur mich."
+		"fritz":
+			if fest: return "Blitzblank! Und jetzt? Ich putz schon seit gestern\nimmer denselben Stein."
+			if not _hat("putz1"): return "Halt mal still, du hast da einen Fleck. So.\nAn der Ostscheibe spielt übrigens Schrubb verrückt,\nder putzt alles weg, was sich bewegt."
+			return "Dass du Schrubb gestoppt hast, war super.\nJetzt darf ich die Ostscheibe ganz alleine putzen!"
+		"kurt":
+			if fest: return "Ich hab wieder Strömung im Büro!\nDie Zettel fliegen zwar weg, aber immerhin."
+			if not _hat("wels1"): return "Guten Tag, Kurt, Strömungsamt. Zurzeit haben wir\nleider keine Strömung. Der Wels hat noch welche,\naber den krieg ich nicht wach."
+			return "Auf dem Wels bist du geritten? Ohne Antrag?\nDas muss ich eigentlich aufschreiben."
+		"sardinen":
+			if _hat("kies2"): return "Hier ist es eng! Hier ist es ölig! Nimm\ndeine Flosse aus meinem Auge! Ach, ist das schön!"
+			return "Unsere Dose! Da drüben! Acht von uns sind noch\nunterwegs, und die hören auf gar keinen! Nur vor Krach\nhaben die Angst!" if hupe else "Unsere Dose! Da drüben! Wer hat denn den Deckel\naufgelassen? Du! Nein, du! Nein, DU!"
+		"laden": return ("Chéri, du hast mir den ganzen Laden leer gekauft.\nIch muss nachbestellen." if Kleider.von(welt).all(func(k: String) -> bool: return k in Game.kleider) else ("Endlich sieht man meine Auslage auch von Weitem!\nSchau dich um, mein Lieber." if fest else "Willkommen in Perlas Muschelbar. Fass bitte nichts an,\nwas du nicht auch kaufen möchtest."))
+	return v.text
 
 # ---------------------------------------------------------------- Hinweise
 func _merk(t: String, sek := 3.5) -> void:
@@ -47,6 +125,18 @@ func _merk(t: String, sek := 3.5) -> void:
 	Game.hint.emit(t); await get_tree().create_timer(sek, false).timeout; if Game.hud._note_raw == t: Game.hint.emit("")
 func merk_text(was: String, a := 0, b := 0) -> void:
 	match was:
+		"glocken_los": _merk("Die Spieluhr spielt dir jetzt etwas vor.\nMerk dir, welche Glocke wann dran ist.", 3.0)
+		"glocken_dran": _merk("Jetzt du! Schieß die Glocken\nin derselben Reihenfolge an.", 3.0)
+		"glocken_kugel": _merk("So klingt sie nicht richtig.\nDu musst sie mit dem Kugelspucker treffen.", 3.5)
+		"glocken_falsch": _merk("Falsche Glocke! Hör noch mal genau hin.", 2.0)
+		"glocken_weiter": _merk("Richtig! Jetzt kommt " + ("die letzte Melodie." if a == 1 else "eine längere."), 2.4)
+		"glocken_fertig": _merk("Fehlerfrei! Die Melodie kennt hier ab sofort jeder.", 3.5)
+		"glocken_weg": _merk("Die Spieluhr hat aufgehört.\nSchwimm wieder zu ihr hin, dann fängt sie von vorn an.", 3.5)
+		"hauklotz_los": _merk("@Hauklotz@Das ist MEIN Hof! Ich hau dich so platt,\ndass du durch den Briefschlitz passt!", 3.5)
+		"hauklotz_fest": _merk("Seine Schere steckt fest! Schnell nach hinten,\nder Schwanz ist weich. {pound}", 2.6)
+		"hauklotz_vorn": _merk("Vorn ist alles Panzer. Du musst hinter ihn.", 2.2)
+		"hauklotz_wut": _merk("@Hauklotz@" + ("Au! Mein Pflaster! Jetzt reicht's aber!" if a == 2 else "Auf dieselbe Stelle! Das ist unfair!"), 2.6)
+		"hauklotz_matt": _merk("@Hauklotz@Ist ja gut, ist ja gut! Nimm das Licht.\nUnd sag keinem, dass ich geweint hab.", 4.5)
 		"ring_fehlt": _merk("Du hast einen Ring ausgelassen!\nDer nächste leuchtet blau.", 2.5)
 		"turbo_weg": _merk("@Turbo@Hey, wo willst du denn hin?\nDas Rennen geht da lang!", 3.0)
 		"turbo_sieg": _merk("@Turbo@" + (["Okay, okay, du warst schneller. Aber ich hab mich\nauch nur halb aufgezogen!", "Das gibt's doch nicht! Ich war ganz aufgezogen!\nDu bist echt der Schnellste hier."][a] if b == 1 else "Schon wieder du! Ich muss dringend\nmehr trainieren."), 4.5)
@@ -57,7 +147,7 @@ func tarnung_auf(nr: int, n: int) -> void: _merk("@%s@%s" % [Tarnkrake.WER[nr], 
 var klar := 0.0
 var _unter := -1.0
 var _dunkel := 0.0
-var _alt := Vector3(-9, -9, -9)
+var _alt := Vector4(-9, -9, -9, -9)
 func klar_soll(n: int) -> float: return 1.0 if Game.flags.has("aqua_fest") else 0.92 * pow(clampf(n / float(NOETIG), 0.0, 1.0), 0.7)
 func stand(n: int, sek: float) -> void:
 	Sfx.wach(lied, clampf((n - 2) / 14.0, 0.0, 1.0)); if sek <= 0.0: klar = klar_soll(n); return
@@ -67,13 +157,13 @@ func _bild(dt: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c == null: return
 	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if finster(o) else 0.0
 	if u != _unter: Sfx.tauchen(u > 0.5)
-	_dunkel = move_toward(_dunkel, werk, dt * 1.6) if _unter >= 0.0 else werk; _unter = u; var j := Vector3(u, klar, _dunkel); if j.is_equal_approx(_alt): return
+	_dunkel = move_toward(_dunkel, werk, dt * 1.6) if _unter >= 0.0 else werk; _unter = u; var ra := raum(o); var s := ra.pegel() if ra else WASSER; var j := Vector4(u + (2.0 if ra else 0.0), klar, _dunkel, s); if j.is_equal_approx(_alt): return
 	_alt = j; var z: Dictionary
-	if u < 0.5: z = Look._voll("aqua")
+	if u < 0.5: z = Look._voll("aqua" if ra == null else "aqua_innen")
 	else: z = _misch(_misch(Look._voll("aqua_trueb"), Look._voll("aqua_klar"), klar), Look._voll("aqua_dunkel"), _dunkel)
 	if look._tw: look._tw.kill()
 	look._apply(z); var w := _misch(Look._voll("aqua_trueb"), Look._voll("aqua_klar"), klar) if u < 0.5 else z; var f: Color = w.fog; look.env.fog_aerial_perspective = 0.0 if u > 0.5 else 0.45; look.env.fog_sun_scatter = 0.0 if u > 0.5 else 0.18; look.env.volumetric_fog_albedo = f.lerp(Color.WHITE, 0.25) if u > 0.5 else Color.WHITE
-	RenderingServer.global_shader_parameter_set("wasser", Vector4(WASSER, klar, 1.0 - _dunkel, u)); var l := f.srgb_to_linear(); RenderingServer.global_shader_parameter_set("wasser_trueb", Vector4(l.r, l.g, l.b, w.dens))
+	RenderingServer.global_shader_parameter_set("wasser", Vector4(s, klar, 1.0 - _dunkel, u)); var l := f.srgb_to_linear(); RenderingServer.global_shader_parameter_set("wasser_trueb", Vector4(l.r, l.g, l.b, w.dens))
 static func _misch(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var z := {}
 	for q: String in b: z[q] = (a[q] as Vector3).slerp(b[q], k) if q == "dir" else lerp(a[q], b[q], k)

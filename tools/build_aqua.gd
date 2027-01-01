@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss()
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
@@ -68,10 +68,43 @@ func bodenfilter() -> void:
 	for q in [[2, 0], [4, 1], [2, -1], [4, -1]]: igel("steht", kf(q[0], q[1], -1, -1.7) + Vector3(0.8, 0, 0.6), {"form": int(q[0]) % 2})
 	for q in [[0, 0, 0], [1, 0, 0], [1, 1, -0.3], [2, 2, 0], [5, 2, 0], [6, 0, 0], [-1, 0, 0], [-1, -1, 0], [7, 0, 0]]: coins([kf(q[0], q[1], q[2], -0.8), kf(q[0] + 0.25, q[1], q[2], -0.8)])
 	for q in [[0, 0, 0, 1], [1, 2, 0, 0], [3, 2, 0, 1], [6, 0, 0, 1], [5, 1.5, 0, 0], [3, 1, -1, 1], [3.5, -0.6, -1, 2], [7, 0, 0, 0], [-1, -1, 0, 0]]: lampe_(kf(q[0], q[1], q[2], 2.02), Vector3(90, 0, 0), q[3], 8.5, 1.9)
-const RINGE := [[40, 8.5, 58], [18, 9.5, 52], [-8, 11.0, 50], [-33, 13.0, 44], [-50, 17.0, 26], [-32, 20.0, 12], [-10, 20.0, 2], [12, 22.5, -16], [32, 25.0, -34], [56, 30.0, -32], [82, 27.0, -14], [84, 20.0, 12], [72, 14.0, 34]]
+const RINGE := [[40, 8.5, 58], [18, 9.5, 52], [-8, 11.0, 50], [-33, 13.0, 44], [-53, 17.0, 30], [-60, 20.5, 13], [-54, 26.0, -10], [-30, 27.5, -14], [-8, 24.0, -12], [12, 22.5, -18], [32, 25.0, -34], [56, 30.0, -32], [82, 27.0, -14], [84, 20.0, 12], [72, 14.0, 34]]
 func rennstrecke() -> void:
 	var r: Array[Vector3] = []; for q in RINGE: r.append(Vector3(q[0], q[1], q[2]))
-	glatt(glb("startbogen", g(56, 56), 90)); ent(s(Rennen.new(), {"ringe": r, "start": g(56, 56, 3.4), "blick": -PI / 2, "stroeme": [Vector2i(1, 3), Vector2i(4, 6), Vector2i(7, 8), Vector2i(9, 11)] as Array[Vector2i]}), "Rennen", Vector3.ZERO); licht("kies3", g(51.0, 56, 3.4), "turbo"); licht("kies4", g(48.5, 57.5, 3.4), "turbo_schnell")
+	glatt(glb("startbogen", g(56, 56), 90)); ent(s(Rennen.new(), {"ringe": r, "start": g(56, 56, 3.4), "blick": -PI / 2, "stroeme": [Vector2i(1, 3), Vector2i(6, 8), Vector2i(9, 10), Vector2i(11, 13)] as Array[Vector2i]}), "Rennen", Vector3.ZERO); licht("kies3", g(51.0, 56, 3.4), "turbo"); licht("kies4", g(48.5, 57.5, 3.4), "turbo_schnell")
+# ---------------------------------------------------------------- Plastikschloss, Mitte (-62, 7, -12)
+const TURM := Vector3(-78, 7, -34)
+const TURM_W := 20.0
+func tp(a: float, q: float, u: float) -> Vector3: return TURM + Basis(Vector3.UP, deg_to_rad(TURM_W)) * Vector3(sin(a) * q, u, cos(a) * q)
+func kugel_(a: float, q: float, u: float, r: float, bahn := Vector3.ZERO, sek := 5.0, ph := 0.0, nach := "") -> void:      # bahn: x = im Kreis, y = hoch, z = nach aussen
+	var b := Basis(Vector3.UP, deg_to_rad(TURM_W) + a) * bahn; ent(s(Wasserkugel.new(), {"radius": r, "bahn": b, "sek": sek, "phase": ph, "nach": nach}), "Kugel", tp(a, q, u))
+func schloss() -> void:
+	for n: String in ["burg_sued", "burg_ost", "burg_nord", "burg_west"]: glatt(glb(n, Vector3(-62, 7, -12)))
+	glatt(glb("torhaus", Vector3(-60, 7, 14))); laterne("Schlosstor", "Plastikschloss", g(-55.0, 20.5), 2.8)
+	# ---- Hof: Hauklotz
+	ent(Hauklotz.new(), "Hauklotz", Vector3(-61, 7.05, -5), 20); licht("burg4", Vector3(-61, 9.8, -5), "hauklotz")
+	# ---- der trockene Turm
+	glatt(glb("hauptturm", TURM, TURM_W)); glatt(glb("turm_innen", TURM, TURM_W)); ent(s(Trockenraum.new(), {"halb": Vector3(11.35, 29.5, 11.35), "rund": true, "stand": 3.0}), "Turmwasser", TURM)
+	laterne("Turm", "Der trockene Turm", tp(0.05, 9.9, 3.6), deg_to_rad(TURM_W) + 1.4); laterne("Turmmitte", "Turm, halbe Höhe", tp(3.72, 9.9, 17.0), deg_to_rad(TURM_W) + 4.6)
+	kugel_(1.10, 7.0, 6.6, 2.1); kugel_(1.85, 7.2, 9.2, 1.9); kugel_(2.60, 7.2, 11.6, 1.8, Vector3(0, 2.6, 0), 4.2); kugel_(3.35, 6.2, 13.4, 1.7, Vector3(3.2, 0, 0), 4.6); kugel_(4.15, 7.2, 15.4, 1.7)
+	licht("burg2", tp(3.2, 9.8, 18.5)); kugel_(0.0, 0.0, 9.6, 2.3, Vector3(0, 14.4, 0), 13.0, 0.0, "burg2")
+	kugel_(4.60, 7.0, 19.6, 1.45, Vector3(0, 2.6, 0), 3.8); kugel_(5.30, 7.0, 21.6, 1.35, Vector3(3.4, 0, 0), 4.0, 0.3); kugel_(6.00, 7.0, 23.6, 1.30, Vector3(0, 3.2, 0), 3.4, 0.6); kugel_(6.62, 6.4, 25.0, 1.25, Vector3(0, 0, 4.0), 3.2, 0.2); licht("burg3", tp(0.9, 9.8, 27.5))
+	for q in [[1.9, 5.5, 2], [3.9, 7.0, 1], [5.6, 6.0, 2], [0.6, 12.5, 1], [2.6, 15.0, 2], [5.0, 13.0, 1], [1.6, 20.5, 2], [4.2, 22.0, 1], [6.0, 27.0, 2], [3.0, 27.0, 1]]: lampe_(tp(q[0], 11.12, q[1]), Vector3(0, TURM_W + rad_to_deg(q[0]) + 180.0, 0), q[2], 12.0, 2.2)
+	for q in [[0.35, 4.6], [0.5, 4.6], [3.05, 18.0], [3.5, 18.0]]: coins([tp(q[0], 9.6, q[1])])
+	# ---- Flutkammern
+	var o := Vector3(-43, 7, -38); glatt(glb("flutbau", o)); ent(Flutkammern.new(), "Flutkammern", o); licht("burg1", o + Vector3(-5.0, 16.9, -10.1)); ent(s(Ausweg.new(), {"id": "burg1", "haut": true}), "Ausweg", o + Vector3(-7.35, 16.7, -10.0), -90)
+	laterne("Flut", "Die Flutkammern", g(-55.5, -29.5), 2.0); laterne("Flutoben", "Flutkammern, oben", o + Vector3(-5.2, 8.6, -3.6), 1.57)
+	igel("pendelt", o + Vector3(3.9, 11.0, -0.5), {"lang": 4.6, "sek": 2.8, "winkel": 0.55}, Vector3(0, PI / 2, 0)); igel("laeuft", o + Vector3(8.9, 7.4, -4.0), {"hin": Vector3(0, 0, 7.0), "sek": 2.6, "form": 1}); igel("steht", o + Vector3(2.6, 0.75, -2.6), {}); igel("steht", o + Vector3(10.6, 0.75, 1.8), {"form": 1})
+	igel("laeuft", o + Vector3(-1.4, 9.4, -13.0), {"hin": Vector3(0, 0, 5.8), "sek": 2.4}); igel("kreist", o + Vector3(8.0, 11.0, -10.1), {"lang": 2.6, "sek": 3.4, "form": 1}); igel("kreist", o + Vector3(8.0, 13.2, -10.1), {"lang": 2.6, "sek": -3.0}); igel("steht", o + Vector3(-3.2, 0.75, -7.6), {"form": 1})
+	for q in [[-13.0, 7.0, 1.5, 90, 2], [-8.5, 7.5, -5.0, 0, 1], [0.0, 9.6, 4.0, 180, 2], [4.0, 6.5, -5.0, 0, 1], [9.4, 5.5, 4.0, 180, 2], [12.0, 9.8, -1.0, -90, 2], [12.0, 6.0, -10.1, -90, 1], [8.0, 17.6, -14.0, 0, 2], [0.8, 6.0, -14.0, 0, 1], [0.8, 17.6, -6.2, 180, 2], [-3.8, 17.8, -14.0, 0, 2], [-6.0, 7.0, -10.1, 90, 1]]: lampe_(o + Vector3(q[0], q[1], q[2]), Vector3(0, q[3], 0), q[4], 11.0, 2.2)
+	coins([o + Vector3(-9, 1, 0), o + Vector3(-7, 1, -2), o + Vector3(-5.2, 9.4, 0), o + Vector3(0.4, 1, 1.5), o + Vector3(5, 1, 0), o + Vector3(10.8, 9.4, 2), o + Vector3(8, 4, -10), o + Vector3(8, 8, -10), o + Vector3(1.8, 2, -10), o + Vector3(1.8, 5, -10)])
+	# ---- Glockenwand
+	var w := Vector3(-78.8, 7, 9.5); glatt(glb("glockenwand", w, -48.7)); var u := w + Basis(Vector3.UP, deg_to_rad(-48.7)) * Vector3(0, 0, 13.0); ent(s(Glockenspiel.new(), {"uhr": Vector3(0, g(u.x, u.z).y - 7.0 - 0.06, 13.0)}), "Glockenspiel", w, -48.7); licht("burg5", g(u.x, u.z, 3.4), "glocken"); laterne("Glockenwand", "Die Glockenwand", g(u.x + 4.6, u.z + 4.0), -2.0)
+	# ---- Zahnradschacht
+	var t := Vector3(-40, 7, 14); glatt(glb("zahnturm", t)); laterne("Zahnrad", "Der Zahnradschacht", g(-35.6, 24.6), 2.6); licht("burg6", t + Vector3(2.7, 24.4, 0.6)); ent(s(Ausweg.new(), {"id": "burg6"}), "Ausweg", t + Vector3(0, 25.4, -6.62), 180)
+	ent(s(Zahnradpaar.new(), {"tempo": 0.9, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 6.4); ent(s(Zahnradpaar.new(), {"tempo": -1.15, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 13.2); ent(s(Zahnradpaar.new(), {"tempo": 1.25, "luecke": 62.0, "modell": 2}), "Zahnradpaar", t + Vector3.UP * 19.8)
+	igel("kreist", t + Vector3.UP * 9.9, {"lang": 3.0, "sek": 4.4}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "form": 1}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "phase": 0.5})
+	for q in [[0.9, 3.6, 2], [3.8, 9.8, 1], [1.4, 11.0, 2], [5.2, 16.6, 1], [2.6, 18.0, 2], [4.4, 23.6, 2], [1.2, 24.4, 2]]: lampe_(t + Vector3(sin(q[0]) * 4.96, q[1], cos(q[0]) * 4.96), Vector3(0, rad_to_deg(q[0]) + 180.0, 0), q[2], 9.0, 2.2)
 func becken() -> void:
 	for n: String in ["becken_glas", "becken_rahmen", "becken_rueckwand"]: glb(n, Vector3.ZERO).name = n.capitalize().replace(" ", "")
 	for i in 7: glb("lampenbalken", Vector3((i - 3) * 29.4, 56.0, -20.0))

@@ -143,6 +143,15 @@ def anims(arm, o):
     def delfin(t):
         p = blend(bogen, {**tuck, "mouth": {"s": (1.5, 1, 1.6)}}, ease((t - .18) / .22)) if t < .62 else blend({**tuck, "mouth": {"s": (1.5, 1, 1.6)}}, fall, ease((t - .62) / .38)); q = dict(p); q["body"] = {"r": (18 + 342 * ease((t - .14) / .72), 0, 0)}; return q
     A("delfin", .86, delfin)
+    def freu_nass(t):
+        """Licht gefunden unter Wasser: zusammenkauern, Purzelbaum, dann haelt er es mit beiden Armen hoch und strampelt weiter"""
+        a = tw(t * 2); H = {"mouth": {"s": (1.5, 1, 1.6)}, "eye.L": {"s": (1.15, 1, .42)}, "eye.R": {"s": (1.15, 1, .42)}}
+        hoch = {"body": {"r": (4 + 2 * S(a), 3 * S(a * .5), 0), "l": (0, 0, .05 + .025 * S(a))}, "spine": (-7, 0, 2 * S(a)), "head": (-20, 0, 3 * S(a * .5)), "arm.L": (-158, -40 - 3 * S(a), 0), "arm.R": (-158, 40 + 3 * S(a), 0), "fore.L": (-16, 14, 0), "fore.R": (-16, -14, 0), "key": (0, 360 * t, 0), **H}
+        for n, s, ph in ((".L", 1, 0), (".R", -1, PI)): hoch["thigh" + n] = (-20 + 22 * S(a * 2 + ph), s * -6, 0); hoch["shin" + n] = (34 + 20 * S(a * 2 + ph - 1.2), 0, 0); hoch["foot" + n] = (30 - 12 * S(a * 2 + ph - 1.9), 0, 0)
+        p = blend(paddel(0), {**tuck, **H}, ease(t / .10)) if t < .12 else blend({**tuck, **H}, hoch, ease((t - .22) / .14)); q = dict(p)
+        if t < .36: q["body"] = {"r": (-360 * ease((t - .08) / .25), 0, 0), "l": (0, 0, .05 * ease(t / .3))}
+        return q
+    A("freu_nass", 2.2, freu_nass)
     w0 = {"spine": (-6, 0, -34), "head": (0, 0, 28), "arm.R": (70, 70, 0), "fore.R": (-80, 0, 0), "arm.L": (-60, -20, 0), "hips": (0, 0, -8), "thigh.L": (-28, 0, 0), "thigh.R": (18, 0, 0), "shin.L": (20, 0, 0), "shin.R": (14, 0, 0)}
     w1 = {"spine": (18, 0, 42), "head": (-12, 0, -34), "arm.R": (-105, 6, 20), "fore.R": (-6, 0, 0), "arm.L": (48, -28, 0), "hips": (0, 0, 12), "thigh.L": (-34, 0, 0), "thigh.R": (28, 0, 0), "shin.L": (30, 0, 0), "shin.R": (18, 0, 0)}
     A("throw", .36, lambda t: keys(t, [(0, w0), (.12, w0), (.40, w1), (.7, w1), (1, idle(0))]))
