@@ -65,6 +65,8 @@ func _ende() -> void:
 ## Zwischensequenz, Versetzen, Umziehen in ein anderes Zimmer: alles wieder aufrecht
 func einpacken() -> void: if p.motion_mode == CharacterBody3D.MOTION_MODE_FLOATING: _ende()
 
+## Blickrichtung mit Hoehe, zum Schiessen aus der Huefte
+func blick() -> Vector3: var w := clampf((Game.cam.pitch + 0.22) * 1.35, -1.3, 1.3) if Game.cam else 0.0; return p.facing() * cos(w) + Vector3.UP * (sin(w) if absf(w) > 0.1 else 0.001)
 ## Wohin er will, in der Welt: geradeaus folgt dem Blick auch nach oben und unten, rueckwaerts und seitwaerts bleibt er auf einer Hoehe
 func _will(ctl: bool) -> Vector3:
 	if not ctl: return Vector3.ZERO
@@ -89,7 +91,7 @@ func schritt(dt: float, ctl: bool) -> void:
 		if d.length() > 0.2 and d.normalized().dot(_richt) > -0.9: _richt = _richt.slerp(d.normalized(), minf(1.0, dt * 4.6)).normalized()
 		p.velocity = _richt * lerpf(V, STOSS, smoothstep(0.0, STOSS_T * 0.55, _stoss)); _treffer(1.15)
 	else:
-		var s := p.velocity.length(); var a := 30.0 if d.length() > 0.1 else 9.0
+		var s := p.velocity.length(); var a := 30.0 if d.length() > 0.1 else 13.0
 		if s > V + 0.4 and d.length() > 0.1: a = 13.0                        # Schwung laeuft aus, statt abzureissen
 		p.velocity = p.velocity.move_toward(d * V * (0.45 if p.zielt else 1.0), a * dt)
 	if _dreh > 0.0: _dreh -= dt; _treffer(DREH_R)

@@ -73,7 +73,7 @@ func rennstrecke() -> void:
 	var r: Array[Vector3] = []; for q in RINGE: r.append(Vector3(q[0], q[1], q[2]))
 	glatt(glb("startbogen", g(56, 56), 90)); ent(s(Rennen.new(), {"ringe": r, "start": g(56, 56, 3.4), "blick": -PI / 2, "stroeme": [Vector2i(1, 3), Vector2i(6, 8), Vector2i(9, 10), Vector2i(11, 13)] as Array[Vector2i]}), "Rennen", Vector3.ZERO); licht("kies3", g(51.0, 56, 3.4), "turbo"); licht("kies4", g(48.5, 57.5, 3.4), "turbo_schnell")
 # ---------------------------------------------------------------- Plastikschloss, Mitte (-62, 7, -12)
-const TURM := Vector3(-78, 7, -34)
+const TURM := Vector3(-78, 7.1, -34)
 const TURM_W := 20.0
 func tp(a: float, q: float, u: float) -> Vector3: return TURM + Basis(Vector3.UP, deg_to_rad(TURM_W)) * Vector3(sin(a) * q, u, cos(a) * q)
 func kugel_(a: float, q: float, u: float, r: float, bahn := Vector3.ZERO, sek := 5.0, ph := 0.0, nach := "") -> void:      # bahn: x = im Kreis, y = hoch, z = nach aussen
@@ -92,7 +92,7 @@ func schloss() -> void:
 	for q in [[1.9, 5.5, 2], [3.9, 7.0, 1], [5.6, 6.0, 2], [0.6, 12.5, 1], [2.6, 15.0, 2], [5.0, 13.0, 1], [1.6, 20.5, 2], [4.2, 22.0, 1], [6.0, 27.0, 2], [3.0, 27.0, 1]]: lampe_(tp(q[0], 11.12, q[1]), Vector3(0, TURM_W + rad_to_deg(q[0]) + 180.0, 0), q[2], 12.0, 2.2)
 	for q in [[0.35, 4.6], [0.5, 4.6], [3.05, 18.0], [3.5, 18.0]]: coins([tp(q[0], 9.6, q[1])])
 	# ---- Flutkammern
-	var o := Vector3(-43, 7, -38); glatt(glb("flutbau", o)); ent(Flutkammern.new(), "Flutkammern", o); licht("burg1", o + Vector3(-5.0, 16.9, -10.1)); ent(s(Ausweg.new(), {"id": "burg1", "haut": true}), "Ausweg", o + Vector3(-7.35, 16.7, -10.0), -90)
+	var o := Vector3(-43, 7.1, -38); glatt(glb("flutbau", o)); ent(Flutkammern.new(), "Flutkammern", o); licht("burg1", o + Vector3(-5.0, 16.9, -10.1)); ent(s(Ausweg.new(), {"id": "burg1", "haut": true}), "Ausweg", o + Vector3(-7.35, 16.44, -10.0), -90)
 	laterne("Flut", "Die Flutkammern", g(-55.5, -29.5), 2.0); laterne("Flutoben", "Flutkammern, oben", o + Vector3(-5.2, 8.6, -3.6), 1.57)
 	igel("pendelt", o + Vector3(3.9, 11.0, -0.5), {"lang": 4.6, "sek": 2.8, "winkel": 0.55}, Vector3(0, PI / 2, 0)); igel("laeuft", o + Vector3(8.9, 7.4, -4.0), {"hin": Vector3(0, 0, 7.0), "sek": 2.6, "form": 1}); igel("steht", o + Vector3(2.6, 0.75, -2.6), {}); igel("steht", o + Vector3(10.6, 0.75, 1.8), {"form": 1})
 	igel("laeuft", o + Vector3(-1.4, 9.4, -13.0), {"hin": Vector3(0, 0, 5.8), "sek": 2.4}); igel("kreist", o + Vector3(8.0, 11.0, -10.1), {"lang": 2.6, "sek": 3.4, "form": 1}); igel("kreist", o + Vector3(8.0, 13.2, -10.1), {"lang": 2.6, "sek": -3.0}); igel("steht", o + Vector3(-3.2, 0.75, -7.6), {"form": 1})
@@ -101,7 +101,7 @@ func schloss() -> void:
 	# ---- Glockenwand
 	var w := Vector3(-78.8, 7, 9.5); glatt(glb("glockenwand", w, -48.7)); var u := w + Basis(Vector3.UP, deg_to_rad(-48.7)) * Vector3(0, 0, 13.0); ent(s(Glockenspiel.new(), {"uhr": Vector3(0, g(u.x, u.z).y - 7.0 - 0.06, 13.0)}), "Glockenspiel", w, -48.7); licht("burg5", g(u.x, u.z, 3.4), "glocken"); laterne("Glockenwand", "Die Glockenwand", g(u.x + 4.6, u.z + 4.0), -2.0)
 	# ---- Zahnradschacht
-	var t := Vector3(-40, 7, 14); glatt(glb("zahnturm", t)); laterne("Zahnrad", "Der Zahnradschacht", g(-35.6, 24.6), 2.6); licht("burg6", t + Vector3(2.7, 24.4, 0.6)); ent(s(Ausweg.new(), {"id": "burg6"}), "Ausweg", t + Vector3(0, 25.4, -6.62), 180)
+	var t := Vector3(-40, 7.1, 14); glatt(glb("zahnturm", t)); laterne("Zahnrad", "Der Zahnradschacht", g(-35.6, 24.6), 2.6); licht("burg6", t + Vector3(2.7, 24.4, 0.6)); ent(s(Ausweg.new(), {"id": "burg6"}), "Ausweg", t + Vector3(0, 25.4, -6.62), 180)
 	ent(s(Zahnradpaar.new(), {"tempo": 0.9, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 6.4); ent(s(Zahnradpaar.new(), {"tempo": -1.15, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 13.2); ent(s(Zahnradpaar.new(), {"tempo": 1.25, "luecke": 62.0, "modell": 2}), "Zahnradpaar", t + Vector3.UP * 19.8)
 	igel("kreist", t + Vector3.UP * 9.9, {"lang": 3.0, "sek": 4.4}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "form": 1}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "phase": 0.5})
 	for q in [[0.9, 3.6, 2], [3.8, 9.8, 1], [1.4, 11.0, 2], [5.2, 16.6, 1], [2.6, 18.0, 2], [4.4, 23.6, 2], [1.2, 24.4, 2]]: lampe_(t + Vector3(sin(q[0]) * 4.96, q[1], cos(q[0]) * 4.96), Vector3(0, rad_to_deg(q[0]) + 180.0, 0), q[2], 9.0, 2.2)

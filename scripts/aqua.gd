@@ -72,6 +72,10 @@ func kamera_ort(o: Vector3) -> Vector3:
 	o.y = s + (-0.40 if unten else 0.40); return o
 func tief(p: Vector3) -> float: return -1.3 if not im_becken(p) and not im_werk(p) else -99999.0
 func spiegel(p: Vector3) -> float: var r := raum(p); return r.pegel() if r else (WASSER if im_becken(p) else -1.0)
+## Die Welt, in der ein Ding steht, auch waehrend sie noch aufgebaut wird
+static func um(n: Node) -> Aqua:
+	while n != null and not n is Aqua: n = n.get_parent()
+	return n as Aqua
 func raum(p: Vector3) -> Trockenraum:
 	for r in trocken: if r.drin(p): return r
 	return null
@@ -133,7 +137,7 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"glocken_fertig": _merk("Fehlerfrei! Die Melodie kennt hier ab sofort jeder.", 3.5)
 		"glocken_weg": _merk("Die Spieluhr hat aufgehört.\nSchwimm wieder zu ihr hin, dann fängt sie von vorn an.", 3.5)
 		"hauklotz_los": _merk("@Hauklotz@Das ist MEIN Hof! Ich hau dich so platt,\ndass du durch den Briefschlitz passt!", 3.5)
-		"hauklotz_fest": _merk("Seine Schere steckt fest! Schnell nach hinten,\nder Schwanz ist weich. {pound}", 2.6)
+		"hauklotz_fest": _merk("Seine Schere steckt fest! Schnell hinter ihn, dann\ndrück {pound} und stoß in den weichen Schwanz!", 2.6)
 		"hauklotz_vorn": _merk("Vorn ist alles Panzer. Du musst hinter ihn.", 2.2)
 		"hauklotz_wut": _merk("@Hauklotz@" + ("Au! Mein Pflaster! Jetzt reicht's aber!" if a == 2 else "Auf dieselbe Stelle! Das ist unfair!"), 2.6)
 		"hauklotz_matt": _merk("@Hauklotz@Ist ja gut, ist ja gut! Nimm das Licht.\nUnd sag keinem, dass ich geweint hab.", 4.5)

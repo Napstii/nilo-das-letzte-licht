@@ -8,7 +8,7 @@ var soll := 0.0
 var tempo := 3.6
 var _f: MeshInstance3D
 func _ready() -> void:
-	soll = stand; var w := Game.level as Aqua if Game.level else null; if w == null: w = get_tree().current_scene as Aqua
+	soll = stand; var w := Aqua.um(self)
 	if w: w.trocken.append(self)
 	_f = MeshInstance3D.new(); _f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _f.material_override = load("res://assets/materials/a_spiegel.tres"); add_child(_f)
 	if rund: var c := CylinderMesh.new(); c.top_radius = halb.x; c.bottom_radius = halb.x; c.height = 0.01; c.cap_bottom = false; c.radial_segments = 64; _f.mesh = c

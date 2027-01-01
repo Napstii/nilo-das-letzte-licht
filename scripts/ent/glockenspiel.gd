@@ -11,6 +11,7 @@ const TAKT := [0.62, 0.50, 0.40]
 class Glocke extends Node3D:
 	var nr := 0; var spiel: Glockenspiel; var v := 0.0; var a := 0.0; var l: OmniLight3D; var hell := 0.0
 	func mitte() -> Vector3: return global_position + Vector3.DOWN * 1.0
+	func radius() -> float: return 0.8
 	func hit(art: String, _by: Node3D) -> void: spiel.getroffen(nr, art)
 	func schlag(k := 1.0) -> void: v += 5.0 * k; hell = 1.0; Sfx.at("glocke", global_position, 2, 0.0, TON[nr]); Fx.ring(mitte(), 2.2, 0.5, FARBE[nr])
 	func _process(dt: float) -> void: v += -a * 26.0 * dt; v *= exp(-dt * 1.1); a += v * dt; rotation.x = a * 0.5; hell = maxf(0.0, hell - dt * 1.7); l.light_energy = hell * 5.0

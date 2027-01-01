@@ -47,7 +47,7 @@ func _physics_process(dt: float) -> void:
 	if (_weg > 1.2 or not hinten(p.global_position)) and _uhr3 <= 0.0 and l.soll > TIEF: l.soll = TIEF; r.soll = HOCH
 	var u := 0.0
 	if _uhr2 > 0.0: _uhr2 -= dt; u = _uhr2; if _uhr2 <= 0.0: k2.soll = LEER2; Sfx.at("flut", to_global(Vector3(4, 3, 0)), -4, 0.0, 0.8)
-	if _uhr3 > 0.0: _uhr3 -= dt; u = _uhr3; if _uhr3 <= 0.0 and hinten(p.global_position) and not Game.has_light("aqua", "burg1"): l.soll = HOCH; r.soll = TIEF; Sfx.at("flut", to_global(Vector3(0, 8, -10)), -3, 0.0, 0.8)
+	if _uhr3 > 0.0: _uhr3 = _uhr3 - dt if not Game.has_light("aqua", "burg1") else 0.0; u = _uhr3; if _uhr3 <= 0.0 and hinten(p.global_position) and not Game.has_light("aqua", "burg1"): l.soll = HOCH; r.soll = TIEF; Sfx.at("flut", to_global(Vector3(0, 8, -10)), -3, 0.0, 0.8)
 	if _tick != 0:
 		var s := ceili(u); Game.hud.uhr(minf(u, ZEIT3) if da else 0.0); if s != _tick: if s <= 5 and s > 0: Sfx.play("tick", -7 if s > 2 else -3, 0.0, 1.0 if s > 2 else 1.3)
 		_tick = s

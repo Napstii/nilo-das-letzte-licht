@@ -151,9 +151,9 @@ func _aufsatz(frisch: bool) -> void:
 func _spuck() -> void:
 	if zielt:
 		var m := n0l1.muendung(); Kugel.los(m, (visier_punkt - m).normalized(), visier_ziel, self, int(Game.vorrat[Game.aufsatz]), true); n0l1.schuss(); Sfx.play("plopp", -4, 0.07); Fx.burst("dust", m, 0.35); Game.buzz(18, 0.45); Game.cam.shake(0.05); Game.hud.visier.schuss(); return
-	var von := global_position + Vector3.UP * 0.8; var z := Kugel.sucht(self, von, facing()); var steht := is_on_floor() and Vector2(velocity.x, velocity.z).length() < 1.0
+	var von := global_position + Vector3.UP * 0.8; var dir := schwimm.blick() if st == S.SWIM else facing(); var z := Kugel.sucht(self, von, dir); var steht := is_on_floor() and Vector2(velocity.x, velocity.z).length() < 1.0
 	if z and steht: var d := Kugel.punkt(z) - global_position; yaw = atan2(d.x, d.z); visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 0.7)
-	Kugel.los(n0l1.muendung(), facing(), z, self, int(Game.vorrat[Game.aufsatz])); n0l1.schuss(); Sfx.play("plopp", -5, 0.07); Fx.burst("dust", n0l1.muendung(), 0.35); Game.buzz(14, 0.35)
+	Kugel.los(n0l1.muendung(), dir, z, self, int(Game.vorrat[Game.aufsatz])); n0l1.schuss(); Sfx.play("plopp", -5, 0.07); Fx.burst("dust", n0l1.muendung(), 0.35); Game.buzz(14, 0.35)
 	if steht and st == S.NORMAL: act("schuss", 0.03); _anim_hold = 0.22
 
 ## Hut auf den Deckel, Farbe aufs Blech. Leer heisst: so, wie Mira ihn gebaut hat

@@ -42,7 +42,11 @@ static func sucht(n: Nilo, von: Vector3, dir: Vector3) -> Node3D:
 	var best: Node3D = null; var wert := 1e9
 	for q: Node3D in n.get_tree().get_nodes_in_group("hittable"):
 		if not taugt(q): continue
-		var d := punkt(q) - von; var fl := Vector3(d.x, 0, d.z); var l := fl.length(); if l > WEIT or l < 0.2 or absf(d.y) > maxf(2.0, l * 0.75): continue
+		var d := punkt(q) - von
+		if dir.y != 0.0:                                                       # im Wasser zaehlt auch die Hoehe
+			var g := d.normalized().dot(dir); var w3 := d.length() * (1.0 + (1.0 - g) * 40.0); if d.length() < WEIT and g > 0.88 and w3 < wert and frei(n, von, q): best = q; wert = w3
+			continue
+		var fl := Vector3(d.x, 0, d.z); var l := fl.length(); if l > WEIT or l < 0.2 or absf(d.y) > maxf(2.0, l * 0.75): continue
 		var gerade := (fl / l).dot(dir); if gerade < 0.88 and not (l < 2.0 and gerade > 0.4): continue
 		var w := l * (1.0 + (1.0 - gerade) * 9.0); if w >= wert: continue
 		if not frei(n, von, q): continue

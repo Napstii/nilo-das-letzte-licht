@@ -2671,6 +2671,123 @@ func _licht_hol(id: String) -> void:
 	for x: Licht in Game.level.lichter(): if x.id == id: b = x
 	check("Licht %s ist da" % id, b != null and b.da and b.visible); if b == null: return
 	var o := b.global_position; await _wasser(o.x, o.y, o.z + 2.2, PI); await _schw(o, 0.7, 3.0); await _f(20); check("Licht %s eingesammelt" % id, Game.has_light(Game.world, id))
+## Springt aus einer Wasserkugel (oder vom Balkon) in die naechste und lenkt in der Luft nach
+func _ksprung(k: Wasserkugel, sek := 7.0) -> bool:
+	var vor := 0
+	for i in int(sek * 60):
+		if p.st == Nilo.S.SWIM and k.tiefe(p.schwimm.mitte()) > 0.45: stop(); rel("jump"); rel("pound"); return true
+		var d := k.global_position - p.schwimm.mitte(); var fl := Vector2(d.x, d.z).length(); Game.cam.yaw = atan2(-d.x, -d.z)
+		if p.st == Nilo.S.SWIM:
+			rel("jump"); vor += 1; var hoch := d.y + 1.0 + fl * 0.24; Game.cam.pitch = clampf(atan2(hoch, fl) / 1.35 - 0.22, -1.25, 0.95); Game.move_touch = Vector2(0, -1)
+			if vor > 14 and fmod(vor, 50) < 3: press("pound")
+			else: rel("pound")
+		else:
+			vor = 0; rel("pound"); Game.cam.pitch = -0.2; Game.move_touch = Vector2(0, -1) if fl > 0.5 else Vector2.ZERO
+			if p.is_on_floor(): press("jump")
+			elif p.velocity.y < 0.0 and d.y > -1.5: press("jump")
+			elif p.velocity.y < 1.0: rel("jump")
+		await _f(1)
+	stop(); rel("jump"); rel("pound"); return false
+func _drauf(v: Vector3, sek := 4.0) -> bool:                                  # aus dem Wasser auf ein Sims oder ueber eine Kante hinweg laufen
+	var wart := 0
+	for i in int(sek * 60):
+		var d := v - p.global_position; var fl := Vector2(d.x, d.z).length(); Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = -0.2; wart -= 1
+		if OS.has_environment("SPUR") and i % 8 == 0: print("      d", i, " ", p.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " st", p.st, " fl", p.is_on_floor(), " t%.2f" % l.tauch(p.schwimm.mitte()))
+		if p.is_on_floor() and fl < 0.6 and absf(d.y) < 0.8: stop(); rel("jump"); return true
+		if p.st == Nilo.S.SWIM:                                                # erst gerade hinauf an die Oberflaeche, dann abspringen
+			Game.move_touch = Vector2.ZERO; if l.tauch(p.schwimm.mitte()) < 0.5 and wart <= 0: rel("jump"); await _f(2); press("jump"); wart = 20
+			elif wart <= 0: press("jump")
+		else:
+			Game.move_touch = Vector2(0, -1) if fl > 0.3 else Vector2.ZERO
+			if p.is_on_floor() and d.y > 0.5 and wart <= 0: rel("jump"); await _f(1); press("jump"); wart = 30
+			elif p.velocity.y < 0.0 and d.y < -0.4: rel("jump")
+		await _f(1)
+	stop(); rel("jump"); return false
+func _rad_(f: Node3D, x: float, y: float, z: float) -> bool:                  # ein Handrad drehen, im Wasser oder zu Fuss
+	var w := f.to_global(Vector3(x, y + 0.9, z)); var v: Ventil = null
+	for q in f.get_children(): if q is Ventil and (q as Ventil).position.distance_to(Vector3(x, y, z)) < 0.3: v = q
+	if v == null: return false
+	var ok := [false]; var c := func() -> void: ok[0] = true
+	v.gedreht.connect(c)
+	if p.st == Nilo.S.SWIM:
+		await _schw(w + (p.schwimm.mitte() - w).normalized() * 2.0, 0.9, 4.0); await _schw(w, 0.9, 1.5); if not ok[0]: press("throw"); await _f(3); rel("throw"); await _f(20)
+	else: var h := Vector3(p.global_position.x - w.x, 0, p.global_position.z - w.z).normalized() * 1.5; await _drauf(Vector3(w.x + h.x, p.global_position.y, w.z + h.z), 1.5); await _f(25); var d := w - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(3); press("throw"); await _f(3); rel("throw"); await _f(45)
+	v.gedreht.disconnect(c); if not ok[0]: print("      Rad nicht erwischt von ", f.to_local(p.global_position).snapped(Vector3.ONE * 0.1), " st ", p.st, " boden ", p.is_on_floor(), " Rad ", w.snapped(Vector3.ONE * 0.1), " Funke ", p.funke.st, " ", p.funke._goal.snapped(Vector3.ONE * 0.1), " yaw %.2f" % p.yaw, " hit ", p.funke._hit, " zustand ", Game.state, " ruhe ", v._ruhe)
+	return ok[0]
+func aqua_burg1() -> void:
+	var f := Game.level.get_node("Flutkammern") as Flutkammern; var o := f.global_position; var v := func(x: float, y: float, z: float) -> Vector3: return o + Vector3(x, y, z)
+	await _wasser(o.x - 8.7, o.y + 1.4, o.z + 9.0, PI); await _f(20); check("Tuer steht offen", f._tor.position.y > 2.0); check("Hinein", await _schw(v.call(-8.7, 1.3, 1.5), 1.0, 5.0)); check("Drinnen ist Luft ueber dem Wasser", f.k1.drin(p.global_position)); await _f(10)
+	check("Rad unten links", await _rad_(f, -11.6, 0, -3.4)); await _f(30); check("Tuer geht zu", f._tor.position.y < 0.3, "%.2f" % f._tor.position.y); await _bis(func() -> bool: return not f.k1.fliesst(), 300); check("Kammer 1 voll", absf(f.k1.stand - Flutkammern.VOLL) < 0.05)
+	await _schw(v.call(-7.6, 7.6, -0.5), 0.8, 4.0); check("Aufs erste Sims", await _drauf(v.call(-5.2, 8.6, 0.4)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1)))
+	check("Durch die Luke", await _drauf(v.call(-2.4, 8.6, -0.4)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1))); check("Rad oben in Kammer 2", await _rad_(f, -2.3, 8.6, 2.8)); check("Uhr laeuft", Game.hud._uhr.visible)
+	await _bis(func() -> bool: return f.k2.stand > 7.6, 300); p.hp = Game.hp_max(); var t0 := Engine.get_physics_frames()
+	await _drauf(v.call(0.3, 7.0, -0.5), 0.7); await _schw(v.call(0.2, 3.0, -3.0), 0.9, 4.0, true); await _schw(v.call(2.6, 3.0, -3.4), 0.9, 3.0, true); await _schw(v.call(4.6, 7.4, -3.4), 0.8, 3.0, true); await _schw(v.call(8.2, 7.5, 0.5), 0.9, 3.0); check("Aufs zweite Sims", await _drauf(v.call(10.8, 8.6, 1.0)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1)))
+	print("      Kammer 2 in %.1f s" % ((Engine.get_physics_frames() - t0) / 60.0)); check("Schott offen", f._schott.position.y > 10.0); await _drauf(v.call(10.8, 8.6, -3.0)); check("In den linken Schacht", await _drauf(v.call(11.0, 8.6, -7.6)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1)))
+	check("Rad im Schacht", await _rad_(f, 9.5, 8.6, -7.7)); await _bis(func() -> bool: return not f.l.fliesst(), 400); check("Linker Schacht voll", f.l.stand > 14.9); check("Schott zu", f._schott.position.y < 8.7); if p.st != Nilo.S.SWIM: await _f(30)
+	p.hp = Game.hp_max(); await _schw(v.call(6.4, 14.5, -10.1), 0.9, 6.0); check("Oben hinueber", await _drauf(v.call(4.8, 15.4, -10.0)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1))); await _drauf(v.call(2.4, 15.4, -9.4)); check("Letztes Rad", await _rad_(f, 2.6, 15.4, -11.2))
+	await _bis(func() -> bool: return f.r.stand > 14.5, 400); t0 = Engine.get_physics_frames(); p.hp = Game.hp_max(); await _drauf(v.call(0.4, 14.0, -9.6), 0.8); await _schw(v.call(-0.3, 10.0, -9.8), 0.9, 4.0, true); await _schw(v.call(-2.8, 10.0, -9.8), 0.9, 3.0, true); await _schw(v.call(-3.0, 14.4, -9.8), 0.8, 3.0, true)
+	check("Auf das letzte Sims", await _drauf(v.call(-5.0, 15.4, -9.6)), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1))); print("      Schacht in %.1f s" % ((Engine.get_physics_frames() - t0) / 60.0))
+	for i in 3: if not Game.has_light("aqua", "burg1"): press("jump"); await _f(20); rel("jump"); await _f(50)
+	check("Licht geholt", Game.has_light("aqua", "burg1")); await _f(200); await _drauf(v.call(-5.6, 15.4, -10.0)); await _drauf(v.call(-10.0, 15.4, -10.0), 2.0); await _f(40); check("Durch die Klappe hinaus", p.st == Nilo.S.SWIM and not f.drin(p.global_position), str(f.to_local(p.global_position).snapped(Vector3.ONE * 0.1)))
+	await _f(200); check("Draussen laeuft alles zurueck", absf(f.k1.soll - Flutkammern.LEER1) < 0.1 and f.r.soll > 14.0)
+func _turmweg(von: int, bis: int, balkon: Vector3) -> void:
+	var k: Array = get_tree().get_nodes_in_group("x").duplicate(); for q in Game.level.get_children(): if q is Wasserkugel and q.nach == "": k.append(q)
+	for i in range(von, bis):
+		var ok := await _ksprung(k[i]); check("Kugel %d" % (i + 1), ok, str((p.global_position - Vector3(-78, 7, -34)).snapped(Vector3.ONE * 0.1))); if not ok: return
+		p.hp = Game.hp_max()
+	check("Auf den Balkon", await _drauf(balkon, 6.0), str((p.global_position - Vector3(-78, 7, -34)).snapped(Vector3.ONE * 0.1)))
+func _tp(a: float, q: float, u: float) -> Vector3: return Vector3(-78, 7, -34) + Basis(Vector3.UP, deg_to_rad(20.0)) * Vector3(sin(a) * q, u, cos(a) * q)
+func aqua_burg2() -> void:
+	var a := _tp(0.0, 16.0, 1.4); await _wasser(a.x, a.y, a.z, PI); a = _tp(0.0, 7.0, 1.5); check("Durchs Tor in den Turm", await _schw(a, 1.2, 6.0)); a = _tp(0.35, 7.6, 2.4); await _schw(a, 0.8, 4.0); check("Auf den ersten Balkon", await _drauf(_tp(0.35, 9.8, 3.6)), "%.1f" % (p.global_position.y - 7.0)); await _f(30)
+	await _turmweg(0, 5, _tp(3.45, 9.6, 17.0)); for i in 3: if not Game.has_light("aqua", "burg2"): await go(_tp(3.2, 9.8, 0).x, _tp(3.2, 9.8, 0).z, 0.4, 3.0); press("jump"); await _f(14); rel("jump"); await _f(50)
+	check("Licht auf halber Hoehe", Game.has_light("aqua", "burg2")); await _f(240); var w: Wasserkugel = null
+	for q in Game.level.get_children(): if q is Wasserkugel and q.nach == "burg2": w = q
+	check("Aufzugkugel ist jetzt da", w.visible and w.tiefe(w.global_position) > 1.0)
+func aqua_burg3() -> void:
+	var a := _tp(3.72, 9.6, 17.2); await put(a.x, a.y, a.z); p.teleport(a, 0); await _f(30); await _turmweg(5, 9, _tp(0.95, 9.6, 26.0)); for i in 3: if not Game.has_light("aqua", "burg3"): await go(_tp(0.9, 9.8, 0).x, _tp(0.9, 9.8, 0).z, 0.4, 3.0); press("jump"); await _f(14); rel("jump"); await _f(50)
+	check("Licht ganz oben", Game.has_light("aqua", "burg3"))
+func aqua_burg4() -> void:
+	var h := Game.level.get_node("Hauklotz") as Hauklotz; var o := h.global_position; await _wasser(o.x, o.y + 2.0, o.z + 13.5, PI); check("Er schlaeft, solange niemand im Hof ist", h.z == Hauklotz.Z.SCHLAF); await _schw(o + Vector3(0, 2.0, 7.0), 1.0, 4.0); await _f(10); check("Er hat ihn bemerkt", h.laeuft(), Hauklotz.Z.keys()[h.z])
+	p.hp = Game.hp_max(); await _schw(o + Vector3(0, 2.0, 18.5), 1.0, 5.0); await _f(20); check("Weggeschwommen: er beruhigt sich", h.z == Hauklotz.Z.SCHLAF and h.leben == 3); await _schw(o + Vector3(0, 2.0, 7.0), 1.0, 5.0)
+	var t := 0; var weh := 0; var hp := p.hp; var tr := 3
+	while h.leben > 0 and t < 60 * 150:
+		t += 1; if p.hp < hp: weh += 1
+		if p.hp < 2: p.hp = Game.hp_max()
+		hp = p.hp; if h.leben < tr: tr = h.leben; print("      Treffer, noch %d nach %.0f s, %d mal erwischt" % [tr, t / 60.0, weh])
+		if OS.has_environment("SPUR") and t % 20 == 0: print("      H ", Hauklotz.Z.keys()[h.z], " %.1f " % h._t, (h.global_position - o).snapped(Vector3.ONE * 0.1), " N ", (p.global_position - o).snapped(Vector3.ONE * 0.1), " hp", p.hp)
+		var v := h.vorn(); var q := p.schwimm.mitte(); var ziel := h.global_position + (Vector3(q.x - h.global_position.x, 0, q.z - h.global_position.z).normalized() * 3.6) + Vector3.UP * 1.4; var st := false
+		if h.z == Hauklotz.Z.HAU: ziel = h.global_position + v.rotated(Vector3.UP, 1.3) * 5.0 + Vector3.UP * 3.6; st = h._t > 0.25
+		elif h.z == Hauklotz.Z.FEST:
+			var s := h.schwanz(); var hin := s - v * 2.2; if (q - h.global_position).normalized().dot(v) > -0.5: ziel = h.global_position + v.rotated(Vector3.UP, 1.9 * signf(v.cross(q - h.global_position).y + 0.01)) * 3.6 + Vector3.UP * 1.9 if (q - h.global_position).normalized().dot(v) > 0.3 else hin + Vector3.UP * 0.6; st = true
+			else: ziel = s; st = true
+		elif h.z in [Hauklotz.Z.RUECK_AN, Hauklotz.Z.RUECK, Hauklotz.Z.DREH_AN, Hauklotz.Z.DREH]: ziel = h.global_position + (q - h.global_position).normalized() * 6.0; ziel.y = h.global_position.y + 6.0
+		var d := ziel - q; Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()) / 1.35 - 0.22, -1.25, 0.85); Game.move_touch = Vector2(0, -1) if d.length() > 0.4 else Vector2.ZERO
+		if st and t % 6 < 3 and d.length() > 0.8: press("pound")
+		else: rel("pound")
+		await _f(1)
+	stop(); rel("pound"); check("Hauklotz besiegt", h.leben == 0, "%.0f s, %d mal erwischt" % [t / 60.0, weh]); await _f(260); await _licht_hol("burg4")
+func aqua_burg5() -> void:
+	var g := Game.level.get_node("Glockenspiel") as Glockenspiel; var u := g.to_global(g.uhr); await _wasser(u.x + 1.0, u.y + 3.0, u.z + 1.0); Game.aufsatz = "kugeln"; var t := 0; var fehl := false
+	await _bis(func() -> bool: return g.z != Glockenspiel.Z.WARTET, 200); check("Spieluhr faengt an", g.z == Glockenspiel.Z.SPIELT)
+	while g.z != Glockenspiel.Z.FERTIG and t < 60:
+		t += 1; await _bis(func() -> bool: return g.z in [Glockenspiel.Z.DRAN, Glockenspiel.Z.FERTIG], 900); if g.z != Glockenspiel.Z.DRAN: break
+		var nr: int = g._folge[g._n]; if not fehl and g.runde == 1: fehl = true; nr = (nr + 1) % 5
+		var w := g.to_global(Glockenspiel.ORT[nr] + Vector3(0, -1.2, 8.0)); await _schw(w, 0.5, 4.0); await _f(40); var d: Vector3 = g._g[nr].mitte() - p.schwimm.mitte(); p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; Game.cam.pitch = atan2(d.y, Vector2(d.x, d.z).length()) / 1.35 - 0.22; await _f(3); Game.kalt.erase("kugeln"); press("gadget"); await _f(2); rel("gadget"); await _f(40)
+		if nr != g._folge[mini(g._n, g._folge.size() - 1)] and g.runde == 1 and g.z == Glockenspiel.Z.PAUSE: check("Falsche Glocke: dieselbe Runde noch einmal", g.runde == 1)
+	check("Alle drei Melodien", g.z == Glockenspiel.Z.FERTIG, "Runde %d" % g.runde); await _f(260); await _licht_hol("burg5")
+func aqua_burg6() -> void:
+	var o := Vector3(-40, 7, 14); await _wasser(o.x, o.y + 1.5, o.z + 10.0, PI); check("Hinein", await _schw(o + Vector3(0, 1.6, 3.0), 0.9, 4.0)); var R: Array = Game.level.get_children().filter(func(n: Node) -> bool: return n is Zahnradpaar); check("Drei Paare", R.size() == 3)
+	for z: Zahnradpaar in R:
+		var c := z.global_position; var unten := c + Vector3(3.0, -2.2, 0); await _schw(unten, 0.6, 5.0); p.inv = 0.0
+		var nie := true                                                       # ohne Aufsatz liegt nie ein Weg frei
+		for i in 500: await _f(1); if z.frei(z._r[0], Vector3(3, 0, 0)) > 0.36 and z.frei(z._r[1], Vector3(3, 0, 0)) > 0.36: nie = false
+		check("Von allein geht nie ein Weg auf", nie); var ok := false
+		for v in 4:
+			await _schw(unten, 0.5, 2.0); Game.aufsatz = "zeit"; await _zeit_frei(); var r := z._r[0]
+			await _bis(func() -> bool: return absf(wrapf(r.w - signf(z.tempo) * 0.0, -PI, PI)) < 0.08, 900); await _zeit(r.k.global_position + Vector3(0, 0, 0)); if not r.stop.steht: print("      nicht angehalten"); continue
+			await _bis(func() -> bool: return not r.stop.steht or z.frei(z._r[1], Vector3(3, 0, 0)) > 0.9 and z.frei(r, Vector3(3, 0, 0)) > 0.5, 400); await _schw(c + Vector3(3.0, 2.3, 0), 0.6, 1.2, true); if p.schwimm.mitte().y > c.y + 1.2: ok = true; break
+		check("Durch das Paar bei %.0f" % (c.y - 7.0), ok, str((p.global_position - o).snapped(Vector3.ONE * 0.1))); p.hp = Game.hp_max()
+	await _schw(o + Vector3(2.7, 24.4, 0.6), 0.6, 4.0); await _f(20); check("Licht oben", Game.has_light("aqua", "burg6")); await _f(240); await _schw(o + Vector3(0, 25.4, -3.0), 0.5, 4.0); check("Durch die Klappe hinaus", await _schw(o + Vector3(0, 25.6, -9.0), 1.0, 4.0), str((p.global_position - o).snapped(Vector3.ONE * 0.1)))
 func aqua_kies1() -> void:
 	var m: Array = get_tree().get_nodes_in_group("g_muscheln"); check("Sechs Muscheln mit Perle", m.size() == 6, str(m.size())); m.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.x > b.position.x); var n := 0
 	for q: Muschel in m:
