@@ -208,6 +208,11 @@ func himmelbett() -> void:
 	for q: Array in [[0, -13.7, 3.4, 90], [0, -13.7, 11.6, 90], [0, 13.7, 3.4, 90], [0, 13.7, 11.6, 90], [0, -9.1, 15.7, 0], [1, -1.5, 15.7, 0], [1, 5.6, 15.7, 0]]: glatt(glb("bettrolle%d" % q[0], m + Vector3(q[1], -0.04, q[2]), q[3]))
 	laterne("Himmelbett", "Himmelbett", g(5.0, -101.0), 0.0); laterne("Bettkante", "Bettkante", m + Vector3(12.7, 0.0, 14.9), PI)
 	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z)); obendrauf(o); kissenrennen()
+	# Gemach: Paravent mit Morgenmantel, Kissenberg, Waermflasche, Hocker mit Strickzeug
+	voll("paravent", -24.5, -113.0, 48); voll("kissenberg", 9.0, -162.5, 186); voll("waermflasche", 25.6, -141.0, 158); voll("hocker", -19.0, -104.6, 20); voll("wollknaeuel1", -14.0, -101.6, 30, 1.3); voll("wollknaeuel2", -16.6, -98.8, 200)
+	for q: Array in [[11.0, -95.4], [-11.0, -95.4], [-31.0, -126.4], [30.6, -131.0], [-10.6, -164.4], [22.0, -158.0]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("bettwanze", -12.0, -158.6); gegner_("bettwanze", 17.6, -101.0); gegner_("klingler", 27.0, -150.0); gegner_("wutkissen", -28.0, -119.0); gegner_("wutkissen", -2.0, -160.0)
+	kiste(-31.5, -111.0); kiste(16.0, -165.2); kiste(0.0, -166.6); line(Vector2(0.0, -94.0), Vector2(0.0, -110.0), 6); for i in 6: var w_ := lerpf(0.5, 1.25, i / 5.0); coins([g(sin(w_) * 30.0, -136.0 - cos(w_) * 30.0, 0.75)])
 ## rodel1, rodel2: vom Podest neben dem Bett bis auf das grosse Kissen auf der Schafweide
 func kissenrennen() -> void:
 	var a := Vector3(29, 26, -119); var yw := rad_to_deg(atan2(1.02, -1.10)); var b := Basis(Vector3.UP, deg_to_rad(yw)); glatt(glb("rodeltor", a, yw)); for q: Vector3 in [Vector3(0, 0, -1.5), Vector3(0, 0, -4.5)]: var c := a + b * q; belegt.append(Vector3(c.x, 4.2, c.z))
