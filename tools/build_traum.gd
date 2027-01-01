@@ -207,7 +207,20 @@ func himmelbett() -> void:
 	for q: Array in [[-15.0, 17.0, 0], [15.0, 17.0, 180], [-15.0, -17.0, 0], [15.0, -17.0, 180]]: glb("vorhang", o + Vector3(q[0], 8.6, q[1]), q[2])
 	for q: Array in [[0, -13.7, 3.4, 90], [0, -13.7, 11.6, 90], [0, 13.7, 3.4, 90], [0, 13.7, 11.6, 90], [0, -9.1, 15.7, 0], [1, -1.5, 15.7, 0], [1, 5.6, 15.7, 0]]: glatt(glb("bettrolle%d" % q[0], m + Vector3(q[1], -0.04, q[2]), q[3]))
 	laterne("Himmelbett", "Himmelbett", g(5.0, -101.0), 0.0); laterne("Bettkante", "Bettkante", m + Vector3(12.7, 0.0, 14.9), PI)
-	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z))
+	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z)); obendrauf(o)
+func punkt_(p: Vector3) -> Array: return [p.x, p.y, p.z, "takt"]
+## bett2: Nachttisch, Laeufer, Sausekissen, Ring und Sternplatten bis aufs Dach
+func obendrauf(o: Vector3) -> void:
+	var n := o + Vector3(-29, 0, -10); n.y = y(n.x, n.z) - 0.05; var h := n.y + 12.06 - o.y; glatt(glb("nachttisch", n)); belegt.append(Vector3(n.x, 7.6, n.z)); belegt.append(Vector3(n.x, 4.5, n.z + 7.0)); var t := Vector3(n.x, n.y + 12.05, n.z)
+	glatt(glb("tischlampe", t + Vector3(-3.0, 0, -2.5), 20)); schein(t + Vector3(-3.0, 5.8, -2.5), 0, 13.0, 2.2); glatt(glb("buecher1", t + Vector3(2.7, 0, 2.4), 6)); glatt(glb("buecher0", t + Vector3(2.9, 0, -2.2), -14)); glatt(glb("milchglas", t + Vector3(0.2, 0, -3.6), 30)); glatt(glb("keksteller", t + Vector3(-3.3, 0, 0.3))); glatt(glb("lesebrille", t + Vector3(-1.7, 0, 4.3), 0, 0.8))
+	for q: Vector3 in [n + Vector3(0, 10.4, 12.0), n + Vector3(0, 16.4, 6.9)]: ent(s(Griffring.new(), {"model": "mondring0"}), "Ring", q, 0)
+	laterne("Nachttisch", "Nachttisch", t + Vector3(-4.7, 0, 4.1), PI)
+	var a := o + Vector3(-19.5, 20.6, -20.0); glb("gardinenstange", o + Vector3(-19.5, 26.0, 0)); ent(s(Laeufer.new(), {"unten": t + Vector3(1.9, 5.06, 2.6) - a, "oben": Vector3(-0.5, -0.04, 1.5)}), "Laeufer", a)
+	ent(Sausekissen.new(), "Sausekissen", o + Vector3(-19.5, 26.0, -12.0)); var b := o + Vector3(-19.5, 20.6, 19.0); var hb := glb("haengebrett", b); hb.name = "Haengebrett"; var k := StaticBody3D.new(); k.name = "Brettkoerper"; k.position = b; k.add_to_group("glatt", true); own(k); kasten(k, Vector3(4.4, 0.42, 3.4), Vector3(0, -0.16, 0))
+	ent(s(Griffring.new(), {"model": "mondring1", "fahrt": Vector3(0, 1.2, 0), "dauer": 4.0}), "Ring", o + Vector3(-9.6, 22.4, 30.2), 40); var c := wolke(-1.5, o.y + 21.4, BETT.z + 33.0, 20, true); var w: Array = [punkt_(b), punkt_(o + Vector3(-9.6, 22.4, 30.2)), c]
+	for q: Array in [[4.8, 22.3, 32.6, {"gross": 0.95}], [10.6, 23.3, 30.4, {"gross": 0.9, "travel": Vector3(0, 0, -2.4), "period": 3.6}], [12.6, 24.3, 23.6, {"gross": 0.85}]]: w.append(nplatte(STERN, o + Vector3(q[0], q[1], q[2]), rng.randf() * 360, q[3]))
+	weg("bett2", w + [punkt_(o + Vector3(12.5, 25.6, 16.5))]); licht("bett2", o + Vector3(0, 29.9, 3.0)); ent(s(Rueckfeder.new(), {"height": 17.0, "merke": "feder_tisch", "oben": t + Vector3(-1.0, 0, 3.0)}), "Rueckfeder", g(n.x, n.z + 10.6)); ent(s(Rueckfeder.new(), {"height": 24.0, "merke": "feder_brett", "oben": b}), "Rueckfeder2", g(b.x - 4.2, b.z + 1.0))
+	glb("bettvorleger", g(-24.6, -129.6, 0.03), 12); voll("pantoffel0", -25.9, -129.8, -76); voll("pantoffel1", -23.9, -126.0, -101)
 func bewuchs() -> void:
 	var W := [Boden.WIESE, Boden.SAND]; var H := ["haekelblume0", "haekelblume1", "haekelblume2", "haekelblume3"]
 	for q: Array in [[Vector2(106.7, 39.4), 40.0, 1.0], [Vector2(165, 73), 15.0, 0.16], [Vector2(0, 83.5), 44.0, 0.25], [Vector2(-72, 121), 15.0, 0.10]]:

@@ -74,6 +74,7 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"test_weg": _merk("Wer mitten im Test geht, fängt von vorn an.\nSetz dich wieder auf die Bank, wenn du so weit bist.", 4.5)
 		"test_durch": _merk("Durchgefallen! Setz dich wieder auf die Bank,\ndann gibt es neue Fragen.", 4.5)
 		"test_eins": _merk("Alle neun geschafft" + (", und das ohne einen Fehler!" if a == 0 else (" mit nur einem Fehler!" if a == 1 else "! Zwei Fehler sind erlaubt.")), 4.5)
+		"rueckfeder": if not Game.flags.has("rueckfeder_text"): Game.flags["rueckfeder_text"] = true; _merk("Unten ist eine Feder herausgesprungen. Falls du runterfällst,\nbist du damit gleich wieder hier oben.", 4.5)
 		"murmel_los": _merk("Die Murmel rollt dir unter den Füßen weg.\nLauf gegen und spring rechtzeitig über die Balken!", 4.5)
 		"wecker_noch": _merk("Der ist aus. " + ("Jetzt fehlt nur noch einer." if a == 1 else "Zwei laufen noch herum.") if a > 0 else "Alle drei Wecker sind aus. Endlich Ruhe!", 3.5)
 		"brumm_los": _merk("Brummbert ist wach! Lock ihn in einen Klotzturm.\nWenn ihm schwindlig ist, spring ihm auf den Knopf.", 5.0)

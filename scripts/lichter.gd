@@ -127,7 +127,7 @@ const L := {"insel": [], "suess": [
 	{"id": "alb3", "g": "Albtraum-Ecke", "name": "Tag und Nacht", "mit": "schirm", "tipp": "Die dunklen Platten gibt es nur bei Nacht, die hellen nur bei Tag. Mach den Schirm im richtigen Moment auf und zu."},
 	{"id": "alb4", "g": "Albtraum-Ecke", "name": "Der Prüfungstraum", "tipp": "Setz dich in die Schulbank. Es kommen Fragen dran, die du alle beantworten kannst."},
 	{"id": "bett1", "g": "Himmelbett", "name": "Königin Daunela", "mit": "schirm", "tipp": "Oben im Himmelbett. Die Wachen lassen dich mit vierzehn Lichtern hinauf."},
-	{"id": "bett2", "g": "Himmelbett", "name": "Auf dem Baldachin", "mit": "alle", "tipp": "Ganz oben auf dem Baldachin. Dafür brauchst du alle vier Aufsätze."},
+	{"id": "bett2", "g": "Himmelbett", "name": "Auf dem Baldachin", "mit": "alle", "tipp": "Ganz oben auf dem Baldachin. Der Weg fängt am Nachttisch neben dem Bett an, und du brauchst alle vier Aufsätze."},
 	{"id": "rodel1", "g": "Himmelbett", "name": "Kissenrodeln", "tipp": "Neben dem Himmelbett liegt ein Kissen auf der Rutschbahn. Setz dich drauf und fahr durch die Ringe."},
 	{"id": "rodel2", "g": "Himmelbett", "name": "Die Meisterzeit", "tipp": "Kuno hält einen Rekord auf der Rutschbahn. Unterbiete ihn."},
 ]}

@@ -2174,7 +2174,7 @@ func _gleit(x: float, z: float, folgt: Node3D = null) -> bool:
 		if folgt: x = folgt.global_position.x; z = folgt.global_position.z
 		var d := steer(x, z); if d < 0.9: steer(x, z, d * 0.45)
 		if d < 0.45: rel("jump")
-		await _f(1); if p.is_on_floor(): break
+		await _f(1); if p.is_on_floor() and t > 4: break
 	rel("jump"); stop(); return p.is_on_floor() and Vector2(p.global_position.x - x, p.global_position.z - z).length() < 2.4
 func traum_auf17() -> void:
 	_klatsch(); await _f(5); var w: Array = (l.get_meta("ringe") as Dictionary)["mond1"]; var R: Array = []
@@ -2351,6 +2351,65 @@ func traum_auf26() -> void:
 	p.hp = Game.hp_max(); var vor := 0; _schaden = 0; var t := await _daunela(b, 0, 60 * 300); check("Koenigin besiegt", b.hp <= 0, "hp=%d nach %d s, %d mal getroffen worden" % [b.hp, t / 60, _schaden]); await _f(160); vor = _schaden
 	check("Birne liegt da", _leuchte("bett1") != null and _leuchte("bett1").da); await _hol("bett1"); check("Sie schlaeft und tut nichts mehr", b.freund and not b.is_in_group("hittable")); await put(o.x, o.y + 0.3, o.z + 2.0); await _f(200); check("kein Schaden mehr", _schaden == vor)
 ## In Runde 2 sterben, danach geht es mit voller Runde 2 weiter; wer weggeht, findet sie schlafend
+## Auf dem Baldachin: zwei Ringe, drei Scheiben, das sausende Kissen anhalten, dritter Ring, Sternplatten in einer Nacht
+func _knall(s: Node3D) -> void:
+	for v in 6:
+		if not s.is_in_group("hittable"): return
+		var d: Vector3 = s.mitte() - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; Game.cam.pitch = clampf(-atan2(d.y - 1.2, Vector2(d.x, d.z).length()), -0.6, 0.6); await _f(4); press("gadget"); await _f(2); rel("gadget"); await _bis(func() -> bool: return not s.is_in_group("hittable"), 50)
+func _bett2(v: int) -> bool:
+	var W: Array = l.get_meta("wege")["bett2"]; var la := l.get_node("Laeufer") as Laeufer; var k := l.get_node("Sausekissen") as Sausekissen; var o := Vector3(0, 26, -136); var R: Array = l.get_children().filter(func(n: Node) -> bool: return n is Griffring and Vector2(n.position.x + 15.0, n.position.z + 130.0).length() < 30.0)
+	p.inv = 99999; Game.aufsatz = "hand"
+	if v == 0:
+		await put(-29, 26.3, -130, PI); if not await _an_ring(R[0]): print("      Ring 0 verfehlt"); return false
+		await _gleit(-29, -140.6); print("      Schublade ", p.global_position.snapped(Vector3.ONE * 0.1)); await _f(10); if p.global_position.y < 32.0: return false
+		await go(-29, -140.0, 0.4, 2.0); if not await _an_ring(R[1]): print("      Ring 1 verfehlt"); return false
+		await _gleit(-29, -143.4); print("      Nachttisch ", p.global_position.snapped(Vector3.ONE * 0.1)); await _f(20); if p.global_position.y < 37.5: return false
+	else: await put(-29.6, 38.4, -143.6, 0.0)
+	# Buecher
+	await go(-29.9, -145.6, 0.4, 3.0); await go(-29.6, -148.0, 0.3, 3.0); await _gleit(-26.6, -148.3); print("      Buch 1 ", p.global_position.snapped(Vector3.ONE * 0.1)); await _gleit(-26.4, -143.9); print("      Buch 2 ", p.global_position.snapped(Vector3.ONE * 0.1)); if p.global_position.y < 42.5: return false
+	if v == 0: # ohne den Laeufer hinueber geht es nicht
+		pass
+	Game.aufsatz = "kugeln"; await _f(6); for s: Array in la._scheiben: await _knall(s[0])
+	check("Alle drei Scheiben getroffen", la.z > 0) if v == 0 else null; await _bis(func() -> bool: return la.z == 2, 120); var h: Vector3 = la.global_position
+	await go(h.x - 0.2, h.z + 0.4, 0.6, 4.0); print("      Brett ", p.global_position.snapped(Vector3.ONE * 0.1)); if p.global_position.y < 46.0: return false
+	# Kissen in Reichweite anhalten
+	Game.aufsatz = "zeit"; Game.kalt["zeit"] = 0.0; await go(h.x, h.z - 1.1, 0.25, 2.0); p.yaw = 0.0; Game.cam.yaw = PI; await _f(8)
+	await _bis(func() -> bool: return k.global_position.z > -147.5 and k.global_position.z < -139.0 and k.ort(k.t + 0.05).z < k.global_position.z, 600); press("gadget"); await _f(2); rel("gadget"); await _f(2); print("      Kissen steht bei ", snappedf(k.global_position.z, 0.1), " ", k.sb.steht); if not k.sb.steht: return false
+	await _gleit(0, 0, k) if Vector2(p.global_position.x - k.global_position.x, p.global_position.z - k.global_position.z).length() < 9.0 else await _weit(k.global_position.x, k.global_position.z); print("      Auf dem Kissen ", p.global_position.snapped(Vector3.ONE * 0.1), " rest ", snappedf(k.sb.rest, 0.1)); if p.global_position.y < 45.5: return false
+	await _weit(W[0][0], W[0][2]); print("      Eckbrett ", p.global_position.snapped(Vector3.ONE * 0.1)); await _f(6); if p.global_position.y < 46.0: return false
+	Game.aufsatz = "hand"; Game.kalt["hand"] = 0.0; await go(W[0][0] + 1.2, W[0][2] + 0.8, 0.3, 2.0); if not await _an_ring(R[2]): print("      Ring 2 verfehlt"); return false
+	await _gleit(W[2][0], W[2][2]); print("      Wolke ", p.global_position.snapped(Vector3.ONE * 0.1)); await _f(10); if p.global_position.y < 46.5: return false
+	Game.aufsatz = "schirm"; Game.kalt["schirm"] = 0.0; var P: Array = l.get_children().filter(func(n: Node) -> bool: return n is Nachtplatte and n.position.y > 47.0 and Vector2(n.position.x - 10.0, n.position.z + 106.0).length() < 12.0); P.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.y < b.position.y); await go(W[2][0] + 1.6, W[2][2], 0.3, 2.0); p.schirm.los(); await _f(4)
+	for q: Node3D in P: if not await _gleit(0, 0, q): print("      Platte verfehlt ", p.global_position, q.global_position); return false
+	await _gleit(12.6, -119.6); print("      Dach ", p.global_position.snapped(Vector3.ONE * 0.1), " Nacht noch ", snappedf(p.schirm.rest, 0.1)); return p.global_position.y > 50.5
+func _weit(x: float, z: float) -> bool: # Weitsprung: Dash und sofort springen
+	steer(x, z); await _f(4); press("pound"); await _f(5); rel("pound"); steer(x, z); await _f(3); press("jump")
+	for t in 200:
+		var d := steer(x, z); var tempo := Vector2(p.velocity.x, p.velocity.z).length(); if tempo > d * 3.4: steer(2.0 * p.global_position.x - x, 2.0 * p.global_position.z - z)
+		if d < 4.6: rel("jump")
+		await _f(1); if p.is_on_floor() and t > 6: break
+		if OS.has_environment("SPUR") and t % 6 == 0: print("        ", t, " ", p.global_position.snapped(Vector3.ONE * 0.1), " v ", p.velocity.snapped(Vector3.ONE * 0.1), " st ", p.st)
+	rel("jump"); stop(); return p.is_on_floor()
+func traum_auf28() -> void:
+	Game.merke("traum", "bett1"); var gut := false
+	# Abkuerzen: von den Buechern ohne Laeufer aufs Brett, vom dritten Ring gleich aufs Dach
+	for v in 2:
+		await put(-26.4, 43.3, -143.0, PI); p.inv = 99999; if v == 0: await _gleit(-20.6, -154.6)
+		else: await _weit(-20.6, -154.6)
+		check("Ohne Laeufer nicht aufs Brett", p.global_position.y < 46.0 or not p.is_on_floor(), str(p.global_position))
+	var dr: Node3D = l.get_children().filter(func(n: Node) -> bool: return n is Griffring and Vector2(n.position.x + 9.6, n.position.z + 105.8).length() < 1.0)[0]
+	for v in 2:
+		Game.aufsatz = "hand"; Game.kalt["hand"] = 0.0; await put(-18.2, 46.8, -116.0, 0.4); print("      Ring ", await _an_ring(dr), p.global_position, p.velocity); press("jump"); var hoch := 0.0
+		for i in 200:
+			steer([-9.6, -14.0][v], -119.5); await _f(1); hoch = maxf(hoch, p.global_position.y); if p.is_on_floor(): break
+		rel("jump"); stop(); check("Vom Ring nicht gleich aufs Dach", p.global_position.y < 50.0, "%s hoechstens %.1f" % [p.global_position, hoch])
+	for v in 6: gut = await _bett2(v); if gut: break
+	check("Auf dem Baldachin", gut, str(p.global_position)); check("Federn sind herausgeklappt", (l.get_node("Rueckfeder") as Rueckfeder)._da and (l.get_node("Rueckfeder2") as Rueckfeder)._da)
+	for q: Array in [["Rueckfeder", Vector3(-29.5, 38.0, -142.0)], ["Rueckfeder2", Vector3(-19.5, 46.6, -117.0)]]:
+		var f := l.get_node(q[0]) as Node3D; await put(f.position.x, f.position.y + 2.4, f.position.z); await _bis(func() -> bool: return p.velocity.y > 10.0, 60); for i in 30: await _f(1)
+		for i in 200: steer(q[1].x, q[1].z); await _f(1); if p.is_on_floor(): break
+		stop(); await _f(5); check(q[0] + " bringt hinauf", p.global_position.distance_to(q[1]) < 3.0, str(p.global_position))
+	await _hol("bett2")
 func traum_auf27() -> void:
 	var b := l.get_node("Daunela") as Daunela; var o := b.home; await put(o.x + 10.6, o.y + 0.2, o.z + 15.0, PI); check("Laterne Bettkante ist an", p.checkpoint.distance_to(o + Vector3(12.7, 0, 14.9)) < 4.0, str(p.checkpoint)); await go(o.x + 2.0, o.z + 9.0); await _bis(func() -> bool: return b.st == Daunela.K.KAMPF, 300); b.hp = 3; b._raeum(); b._los(); await _f(200); check("Vier Lampen laufen am Rand", b._lampen.size() == 4)
 	p.inv = 0; while p.hp > 0 and not p._dead: p.inv = 0; p.hurt(p.global_position + Vector3.FORWARD, 1.0); await _f(3)

@@ -259,7 +259,14 @@ def alb():
     save("richtig", raum(mix(spiel(10, [(0, .5, 79, 90), (.11, .9, 84, 100)], .8, aus=.9), q("orch", "Triangle6-HitM_v1_rr1_Sum", .6, 1.2, .2, .11)), .6, .10), wie="bereit")
     save("falsch", raum(mix(q("orch", "Claves1_Hit_v3_rr1_Sum", .1, .62, .7), q("floete", "Wobble Fall", .55, .9, .55, .04, hi=2600), q("orch", "BDrumNewhit_v7_rr1_Sum", .3, 1.1, .5, .05)), .5, .08), wie="hoppla")
     reihe("diele", lambda i: raum(mix(q("rpg", f"creak{i + 1}", .32, [1.5, 1.35, 1.6][i], .8, an=.02, aus=.1), q("imp", f"impactWood_light_00{i}", .07, .9, .5)), .3, .06), n=3, wie="crate", dazu=-4)
-    daunela()
+    daunela(); tisch()
+def tisch():
+    """Auf den Baldachin: Gardinenringe sausen ueber die Stange, der Laeufer rollt sich aus und wieder ein"""
+    rg = lambda t, a, k, r: mix(*[q("imp", f"impactMetal_light_00{i % 5}", .05, r * (1.5 + .11 * (i % 4)), a * (.5 + .5 * np.sin(np.pi * (i + .5) / k)), t + .034 * i) for i in range(k)])
+    reihe("gardine", lambda i: raum(mix(rg(0, .22, 17 + 2 * i, [1., .94, 1.07][i]), q("rpg", f"metalLatch", .10, 1.5, .25, .62), q("m", "WHSH_WhooshMedium_OS_01", None, [.95, .9, 1.][i], .5), q("rpg", f"cloth{i + 1}", .35, .9, .5, .05)), .7, .10), n=3, wie="whoosh")
+    save("laeufer_auf", raum(mix(*[q("imp", f"impactSoft_medium_00{i % 5}", .12, 1.15 - .05 * i, .35 + .06 * i, .085 * i) for i in range(8)], q("rpg", "cloth4", .6, .62, .9), q("m", "WHSH_WhooshMedium_OS_01", None, .8, .5, .05)), .5, .08), wie="slam", dazu=-3)
+    save("laeufer_plumps", raum(mix(q("imp", "impactSoft_heavy_001", .35, .72, 1.), q("rpg", "cloth2", .35, .8, .7, .02), q("imp", "impactWood_heavy_000", .12, .8, .25)), .5, .08), wie="slam", dazu=-2)
+    save("laeufer_zu", raum(mix(*[q("imp", f"impactSoft_medium_00{i % 5}", .10, .85 + .05 * i, .5 - .03 * i, .125 * i) for i in range(10)], q("rpg", "cloth3", .8, .55, .8), q("rpg", "cloth1", .5, .7, .6, .7)), .5, .08), wie="slam", dazu=-5)
 def _stimme(d, hz, form, hell=2400, luft=.25, gut=4., q_=None):
     """Eine Stimme aus einer gesungenen Aufnahme, Ton fuer Ton neu zusammengesetzt; hz(k) = Tonhoehe, k laeuft von 0 bis 1"""
     n = int(d * SR); t = np.arange(n) / SR; k = t / d; oo = roh("tier", "ooh"); o = np.where(np.abs(oo) > .1)[0]; kern = oo[o[0] + 1500:o[0] + 1500 + int(.16 * SR)]; kern = kern * np.hanning(len(kern)); hopp = len(kern) // 4; s = np.zeros(n + 3 * len(kern)); h = hz(k)
