@@ -7,6 +7,7 @@ extends Node3D
 @export var sammelt := 1.2                        ## wie stark sie zur Mitte zieht
 @export var sichtbar := true
 @export var zahl := 40                            ## Blasen, die mitschwimmen
+@export var zieht := true                         ## false: nur das Bild, den Zug rechnet jemand anderes
 var an := true
 var k := 1.0
 var laenge := 0.0
@@ -45,10 +46,13 @@ func ort(s: float) -> Vector3:
 	for i in _p.size() - 1: if _l[i + 1] >= s: return _p[i].lerp(_p[i + 1], (s - _l[i]) / maxf(0.001, _l[i + 1] - _l[i]))
 	return _p[_p.size() - 1]
 func setze(a: bool) -> void: an = a
+## Die Streifen laufen schneller oder langsamer, ohne zu springen
+func tempo(v: float) -> void: if _mt: _weg_ += v * get_physics_process_delta_time(); _mt.set_shader_parameter("weg", _weg_); _mt.set_shader_parameter("tempo", 0.0)
+var _weg_ := 0.0
 func _physics_process(dt: float) -> void:
 	var z := 1.0 if an else 0.0
 	if k != z: k = move_toward(k, z, dt * 1.5); if _mt: _mt.set_shader_parameter("k", k); _m.visible = k > 0.01
-	var p := Game.player; if p == null or k < 0.05 or p.st != Nilo.S.SWIM and p.st != Nilo.S.HURT or not p.schwimm.nass: return
+	var p := Game.player; if p == null or not zieht or k < 0.05 or p.st != Nilo.S.SWIM and p.st != Nilo.S.HURT or not p.schwimm.nass: return
 	var o := p.schwimm.mitte(); if o.distance_to(_p[0]) > laenge + 8.0: return
 	var b := bei(o); if b.d > radius: return
 	var f := k * clampf((radius - float(b.d)) / (radius * 0.35), 0.0, 1.0); p.sog += (b.dir as Vector3) * kraft * f + ((b.o as Vector3) - o) * sammelt * f

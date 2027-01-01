@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); bewuchs(); pflanzen()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); filterwerk(); bewuchs(); pflanzen()
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
@@ -171,6 +171,32 @@ func taucher() -> void:
 	ent(Schrubb.new(), "Schrubb", Vector3(99.96, 26, -47), -90); licht("putz1", Vector3(93.5, 26, -47), "schrubb"); laterne("Ostscheibe", "Die Ostscheibe", g(90, -58), -PI / 2)
 	# ---- Der alte Wels: Bett und Rundreise durchs ganze Becken
 	var w := Welsritt.new(); var bett := Vector3(77, 4.42, -66); w.punkte = PackedVector3Array([bett, Vector3(67, 8, -69), Vector3(50, 13, -71), Vector3(34, 19, -70), Vector3(18, 22, -69), Vector3(0, 19, -67), Vector3(-18, 18, -66), Vector3(-40, 22, -67), Vector3(-62, 23, -67), Vector3(-86, 22, -61), Vector3(-94, 21, -42), Vector3(-93.5, 19, -18), Vector3(-90, 17, 2), Vector3(-88, 17, 12), Vector3(-76, 15, 36), Vector3(-52, 18, 48), Vector3(-26, 17, 54), Vector3(0, 18, 50), Vector3(20, 18, 38), Vector3(30, 22, 20), Vector3(32, 26, -2), Vector3(38, 27, -22), Vector3(36, 24, -44), Vector3(42, 18, -62), Vector3(58, 13, -71), Vector3(72, 10, -69)]); ent(w, "Wels", bett, -90); licht("wels1", bett + Vector3(-1.0, 4.2, 0), "wels")
+## Hinter der Nordwand: Halle x -60..40, y 0..30, z -134..-84.2; dahinter der Orgelsaal, im Westen der Wartungsschacht
+func filterwerk() -> void:
+	ent(Filterrad.new(), "Filterrad", Vector3(-10, 11, -80)); licht("filter1", Vector3(-10, 11, -83.5), "rad"); laterne("Filtertor", "Vor dem großen Rad", g(-22.5, -66.0), 0.4)
+	glatt(glb("filterhalle", Vector3.ZERO)); laterne("Filterhalle", "Filterwerk", Vector3(-3.5, 0, -88.5), PI)
+	# ---- Schwamm
+	glatt(glb("filterschwamm", Vector3.ZERO)); var sg := Schwammgang.new(); sg.weg = PackedVector3Array(bahn_("schwamm")); ent(sg, "Schwammgang", Vector3.ZERO); var w := bahn_("schwamm"); licht("filter2", w[-1]); laterne("Schwamm", "Der große Schwamm", Vector3(-19.5, 0, -104.5), -0.6)
+	# ---- Das lange Rohr
+	glatt(glb("langrohr", Vector3.ZERO)); var gs := Gegenstrom.new(); gs.punkte = PackedVector3Array(bahn_("rohr")); ent(gs, "Gegenstrom", Vector3.ZERO); licht("filter3", Vector3(-54.5, 26, -94)); laterne("Langrohr", "Das lange Rohr", Vector3(22.5, 0, -87.5), 0.9)
+	var ab := Stroemung.new(); ab.punkte = PackedVector3Array([Vector3(-54.5, 24.4, -94), Vector3(-54.5, 20.5, -94), Vector3(-54.5, 15.5, -94)]); ab.radius = 1.9; ab.kraft = 16.0; ent(ab, "Auslass", Vector3(-54.5, 24, -94))
+	# ---- Rohrpost
+	glatt(glb("rohrpost", Vector3.ZERO)); var rp := Rohrpost.new(); rp.punkte = PackedVector3Array(bahn_("post")); rp.weichen = PackedFloat32Array(W_["weichen"]); var nb: Array = []
+	for q: Array in W_["stummel"]: var z: PackedVector3Array = []; for v: Array in q: z.append(Vector3(v[0], v[1], v[2])); nb.append(z)
+	rp.abzweig = nb; ent(rp, "Rohrpost", Vector3(4, 10, -102)); licht("filter4", Vector3(1.0, 17.5, -109.0), "rohrpost"); laterne("Rohrpost", "Die Rohrpost", Vector3(20.5, 0, -96.5), 0.4)
+	# ---- Wartungsschacht
+	glatt(glb("schacht", Vector3.ZERO)); ent(Wartung.new(), "Wartung", Vector3(-69, 0, -93)); licht("filter5", Vector3(-78.8, 32.8, -93)); laterne("Wartung", "Der Wartungsschacht", Vector3(-57.2, 0, -97.4), PI / 2)
+	# ---- Maschinen und was dazwischen wohnt
+	for q: Array in [[-3, -126.5, 180], [12, -127.0, 180], [31, -104, -90]]: glatt(glb("pumpe", Vector3(q[0], 0, q[1]), q[2]))
+	for q: Array in [[-22.0, -128.5], [-27.5, -128.5], [-16.5, -128.5]]: glatt(glb("patrone", Vector3(q[0], 0, q[1])))
+	for q: Array in [[-20, 9, -133.35, 0, 2], [10, 9, -133.35, 0, 2], [-59.35, 9.5, -109, 90, 0], [39.35, 9.5, -109, -90, 0], [10, 9.5, -84.85, 180, 2], [-30, 9.5, -84.85, 180, 2]]: lampe_(Vector3(q[0], q[1], q[2]), Vector3(0, q[3], 0), q[4], 24.0, 2.6)
+	for q: Array in [[-25.5, 5.6, -133.85, 0], [-31.5, 5.6, -133.85, 0], [6.0, 6.2, -133.85, 0], [39.85, 6.0, -98.5, -90], [39.85, 6.0, -117, -90], [-59.85, 6.0, -101, 90]]: glb("manometer", Vector3(q[0], q[1], q[2]), q[3], 1.3)
+	for q: Array in [[20.0, 5.2, -132.7, 0], [-44.0, 6.0, -132.55, 0], [-28.0, 5.4, -85.45, 180], [39.2, 5.6, -132.35, 0]]: glb("handrad", Vector3(q[0], q[1], q[2]), q[3], 1.0)
+	tier("kugelfisch", Vector3(-10, 8, -110), 0, {"art": 1}); tier("kugelfisch", Vector3(30, 20, -100), 0, {"art": 3}); tier("laternenfisch", Vector3(-22, 20, -92)); tier("laternenfisch", Vector3(2, 6, -122)); tier("krabbe", Vector3(10, 0.05, -106)); tier("krabbe", Vector3(-12, 0.05, -122))
+	igel("kreist", Vector3(-10, 12, -124), {"lang": 5.4, "sek": 5.0, "form": 0}); igel("kreist", Vector3(-10, 12, -124), {"lang": 5.4, "sek": 5.0, "phase": 0.5, "form": 0})
+	for m: float in [22.0, 40.0, 63.0]: var t := auf_(w, m); tier("laternenfisch", t.origin, 0, {"weit": 1.0} if false else {})
+	coins([Vector3(-10, 11, -90), Vector3(-10, 11.2, -96), Vector3(-10, 11.4, -104), Vector3(-10, 11.6, -112), Vector3(-10, 11.8, -120), Vector3(-10, 12, -128)])
+	for q: Array in W_["schwamm_t"]: var e: Array = q[-1]; coins([Vector3(e[0], e[1], e[2]), Vector3(e[0], e[1] + 0.7, e[2])])
 ## Plastikpflanzen, Korallen und Steine auf dem Kies, mit Abstand zu Glas, Wegen und allem, was schon dasteht
 func pflanz(m: Array, n: int, r: Rect2, sc: Vector2, abst: float, tiefer := 0.05) -> void:
 	var da := 0; var v := 0
