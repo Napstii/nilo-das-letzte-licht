@@ -28,7 +28,15 @@ func _unsinn(t: String) -> bool:
 	if _re == null: _re = RegEx.create_from_string(UNSINN)
 	return _re.search(t) != null
 func _melde(t: String) -> void: if not _gemeldet.has(t): _gemeldet[t] = true; check("Waechter: " + t.replace("\n", " / "), false)
+## FOTO=ziel,schritt[,ab[,bis]]  haelt alle <schritt> Bilder fest, was der Testspieler gerade sieht (braucht einen Bildschirm: tools/mitschau.sh)
+var _foto: PackedStringArray = OS.get_environment("FOTO").split(",", false)
+var _foto_n := 0
+func _knips() -> void:
+	_foto_n += 1; if _foto_n % int(_foto[1]) != 0 or (_foto.size() > 2 and _foto_n < int(_foto[2])) or (_foto.size() > 3 and _foto_n > int(_foto[3])): return
+	get_viewport().disable_3d = false; for i in 2: RenderingServer.force_draw(false)
+	get_viewport().get_texture().get_image().save_png("%s_%05d.png" % [_foto[0], _foto_n]); get_viewport().disable_3d = true
 func _wache() -> void:
+	if _foto.size() > 1: _knips()
 	var h := Game.hud; if h == null or not is_instance_valid(h) or h._zahl == null: return
 	for q: String in h.unsinn: _melde("Zaehler " + q)
 	h.unsinn.clear(); for q: String in [h._note_raw, h._sub.text, h._zahl.text]: if q != "" and _unsinn(q): _melde("Text: " + q)

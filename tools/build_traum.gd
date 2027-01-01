@@ -125,7 +125,7 @@ func kinderzimmer() -> void:
 	# 4 Wecker auf der Flucht
 	volk("Kuno", 21, "Kuno Wecker", "kuno", -80.4, 48.4, 40); ent(s(Weckerflucht.new(), {"mitte": g(-104.0, 27.0), "radius": Vector2(31, 23), "regal": [g(-83.4, 50.6, 0.0), g(-85.2, 51.2, 0.0), g(-87.0, 51.6, 0.0)]}), "Weckerflucht", g(-104.0, 27.0)); licht("kind4", g(-79.4, 45.0, 1.4), "wecker")
 	# 5 Brummbert
-	ent(Brummbert.new(), "Brummbert", g(-101.0, 24.5)); licht("kind5", g(-101.0, 24.5, 1.5), "brumm")
+	ent(Brummbert.new(), "Brummbert", g(-101.0, 24.5)); licht("kind5", g(-97.6, 27.4, 1.5), "brumm")
 	# 6 Aufklappbuch
 	ent(Aufklappbuch.new(), "Aufklappbuch", g(-112.0, 56.6), 180); licht("kind6", g(-112.0, 47.4, 1.5), "buch")
 	ent(Holzbahn.new(), "Holzbahn", g(-78.5, 23.5, 0.02))

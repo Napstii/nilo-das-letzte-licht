@@ -48,6 +48,7 @@ func _physics_process(dt: float) -> void:
 			var v := lerpf(5.6, 7.4, _s / lang()); _v = move_toward(_v, v * smoothstep(0.0, 4.0, lang() - _s + 0.3), dt * 4.0); _setz(dt); if int(_t * 1.1) != int((_t - dt) * 1.1): Sfx.at("kugel_rollt", _b.global_position, -7, 0.04)
 			if _z == 1:
 				if drauf():
+					var c := Game.cam; if c._manual <= 0.0: var vr := richt(minf(_s + 3.0, lang() - 1.0)); c.yaw = lerp_angle(c.yaw, atan2(-vr.x, -vr.z), 1.0 - exp(-dt * 1.9))      # Kamera schaut die Bahn entlang
 					_weg = 0.0; var r := richt(_s); var k := (richt(_s + 1.5) - richt(_s - 1.5)) / 3.0; p.global_position += (r * 0.16 * _v - k * _v * _v * 0.34) * Vector3(1, 0, 1) * dt
 				elif p.is_on_floor() or p.global_position.y < _b.global_position.y - 1.0: _weg += dt
 				if _weg > 0.25: _z = 2; _t = 0.0

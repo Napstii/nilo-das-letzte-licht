@@ -7,7 +7,7 @@ const GR := 0.80
 const TUERME := 5
 enum Z { SCHLAF, AUF, LAUERN, SAUSEN, WIRR, AUTSCH, ZU_ENDE }
 class Turm:
-	var o := Vector3.ZERO; var k: Array[Node3D] = []; var koerper: StaticBody3D; var steht := true; var t := 0.0
+	var o := Vector3.ZERO; var k: Array[Node3D] = []; var koerper: StaticBody3D; var steht := true; var baut := false; var t := 0.0
 var z := Z.SCHLAF
 var leben := 3
 var _m: Node3D
@@ -33,10 +33,10 @@ var _steht := Vector3.ZERO
 var _koerper: AnimatableBody3D
 func _ready() -> void:
 	add_child(Ent.glb("spielteppich")); _m = Node3D.new(); add_child(_m); var g := Ent.glb("brummbert"); g.scale = Vector3.ONE * GR; _m.add_child(g); _boese = g.find_child("augen_boese", true, false); _wirr = g.find_child("augen_wirr", true, false); _kopf = g.find_child("kopf", true, false); _dreh = [g]
-	_koerper = AnimatableBody3D.new(); _koerper.sync_to_physics = false; _koerper.collision_layer = 1; _koerper.add_to_group("glatt"); _m.add_child(_koerper); Ent.cyl(_koerper, 1.22, 1.9, 1.25)
+	_koerper = AnimatableBody3D.new(); _koerper.sync_to_physics = false; _koerper.collision_layer = 1; _koerper.add_to_group("glatt"); _koerper.add_to_group("duenn"); _m.add_child(_koerper); Ent.cyl(_koerper, 1.22, 1.9, 1.25)
 	for i in TUERME:
-		var t := Turm.new(); var a := TAU * (i + 0.5) / TUERME; t.o = Vector3(sin(a) * 7.2, 0.09, cos(a) * 7.2); t.koerper = StaticBody3D.new(); t.koerper.collision_layer = 1; t.koerper.position = t.o; add_child(t.koerper); Ent.box(t.koerper, Vector3(1.3, 3.6, 1.3), Vector3(0, 1.8, 0))
-		for j in 3: var k := Ent.glb("klotz_" + ["rot", "blau", "gelb", "gruen"][(i + j) % 4]); k.scale = Vector3.ONE * 0.76; add_child(k); t.k.append(k)
+		var t := Turm.new(); var a := TAU * (i + 0.5) / TUERME; t.o = Vector3(sin(a) * 7.2, 0.09, cos(a) * 7.2); t.koerper = StaticBody3D.new(); t.koerper.collision_layer = 1; t.koerper.add_to_group("duenn"); t.koerper.position = t.o; add_child(t.koerper); Ent.box(t.koerper, Vector3(1.3, 3.6, 1.3), Vector3(0, 1.8, 0))
+		for j in 3: var k := Ent.glb("klotz_" + ["rot", "blau", "gelb", "gruen"][(i + j) % 4]); k.scale = Vector3.ONE * 0.76; add_child(k); Ent.frei(k); t.k.append(k)
 		_tuerme.append(t); _stell(t)
 	_pfeil = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.5, 1.0); q.orientation = PlaneMesh.FACE_Y; _pfeil.mesh = q; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(1.0, 0.35, 0.2, 0.34); _pfeil.material_override = sm; _pfeil.visible = false; add_child(_pfeil)
 	if Game.erledigt("traum", "kind5"): z = Z.ZU_ENDE
@@ -48,7 +48,9 @@ func _stell(t: Turm) -> void:
 func _lage() -> void:
 	_kr += get_physics_process_delta_time() * _w; var wank := _kipp; var ach := Vector3(cos(_gier), 0, -sin(_gier)); var h := 0.09 + sin(minf(wank, 1.0)) * 0.72 * GR
 	_m.transform = Transform3D(Basis(ach, wank) * Basis(Vector3.UP, _kr if _w > 0.5 else _gier), _pos + Vector3.UP * h)
-func _schritt(s: Z) -> void: z = s; _t = 0.0
+func _schritt(s: Z) -> void:
+	z = s; _t = 0.0
+	if s == Z.LAUERN and _tuerme.filter(func(t: Turm) -> bool: return t.steht).size() < (2 if leben < 3 and _angeschlagen == 0 else 1): for t in _tuerme: if not t.steht: _aufbau(t)      # danebengesprungen und kein Turm mehr uebrig
 func kopf() -> Vector3: return _kopf.to_global(Vector3(0, 3.5, 0))
 func laeuft() -> bool: return z in [Z.AUF, Z.LAUERN, Z.SAUSEN, Z.WIRR, Z.AUTSCH]
 func _physics_process(dt: float) -> void:
@@ -110,8 +112,14 @@ func _getroffen(p: Nilo) -> void:
 	if leben == 2: for i in 3: _kind(i)
 	if leben == 1: for i in 2: _kind(i)
 func _aufbau(t: Turm) -> void:
-	for j in 3: var tw := create_tween(); tw.tween_property(t.k[j], "scale", Vector3.ONE * 0.05, 0.2); tw.tween_callback(func() -> void: if j == 0: _stell(t); Sfx.at("plopp", to_global(t.o), -5)
+	if t.baut: return
+	t.baut = true
+	for j in 3: var tw := create_tween(); tw.tween_property(t.k[j], "scale", Vector3.ONE * 0.05, 0.2); tw.tween_callback(func() -> void: if j == 0: _stell(t); t.baut = false; Sfx.at("plopp", to_global(t.o), -5); _platz_da(t)
 		); tw.tween_property(t.k[j], "scale", Vector3.ONE * 0.76, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+## Steht Nilo genau dort, wo der Turm wieder waechst, huepft er zur Seite
+func _platz_da(t: Turm) -> void:
+	var p := Game.player; var d := to_local(p.global_position) - t.o; if absf(d.x) > 1.05 or absf(d.z) > 1.05 or d.y > 3.6: return
+	var r := (-t.o * Vector3(1, 0, 1)).normalized() * 1.5; p.global_position = to_global(t.o + Vector3(r.x, maxf(d.y, 0.1), r.z)); p.bounce(1.2)
 func _kind(i: int) -> void: var n := Ent.glb("brummkind"); add_child(n); n.position = _pos + Vector3.UP * 0.1; _kinder.append([n, n.position, Vector3(sin(i * 2.1 + _kr), 0, cos(i * 2.1 + _kr)) * 4.0, 0.0])
 func _kleine(dt: float, p: Nilo, l: Vector3) -> void:
 	for q: Array in _kinder.duplicate():

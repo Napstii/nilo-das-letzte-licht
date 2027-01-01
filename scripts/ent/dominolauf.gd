@@ -14,8 +14,8 @@ var _ab := 0.0
 func _ready() -> void:
 	for i in steine.size():
 		var q: Array = steine[i]; var n: Array = steine[mini(i + 1, steine.size() - 1)]; var v: Array = steine[maxi(i - 1, 0)]; var s := Stein.new(); s.o = Vector3(q[0], boden, q[1]); s.h = q[2]; var ri := Vector3(n[0] - q[0], 0, n[1] - q[1]) if i < steine.size() - 1 else Vector3(q[0] - v[0], 0, q[1] - v[1]); s.d = ri.length(); s.r = ri.normalized()
-		s.b = AnimatableBody3D.new(); s.b.sync_to_physics = true; s.b.collision_layer = 1; s.b.add_to_group("glatt"); add_child(s.b); var m := Ent.glb("domino%d" % int(s.h)); for c in m.find_children("*", "StaticBody3D", true, false): c.free()
-		s.b.add_child(m); Ent.box(s.b, Vector3(2.5, s.h, 0.95), Vector3(0, s.h * 0.5, 0)); _s.append(s); _setz(s)
+		s.b = AnimatableBody3D.new(); s.b.sync_to_physics = true; s.b.collision_layer = 1; s.b.add_to_group("glatt"); s.b.add_to_group("duenn"); add_child(s.b); var m := Ent.glb("domino%d" % int(s.h)); for c in m.find_children("*", "StaticBody3D", true, false): c.free()
+		s.b.add_child(m); Ent.frei(m); Ent.box(s.b, Vector3(2.5, s.h, 0.95), Vector3(0, s.h * 0.5, 0)); _s.append(s); _setz(s)
 ## k 0 = steht, 1 = an den naechsten gelehnt, 2 = ganz unten
 func _setz(s: Stein) -> void:
 	var lehn := asin(clampf((s.d - 0.95) / s.h, 0.0, 0.95)); var w := lerpf(0.0, lehn, clampf(s.k, 0.0, 1.0)) + clampf(s.k - 1.0, 0.0, 1.0) * maxf(0.0, deg_to_rad(64.0) - lehn); var kante := s.o + s.r * 0.475; var dr := Basis(Vector3.UP.cross(s.r).normalized(), w) * Basis(Vector3.UP, atan2(s.r.x, s.r.z))

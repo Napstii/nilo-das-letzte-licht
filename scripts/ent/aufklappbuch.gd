@@ -32,7 +32,7 @@ func _ready() -> void:
 func _baue(i: int) -> Array[Teil]:
 	var r: Array[Teil] = []
 	for q: Array in SEITEN[i].teile:
-		var t := Teil.new(); t.n = AnimatableBody3D.new(); t.n.sync_to_physics = false; t.n.collision_layer = 1; t.n.add_to_group("glatt"); add_child(t.n); var m := Ent.glb(q[0]); t.n.add_child(m); t.art = q[4]; t.bild = t.art == "bild"; t.o = Vector3(q[1], OBEN + q[2], q[3]); t.w = q[5] if q.size() > 5 else {}
+		var t := Teil.new(); t.n = AnimatableBody3D.new(); t.n.sync_to_physics = false; t.n.collision_layer = 1; t.n.add_to_group("glatt"); t.n.add_to_group("duenn"); add_child(t.n); var m := Ent.glb(q[0]); Ent.frei(m); t.n.add_child(m); t.art = q[4]; t.bild = t.art == "bild"; t.o = Vector3(q[1], OBEN + q[2], q[3]); t.w = q[5] if q.size() > 5 else {}
 		for b: StaticBody3D in m.find_children("*", "StaticBody3D", true, false):                     # Kollision gehoert zum bewegten Koerper
 			for c in b.get_children(): if c is CollisionShape3D: var g := t.n.global_transform.affine_inverse() * (c as Node3D).global_transform; c.owner = null; b.remove_child(c); t.n.add_child(c); (c as Node3D).transform = g
 			b.queue_free()
