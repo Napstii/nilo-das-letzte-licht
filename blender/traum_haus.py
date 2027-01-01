@@ -79,7 +79,7 @@ def w_fenster(w=2.2, h=2.4, nacht=False, rahmen="weiss"):
 # ---------------------------------------------------------------- Traumtueren
 def tueren():
     B, H = 2.3, 2.5
-    for i, (c, r, z_) in enumerate((("blau", "gelb", "1"), ("gruen", "rosa", "2"), ("rot", "blau", "3"), ("gelb", "rot", "4"))):
+    for i, (c, r, z_) in enumerate((("blau", "gelb", "1"), ("gruen", "rosa", "2"), ("rot", "blau", "3"), ("gelb", "rot", "4"), ("pflaume", "creme", "5"))):
         q = B / 2; ps = [q_((0, -.10, 0), (4.0, 1.5, .16), D("weisslack"), .05), q_((0, -.05, .16), (3.5, 1.15, .14), lack(r), .05)] + [brett((s * 1.50, 0, 1.55), (.62, .62, 2.55), lack(r), .08) for s in (-1, 1)]
         # Rahmen als Bogen aus einzelnen Keilen
         for k in range(9): a = PI * (k + .5) / 9; ps.append(M(q_((0, 0, -.21), (.60, .62, .42), lack(r if k % 2 else "creme"), .05), T(-C(a) * 1.50, 0, H + .30 + S(a) * 1.50) @ Ry(-(PI / 2 - a) ) @ Ry(PI / 2)))
@@ -90,6 +90,7 @@ def tueren():
             for j in range(1 + i):
                 R = .42 - .17 * j; a0, a1 = .6, 5.4; ps.append(tube("pf", [(R * C(a), y, zz + .32 + R * S(a)) for a in np.linspace(a0, a1, 24)], .055, w, 8)); e = Vector((R * C(a1), y, zz + .32 + R * S(a1))); t = Vector((-S(a1), 0, C(a1))); n_ = Vector((C(a1), 0, S(a1))); ps.append(obj("sp", [e + n_ * .15, e - n_ * .15, e + t * .22] + [e + n_ * .15 - Vector((0, .05, 0)), e - n_ * .15 - Vector((0, .05, 0)), e + t * .22 - Vector((0, .05, 0))], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], w))
         elif i == 2: ps += [brett((-.36 + .18 * k, y, zz + .32 - .36 + .09 * (k + 1)), (.17, .07, .18 * (k + 1)), w, .01) for k in range(5)]
+        elif i == 4: ps += [tube("au", [(.46 * C(a), y, zz + .32 + (.27 if S(a) > 0 else .22) * S(a)) for a in np.linspace(0, math.tau, 40)], .05, w, 8), M(lathe("ai", [(0, 0), (.17, 0), (.15, .05), (0, .06)], D("holzdunkel"), 24), T(0, y, zz + .32) @ Rx(PI / 2)), sphere("al", (.06, y - .05, zz + .38), .04, D("weisslack"), 10, 8)] + [tube("aw", [(.30 * C(a), y, zz + .32 + .30 * S(a)), (.44 * C(a), y, zz + .32 + .44 * S(a))], .035, w, 6) for a in np.linspace(.7, PI - .7, 5)]
         else: ps += [tube("ks", [(0, y, zz - .22), (0, y, zz + .22)], .035, D("holzdunkel"), 8), M(lathe("kl", [(.34, .0), (.30, .03), (.10, .34), (0, .34)], w, 20), T(0, y + .02, zz + .56) @ Rx(PI) @ Matrix.Diagonal((1, .25, 1, 1))), sphere("kb", (0, y, zz + .60), (.13, .05, .13), D("leucht"), 14, 10)]
         ps += [M(lathe("nr", [(0, 0), (.25, 0), (.27, .03), (.22, .05), (0, .05)], lack("creme"), 24), T(1.50, -.31, 1.95) @ Rx(PI / 2)), M(schrift(z_, .34, lack(c), .02, .004, "LilitaOne"), T(1.50, -.37, 1.95))]
         # Blatt: Drehpunkt links

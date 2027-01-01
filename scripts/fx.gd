@@ -7,6 +7,7 @@ const DEF := {
 	"stuff": {"tex": "p_puff", "n": 20, "life": 1.1, "speed": [2.5, 6.0], "size": 0.30, "col": Color(0.97, 0.94, 0.86, 1.0), "grav": -9.0, "spread": 70.0},
 	"spark": {"tex": "p_star", "n": 12, "life": 0.5, "speed": [2.0, 5.0], "size": 0.26, "col": Color(1.6, 1.05, 0.45, 1.0), "grav": -4.0, "spread": 180.0, "add": true},
 	"glow": {"tex": "p_glow", "n": 16, "life": 1.0, "speed": [0.5, 1.8], "size": 0.22, "col": Color(1.8, 1.1, 0.45, 1.0), "grav": 1.2, "spread": 180.0, "add": true},
+	"tinte": {"tex": "p_puff", "n": 30, "life": 0.9, "speed": [3.0, 8.0], "size": 0.34, "col": Color(0.07, 0.08, 0.22, 0.95), "grav": -16.0, "spread": 40.0},
 	"splash": {"tex": "p_puff", "n": 26, "life": 0.8, "speed": [3.0, 8.0], "size": 0.36, "col": Color(0.86, 0.95, 0.96, 0.85), "grav": -16.0, "spread": 35.0},
 	"wolke": {"tex": "p_puff", "n": 22, "life": 1.3, "speed": [1.2, 4.0], "size": 0.95, "col": Color(0.50, 0.42, 0.85, 0.5), "grav": 0.6, "spread": 70.0, "grow": true},
 	"drops": {"tex": "p_glow", "n": 14, "life": 0.55, "speed": [1.6, 3.4], "size": 0.085, "col": Color(0.80, 0.93, 1.0, 0.95), "grav": -14.0, "spread": 120.0},

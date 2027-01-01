@@ -251,6 +251,14 @@ def traum():
     reihe("hoppla", lambda i: mix(q("m", BOING + str(1 + i), .30, [1.35, 1.5, 1.25][i], .55), q("imp", f"footstep_grass_00{i}", .16, 1.1, .6), q("rpg", f"cloth{i + 2}", .15, 1.3, .3)), n=3, wie="bounce", dazu=-5)
     save("sternschnuppe", raum(mix(q("m", "UIMisc_BelltreeDown_OS_01", 1.5, 1.3, .7, aus=.5), q("floete", "Fast Drop", .7, 1.5, .10, hi=3000), spiel(10, [(i * .07, .4, m, 70) for i, m in enumerate((98, 95, 91, 88, 86, 83, 79))], .35, aus=.7)), 1.1, .18), wie="appear", dazu=-3)
     reihe("maeh", maeh, n=3, wie="alert")
+    alb()
+def alb():
+    """Albtraum-Ecke: Kreide, richtig und falsch in der Pruefung, knarrende Dielen"""
+    kr = lambda t, e: mix(q("karte", f"cardSlide{1 + e % 7}", .10, 2.1, .8, t, hi=9000, lo=1400), q("imp", "impactPlate_light_00%d" % (e % 3), .03, 1.9, .45, t))
+    save("kreide", raum(mix(*[kr(t, e) for e, t in enumerate((0, .13, .22, .38, .47, .60, .76, .85, 1.0))]), .3, .05), wie="tippen")
+    save("richtig", raum(mix(spiel(10, [(0, .5, 79, 90), (.11, .9, 84, 100)], .8, aus=.9), q("orch", "Triangle6-HitM_v1_rr1_Sum", .6, 1.2, .2, .11)), .6, .10), wie="bereit")
+    save("falsch", raum(mix(q("orch", "Claves1_Hit_v3_rr1_Sum", .1, .62, .7), q("floete", "Wobble Fall", .55, .9, .55, .04, hi=2600), q("orch", "BDrumNewhit_v7_rr1_Sum", .3, 1.1, .5, .05)), .5, .08), wie="hoppla")
+    reihe("diele", lambda i: raum(mix(q("rpg", f"creak{i + 1}", .32, [1.5, 1.35, 1.6][i], .8, an=.02, aus=.1), q("imp", f"impactWood_light_00{i}", .07, .9, .5)), .3, .06), n=3, wie="crate", dazu=-4)
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")
     if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
