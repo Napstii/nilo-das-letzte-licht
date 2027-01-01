@@ -129,6 +129,13 @@ func _merk(t: String, sek := 3.5) -> void:
 	Game.hint.emit(t); await get_tree().create_timer(sek, false).timeout; if Game.hud._note_raw == t: Game.hint.emit("")
 func merk_text(was: String, a := 0, b := 0) -> void:
 	match was:
+		"haken": _merk("Erwischt! Oben hält die Schnur nur kurz.\nMit {jump} springst du ab.", 3.5)
+		"reifen_spaet": _merk("Zu langsam, %s. Noch mal von Reifen 1!" % ["ein Reifen war geschafft" if a == 1 else "%d von %d Reifen waren geschafft" % [a, b]][0], 3.0)
+		"roehre_heiss": _merk("Autsch! Wenn eine Röhre orange glimmt,\nbrennt sie gleich.", 3.0)
+		"ball_los": _merk("@Die Zwicks@Dein Tor ist im Westen! Da fliegt gleich was rein!", 3.0)
+		"ball_weg": _merk("Wer das Feld verlässt, gibt auf.\nDer Ball liegt wieder in der Mitte.", 3.0)
+		"ball_sieg": _merk("@Die Zwicks@%s!? Der Schiri war gekauft!" % ("%d zu %d" % [a, b]), 3.5)
+		"ball_verloren": _merk("@Die Zwicks@%d zu %d für uns! Noch mal? Wir haben Zeit." % [b, a], 3.5)
 		"glocken_los": _merk("Die Spieluhr spielt dir jetzt etwas vor.\nMerk dir, welche Glocke wann dran ist.", 3.0)
 		"glocken_dran": _merk("Jetzt du! Schieß die Glocken\nin derselben Reihenfolge an.", 3.0)
 		"glocken_kugel": _merk("So klingt sie nicht richtig.\nDu musst sie mit dem Kugelspucker treffen.", 3.5)

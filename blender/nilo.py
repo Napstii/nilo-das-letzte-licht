@@ -122,6 +122,11 @@ def anims(arm, o):
         for n, ph in ((".L", 0), (".R", PI)): p["thigh" + n] = (-22 + 24 * S(a + ph), 0, 0); p["shin" + n] = (42 + 24 * S(a + ph + 1), 0, 0); p["foot" + n] = (30, 0, 0)
         return p
     A("hover-loop", .28, hover)
+    def haeng(t):
+        """haengt mit dem Ring seiner Laterne an einem Haken: Arme rudern, Beine strampeln, der Blick wandert nach oben"""
+        a = tw(t); return {"arm.L": (-26 + 16 * S(a), -52 - 20 * S(2 * a), 0), "arm.R": (-26 - 16 * S(a + .4), 52 + 20 * S(2 * a + .5), 0), "fore.L": (-34 - 14 * S(2 * a - .8), 0, 0), "fore.R": (-34 - 14 * S(2 * a - .3), 0, 0), "spine": (3 + 2 * S(2 * a), 0, 4 * S(a)), "head": (-5, 0, 0), "hips": (2 * S(2 * a - .5), 5 * S(a - .9), 5 * S(a)), "key": (0, 360 * t, 0),
+            "thigh.L": (-20 + 26 * S(2 * a), -4, 0), "thigh.R": (-20 - 26 * S(2 * a), 4, 0), "shin.L": (34 + 22 * S(2 * a - 1.1), 0, 0), "shin.R": (34 - 22 * S(2 * a - 1.1), 0, 0), "foot.L": (24, 0, 0), "foot.R": (24, 0, 0), **look(.012 * S(a), .016)}
+    A("haeng-loop", 1.5, haeng)
     # --- schwimmen: baeuchlings, der Koerper dreht um seine Mitte; der Schluessel auf dem Ruecken laeuft wie eine Schiffsschraube
     vorn = {"arm.L": (-168, -6, 0), "arm.R": (-168, 6, 0), "fore.L": (-6, 0, 0), "fore.R": (-6, 0, 0)}; weit = {"arm.L": (-62, -96, 0), "arm.R": (-62, 96, 0), "fore.L": (-16, 0, 0), "fore.R": (-16, 0, 0)}
     eng = {"arm.L": (-58, -6, 0), "arm.R": (-58, 6, 0), "fore.L": (-112, 0, 0), "fore.R": (-112, 0, 0)}; hint = {"arm.L": (28, -14, 0), "arm.R": (28, 14, 0), "fore.L": (-6, 0, 0), "fore.R": (-6, 0, 0)}

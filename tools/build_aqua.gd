@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke(); schloss()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche()
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
@@ -105,9 +105,27 @@ func schloss() -> void:
 	ent(s(Zahnradpaar.new(), {"tempo": 0.9, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 6.4); ent(s(Zahnradpaar.new(), {"tempo": -1.15, "luecke": 80.0, "modell": 0}), "Zahnradpaar", t + Vector3.UP * 13.2); ent(s(Zahnradpaar.new(), {"tempo": 1.25, "luecke": 62.0, "modell": 2}), "Zahnradpaar", t + Vector3.UP * 19.8)
 	igel("kreist", t + Vector3.UP * 9.9, {"lang": 3.0, "sek": 4.4}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "form": 1}); igel("kreist", t + Vector3.UP * 16.6, {"lang": 3.0, "sek": -3.8, "phase": 0.5})
 	for q in [[0.9, 3.6, 2], [3.8, 9.8, 1], [1.4, 11.0, 2], [5.2, 16.6, 1], [2.6, 18.0, 2], [4.4, 23.6, 2], [1.2, 24.4, 2]]: lampe_(t + Vector3(sin(q[0]) * 4.96, q[1], cos(q[0]) * 4.96), Vector3(0, rad_to_deg(q[0]) + 180.0, 0), q[2], 9.0, 2.2)
+const BALKEN := 59.5
+## Angel an der Suedkante des Lampenbalkens; gibt die Rutenspitze zurueck
+func angel(x: float, art: int) -> Vector3: glb("angel%d" % art, Vector3(x, BALKEN, -13.0), 0); return Vector3(x, BALKEN + [4.34, 3.94, 3.94][art], -13.0 + [9.26, 5.26, 3.26][art])
+func haken(x: float, art: int, h: float, hoch: float, extra := {}) -> void: var t := angel(x, art); extra["hoch"] = hoch; extra["leine"] = t; ent(s(Angelhaken.new(), extra), "Haken", Vector3(x + 0.5, h, t.z))
+func pose_(x: float, art: int, h: float, form: int, halt: float, hin := Vector3.ZERO, sek := 4.0) -> void: var t := angel(x, art); ent(s(Pose.new(), {"leine": t, "form": form, "halt": halt, "hin": hin, "sek": sek}), "Pose", Vector3(x, h, t.z))
+func oberflaeche() -> void:
+	# ---- Delfinrunde
+	var b: Array[Vector3] = [Vector3(-20, 44, -125), Vector3(-34, 34, -172), Vector3(-24, 16, 133), Vector3(-6, 8, 93), Vector3(12, 14, 58), Vector3(26, 28, 45)]; ent(s(Reifenlauf.new(), {"bojen": b}), "Reifenlauf", Vector3(0, WASSER, 0)); licht("ober1", Vector3(30, WASSER + 1.0, 32), "reifen")
+	# ---- Angeln: im Zickzack an der Suedkante hinauf
+	haken(-47.0, 1, 42.5, 6.6, {"ganz": 18.6, "id": "ober2"}); pose_(-53.5, 0, 49.4, 0, 1.5); pose_(-60.0, 1, 51.3, 1, 1.3, Vector3(1.8, 0, 0), 4.2); haken(-67.0, 0, 53.6, 4.0, {"pendel": 1.2}); pose_(-73.5, 1, 57.5, 2, 1.1); pose_(-80.0, 0, 58.7, 0, 1.0, Vector3(0, 0, 1.8), 3.6)
+	var t := angel(-87.5, 2); ent(s(Haengeding.new(), {"model": "stiefel_gross", "leine": t, "oese": 2.66}), "Stiefel", Vector3(-87.5, BALKEN - 0.1, t.z)); licht("ober2", Vector3(-87.5, BALKEN - 0.6, t.z))
+	glb("klapphocker", Vector3(-92.5, BALKEN, -17.0), 20); glb("wurmdose", Vector3(-90.2, BALKEN, -15.9), -30); glb("schild_angeln", Vector3(-44.2, BALKEN, -25.0), 35); laterne("Lampenbalken", "Auf dem Lampenbalken", Vector3(-50.0, BALKEN, -22.0), PI / 2)
+	for i in 6: coins([Vector3(-84 + i * 5.2, BALKEN + 0.8, -20)])
+	# ---- Heisse Roehren
+	ent(Heissroehren.new(), "Heissroehren", Vector3(0, 56.0, -20)); licht("ober4", Vector3(52, BALKEN + 1.1, -20)); for i in 3: for k in [0, 2, 3, 5]: coins([Vector3((i - 1) * 29.4 - 12.25 + 4.9 * k, 60.3, -20 + [-1.6, 1.6, 0.0][(i + k) % 3])])
+	for i in 7: coins([Vector3(60 + i * 5.5, BALKEN + 0.8, -20 + sin(i * 1.3) * 3.5)])
+	# ---- Wasserball
+	ent(Wasserball.new(), "Wasserball", Vector3(70, WASSER, 30)); licht("ober3", Vector3(70, WASSER + 1.0, 24.5), "wasserball")
 func becken() -> void:
 	for n: String in ["becken_glas", "becken_rahmen", "becken_rueckwand"]: glb(n, Vector3.ZERO).name = n.capitalize().replace(" ", "")
-	for i in 7: glb("lampenbalken", Vector3((i - 3) * 29.4, 56.0, -20.0))
+	for i in 7: glb("lampenbalken" if absi(i - 3) > 1 else "lampenbalken_offen", Vector3((i - 3) * 29.4, 56.0, -20.0))
 	for s in [-1, 1]: glb("lampenbein", Vector3(s * 101.2, RAND, -20.0))
 	var q := PlaneMesh.new(); q.size = Vector2(200, 160); q.subdivide_width = 9; q.subdivide_depth = 7; var m := MeshInstance3D.new(); m.mesh = q; m.position = Vector3(0, WASSER, 0); m.material_override = load("res://assets/materials/a_spiegel.tres"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.name = "Wasserspiegel"; own(m)
 	var sea := MeshInstance3D.new(); sea.name = "Meer"; var pl := PlaneMesh.new(); pl.size = Vector2(1800, 1800); pl.subdivide_depth = 24; pl.subdivide_width = 24; sea.mesh = pl; sea.position = Vector3(0, -1, 0); sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ShaderMaterial.new(); wm.shader = load("res://shaders/water.gdshader"); wm.set_shader_parameter("wn", load("res://assets/textures/water_n.png")); wm.set_shader_parameter("shore", load("res://assets/textures/kueste_aqua.png")); wm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); wm.set_shader_parameter("mitte", Vector2(0, 0)); sea.material_override = wm; own(sea)

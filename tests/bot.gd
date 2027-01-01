@@ -2820,3 +2820,107 @@ func aqua_kies5() -> void:
 	check("Unter dem Kies ist es finster", (Game.level as Aqua)._dunkel > 0.9); await _f(120); p.hp = Game.hp_max(); var o := Vector3(-60.5, -8.4, 62); var t := 0
 	while not Game.has_light("aqua", "kies5") and t < 60: p.hp = Game.hp_max(); await _schw(o, 0.5, 2.0); t += 1
 	check("Licht aus dem Kaefig geholt", Game.has_light("aqua", "kies5"), "%d Anlaeufe" % t)
+## ---- Aquarialand, Oberflaeche
+## Delfinsprung durch den Reifen n: Anlauf in vier Meter Tiefe, dann mit Schwimmstoss schraeg hinauf
+func _reifen(r: Reifenlauf, n: int) -> bool:
+	var m := r.mitte(n); var ax := r._b[n].global_basis.z; ax.y = 0.0; ax = ax.normalized(); if ax.dot(m - p.global_position) < 0.0: ax = -ax
+	var h: float = Reifenlauf.HOCH[n]; var vy := sqrt(52.0 * (h + 0.1)); var w := asin(minf(vy / 15.5, 0.95)); var tief := 2.2; var a := Vector3(m.x, 40.0 - tief, m.z) - ax * (minf(7.6, 15.5 * cos(w)) * vy / 26.0 + tief / tan(w)); await _schw(a - ax * 0.8, 0.9, 6.0, true); rel("pound"); var t := 0
+	while (p.velocity.length() > 9.0 or p.schwimm._pause > 0.0) and t < 40: t += 1; Game.cam.yaw = atan2(-ax.x, -ax.z); await _f(1)
+	Game.cam.yaw = atan2(-ax.x, -ax.z); Game.cam.pitch = clampf(w / 1.35 - 0.22, -1.25, 0.95); Game.move_touch = Vector2(0, -1); await _f(2); press("pound"); await _f(3); rel("pound"); t = 0
+	while t < 80 and r.dran == n and (p.st == Nilo.S.SWIM or p.velocity.y > -12.0) and r.laeuft_ == (n > 0):
+		t += 1; await _f(1); if OS.has_environment("SPUR") and t % 4 == 0: print("     r", t, " ", p.schwimm.mitte().snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " st", p.st, " pitch %.2f" % Game.cam.pitch)
+	var ok := r.dran != n or (n == 5 and not r.laeuft_ and Game.geloest("reifen")); if OS.has_environment("SPUR"): print("    Reifen ", n, " ", ok, " bei ", p.schwimm.mitte().snapped(Vector3.ONE * 0.1), " Mitte ", m.snapped(Vector3.ONE * 0.1), " rest %.1f" % r.rest)
+	stop(); return ok
+func aqua_ober1() -> void:
+	var r := Game.level.get_node("Reifenlauf") as Reifenlauf; await _wasser(-12, 37, 49, -2.2); var bester := -99.0
+	for v in 4:
+		for n in 6:
+			if not await _reifen(r, n): break
+			if n == 4: bester = r.rest
+			await _f(18)
+		if Game.geloest("reifen"): break
+		if r.laeuft_: await _bis(func() -> bool: return not r.laeuft_, 1900)
+		await _f(30); await _wasser(-12, 37, 49, -2.2)
+	check("Alle sechs Reifen in der Zeit", Game.geloest("reifen"), "am 5. Reifen noch %.1f s" % bester); await _f(200); await _licht_hol("ober1")
+	await _wasser(-12, 37, 49, -2.2); await _reifen(r, 1); check("Der zweite Reifen zaehlt nicht zuerst", r.dran == 0 and not r.laeuft_); await _wasser(-12, 37, 49, -2.2); await _reifen(r, 0); check("Die Runde geht auch danach noch", r.laeuft_); await _f(1700); check("Zeit um, von vorn", not r.laeuft_ and r.dran == 0)
+## Haengen, oben ankommen, abspringen
+func _am_haken(h: Angelhaken, sek := 6.0) -> bool:
+	await _bis(func() -> bool: return h._p != null, 60); if h._p == null: return false
+	await _bis(func() -> bool: return h.st == Angelhaken.H.OBEN_ or h._p == null, int(sek * 60)); return h._p != null
+func _ab_haken(ziel: Callable, da: Callable) -> bool: var v: Vector3 = ziel.call(); Game.cam.yaw = atan2(-(v.x - p.global_position.x), -(v.z - p.global_position.z)); Game.move_touch = Vector2(0, -1); await _f(4); press("jump"); await _f(3); return await _luftsprung(ziel, da)
+## In der Luft ueber dem Ziel bleiben, schweben, solange es noch fehlt
+func _luftsprung(ziel: Callable, da: Callable, n := 150) -> bool:
+	for i in n:
+		if da.call(): stop(); rel("jump"); return true
+		var v: Vector3 = ziel.call(); var d := steer(v.x, v.z); if d < 0.9: steer(v.x, v.z, d * 0.6)
+		if d < 0.3: stop()
+		if d < 0.8 and p.velocity.y < 0.0: rel("jump")
+		else: press("jump")
+		if OS.has_environment("SPUR") and i % 6 == 0: print("      l", i, " ", p.global_position.snapped(Vector3.ONE * 0.1), " v", p.velocity.snapped(Vector3.ONE * 0.1), " st", p.st, " d%.1f" % d)
+		if p.global_position.y < 41.0: break
+		await _f(1)
+	stop(); rel("jump"); return da.call()
+func _pose_hin(q: Pose) -> bool: return await _luftsprung(func() -> Vector3: return q.oben(), func() -> bool: return q.steht())
+func _hopp_von(hin: Vector3) -> void: steer(hin.x, hin.z); press("jump"); await _f(3)
+func aqua_ober2() -> void:
+	var h: Array = l.get_children().filter(func(n: Node) -> bool: return n is Angelhaken); var q: Array = l.get_children().filter(func(n: Node) -> bool: return n is Pose); check("Drei Haken, vier Posen", h.size() >= 2 and q.size() == 4, "%d %d" % [h.size(), q.size()])
+	for v in 5:
+		p.hp = Game.hp_max(); var b: Vector3 = h[0].bogen(); await _wasser(b.x + 3.0, 39.5, b.z, -PI / 2); steer(b.x, b.z); await _f(8); press("jump"); await _f(2); rel("jump"); var ok := await _luftsprung(func() -> Vector3: return h[0].bogen(), func() -> bool: return h[0]._p != null); if not ok: print("    Haken 1 verfehlt"); continue
+		if not await _am_haken(h[0]): continue
+		ok = await _ab_haken(func() -> Vector3: return q[0].oben(), func() -> bool: return q[0].steht()); if not ok: print("    Pose 1 verfehlt"); continue
+		await _f(8); await _bis(func() -> bool: return q[1]._k.position.x > 0.6, 60); await _hopp_von(q[1].oben()); ok = await _pose_hin(q[1]); if not ok: print("    Pose 2 verfehlt"); continue
+		await _f(6); await _hopp_von(h[1].bogen()); ok = await _luftsprung(func() -> Vector3: return h[1].bogen(), func() -> bool: return h[1]._p != null); if not ok: print("    Haken 2 verfehlt"); continue
+		if not await _am_haken(h[1]): continue
+		ok = await _ab_haken(func() -> Vector3: return q[2].oben(), func() -> bool: return q[2].steht()); if not ok: print("    Pose 3 verfehlt"); continue
+		await _f(6); await _hopp_von(q[3].oben()); ok = await _pose_hin(q[3]); if not ok: print("    Pose 4 verfehlt"); continue
+		var s := (l.get_node("Stiefel") as Node3D).global_position; await _f(6); await _hopp_von(s); ok = await _luftsprung(func() -> Vector3: return s, func() -> bool: return Game.has_light("aqua", "ober2")); if ok: break
+	check("Ueber die Angeln bis in den Stiefel", Game.has_light("aqua", "ober2"), str(p.global_position.round())); await _f(330); var o := p.global_position; stop(); await _f(30)
+	check("Nilo steht im Stiefel", p.is_on_floor() and p.global_position.y > 57.0 and Vector2(p.global_position.x + 87.5, p.global_position.z + 9.74).length() < 1.5, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+	for v in 4:
+		if p.global_position.y > 59.4 and p.global_position.z < -12.5: break
+		await _hopp_von(Vector3(-87.5, 0, -16)); await _luftsprung(func() -> Vector3: return Vector3(-87.5, 59.5, -15.5), func() -> bool: return p.is_on_floor(), 100); await _f(10)
+	check("Aus dem Stiefel auf den Balken", p.global_position.y > 59.4 and p.global_position.z < -12.5 and p.is_on_floor(), str(p.global_position.snapped(Vector3.ONE * 0.1))); o = o
+	# wer zu lange steht, faehrt mit der Pose hinunter und faellt nicht hindurch
+	var w: Vector3 = q[0].oben(); await put(w.x, w.y + 0.3, w.z); await _f(40); check("Auf der Pose steht er", q[0].steht(), str(p.global_position.snapped(Vector3.ONE * 0.1))); await _f(110); check("Die Pose saust hinunter", q[0].oben().y < w.y - 4.0, "%.1f" % (q[0].oben().y - w.y)); await put(0, 41.2, 60); await _f(240); check("Und kommt wieder hoch", absf(q[0].oben().y - w.y) < 0.3)
+	# mit dem Licht zieht der erste Haken bis ganz nach oben
+	var b2: Vector3 = h[0].bogen(); await put(b2.x, b2.y - 0.9, b2.z); await _bis(func() -> bool: return h[0]._p != null, 30); check("Erster Haken zieht jetzt ganz hoch", await _am_haken(h[0], 9.0) and p.global_position.y > 59.0, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+	await _ab_haken(func() -> Vector3: return Vector3(-46.5, 59.5, -16.5), func() -> bool: return p.is_on_floor()); check("Vom Haken auf den Balken", p.global_position.y > 59.4 and p.is_on_floor(), str(p.global_position.snapped(Vector3.ONE * 0.1)))
+func aqua_ober4() -> void:
+	var r := l.get_node("Heissroehren") as Heissroehren; await put(-46.0, 59.6, -20, PI / 2); var t := 0; var weh := 0; var hp := p.hp; var stuerze := 0
+	while p.global_position.x < 46.0 and t < 9000:
+		p.hp = Game.hp_max() if p.hp < 2 else p.hp; var x := p.global_position.x; var j := -1
+		for i in r._r.size(): if r._r[i].x > x + 1.0: j = i; break
+		if not p.is_on_floor() or r._zu: t += 1; await _f(1); continue
+		if j < 0: steer(50, -20); press("jump"); await _f(24); rel("jump"); await go(50, -20, 0.6, 1.0); t += 84; continue
+		var q := r._r[j]; var weit := q.x - x
+		if weit > 5.6: await go(q.x - 4.6, -20, 0.5, 2.0); t += 30; continue
+		# springen, wenn die naechste Roehre bei der Landung kalt ist und es noch lange genug bleibt
+		var gut := not r.heiss(j, 0.62) and not r.heiss(j, 0.95) and r.stand(q, q.t + 0.62) < 0.05; if not gut: t += 1; await _f(1); continue
+		steer(q.x, -20); press("jump"); await _f(2); hp = p.hp
+		for i in 90:
+			var d := steer(q.x, -20); if d < 1.0: steer(q.x, -20, d * 0.6)
+			if d < 1.6 or p.velocity.y < 0.5: rel("jump")
+			await _f(1); t += 1; if p.is_on_floor() and i > 5: break
+		stop(); rel("jump"); if p.hp < hp: weh += 1
+		if p.global_position.y < 58.0: stuerze += 1
+	check("Ueber alle heissen Roehren", p.global_position.x > 44.0 and p.global_position.y > 59.0, "%s nach %.0f s, %d verbrannt, %d gestuerzt" % [p.global_position.round(), t / 60.0, weh, stuerze]); await go(52, -20, 0.5, 3.0); await _f(30); check("Licht ober4", Game.has_light("aqua", "ober4"))
+	await put(r._r[2].x, 59.7, -20, PI / 2); await _bis(func() -> bool: return p.inv > 0.0, 400); check("Heiss verbrennt", p.inv > 0.0); await _f(200); await put(r._r[7].x + 2.4, 58.6, -20); await _f(150); check("Nach einem Sturz zurueck auf eine Strebe", p.global_position.y > 57.0 and absf(p.global_position.x) < 46.0, str(p.global_position.snapped(Vector3.ONE * 0.1)))
+func aqua_ober3() -> void:
+	var w := l.get_node("Wasserball") as Wasserball; var t := 0
+	for runde in 4:
+		await _wasser(w.global_position.x - 8.0, 39.4, w.global_position.z, PI / 2); t = 0
+		while t < 9000 and w.st != Wasserball.S.ENDE:
+			var b := w.ball.position; var ich := w.to_local(p.schwimm.mitte()); var z := Vector3(Wasserball.HX + 1.0, 0, -signf(w.zw[0].position.z) * 1.9); var r := (z - b); r.y = 0.0; r = r.normalized(); var hinter := b + w.bv * 0.25 - r * 2.6; var d := ich - b; d.y = 0.0
+			var passt := d.length() < 4.2 and (-d.normalized()).dot(r) > 0.90; var ziel := b + w.bv * 0.12 if passt else hinter
+			if not passt and d.dot(r) > 0.3: ziel = b + Vector3(-r.z, 0, r.x) * 2.8 * signf(d.cross(r).y + 0.01) - r * 1.0
+			var e := w.to_global(Vector3(ziel.x, 0, ziel.z)) - p.schwimm.mitte(); Game.cam.yaw = atan2(-e.x, -e.z); Game.cam.pitch = -0.22; Game.move_touch = Vector2(0, -1)
+			rel("gadget"); if t % 20 == 0 and -d.normalized().dot(r) > 0.6 and d.length() < 5.0 and not Game.kalt.get("hupe", 0.0) > 0.0: press("gadget")
+			if passt and d.length() < 3.4 and t % 3 == 0: press("pound")
+			else: rel("pound")
+			await _f(1); t += 1
+		stop(); rel("pound"); rel("gadget"); print("    Runde %d: %d zu %d nach %.0f s" % [runde + 1, w.tore[0], w.tore[1], t / 60.0]); if w.tore[0] >= 3: break
+		await _bis(func() -> bool: return w.st == Wasserball.S.RUHE, 400)
+	check("Wasserball gewonnen", Game.geloest("wasserball"), "%d zu %d" % w.tore); await _bis(func() -> bool: return w.st == Wasserball.S.RUHE, 400); await _f(60); await _licht_hol("ober3")
+	# wer nur zuschaut, verliert
+	await _wasser(w.global_position.x - 5.0, 39.4, w.global_position.z, PI / 2); w.stoss(Vector3(3, 2, 1)); await _wasser(w.global_position.x - 13.0, 39.4, w.global_position.z + 8.0, PI / 2); await _bis(func() -> bool: return w.st == Wasserball.S.ENDE, 7200); check("Wer nur zuschaut, verliert", w.tore[1] >= 3, "%d zu %d" % w.tore); await _bis(func() -> bool: return w.st == Wasserball.S.RUHE, 400)
+	await _f(20); w.stoss(Vector3(3, 2, 1)); check("Spiel laeuft", w.st == Wasserball.S.SPIEL); await _wasser(w.global_position.x - 30.0, 39.4, w.global_position.z, PI / 2); await _f(620); check("Wer wegschwimmt, gibt auf", w.st == Wasserball.S.RUHE)

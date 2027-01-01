@@ -18,3 +18,12 @@ static func box(p: CollisionObject3D, size: Vector3, pos := Vector3.ZERO) -> Col
 	var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; c.position = pos; p.add_child(c); return c
 static func cyl(p: CollisionObject3D, r: float, h: float, y: float) -> CollisionShape3D:
 	var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = r; s.height = h; c.shape = s; c.position.y = y; p.add_child(c); return c
+## Modell mit fester Kollision als bewegliche Plattform einhaengen: Die Formen wandern auf einen AnimatableBody3D, den man verschieben darf
+static func beweglich(model: String, wo: Node3D) -> AnimatableBody3D:
+	var k := AnimatableBody3D.new(); k.sync_to_physics = false; wo.add_child(k); var m := glb(model); k.add_child(m)
+	for b: StaticBody3D in m.find_children("*", "StaticBody3D", true, false):
+		k.collision_layer = b.collision_layer; var lage := k.global_transform.affine_inverse() * b.global_transform
+		for q in b.get_children():
+			if q is CollisionShape3D: var t: Transform3D = lage * q.transform; b.remove_child(q); k.add_child(q); q.transform = t
+		b.queue_free()
+	return k
