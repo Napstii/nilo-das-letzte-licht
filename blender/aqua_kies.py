@@ -280,4 +280,109 @@ def pflanzen():
         for j in range(int(h / .55)):
             z = .9 + j * .55; a = j * 2.4 + i; x, y = .22 * S(z * .5), .18 * C(z * .43); ps.append(sphere("bl", (x + C(a) * .22, y + S(a) * .22, z + .08), (.13, .13, .17), TA("gelb"), 10, 7)); ps.append(blatt((x + C(a) * .28, y + S(a) * .28, z + .12), a, r.uniform(2.6, 4.0), r.uniform(.70, 1.0), r.uniform(.6, 1.4), TA("gruen" if j % 3 else "gras"), 9, .11, .6, .95))
         fe("riesentang%d" % i, ps)
+# ---------------------------------------------------------------- Laden im U-Boot, alte Truhe, Vulkan, Gaenge
+def uboot():
+    """Gelbes Spielzeug-U-Boot, vorn aufgeklappt: Perlas Laden. Boden innen bei z .30, Tresen vorn bei y -1.6"""
+    GE, RO, W_, S_, MS = A_("gelb"), A_("rot"), A_("weiss"), A_("schwarz"), A_("messing"); L_ = 5.2; R = 2.25; H = 2.45
+    pr = []; n = 40
+    for i in range(n + 1): u = i / n; x = -L_ + 2 * L_ * u; k = (1 - abs(2 * u - 1) ** 3.2) ** (1 / 2.3); pr.append((max(.001, R * k), x))
+    ru = lathe("ru", pr, GE, 72); M(ru, T(0, 0, H) @ Ry(PI / 2)); mod(ru, "SOLIDIFY", thickness=.12, offset=-1); apply(ru); ru.data.materials.append(W_)
+    lu = box("lu", (0, -2.2, 2.55), (4.5, 2.4, 2.15), GE, .32, 6); apply(lu); schneide(ru, lu); ps = [ru]
+    # Rand der Luke, Naht, Nieten
+    F = [(x, -math.sqrt(max(0, R * R - (z - H) ** 2)) - .0, z) for x, z in umriss_xz(4.5, 2.15, .32, 2.55)]; ps.append(ring_(F, .085, RO, 9)); ps.append(M(torus("na", (0, 0, 0), R * .985, .05, GE, 64, 7), T(-3.05, 0, H) @ Ry(PI / 2))); ps.append(M(torus("na", (0, 0, 0), R * .985, .05, GE, 64, 7), T(3.05, 0, H) @ Ry(PI / 2)))
+    ps += [sphere("ni", (sx * 3.05, R * 1.01 * C(a), H + R * 1.01 * S(a)), .06, MS, 10, 7) for sx in (-1, 1) for a in np.arange(18) * math.tau / 18]
+    for sx in (-1, 1):                                                       # Bullaugen an den Seiten
+        for y_ in (-1, 1): X = T(sx * 3.75, y_ * 1.92, H + .25) @ Rz(-sx * y_ * .18) @ Rx(-y_ * PI / 2); ps += [M(torus("bo", (0, 0, 0), .40, .085, MS, 30, 9), X), M(lathe("bg", [(0, .03), (.38, .0), (0, .035)], A_("glas_tuerkis"), 24), X)]
+    # Turm mit Sehrohr, Luke
+    ps += [lathe("tu", [(.95, H + R - .30), (.90, H + R + .55), (.84, H + R + .62), (0, H + R + .64)], GE, 40), torus("tr", (0, 0, H + R + .54), .90, .06, RO, 40, 8), torus("tr", (0, 0, H + R - .02), .96, .05, RO, 40, 8), lathe("lk", [(0, H + R + .62), (.52, H + R + .62), (.50, H + R + .74), (0, H + R + .80)], RO, 30), torus("lg", (0, 0, H + R + .86), .16, .03, MS, 18, 7)]
+    P, q = fein([(.55, .25, H + R + .60), (.55, .25, H + R + 1.9), (.55, .12, H + R + 2.18), (.55, -.25, H + R + 2.22)], [.10] * 4, 6); ps += [tube("se", P, q, MS, 14), M(lathe("sl", [(0, .0), (.13, 0), (.14, .10), (.09, .12), (0, .09)], A_("glas_tuerkis"), 18), T(.55, -.25, H + R + 2.22) @ Rx(PI / 2))]
+    # Heck: Ruderflossen, Schraube; Kiel und Staender
+    for a in (0, PI / 2, PI, 3 * PI / 2): fl = obj("fl", [(3.9, 0, .9), (4.9, 0, .55), (5.55, 0, 1.75), (4.85, 0, 1.75), (3.95, 0, 1.55)], [(0, 1, 2, 3, 4)], RO, False); mod(fl, "SOLIDIFY", thickness=.12, offset=0); mod(fl, "BEVEL", width=.04, segments=3); ps.append(M(fl, T(0, 0, H) @ Rx(a)))
+    ps += [M(lathe("we", [(0, 0), (.16, 0), (.16, .5), (.24, .55), (.20, .85), (0, .95)], MS, 20), T(5.15, 0, H) @ Ry(PI / 2))]
+    for a in np.arange(3) * math.tau / 3: b = sphere("bl", (0, 0, 0), (.06, .26, .55), MS, 18, 12); ps.append(M(b, T(5.82, 0, H) @ Rx(a) @ T(0, 0, .58) @ Rz(.55)))
+    for x in (-2.4, 2.4): ps += [brett((x, 0, .13), (.55, 3.4, .26), D("holzdunkel")), *[M(brett((0, 0, .45), (.5, .28, 1.0), D("holzdunkel")), T(x, s * 1.45, .05) @ Rx(s * .55)) for s in (-1, 1)]]
+    # innen: Boden, Tresen, Regale mit Ware
+    ps += [q_((0, .15, .30), (6.4, 2.5, .10), A_("braun"), .02)] + [brett((x, .15, .42), (.74, 2.45, .05), D("natur")) for x in np.arange(-2.6, 2.7, .77)]
+    ps += [brett((0, -1.42, 1.02), (4.3, .62, 1.16), A_("tuerkis")), brett((0, -1.50, 1.66), (4.6, .86, .12), D("natur"))] + [M(lathe("mu", [(0, .0), (.17, .0), (.20, .03), (.12, .07), (0, .08)], A_("creme"), 22), T(x, -1.74, 1.05) @ Rx(PI / 2)) for x in (-1.6, -.8, 0, .8, 1.6)] + [torus("ta", (x, -1.77, 1.05), .24, .025, MS, 24, 6, Euler((PI / 2, 0, 0))) for x in (-1.6, -.8, 0, .8, 1.6)]
+    for z in (1.55, 2.45, 3.30): w = 4.6 if z < 3 else 3.8; y1 = math.sqrt(R * R - (z - H) ** 2) - .12; ps.append(q_((0, y1 - .34, z), (w, .62, .07), D("natur"), .015)); r = random.Random(int(z * 10)); xs = np.linspace(-w / 2 + .3, w / 2 - .3, 8 if z < 3 else 6); [ps.extend(ware(r.randrange(5), (x, y1 - .36, z + .07), r.choice(("rosa", "tuerkis", "orange", "gelb", "mint", "lila")), r)) for x in xs]
+    ps += schild("PERLAS MUSCHELBAR", 4.4, .66, (0, -1.93, H + 1.66), "blau", "creme", "Lobster", .42); ps += [tube("sh", [(x, -1.90, H + z), (x, -math.sqrt(R * R - z * z) + .03, H + z)], .035, MS, 7) for x in (-1.9, 1.9) for z in (1.50, 1.82)]
+    ps += [tube("la", [(0, -.3, H + R - .1), (0, -.3, H + 1.55)], .015, S_, 6), lathe("sc", [(.07, .22), (.30, 0), (.28, 0), (.05, .20)], A_("tuerkis"), 22, (0, -.3, H + 1.35)), sphere("bi", (0, -.3, H + 1.40), .10, D("leucht"), 14, 10)]
+    fertig("uboot", [p_ for p_ in ps if p_], True, (), 1.6, 14, 0.)
+    reset(); ps = [torus("mr", (0, 0, .03), r, .062, Q_(c), 40, 6) for r, c in ((.06, "gelb"), (.17, "koralle"), (.28, "creme"), (.39, "blau"), (.50, "creme"), (.61, "koralle"), (.72, "gelb"), (.83, "blau"), (.94, "creme"))]; [M(q, Matrix.Scale(.62, 4, (0, 0, 1))) for q in ps]; fertig("matte_aqua", ps, False)
+    reset(); MS = A_("messing"); ps = [lathe("ei", [(0, 0), (.19, 0), (.235, .36), (.25, .37), (.25, .39), (.225, .39), (.18, .04), (0, .04)], A_("blau"), 28), tube("eb", fein([(-.24, 0, .36), (-.20, -.12, .52), (.20, -.12, .52), (.24, 0, .36)], [.01] * 4, 5)[0], .011, MS, 6), lathe("sf", [(0, .33), (.222, .33), (0, .335)], A_("perle"), 24)] + [M(lathe("sp", [(0, 0), (.055, .004), (.05, .012), (0, .02)], A_(("tuerkis", "himmel", "mint", "rosa")[i % 4]), 14), T(C(i * 2.4) * .032 * math.sqrt(i), S(i * 2.4) * .032 * math.sqrt(i), .345 + .002 * (i % 5)) @ Rx(.35 * S(i)) @ Ry(.35 * C(i * 3))) for i in range(38)]; fertig("schuppeneimer", ps, False)
+    reset(); ps = [lathe("hs", [(0, 0), (.24, 0), (.25, .03), (.14, .06), (.05, .10), (.045, .22), (.12, .26), (.15, .32), (.10, .36), (0, .37)], A_("koralle"), 26)]; fertig("helmstaender", ps, False)
+def umriss_xz(b, h, r, cz): return [(sx * (b / 2 - r) + r * C(a), cz + sz * (h / 2 - r) + r * S(a)) for sx, sz, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, 1.5 * PI)) for a in np.linspace(a0, a0 + PI / 2, 8)]
+def ware(art, c, f, r):
+    """kleine Dinge fuers Regal"""
+    x, y, z = c
+    if art == 0: return [lathe("gl", [(0, 0), (.15, 0), (.18, .05), (.18, .32), (.13, .38), (.13, .44), (0, .44)], A_("glas_klar"), 20, c), lathe("de", [(.14, .42), (.15, .43), (.15, .50), (0, .52)], A_("messing"), 20, c)] + [sphere("pe", (x + C(i * 2.4) * .09, y + S(i * 2.4) * .09, z + .05 + .035 * (i // 4)), .045, A_("perle"), 10, 7) for i in range(18)]
+    if art == 1: return [M(muschelschale(.24, f), T(x, y + .05, z + .16) @ Rx(PI / 2 - .25))]
+    if art == 2: P, q = fein([(0, 0, .0), (.02, 0, .16), (.10, 0, .30), (.02, 0, .40), (-.05, 0, .36)], [.12, .11, .09, .05, .02], 5); o = tube("sh", P, q, A_(f), 16); return [M(o, T(*c))]
+    if art == 3: return [lathe("do", [(0, 0), (.17, 0), (.18, .02), (.18, .30), (.17, .32), (0, .32)], A_("alu"), 24, c), lathe("et", [(.184, .05), (.184, .27)], A_(f), 24, c)]
+    return [M(torus("ri", (0, 0, 0), .15, .05, Q_(f), 24, 9), T(x, y, z + .19) @ Rx(PI / 2 - .2))]
+def muschelschale(R, f):
+    N, J = 40, 8; v = []
+    for j in range(J + 1):
+        for i in range(N + 1): a = (i / N - .5) * 2; r = j / J; rip = C(a * 7 * PI); v.append((R * S(a * 1.35) * r * (1 + .05 * rip * r), R * (1.0 * C(a * 1.35)) * r * (1 + .05 * rip * r) - R * .5, R * (.42 * (1 - r ** 2) + .05 * rip * r)))
+    K = N + 1; o = obj("ms", v, [(j * K + i, j * K + i + 1, (j + 1) * K + i + 1, (j + 1) * K + i) for j in range(J) for i in range(N)], A_(f)); mod(o, "SOLIDIFY", thickness=R * .08); return o
+def truhe_alt():
+    """Kleine alte Truhe, halb eingesunken: hier liegt die Blubberhupe. Deckel dreht um die Hinterkante"""
+    H_ = A_("rinde"); MS = A_("messing"); B, TI, HO = 3.2, 2.0, 1.25; ps = []
+    for i in range(4): z = .02 + i * .31; ps += [brett((0, -TI / 2, z + .15), (B, .14, .30), H_), brett((0, TI / 2, z + .15), (B, .14, .30), H_), brett((-B / 2 + .07, 0, z + .15), (.14, TI - .2, .30), H_), brett((B / 2 - .07, 0, z + .15), (.14, TI - .2, .30), H_)]
+    ps += [brett((0, 0, .08), (B - .2, TI - .1, .12), H_)]
+    for x in (-B / 2 + .28, 0, B / 2 - .28): ps += [rb((x, -TI / 2 - .085, .02), (.20, .04, HO), MS, .012), rb((x, TI / 2 + .085, .02), (.20, .04, HO), MS, .012)] + [sphere("ni", (x, -TI / 2 - .11, z), .035, MS, 10, 7) for z in (.18, .62, 1.08)]
+    ps += [rb((0, -TI / 2 - .12, .78), (.44, .06, .48), MS, .03), lathe("sl", [(0, 0), (.06, 0), (.06, .02), (0, .03)], A_("schwarz"), 14)]; M(ps[-1], T(0, -TI / 2 - .15, 1.05) @ Rx(PI / 2)); ps += [torus("gr", (s * (B / 2 + .10), 0, .72), .20, .035, MS, 24, 8, Euler((0, PI / 2, 0))) for s in (-1, 1)]; r = random.Random(4)
+    for i in range(60): a = r.uniform(0, 6.3); d = math.sqrt(r.random()); m_ = lathe("mz", [(0, 0), (.12, 0), (.125, .01), (.12, .03), (0, .03)], MS, 16); ps.append(M(m_, T(C(a) * d * 1.25, S(a) * d * .72, .55 + .16 * (1 - d) + r.uniform(0, .05)) @ Rx(r.uniform(-.5, .5)) @ Ry(r.uniform(-.5, .5))))
+    ps.append(M(sphere("ha", (0, 0, 0), (1.35, .82, .5), MS, 24, 12), T(0, 0, .28))); e = join(ps, "unten"); bake_ao(e, dist=.9, rays=18); wear(e); e.name = "unten"
+    qs = []; n = 9
+    for i in range(n): a = PI * (i + .5) / n; qs.append(M(brett((0, 0, 0), (B + .04, TI * PI / 2 / n + .03, .12), H_), T(0, -TI / 2 + TI / 2 * C(a) , TI / 2 * S(a) * .72) @ Rx(PI / 2 - a)))
+    for x in (-B / 2 + .28, 0, B / 2 - .28): qs.append(tube("bd", [(x, -TI / 2 + (TI / 2 + .07) * C(a), (TI / 2 * .72 + .07) * S(a)) for a in np.linspace(0, PI, 15)], .05, MS, 6)); M(qs[-1], Matrix())
+    for s in (-1, 1): N_ = 14; qs.append(obj("st", [(s * (B / 2 - .04), -TI / 2, 0)] + [(s * (B / 2 - .04), -TI / 2 + TI / 2 * C(a), TI / 2 * .72 * S(a)) for a in np.linspace(0, PI, N_)], [(0, i + 1, i + 2) if s > 0 else (0, i + 2, i + 1) for i in range(N_ - 1)], H_, False)); mod(qs[-1], "SOLIDIFY", thickness=.10, offset=0)
+    d = join(qs, "deckel"); bake_ao(d, dist=.7, rays=16); wear(d); d.name = "deckel"; d.location = (0, TI / 2, HO + .02); export("truhe_alt", [e, d])
+def vulkan():
+    """Plastikvulkan: oben sprudelt die Luft aus dem Krater"""
+    o = lathe("vu", [(8.6, -1.2), (7.6, 0), (6.1, 1.6), (4.8, 3.4), (3.6, 5.4), (2.7, 7.2), (2.35, 8.2), (2.1, 8.5), (1.75, 8.35), (1.55, 7.6), (1.45, 6.4), (0, 6.2)], A_("fels"), 96); displace(o, .9, .32, 3); displace(o, .28, 1.1, 7); ps = [o]; r = random.Random(9)
+    for k in range(7):                                                      # Lava aus rotem Glanzplastik, laeuft in Zungen herunter
+        a = k * math.tau / 7 + r.uniform(-.2, .2); l = r.uniform(3.2, 7.0); P = []; W_ = []
+        for i in range(14): t = i / 13; z = 8.45 - t * l; rr = np.interp(z, (-1.2, 0, 1.6, 3.4, 5.4, 7.2, 8.2, 8.5), (8.6, 7.6, 6.1, 4.8, 3.6, 2.7, 2.35, 2.0)); w = a + .22 * S(t * 5 + k); P.append((C(w) * (rr + .05), S(w) * (rr + .05), z)); W_.append((.46 + .25 * S(t * 7 + k) * .6) * (1 - .35 * t) + (.22 if i > 11 else 0))
+        ps.append(tube("la", P, W_, A_("orange" if k % 2 else "rot"), 12))
+    ps.append(torus("lk", (0, 0, 8.42), 1.95, .34, A_("rot"), 48, 12)); ps += [M(lathe("du", [(0, 0), (.24, 0), (.20, .12), (.08, .14), (0, .10)], A_("schwarz"), 14), T(C(a) * .8, S(a) * .8, 6.25)) for a in np.arange(5) * math.tau / 5]; fertig("vulkan", ps, True, (), 2.6, 16, 0.)
+    reset(); ps = [lathe("ls", [(0, 0), (.50, 0), (.55, .06), (.55, .55), (.48, .66), (0, .68)], A_("schwamm_blau"), 34), lathe("lf", [(0, 0), (.62, 0), (.64, .05), (.58, .12), (.5, .12)], A_("weiss"), 34)]; P, q = fein([(.5, 0, .25), (1.0, .1, .22), (1.5, -.3, .10), (2.3, -.1, .05), (3.0, .3, -.35)], [.06] * 5, 6); ps.append(tube("sl", P, q, A_("glas_klar"), 9)); fertig("luftstein", ps, True, (), .6, 14, 0.)
+def stollen(zellen, s, mw, mb, md, offen=(), rippe=None, n=5, stoer=0., rb_=.22):
+    """Gaenge aus Wuerfelzellen, von innen gesehen. s = (x, y, z) Zellmass; offen = ((zelle, richtung), …) ohne Wand. Rippen an den Zellgrenzen"""
+    Z = set(zellen); O = {(tuple(a), tuple(b)) for a, b in offen}; D6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)); V, F_, MI = {}, [], []; vl = []
+    def vi(p):
+        k = tuple(round(q, 4) for q in p)
+        if k not in V: V[k] = len(vl); vl.append(p)
+        return V[k]
+    for c in sorted(Z):
+        m0 = Vector((c[0] * s[0], c[1] * s[1], c[2] * s[2]))
+        for d in D6:
+            if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in Z or (c, d) in O: continue
+            dv = Vector(d); a = Vector((d[1], d[2], d[0])); b = dv.cross(a); hs = Vector((s[0] / 2, s[1] / 2, s[2] / 2)); f = lambda u, w: m0 + Vector([(dv[i] + a[i] * u + b[i] * w) * hs[i] for i in range(3)])
+            for i in range(n):
+                for j in range(n): q = [vi(f(-1 + 2 * (i + x) / n, -1 + 2 * (j + y) / n)) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]; F_.append(tuple(q[::-1])); MI.append(1 if d[2] < 0 else (2 if d[2] > 0 else 0))
+    o = obj("go", vl, F_, mw, not stoer == 0); o.data.materials.append(mb); o.data.materials.append(md); [setattr(p, "material_index", MI[i]) for i, p in enumerate(o.data.polygons)]; ps = [o]
+    if stoer: displace(o, stoer, .55, 5); displace(o, stoer * .4, 1.7, 9)
+    if rippe:
+        for c in sorted(Z):
+            for d in ((1, 0, 0), (0, 1, 0), (0, 0, 1)):
+                e = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                if e not in Z: continue
+                k = [i for i in range(3) if d[i]][0]; u, w = [i for i in range(3) if i != k]; m0 = Vector((c[0] * s[0], c[1] * s[1], c[2] * s[2])); m0[k] += s[k] / 2
+                for sg, x, y in ((1, u, w), (-1, u, w), (1, w, u), (-1, w, u)): z_ = m0.copy(); z_[x] += sg * (s[x] / 2 - rb_ / 2); g = [0, 0, 0]; g[k] = rb_ * 1.5; g[x] = rb_; g[y] = s[y]; ps.append(box("ri", z_, g, rippe, .04, 2))
+    return ps
+KIES5 = [(0, 0, 0), (0, 0, 1), (1, 0, 0), (1, 1, 0), (1, 2, 0), (2, 2, 0), (3, 2, 0), (-1, 0, 0), (-1, -1, 0), (6, -1, 0), (6, -1, 1), (6, 0, 0), (6, 1, 0), (5, 1, 0), (5, 2, 0), (4, 2, 0), (7, 0, 0), (3, 1, 0), (3, 1, -1), (3, 0, -1), (4, 0, -1), (4, 1, -1), (4, -1, -1), (3, -1, -1), (2, 0, -1), (2, -1, -1)]
+def bodenfilter():
+    """Gaenge unter dem Kies (kies5). Zelle (0, 0, 0) liegt unter dem ersten Steigrohr; Zellmass 5 x 5 x 4.6; oben offen in den Rohren"""
+    s = (5., 5., 4.6); ps = stollen(KIES5, s, A_("gruen"), A_("grau"), A_("gras"), [((0, 0, 1), (0, 0, 1)), ((6, -1, 1), (0, 0, 1))], A_("gruen"))
+    Z = set(KIES5)
+    for c in KIES5:                                                          # Schlitzplatten unter der Decke, dazwischen sieht man den Kies
+        if (c[0], c[1], c[2] + 1) in Z or c[2] == 1: continue
+        x, y, z = c[0] * 5., c[1] * 5., c[2] * 4.6 + 2.3; ps += [q_((x + i * .62 - 1.86, y, z - .12), (.22, 4.5, .10), A_("gruen"), .03) for i in range(7)] + [q_((x, y + j * 1.5, z - .16), (4.5, .18, .06), A_("gruen"), .02) for j in (-1, 0, 1)]
+    r = random.Random(2)
+    for c in KIES5:                                                          # Kiesel, die durchgerutscht sind
+        if (c[0], c[1], c[2] - 1) in Z: continue
+        for i in range(5): a = r.uniform(0, 6.3); g = r.uniform(.12, .30); q = sphere("ks", (0, 0, 0), (g, g * .85, g * .62), A_(r.choice(("grau", "creme", "himmel", "rosa", "tuerkis"))), 14, 9); ps.append(M(q, T(c[0] * 5 + C(a) * r.uniform(1.2, 2.2), c[1] * 5 + S(a) * r.uniform(1.2, 2.2), c[2] * 4.6 - 2.3 + g * .4) @ Rz(a)))
+    fertig("bodenfilter", ps, True, (), 2.2, 16, None)
 if __name__ == "__main__": haupt(globals())

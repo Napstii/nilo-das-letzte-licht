@@ -64,6 +64,9 @@ func _physics_process(dt: float) -> void:
 	move_and_slide(); if global_position.y < -2 and not _zaehlt(): queue_free()
 	if _zaehlt(): var b := float(Game.level.tief(global_position)) + 0.2; if global_position.y < b and home.y > b or global_position.y < home.y - 30.0: _zurueck()      # im Turmkampf gilt eine andere Tiefe, die ihn nichts angeht
 	if not active or p._dead: return
+	if p.st == Nilo.S.SWIM:                                             # unter Wasser springt ihm niemand auf den Kopf, da hilft nur Drehung oder Schwimmstoss
+		if st != G.DIZZY and p.schwimm.mitte().distance_to(global_position + Vector3.UP * 0.55) < 0.98: _beruehrt(p)
+		return
 	var flat := Vector2(to.x, to.z).length(); var dy := p.global_position.y - global_position.y
 	if flat < 0.95 and dy > 0.45 and dy < 1.25 and p.velocity.y < 0.5 and not p.is_on_floor():
 		_tritt(p)
