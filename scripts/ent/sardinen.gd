@@ -63,6 +63,7 @@ func _physics_process(dt: float) -> void:
 		if o.y < OBEN + 0.35 and absf(o.x) < INNEN.x + 1.0 and absf(o.z) < INNEN.y + 0.9:
 			if f.position.y > OBEN - 0.2 and absf(o.x) < INNEN.x + 0.25 and absf(o.z) < INNEN.y + 0.25 and f.v.y < 0.5: _rein(f); continue
 			if f.position.y > OBEN - 0.2: o.y = OBEN + 0.35; f.v.y = absf(f.v.y) * 0.4
-			else: o = Vector3(f.position.x, o.y, f.position.z); f.v = Vector3(-f.v.x, f.v.y, -f.v.z) * 0.5
+			elif INNEN.x + 1.0 - absf(o.x) < INNEN.y + 0.9 - absf(o.z): var sx := 1.0 if o.x >= 0.0 else -1.0; o.x = sx * (INNEN.x + 1.0); f.v.x = sx * maxf(0.8, absf(f.v.x) * 0.5)      # an die naechste Seite hinaus, sonst bliebe er im Blech haengen
+			else: var sz := 1.0 if o.z >= 0.0 else -1.0; o.z = sz * (INNEN.y + 0.9); f.v.z = sz * maxf(0.8, absf(f.v.z) * 0.5)
 		f.position = o; var s := f.v.length(); f.sw.rotation.y = 0.5 * sin(f.t * (7.0 + s * 1.6))
 		if s > 0.2: var yw := atan2(f.v.x, f.v.z); f.m.rotation.y = lerp_angle(f.m.rotation.y, yw, 1.0 - exp(-dt * 7.0)); f.m.rotation.x = lerpf(f.m.rotation.x, -asin(clampf(f.v.y / s, -1, 1)) * 0.8, 1.0 - exp(-dt * 7.0))

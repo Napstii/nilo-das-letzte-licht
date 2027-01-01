@@ -17,10 +17,10 @@ func an() -> bool: return Game.aufsatz == "zeit" and p.n0l1 != null
 func suche() -> Standbild:
 	var a := p.global_position + Vector3.UP * 0.9; var c := Game.cam; var f := p.facing() * 0.7; if c: var k := -c.global_basis.z; f += Vector3(k.x, 0, k.z).normalized()
 	var i := Game.move_input(); if i.length() > 0.3 and c: f += (Basis(Vector3.UP, c.yaw) * Vector3(i.x, 0, i.y)).normalized() * 0.6
-	f = f.normalized(); var best: Standbild = null; var wert := 1e9
+	f = f.normalized(); var best: Standbild = null; var wert := 1e9; var nass := p.st == Nilo.S.SWIM; if nass: f = p.schwimm.blick()      # unter Wasser zaehlt auch, ob er hinauf oder hinunter schaut
 	for s: Standbild in get_tree().get_nodes_in_group("anhaltbar"):
 		var d := s.global_position - a; var l := d.length(); if l > s.weit or not s.bereit(): continue
-		var fl := Vector2(d.x, d.z); var g := 1.0 if fl.length() < 1.6 else fl.normalized().dot(Vector2(f.x, f.z)); if g < 0.35: continue
+		var fl := Vector2(d.x, d.z); var g := d.normalized().dot(f) if nass else 1.0 if fl.length() < 1.6 else fl.normalized().dot(Vector2(f.x, f.z)); if g < 0.35: continue
 		var w := l * (1.0 + 3.4 * (1.0 - g)); if w >= wert: continue
 		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, s.global_position, 1)); if h and h.collider != s._wer and not s._wer.is_ancestor_of(h.collider) and h.position.distance_to(s.global_position) > s.dicke + 0.4: continue
 		best = s; wert = w

@@ -14,7 +14,7 @@ var _seite := 0                           ## Nilo ist darunter (-1) oder daruebe
 var _dran := 0.0
 func _ready() -> void:
 	for i in 2:
-		var q := Rad.new(); q.y = (i - 0.5) * AB; q.w = PI * i; q.k = AnimatableBody3D.new(); q.k.sync_to_physics = false; q.k.collision_layer = 1; q.k.position.y = q.y; add_child(q.k); var m := Ent.glb("zahnrad_aqua%d" % (modell + i)); q.k.add_child(m); q.stop = Standbild.an(q.k, Vector3(-2.6, 0, 0), 1.6); q.stop.weit = 14.0
+		var q := Rad.new(); q.y = (i - 0.5) * AB; q.w = PI * i; q.k = AnimatableBody3D.new(); q.k.sync_to_physics = false; q.k.collision_layer = 1; q.k.position.y = q.y; add_child(q.k); var m := Ent.glb("zahnrad_aqua%d" % (modell + i)); q.k.add_child(m); q.stop = Standbild.an(q.k, Vector3.ZERO, 4.6); q.stop.weit = 14.0
 		_form(q.k); _r.append(q); q.k.rotation.y = q.w
 	_nur_kamera.call_deferred()
 ## Kollision nur fuer Kamera und Sicht; Nilo rechnen wir selbst, damit ihn nichts einklemmt

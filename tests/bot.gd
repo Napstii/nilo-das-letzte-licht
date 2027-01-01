@@ -1236,7 +1236,8 @@ func _zeit_frei() -> void:                                             # erst da
 	for i in 200: if Aufsaetze.bereit("zeit") < 1.0: await _f(1)
 func _zeit(ziel: Vector3) -> void:
 	await _zeit_frei()
-	var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
+	var d := ziel - p.global_position; p.yaw = atan2(d.x, d.z); Game.cam.yaw = p.yaw + PI; if p.st == Nilo.S.SWIM: Game.cam.pitch = clampf(atan2(ziel.y - p.schwimm.mitte().y, Vector2(d.x, d.z).length()) / 1.35 - 0.22, -1.2, 0.8)
+	await _f(6); press("gadget"); await _f(2); rel("gadget"); await _f(3)
 func cyber_boss1() -> void: await _kopirr(6, 4)
 func cyber_boss2() -> void: await _kopirr(4, 2)
 func cyber_boss3() -> void: await _kopirr(2, 0)
@@ -2672,11 +2673,12 @@ func _licht_hol(id: String) -> void:
 	check("Licht %s ist da" % id, b != null and b.da and b.visible); if b == null: return
 	var o := b.global_position; await _wasser(o.x, o.y, o.z + 2.2, PI); await _schw(o, 0.7, 3.0); await _f(20); check("Licht %s eingesammelt" % id, Game.has_light(Game.world, id))
 ## Springt aus einer Wasserkugel (oder vom Balkon) in die naechste und lenkt in der Luft nach
-func _ksprung(k: Wasserkugel, sek := 7.0) -> bool:
+func _ksprung(k: Wasserkugel, sek := 7.0) -> bool: return await _luftsatz(func() -> Vector3: return k.global_position, func() -> bool: return p.st == Nilo.S.SWIM and k.tiefe(p.schwimm.mitte()) > 0.45, sek)
+func _luftsatz(ort: Callable, da: Callable, sek := 7.0) -> bool:
 	var vor := 0
 	for i in int(sek * 60):
-		if p.st == Nilo.S.SWIM and k.tiefe(p.schwimm.mitte()) > 0.45: stop(); rel("jump"); rel("pound"); return true
-		var d := k.global_position - p.schwimm.mitte(); var fl := Vector2(d.x, d.z).length(); Game.cam.yaw = atan2(-d.x, -d.z)
+		if da.call(): stop(); rel("jump"); rel("pound"); return true
+		var d: Vector3 = ort.call() - p.schwimm.mitte(); var fl := Vector2(d.x, d.z).length(); Game.cam.yaw = atan2(-d.x, -d.z)
 		if p.st == Nilo.S.SWIM:
 			rel("jump"); vor += 1; var hoch := d.y + 1.0 + fl * 0.24; Game.cam.pitch = clampf(atan2(hoch, fl) / 1.35 - 0.22, -1.25, 0.95); Game.move_touch = Vector2(0, -1)
 			if vor > 14 and fmod(vor, 50) < 3: press("pound")
@@ -2735,7 +2737,7 @@ func _turmweg(von: int, bis: int, balkon: Vector3) -> void:
 	for i in range(von, bis):
 		var ok := await _ksprung(k[i]); check("Kugel %d" % (i + 1), ok, str((p.global_position - Vector3(-78, 7, -34)).snapped(Vector3.ONE * 0.1))); if not ok: return
 		p.hp = Game.hp_max()
-	check("Auf den Balkon", await _drauf(balkon, 6.0), str((p.global_position - Vector3(-78, 7, -34)).snapped(Vector3.ONE * 0.1)))
+	check("Auf den Balkon", await _luftsatz(func() -> Vector3: return balkon + Vector3.UP * 0.8, func() -> bool: return p.is_on_floor() and absf(p.global_position.y - balkon.y) < 0.5), str((p.global_position - Vector3(-78, 7, -34)).snapped(Vector3.ONE * 0.1)))
 func _tp(a: float, q: float, u: float) -> Vector3: return Vector3(-78, 7, -34) + Basis(Vector3.UP, deg_to_rad(20.0)) * Vector3(sin(a) * q, u, cos(a) * q)
 func aqua_burg2() -> void:
 	var a := _tp(0.0, 16.0, 1.4); await _wasser(a.x, a.y, a.z, PI); a = _tp(0.0, 7.0, 1.5); check("Durchs Tor in den Turm", await _schw(a, 1.2, 6.0)); a = _tp(0.35, 7.6, 2.4); await _schw(a, 0.8, 4.0); check("Auf den ersten Balkon", await _drauf(_tp(0.35, 9.8, 3.6)), "%.1f" % (p.global_position.y - 7.0)); await _f(30)
@@ -2784,7 +2786,7 @@ func aqua_burg6() -> void:
 		check("Von allein geht nie ein Weg auf", nie); var ok := false
 		for v in 4:
 			await _schw(unten, 0.5, 2.0); Game.aufsatz = "zeit"; await _zeit_frei(); var r := z._r[0]
-			await _bis(func() -> bool: return absf(wrapf(r.w - signf(z.tempo) * 0.0, -PI, PI)) < 0.08, 900); await _zeit(r.k.global_position + Vector3(0, 0, 0)); if not r.stop.steht: print("      nicht angehalten"); continue
+			await _bis(func() -> bool: return absf(wrapf(r.w - signf(z.tempo) * 0.0, -PI, PI)) < 0.08, 900); await _zeit(r.stop.global_position); if not r.stop.steht: print("      nicht angehalten, im Blick: ", p.zeit.suche().get_path() if p.zeit.suche() else "nichts", " bei ", (p.global_position - o).snapped(Vector3.ONE * 0.1)); continue
 			await _bis(func() -> bool: return not r.stop.steht or z.frei(z._r[1], Vector3(3, 0, 0)) > 0.9 and z.frei(r, Vector3(3, 0, 0)) > 0.5, 400); await _schw(c + Vector3(3.0, 2.3, 0), 0.6, 1.2, true); if p.schwimm.mitte().y > c.y + 1.2: ok = true; break
 		check("Durch das Paar bei %.0f" % (c.y - 7.0), ok, str((p.global_position - o).snapped(Vector3.ONE * 0.1))); p.hp = Game.hp_max()
 	await _schw(o + Vector3(2.7, 24.4, 0.6), 0.6, 4.0); await _f(20); check("Licht oben", Game.has_light("aqua", "burg6")); await _f(240); await _schw(o + Vector3(0, 25.4, -3.0), 0.5, 4.0); check("Durch die Klappe hinaus", await _schw(o + Vector3(0, 25.6, -9.0), 1.0, 4.0), str((p.global_position - o).snapped(Vector3.ONE * 0.1)))
@@ -2804,6 +2806,7 @@ func aqua_kies2() -> void:
 		var z := oben + Vector3.DOWN * 0.3; var ri := (best.global_position - z).normalized(); var st := best.global_position + ri * 3.0; st.y = maxf(st.y, oben.y + 0.5)
 		await _schw(st, 0.9, 0.35); await _f(2); t = Engine.get_physics_frames() - t0; if p.hp < 2: p.hp = Game.hp_max()
 		if p.schwimm.mitte().distance_to(st) < 1.6 and Game.kalt.get("hupe", 0.0) <= 0.0: press("gadget"); await _f(3); rel("gadget")
+	for f in s._f: if not f.drin: print("      noch draussen: ", f.global_position.snapped(Vector3.ONE * 0.1), " Dose ", oben.snapped(Vector3.ONE * 0.1))
 	check("Alle Sardinen in der Dose", s.drin() == s.zahl, "%d nach %d s" % [s.drin(), t / 60]); await _f(60); await _licht_hol("kies2")
 func _rennen(i: int) -> void:
 	var r := Game.level.get_node("Rennen") as Rennen; await _wasser(r.start.x + 9.0, r.start.y, r.start.z, -PI / 2); await _schw(r.start, 1.2, 4.0); await _bis(func() -> bool: return r.st == Rennen.Z.LAEUFT, 400); check("Rennen %d startet" % (i + 1), r.st == Rennen.Z.LAEUFT and r.runde == i, "Runde %d" % r.runde); var t := 0
