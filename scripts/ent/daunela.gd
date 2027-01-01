@@ -53,7 +53,7 @@ func _ready() -> void:
 	collision_layer = 1 | 4; sync_to_physics = false; add_to_group("glatt"); add_to_group("fluechtig"); home = global_position; _m = Ent.glb("daunela"); _m.position = SITZ; add_child(_m); _a = _m.find_child("AnimationPlayer", true, false); _birne = _m.find_child("birne", true, false)
 	_sb = Ent.cyl(self, 2.35, 7.4, 3.7); _sb.position += SITZ; _krone = Ent.cyl(self, 1.25, 0.9, 0.0); _krone.position = KRONE; _krone.disabled = true
 	set_meta("pound_r", 14.0); set_meta("dash_r", 0.0); set_meta("kein_ziel", true); set_meta("kopf", 8.6); set_meta("mitte", home + Vector3(0, 0, -5.0))
-	_schein = OmniLight3D.new(); _schein.light_color = Color(1.0, 0.82, 0.5); _schein.light_energy = 2.0; _schein.omni_range = 9.0; _schein.position = SITZ + Vector3(0, 9.2, 0.6); add_child(_schein)
+	_schein = OmniLight3D.new(); _schein.light_color = Color(1.0, 0.82, 0.5); _schein.light_energy = 2.0; _schein.omni_range = 9.0; _schein.light_specular = 0.1; _schein.position = SITZ + Vector3(0, 9.2, 0.6); add_child(_schein)
 	_ring = TorusMesh.new(); _ring.inner_radius = 0.88; _ring.outer_radius = 1.0; _ring.rings = 36; _ring.ring_segments = 6; _play("idle")
 	_flocken = CPUParticles3D.new(); var v := Ent.glb("daune"); _flocken.mesh = (v.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; v.free(); _flocken.amount = 70; _flocken.lifetime = 3.2; _flocken.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; _flocken.emission_box_extents = Vector3(3.0, 4.0, 10.0); _flocken.spread = 12.0; _flocken.gravity = Vector3(0, -0.6, 0); _flocken.scale_amount_min = 0.8; _flocken.scale_amount_max = 1.6; _flocken.angle_max = 360.0; _flocken.angular_velocity_min = -160.0; _flocken.angular_velocity_max = 160.0; _flocken.initial_velocity_min = 8.0; _flocken.initial_velocity_max = 12.0; _flocken.emitting = false; _flocken.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _flocken.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(_flocken)
 	for i in STUFEN.size():
@@ -277,7 +277,9 @@ func _wacht_auf(p: Nilo) -> void:
 	_zu(K.AUF); _neu("wach", 1.0, "idle"); Sfx.at("daunela_wut", kopf(), 1, 0.05); Game.cam.shake(0.3); _ruf(["Wer hat das Licht ausgemacht?", "Ich hab nicht geschlafen! Ich hab nur nachgedacht!", "Huch! Ich war die ganze Zeit wach!"][randi() % 3]); var w := p.global_position - home - Vector3(0, 0, -4)
 	if w.y > 1.0 or Vector2(w.x, w.z).length() < 4.0: p.velocity += Vector3(signf(w.x) * 3.0, 3.0, 7.0); p._lock_air = 0.25
 func _stufen_an(ja: bool) -> void:
-	for s in _stufen: s.gruppe_an = ja; s._apply()
+	for s in _stufen:
+		s.gruppe_an = ja
+		if s.is_node_ready(): s._apply()
 func _drauf(p: Nilo) -> bool: var d := p.global_position - (home + KRONE + Vector3.UP * 0.45); return absf(d.y) < 0.7 and Vector2(d.x, d.z).length() < 1.8
 
 # ---------------------------------------------------------------- Treffer

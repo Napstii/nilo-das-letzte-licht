@@ -9,7 +9,7 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 #endif
 void fragment() {
 #ifdef FREI
-	if (!IN_SHADOW_PASS && im_weg(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;      // steht zwischen Kamera und Nilo
+	if (!IN_SHADOW_PASS && im_weg_fest(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;      // steht zwischen Kamera und Nilo
 #endif
 	vec3 n1 = texture(noise_t, UV * scale).rgb; vec3 n2 = texture(noise_t, UV * scale * 3.7 + 0.31).rgb;
 	float c = COLOR.g * 1.25 + (n1.g - 0.5) * 0.95 + (n2.g - 0.5) * 0.55; float chip = smoothstep(0.98 - chips * 0.42, 1.02 - chips * 0.42, c);

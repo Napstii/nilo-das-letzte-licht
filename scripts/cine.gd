@@ -36,7 +36,7 @@ func shot(p0: Vector3, l0: Vector3, p1: Vector3, l1: Vector3, sec: float, fv := 
 func kick(v: float) -> void: _kick = minf(1.0, _kick + v)
 func _process(dt: float) -> void:
 	if not current or Game.player == null: return
-	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 1.0 if Game.player and global_position.distance_to(Game.player.global_position) < 6.5 else 0.0))      # Laub vor der Linse blendet auch hier aus
+	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 0.95 if Game.player and global_position.distance_to(Game.player.global_position) < 6.5 else 0.0))      # Laub vor der Linse blendet auch hier aus
 	_time += dt; _kick = maxf(0.0, _kick - dt * 1.6)
 	if _back_sec > 0.0:
 		_back += dt / _back_sec; var k := smoothstep(0.0, 1.0, _back); global_transform = _zurueck(k); fov = lerpf(_from_fov, Game.cam.fov, k); (attributes as CameraAttributesPractical).dof_blur_amount = _blur * (1.0 - k)

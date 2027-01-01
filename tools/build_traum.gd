@@ -207,7 +207,7 @@ func himmelbett() -> void:
 	for q: Array in [[-15.0, 17.0, 0], [15.0, 17.0, 180], [-15.0, -17.0, 0], [15.0, -17.0, 180]]: glb("vorhang", o + Vector3(q[0], 8.6, q[1]), q[2])
 	for q: Array in [[0, -13.7, 3.4, 90], [0, -13.7, 11.6, 90], [0, 13.7, 3.4, 90], [0, 13.7, 11.6, 90], [0, -9.1, 15.7, 0], [1, -1.5, 15.7, 0], [1, 5.6, 15.7, 0]]: glatt(glb("bettrolle%d" % q[0], m + Vector3(q[1], -0.04, q[2]), q[3]))
 	laterne("Himmelbett", "Himmelbett", g(5.0, -101.0), 0.0); laterne("Bettkante", "Bettkante", m + Vector3(12.7, 0.0, 14.9), PI)
-	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(0, 1.5, 3.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z))
+	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z))
 func bewuchs() -> void:
 	var W := [Boden.WIESE, Boden.SAND]; var H := ["haekelblume0", "haekelblume1", "haekelblume2", "haekelblume3"]
 	for q: Array in [[Vector2(106.7, 39.4), 40.0, 1.0], [Vector2(165, 73), 15.0, 0.16], [Vector2(0, 83.5), 44.0, 0.25], [Vector2(-72, 121), 15.0, 0.10]]:

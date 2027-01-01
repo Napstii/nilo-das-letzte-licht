@@ -9,6 +9,7 @@ func _ready() -> void:
 	seed(1); Game.auto_quality = false; var a := OS.get_cmdline_user_args(); tag = a[0]; out = a[1]
 	Game.no_save = true; if tag.begins_with("ende") or tag.split("_")[0] in ["morgen", "zehn", "zirkusabend", "heimkehr", "abfahrt", "sache", "sache2", "bommel", "feder", "spuri", "klingel", "ruecken"]: Game.entry = "test"
 	if tag.begins_with("z") and tag[1] != "e" and not tag.begins_with("zi"): Game.world = "zirkus"; Game.entry = "test"
+	if tag.begins_with("tr_"): Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"; Game.flags.merge({"insel_da": true, "traum_da": true}); tag = tag.replace("tr_", "tr"); for i in 15: Game.add_light("traum", Lichter.alle("traum")[i].id)
 	if tag.begins_with("cy"): Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"; Game.flags["insel_da"] = true
 	var su: bool = tag.split("_")[0] in ["ankunft", "beisser", "fertig", "licht", "bummel", "spurs", "lasts", "murmeln", "broesel", "enten", "laden", "schrank", "schranklast", "anprobe", "beisskampf", "zielen", "seitlauf", "texte", "maschine", "kugelfund", "schuss", "scheiben", "ruecken2", "liste", "tipptipp"]; if su: Game.world = "suess"; Game.entry = "test"; Game.intro_done = true
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; _draw(false); await _f(3)
@@ -273,6 +274,10 @@ func _cykampf(k: Kopirr) -> void:
 			_: await _f(1)
 ## Zwischensequenzen der Bin-Bin-Insel, teil = Abschnitt
 func _cylicht(k: int) -> void: Game.lights["cyber"] = Lichter.alle("cyber").slice(0, k).map(func(i: Dictionary) -> String: return i.id); l.stand(k, 0.0)
+## Schlummerland: tr_intro_0 und so weiter
+func trwache() -> void: await put(0, 14.2, -50, PI); await sec(0.3); l.story.bettor(l.get_node("Bettor")); await rolle(0.6, 2.2, 12)
+func trintro(teil := 0) -> void: var d: Daunela = l.daunela; d._seen = true; await put(d.home.x, d.home.y + 0.2, d.home.z + 8.0, PI); Game.state = Game.State.CUTSCENE; l.story.boss_intro(d); await rolle(0.8 + teil * 22.0, 2.0, 12)
+func trdown(teil := 0) -> void: var d: Daunela = l.daunela; d._seen = true; await put(d.home.x, d.home.y + 0.2, d.home.z + 8.0, PI); Game.state = Game.State.CUTSCENE; d.st = Daunela.K.DEAD; d._sb.disabled = true; l.story.boss_down(d); await rolle(0.8 + teil * 26.0, 2.3, 12)
 func cyankunft(teil := 0) -> void: Game.flags.erase("cyber_da"); l.story.ankunft(); await rolle(1.4 + teil * 30.0, 2.45, 12)
 func cynach() -> void: _cylicht(5); await put(-90, 4.4, 40, 0.0); await sec(0.4); l.story.nachmacher(); await rolle(0.8, 2.2, 12)
 func cydurch() -> void: _cylicht(10); await put(-20, 4.4, 60, 0.0); await sec(0.3); l.story.durchsage(); await rolle(0.8, 1.7, 9)

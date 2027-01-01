@@ -15,7 +15,7 @@ void vertex() {
 }
 void fragment() {
 #ifdef FREI
-	if (!IN_SHADOW_PASS && im_weg(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (!IN_SHADOW_PASS && im_weg_fest(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 #endif
 	vec3 n = safe_n(on, vec3(0.0, 1.0, 0.0)), w = tri_w(n); vec3 p = op * scale; vec3 c = tri_s(alb, p, w).rgb * tint;
 	float g = tri_s(noise_t, op * 0.13, w).g; c *= mix(1.0, 0.55 + 0.75 * g, grime);

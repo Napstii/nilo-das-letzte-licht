@@ -66,7 +66,7 @@ def daunela():
         for x in d: o.update(x)
         return o
     at = lambda t, k=1.: {"body": {"s": (1 + .010 * k * S(T_(t)), 1 + .014 * k * S(T_(t)), 1 + .010 * k * S(T_(t)))}, "zopf.L": {"r": (3 * S(T_(t) - 1), 0, 0)}, "zopf.R": {"r": (3 * S(T_(t) - 1.4), 0, 0)}}
-    bz = lambda t, t0, k: k + (92 - k) * max(0, 1 - abs(t - t0) / .035); arm = lambda l=(0, 0, 0), r=(0, 0, 0), ul=(0, 0, 0), ur=(0, 0, 0): {"arm.L": {"r": l}, "arm.R": {"r": r}, "unter.L": {"r": ul}, "unter.R": {"r": ur}}; RU = arm((-4, 4, 0), (-4, -4, 0)); MU = lambda k: {"mouth": {"l": (0, F(0, ZM - .020 * k) - F(0, ZM) - .0022 * k, -.020 * k)}, "lippe": {"l": (0, F(0, ZM + .0042 * k) - F(0, ZM) - .0026 * k, .0042 * k)}}
+    bz = lambda t, t0, k: k + (92 - k) * max(0, 1 - abs(t - t0) / .035); arm = lambda l=(0, 0, 0), r=(0, 0, 0), ul=(0, 0, 0), ur=(0, 0, 0): {"arm.L": {"r": l}, "arm.R": {"r": r}, "unter.L": {"r": ul}, "unter.R": {"r": ur}}; RU = arm((-12, 4, 0), (-12, -4, 0)); MU = lambda k: {"mouth": {"l": (0, F(0, ZM - .020 * k) - F(0, ZM) - .0022 * k, -.020 * k)}, "lippe": {"l": (0, F(0, ZM + .0042 * k) - F(0, ZM) - .0026 * k, .0042 * k)}}
     # HOCH: Arme hoch, KH: Hand zum Klatschen hoch, MH: Hand vor den Mund; SP spiegelt auf die linke Seite
     HOCH = arm((-128, -23, 36), (-128, 23, -36), (23, 13, 33), (23, -13, -33)); KH = ((-124, 21, -37), (31, -11, -31)); MH = ((-43, 33, 25), (-2, -136, 8)); SP = lambda q: tuple((x, -y, -z_) for x, y, z_ in q); wut_ = lambda q: {"brow": {"l": (0, 0, -.16 * q)}}
     ak = [("idle-loop", 3.2, lambda t: z(at(t), RU, L(bz(t, .5, -12)), {"head": {"r": (2 * S(T_(t)), 3 * S(T_(t) - .7), 5 * S(T_(t)))}}, MU(2))),
@@ -83,8 +83,8 @@ def daunela():
         ("treffer", 1.2, lambda t: keys(t, [(0, z({"head": {"r": (33, 8, 0)}, "brust": {"r": (15, 0, 0)}}, L(92))), (.12, z({"head": {"r": (30, 0, 0), "s": (1.12, 1.12, .78)}, "brust": {"r": (10, 0, 0), "s": (1.08, 1.08, .86)}, "krone": {"r": (0, 24, 0)}}, L(-45), MU(30))), (.34, z({"head": {"r": (-18, 12, 0), "s": (.96, .96, 1.08)}, "krone": {"r": (0, -14, 0), "l": (0, 0, .5)}}, arm((-120, 50, 0), (-120, -50, 0)), L(-45), MU(34))), (.65, z({"head": {"r": (-8, -12, 0)}}, arm((-90, 40, 0), (-90, -40, 0)), L(-45), MU(20), wut_(1))), (1, z(RU, L(-30), MU(4), wut_(1)))])),
         ("wut-loop", .8, lambda t: z({"root": {"l": (0, 0, .5 * abs(S(T_(t))))}, "head": {"r": (-6, 9 * S(T_(t)), 8 * S(T_(t)))}, "zopf.L": {"r": (0, 26 * S(T_(t)), 0)}, "zopf.R": {"r": (0, 26 * S(T_(t)), 0)}}, arm((-96 + 62 * S(T_(t)), 14, 0), (-96 - 62 * S(T_(t)), -14, 0), (-28, 0, 0), (-28, 0, 0)), L(-45), MU(22 + 10 * S(T_(t) * 2)), wut_(1.3))),
         ("huepf-loop", 1.2, lambda t: (lambda k: z({"root": {"l": (0, 0, 1.7 * k)}, "body": {"s": (1 + .08 * (1 - k) ** 4, 1 + .08 * (1 - k) ** 4, 1 - .10 * (1 - k) ** 4)}, "head": {"r": (-8 + 16 * (1 - k), 0, 0)}, "zopf.L": {"r": (0, -50 * k, 0)}, "zopf.R": {"r": (0, 50 * k, 0)}, "krone": {"l": (0, 0, .25 * k)}}, arm((-60 - 40 * k, 40 + 20 * k, 0), (-60 - 40 * k, -40 - 20 * k, 0)), L(-45), MU(8 + 18 * k), wut_(1.2)))(abs(S(PI * t)))),
-        ("legt", 3.4, lambda t: keys(t, [(0, z(RU, L(20), MU(2))), (.25, z({"head": {"r": (-22, 0, 0)}, "brust": {"r": (-8, 0, 0)}}, arm((-30, 40, 0), MH[0], (0, 0, 0), MH[1]), L(92), MU(38))), (.45, z({"head": {"r": (8, 0, 0)}}, RU, L(55), MU(4))), (1, z({"root": {"l": (0, 3.2, -1.7), "r": (-52, 0, 0)}, "head": {"r": (6, 24, 12)}}, arm((-26, -4, 0), (-26, 4, 0), (-34, 0, -20), (-34, 0, 20)), L(92), MU(4)))])),
-        ("liegt-loop", 4.0, lambda t: z({"root": {"l": (0, 3.2, -1.7), "r": (-52, 0, 0)}, "head": {"r": (6 + 1.5 * S(T_(t)), 24, 12)}, "brust": {"s": (1 + .022 * S(T_(t)), 1 + .035 * S(T_(t)), 1)}}, arm((-26, -4, 0), (-26, 4, 0), (-34, 0, -20), (-34, 0, 20)), L(92), MU(4 + 6 * max(0, S(T_(t))))))]
+        ("legt", 3.4, lambda t: keys(t, [(0, z(RU, L(20), MU(2))), (.25, z({"head": {"r": (-22, 0, 0)}, "brust": {"r": (-8, 0, 0)}}, arm((-30, 40, 0), MH[0], (0, 0, 0), MH[1]), L(92), MU(38))), (.45, z({"head": {"r": (8, 0, 0)}}, RU, L(55), MU(4))), (1, z({"root": {"l": (0, .5, -1.0), "r": (-43, 0, 0)}, "head": {"r": (6, 24, 12)}}, arm((14, -6, 0), (14, 6, 0), (-8, 0, -34), (-8, 0, 34)), L(92), MU(4)))])),
+        ("liegt-loop", 4.0, lambda t: z({"root": {"l": (0, .5, -1.0), "r": (-43, 0, 0)}, "head": {"r": (6 + 1.5 * S(T_(t)), 24, 12)}, "brust": {"s": (1 + .022 * S(T_(t)), 1 + .035 * S(T_(t)), 1)}}, arm((14, -6, 0), (14, 6, 0), (-8, 0, -34), (-8, 0, 34)), L(92), MU(4 + 6 * max(0, S(T_(t))))))]
     f.fertig("daunela", B_, ak, [("birne", [bi], "krone")])
 def himmelbett():
     """30 x 34 m, Oberkante der Matratze bei 8 m. Die Decke der Koenigin ist ein eigenes Modell"""
@@ -121,7 +121,7 @@ def vorhang():
 def koenigsdecke():
     """reicht ihr bis zur Huefte, liegt auf der Matratze (z = 0)"""
     def de(u, v):
-        x, y = (2 * u - 1) * 14.7, 9.0 - v * 7.6; q = math.exp(-((x / 3.6) ** 2 + ((y - 7.5) / 3.2) ** 2)); z = .55 + 2.0 * q + .10 * S(x * 1.7 + y) * S(y * 1.9) + .12 * abs(S(x * .9)) - .45 * max(0, abs(x) - 13.6) - (.5 * ease((v - .90) / .10) if v > .9 else 0); return (x, y, max(.06, z))
+        x, y = (2 * u - 1) * 14.7, 9.0 - v * 7.6; q = math.exp(-((x / 2.8) ** 2 + ((y - 7.5) / 3.2) ** 2)); z = .48 + 2.07 * q + .10 * S(x * 1.7 + y) * S(y * 1.9) + .12 * abs(S(x * .9)) - .45 * max(0, abs(x) - 13.6) - (.5 * ease((v - .90) / .10) if v > .9 else 0); return (x, y, max(.06, z))
     ps = [tuch(de, 64, 36, D("nacht_grossstern"), .30), tube("um", [(x, 1.35 + .10 * S(x * 2), .30) for x in np.linspace(-14.7, 14.7, 50)], .32, D("creme_punkt"), 10)]; fertig("koenigsdecke", ps, True, (), 2., 14, 0.)
 def wachen():
     """zwei Bettpfosten mit Helm und Bettpfanne als Schild; die Kordel dazwischen faellt, sobald genug Lichter da sind"""

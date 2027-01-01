@@ -28,5 +28,5 @@ void fragment() {
 	RIM = 0.10; RIM_TINT = 0.8;
 #endif
 	if (nachtglanz > 0.0) EMISSION = c * nachtglanz * (1.0 - smoothstep(nacht.w - 0.9, nacht.w, distance(wp, nacht.xyz)));
-	if (!IN_SHADOW_PASS && im_weg(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
+	if (!IN_SHADOW_PASS && im_weg_fest(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 }
