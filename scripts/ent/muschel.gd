@@ -15,8 +15,8 @@ var _t := 0.0
 var _leer := false
 func _ready() -> void:
 	collision_layer = 1; add_to_group("hupbar"); add_to_group("glatt"); add_to_group("hittable"); set_meta("dash_r", 1.5); var m := Ent.glb("riesenmuschel%d" % art); add_child(m); _o = m.find_child("oben", true, false); _t = position.x
-	var u := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 1.45; s.height = 0.80; u.shape = s; u.position = Vector3(0, 0.10, 1.45); add_child(u); _k = CollisionShape3D.new(); var d := CylinderShape3D.new(); d.radius = 1.50; d.height = 0.9; _k.shape = d; _k.position = Vector3(0, 0.95, 1.45); add_child(_k)
-	if inhalt == "perle": _p = Perle.new(); _p.gross = 1.25; _p.position = Vector3(0, 0.95, 1.40); _p.zu = true; add_child(_p); _p.genommen.connect(_perle); if gruppe != "": add_to_group("g_" + gruppe)
+	var u := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 1.35; s.height = 0.70; u.shape = s; u.position = Vector3(0, -0.02, 1.45); add_child(u); _k = CollisionShape3D.new(); var d := CylinderShape3D.new(); d.radius = 1.50; d.height = 0.9; _k.shape = d; _k.position = Vector3(0, 0.95, 1.45); add_child(_k)
+	if inhalt == "perle": _p = Perle.new(); _p.gross = 1.25; _p.position = Vector3(0, 1.0, 1.50); _p.zu = true; add_child(_p); _p.genommen.connect(_perle); if gruppe != "": add_to_group("g_" + gruppe)
 	if inhalt == "perle" and gruppe != "" and Game.geloest(gruppe): _leer = true; _p.zeig(false)
 func mitte() -> Vector3: return to_global(Vector3(0, 0.8, 1.45))
 func hit(kind: String, _by: Node3D) -> void:

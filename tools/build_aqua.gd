@@ -11,8 +11,67 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	ent(Nilo.new(), "Nilo", Vector3(0, 30.0, 30)); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
+	futterinsel(); kiesgarten(); rennstrecke()
+	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
+func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
+## Hoehe auf der Futterinsel
+func fi(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, WASSER + 0.62 + up, z)
+func futterinsel() -> void:
+	glb("futterinsel", Vector3(0, WASSER, 60)); glb("futterdose", fi(-7.2, 64.5), 24, 1.9); glatt(glb("hochsitz", fi(8.0, 54.5), -118)); glb("regeltafel", fi(-4.6, 52.6), 200)
+	laterne("Ankunft", "Futterinsel", fi(-1.6, 66.2), PI); volk("Quack", 29, "Bademeister Quack", "quack", 0, 0, 0); var q := lvl.get_node("Quack") as Node3D; q.position = fi(4.6, 55.4); q.rotation.y = deg_to_rad(200)
+	volk("Gluck", 26, "Herr Gluck", "gluck", 0, 0, 0); q = lvl.get_node("Gluck"); q.position = fi(-2.8, 56.0); q.rotation.y = deg_to_rad(160)
+	ent(s(Abreise.new(), {"raus": Vector3(1.5, WASSER + 0.7, 66.5), "radius": 2.2, "hoch": 3.0}), "Abreise", Vector3(5.6, WASSER + 0.4, 68.4))
+	coins([fi(-4, 60, 0.7), fi(-5, 62, 0.7), fi(5, 60, 0.7), fi(6.2, 62, 0.7)]); for i in 5: coins([Vector3(0, 38.2 - i * 1.9, 41.0 - i * 2.2)])
+const GASSE := [[-27.5, 35.5, 0, 200], [-37.0, 29.6, 1, 10], [-46.5, 34.6, 2, 170], [-56.5, 36.0, 0, -20], [-66.5, 43.6, 1, 190], [-76.0, 38.8, 2, 15]]
+func kiesgarten() -> void:
+	# ---- Dorf
+	laterne("Kiesgarten", "Kiesgarten", g(-2.5, 33.5), PI); glatt(glb("rathaus", g(2, 15.5), 0)); glatt(glb("topfhaus0", g(-13.5, 19.0), 58)); glatt(glb("topfhaus1", g(16.5, 21.5), -62)); glatt(glb("topfhaus2", g(-14.5, 32.0), 112)); glatt(glb("kokoshaus", g(17.0, 33.5), -128))
+	volk("Tonkrug", 27, "Frau Tonkrug-Schmidt", "tonkrug", 4.8, 24.2, 20); volk("Posthorn", 32, "Frau Windung", "post", -8.6, 27.4, 120); volk("Fritz", 34, "Putzer-Fritz", "fritz", 11.8, 29.6, -110); volk("Kurt", 33, "Kurt", "kurt", -5.5, 21.5, 40)
+	for i in 14: var w := TAU * i / 14.0; coins([g(2 + sin(w) * 9.5, 26 + cos(w) * 7.0, 0.8)])
+	# ---- Laden im Spielzeug-U-Boot
+	ent(s(Laden.new(), {"bude": "uboot", "form": 30, "wer": "Perla", "hut": "taucherhelm", "hut_y": 1.14, "topf": "schuppeneimer", "theke": Vector3(0.9, 1.73, 1.45), "platz": Vector3(-0.6, 1.19, 0.0), "staender": "helmstaender", "lampe": Vector3(0, 3.5, 0.5), "hell": 3.0, "matte_modell": "matte_aqua"}), "Laden", g(32.0, 46.5), -150)
+	# ---- Die alte Truhe mit der Blubberhupe
+	glb("truhe_alt", g(-33, 51.6), 176).name = "TruheAlt"; ent(s(AufsatzFund.new(), {"id": "hupe"}), "Fund", g(-33, 50.0, 1.35)); laterne("Truhe", "Alte Truhe", g(-27.6, 48.2), 0.6)
+	# ---- Muschelgasse
+	for i in GASSE.size(): var m: Array = GASSE[i]; tier("muschel", g(m[0], m[1], -0.05), m[3], {"art": m[2], "gruppe": "muscheln", "sek": [5.0, 4.4, 4.0, 3.6, 3.4, 3.2][i]})
+	laterne("Gasse", "Muschelgasse", g(-22.5, 40.8), -2.0); licht("kies1", g(-82.0, 40.0, 1.6), "muscheln"); tier("krabbe", g(-32, 32.5, 0.1)); tier("krabbe", g(-60.5, 40, 0.1)); tier("krabbe", g(-71, 41.5, 0.1)); tier("muraene", g(-51.5, 29.6, 1.2), 0, {"lang": 5.5}); tier("muraene", g(-62.0, 47.2, 1.2), 180, {"art": 1, "lang": 5.5})
+	for q in [[-24, 38], [-30, 33], [-41, 31.5], [-50, 33.5], [-60, 39], [-71, 41.5], [-79, 40.3]]: coins([g(q[0], q[1], 1.0), g(q[0] - 1.6, q[1], 1.0)])
+	# ---- Oelsardinen, suedoestlich
+	ent(Sardinen.new(), "Sardinen", g(66.0, 61.0), 18); glatt(glb("sardinendose", g(66.0, 61.0), 18)); volk("Oelsardinen", 31, "Die Ölsardinen", "sardinen", 58.6, 64.6, 120); licht("kies2", g(66.0, 61.0, 5.4), "sardinen"); laterne("Start", "Rennstrecke", g(50.5, 64.5), 2.4)
+	# ---- Unter dem Kies
+	for q in [[-78, 62, 20], [-48, 67, 190]]: glatt(glb("brunnenrohr", g(q[0], q[1]), q[2]))
+	laterne("Brunnen", "Brunnen im Kies", g(-71.5, 58.0), 0.8); bodenfilter()
+	# ---- Vulkan: Aufzug zur Oberflaeche
+	glatt(glb("vulkan", g(6, -14))); var vo := g(6, -14, 8.0); tier("blasen", vo, 0, {"radius": 1.7, "hoch": WASSER - vo.y, "trage": 11.0, "zahl": 190, "gross": 0.24, "tempo": 7.0, "spritzt": true, "wurf": 15.5})
+	# ---- Kugelfische, Schwaerme, Blubbersteine
+	for q in [[-22, 12.0, 24, 0], [28, 10.5, 20, 1], [38, 13, 32, 2], [-46, 9.5, 45, 3], [-4, 15, 2, 4], [22, 17, 2, 0], [20, 9.5, 58, 1]]: tier("kugelfisch", Vector3(q[0], q[1], q[2]), 0, {"art": q[3]})
+	for q in [[12, 17, 32, 0, 30], [-30, 15, 22, 1, 26], [40, 14, 50, 2, 24], [-62, 15, 55, 3, 26], [-8, 24, -24, 0, 34], [20, 26, -30, 2, 30]]: tier("schwarm", Vector3(q[0], q[1], q[2]), 0, {"art": q[3], "zahl": q[4], "weit": Vector3(5.5, 1.8, 4.5)})
+	for q in [[-9.5, 14.0], [21.5, 28.0], [37.5, 38.0], [-41, 47.5], [47, 60.5], [-66, 53]]: glb("luftstein", g(q[0], q[1]), q[0] * 20); tier("blasen", g(q[0], q[1], 0.5), 0, {"radius": 0.5, "hoch": WASSER - 0.5 - y(q[0], q[1]), "zahl": 46, "gross": 0.11, "tempo": 3.6, "weich": 55.0})
+## Gaenge unter dem Kies: Zelle (0, 0, 0) liegt unter dem westlichen Steigrohr, Zellmass 5 x 4,6 x 5
+const KF := Vector3(-78, -4.0, 62)
+func kf(i: float, j: float, k := 0.0, up := 0.0) -> Vector3: return KF + Vector3(i * 5.0, k * 4.6 + up, -j * 5.0)
+func igel(art: String, p: Vector3, extra := {}, dreh := Vector3.ZERO) -> void: tier("seeigel", p, 0, {"art": art}.merged(extra, true)); (lvl.get_child(-1) as Node3D).rotation = dreh
+## Kajuetenlampe an Wand oder Decke (dreh in Grad, ohne Drehung schaut sie nach +z), dazu ihr Licht
+func lampe_(p: Vector3, dreh: Vector3, farbe: int, r := 9.0, e := 1.8) -> void:
+	var l := glb("lampe_" + ["gruen", "blau", "warm"][farbe], p); l.rotation = dreh * PI / 180.0; neonlicht(p + Basis.from_euler(dreh * PI / 180.0) * Vector3(0, 0, 0.75), [Color(0.35, 0.95, 0.55), Color(0.35, 0.85, 1.0), Color(1.0, 0.78, 0.45)][farbe], r, e)
+func bodenfilter() -> void:
+	glatt(glb("bodenfilter", KF)); laterne("Filterboden", "Unter dem Kies", kf(2.0, 2.0, 0, -2.3) + Vector3(0, 0, -1.5), 1.2); licht("kies5", kf(3.5, 0, -1, 0.2))
+	# Westlicher Gang: pendelnder Igel, rollender Igel, kreisende an der Ecke. Oestlicher Gang: zwei Muraenen und ein Pendel
+	igel("pendelt", kf(1, 1, 0, 2.0), {"lang": 2.3, "sek": 2.6, "winkel": 1.0}); igel("laeuft", kf(1, 2, 0, -1.3) + Vector3(-1.0, 0, 0), {"hin": Vector3(5.4, 0, 0), "sek": 3.4}); igel("laeuft", kf(1, 2, 0, 1.2) + Vector3(4.4, 0, 0), {"hin": Vector3(-5.4, 0, 0), "sek": 3.4, "form": 1})
+	igel("pendelt", kf(5, 1.5, 0, 2.0), {"lang": 2.3, "sek": 2.4, "winkel": 1.0, "form": 1}); tier("muraene", kf(6, 1, 0, 0.2) + Vector3(2.4, 0, 0), -90, {"lang": 4.0, "art": 1}); tier("muraene", kf(4, 2, 0, -0.3) + Vector3(0, 0, -2.4), 0, {"lang": 3.8})
+	igel("kreist", kf(3, 2, 0, 0), {"lang": 1.55, "sek": 3.2}); igel("kreist", kf(3, 1, -0.5, 0), {"lang": 1.45, "sek": 3.6, "form": 1}); igel("kreist", kf(3, 1, -0.5, 0), {"lang": 1.45, "sek": 3.6, "phase": 0.5})
+	# Kammer: ein Kaefig aus drei Ringen dreht sich um das Licht
+	var m := kf(3.5, 0, -1, 0.2)
+	for i in 4: igel("kreist", m, {"lang": 2.5, "sek": 5.2, "phase": i / 4.0})
+	for i in 3: igel("kreist", m, {"lang": 2.5, "sek": 6.4, "phase": i / 3.0, "form": 1, "gross": 0.9}, Vector3(PI / 2, 0, 0))
+	for q in [[2, 0], [4, 1], [2, -1], [4, -1]]: igel("steht", kf(q[0], q[1], -1, -1.7) + Vector3(0.8, 0, 0.6), {"form": int(q[0]) % 2})
+	for q in [[0, 0, 0], [1, 0, 0], [1, 1, -0.3], [2, 2, 0], [5, 2, 0], [6, 0, 0], [-1, 0, 0], [-1, -1, 0], [7, 0, 0]]: coins([kf(q[0], q[1], q[2], -0.8), kf(q[0] + 0.25, q[1], q[2], -0.8)])
+	for q in [[0, 0, 0, 1], [1, 2, 0, 0], [3, 2, 0, 1], [6, 0, 0, 1], [5, 1.5, 0, 0], [3, 1, -1, 1], [3.5, -0.6, -1, 2], [7, 0, 0, 0], [-1, -1, 0, 0]]: lampe_(kf(q[0], q[1], q[2], 2.02), Vector3(90, 0, 0), q[3], 8.5, 1.9)
+const RINGE := [[40, 8.5, 58], [18, 9.5, 52], [-8, 11.0, 50], [-33, 13.0, 44], [-50, 17.0, 26], [-32, 20.0, 12], [-10, 20.0, 2], [12, 22.5, -16], [32, 25.0, -34], [56, 30.0, -32], [82, 27.0, -14], [84, 20.0, 12], [72, 14.0, 34]]
+func rennstrecke() -> void:
+	var r: Array[Vector3] = []; for q in RINGE: r.append(Vector3(q[0], q[1], q[2]))
+	glatt(glb("startbogen", g(56, 56), 90)); ent(s(Rennen.new(), {"ringe": r, "start": g(56, 56, 3.4), "blick": -PI / 2, "stroeme": [Vector2i(1, 3), Vector2i(4, 6), Vector2i(7, 8), Vector2i(9, 11)] as Array[Vector2i]}), "Rennen", Vector3.ZERO); licht("kies3", g(51.0, 56, 3.4), "turbo"); licht("kies4", g(48.5, 57.5, 3.4), "turbo_schnell")
 func becken() -> void:
 	for n: String in ["becken_glas", "becken_rahmen", "becken_rueckwand"]: glb(n, Vector3.ZERO).name = n.capitalize().replace(" ", "")
 	for i in 7: glb("lampenbalken", Vector3((i - 3) * 29.4, 56.0, -20.0))

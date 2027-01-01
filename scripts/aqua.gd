@@ -25,6 +25,8 @@ func _process(dt: float) -> void:
 static func im_becken(p: Vector3) -> bool: return absf(p.x) < BX + 0.5 and absf(p.z) < BZ + 0.5
 ## Filterwerk und Orgelsaal haengen hinter der Nordwand und sind ganz voll
 static func im_werk(p: Vector3) -> bool: return p.z <= -BZ - 0.5 and p.z > -215.0 and p.x > -80.0 and p.x < 62.0 and p.y < 38.0
+## Hier kommt kein Tageslicht hin: Filterwerk und die Gaenge unter dem Kies
+static func finster(p: Vector3) -> bool: return im_werk(p) or p.y < 1.5 and im_becken(p) and p.x < -38.0 and p.z > 46.0
 var _oben := Vector3.UP
 func tauch(p: Vector3) -> float:
 	_oben = Vector3.UP; var t := WASSER - p.y if im_becken(p) else (maxf(4.0, WASSER - p.y) if im_werk(p) else -99.0)
@@ -39,6 +41,18 @@ func kamera_ort(o: Vector3) -> Vector3:
 func tief(p: Vector3) -> float: return -1.3 if not im_becken(p) and not im_werk(p) else -99999.0
 func spiegel(p: Vector3) -> float: return WASSER if im_becken(p) else -1.0
 
+# ---------------------------------------------------------------- Hinweise
+func _merk(t: String, sek := 3.5) -> void:
+	if t == "": return
+	Game.hint.emit(t); await get_tree().create_timer(sek, false).timeout; if Game.hud._note_raw == t: Game.hint.emit("")
+func merk_text(was: String, a := 0, b := 0) -> void:
+	match was:
+		"ring_fehlt": _merk("Du hast einen Ring ausgelassen!\nDer nächste leuchtet blau.", 2.5)
+		"turbo_weg": _merk("@Turbo@Hey, wo willst du denn hin?\nDas Rennen geht da lang!", 3.0)
+		"turbo_sieg": _merk("@Turbo@" + (["Okay, okay, du warst schneller. Aber ich hab mich\nauch nur halb aufgezogen!", "Das gibt's doch nicht! Ich war ganz aufgezogen!\nDu bist echt der Schnellste hier."][a] if b == 1 else "Schon wieder du! Ich muss dringend\nmehr trainieren."), 4.5)
+		"turbo_verloren": _merk("@Turbo@" + ("Erster! Mach dir nichts draus,\ngegen mich verliert hier jeder." if a == 0 else "Tja, ganz aufgezogen schlägt mich keiner.\nNoch mal?"), 4.0)
+func tarnung_auf(nr: int, n: int) -> void: _merk("@%s@%s" % [Tarnkrake.WER[nr], Tarnkrake.SPRUCH[nr]] if n < 5 else "@%s@Jetzt hast du uns alle! Wir gehen nach Hause,\nMama spielt bestimmt noch." % Tarnkrake.WER[nr], 3.6)
+
 # ---------------------------------------------------------------- Sicht
 var klar := 0.0
 var _unter := -1.0
@@ -51,7 +65,7 @@ func stand(n: int, sek: float) -> void:
 ## Je nachdem, wo die Kamera ist: ueber Wasser Mittag, unter Wasser die Farbe des Beckens, im Filterwerk dunkel
 func _bild(dt: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c == null: return
-	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if im_werk(o) else 0.0
+	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if finster(o) else 0.0
 	if u != _unter: Sfx.tauchen(u > 0.5)
 	_dunkel = move_toward(_dunkel, werk, dt * 1.6) if _unter >= 0.0 else werk; _unter = u; var j := Vector3(u, klar, _dunkel); if j.is_equal_approx(_alt): return
 	_alt = j; var z: Dictionary

@@ -18,7 +18,7 @@ def look(x, z=0): return {"eye.L": {"l": (x, 0, z)}, "eye.R": {"l": (x, 0, z)}}
 def both(k, x, z, w=1.): return {"eye.L": {"s": (w, 1, k), "l": (x, 0, z)}, "eye.R": {"s": (w, 1, k), "l": (x, 0, z)}}
 def ha(l=None, r=None): return {**({"@HL": {"l": l}} if l else {}), **({"@HR": {"l": r}} if r else {}), "@hk": (1 if l else 0, 1 if r else 0, 0)}
 def bew(arm, N, sit):
-    durchs(arm, N); schoko(arm, N); clown(arm, N); pixel(arm, sit); rodeln(arm, sit); flicken(arm, N)
+    durchs(arm, N); schoko(arm, N); clown(arm, N); pixel(arm, sit); rodeln(arm, sit); flicken(arm, N); schuppen(arm, N)
 # ---------------------------------------------------------------- Auge ans Glas: vorbeugen, ein Auge zu, beide Haende an der Griffstange
 def durchs(arm, N):
     HL, HR = Vector((.23, -.150, .515)), Vector((-.10, -.262, .515))
@@ -131,6 +131,39 @@ def kuschel(B, n):
     def f(u):
         L, R = B[min(n, round(u * n))]; m = (L + R) * .5 + Vector((0, .012, .012)); x = (L - R); w = x.length; x.normalize(); y = Vector((0, 1, .12)); y = (y - x * y.dot(x)).normalized(); z = x.cross(y); M_ = Matrix((x, y, z)).transposed(); q = max(.88, min(1.1, w / .30)); return {"g": {"l": tuple(m), "r": tuple(math.degrees(a) for a in M_.to_euler("XYZ")), "s": (q, 1 / q, 1 / q)}}
     action(r, "lauf-loop", NICK, f); return "kuschelkissen", [r, o]
+# ---------------------------------------------------------------- Fischschuppen: pustet eine Seifenblase, laesst sie auf der Hand landen und tippt sie an
+BLASE = 11.6; ROHR = Vector((0, -.035, .115))
+def schuppen(arm, N):
+    unten = (-.20, -.17, .50); mund = (-.070, -.345, .745); pust = {"mouth": {"s": (.42, 1, 1.9)}}; ooh = {"mouth": {"s": (.75, 1, 2.0)}}; froh = {"mouth": {"s": (1.45, 1, 1.4)}}
+    bl = lambda k: {"spine": (5 + 5 * k, 0, 2), "head": (-2 + 7 * k, 0, -3), **both(1 - .45 * k, -.004, -.006), **pust, **ha(None, mund), "body": {"l": (0, 0, -.006 - .014 * k), "s": (1, 1, 1)}}
+    hk = (.20, -.265, .560)
+    ks = [(0, ha(None, unten)), (.7, {"head": (14, 0, 12), **look(-.010, -.010), **ha(None, (-.15, -.24, .56))}), (1.25, {"spine": (-5, 0, 0), "head": (-10, 0, 0), **eyes(1.1, 1.05), **ooh, **ha(None, mund)}), (1.6, bl(.2)), (2.4, bl(.7)), (3.2, bl(1.)), (3.45, {"spine": (-2, 0, 0), "head": (-6, 0, 4), **both(1.15, .004, .010), **froh, **ha(None, (-.10, -.30, .66))})]
+    ks += [(4.2, {"spine": (-5, 0, 3), "head": (-20, 0, 12), **both(1.15, .010, .014), **froh, **ha(None, (-.17, -.20, .52))}), (5.0, {"spine": (-5, 0, 5), "head": (-18, 0, 20), **both(1.1, .012, .012), **froh, **ha(hk, (-.18, -.19, .50))}), (6.0, {"spine": (2, 0, 7), "head": (-4, 0, 24), **both(1.05, .012, 0), **ooh, **ha(hk, (-.18, -.19, .50))}), (6.6, {"spine": (6, 0, 9), "head": (10, 0, 24), **both(1.1, .010, -.010), **ooh, **ha(hk, (-.18, -.19, .50))})]
+    ks += [(7.6, {"spine": (8, 0, 10), "head": (12, 6, 25), **both(1.1, .010, -.010), **froh, **ha(hk, (-.16, -.21, .52))}), (8.3, {"spine": (8, 0, 12), "head": (12, 0, 25), **both(.8, .010, -.010), "mouth": {"s": (.8, 1, .8)}, **ha(hk, (.02, -.31, .58))}), (8.62, {"spine": (8, 0, 13), "head": (12, 0, 25), **both(.9, .010, -.010), "mouth": {"s": (.8, 1, .8)}, **ha(hk, (.070, -.315, .590))}, e_in)]
+    ks += [(8.74, {"spine": {"r": (-7, 0, 2), "s": (.97, .97, 1.05)}, "head": (-12, 0, 14), "body": {"l": (0, 0, .03)}, **eyes(1.3, 1.1), **ooh, "@L": (0, .115, 12), "@R": (0, .115, 12), **ha((.24, -.20, .66), (-.16, -.24, .66))}, e_out), (9.1, {"spine": (2, 0, 4), "head": (2, 0, 22), **eyes(.10, 1.15), **ha((.22, -.20, .56), (-.18, -.19, .50))}), (9.35, {"spine": (2, 0, 4), "head": (6, 0, 24), **both(1.15, .010, -.008), "mouth": {"s": (.8, 1, 1.3)}, **ha((.22, -.20, .54), (-.18, -.19, .50))})]
+    ks += [(10.0, {"spine": (-2, 0, 0), "head": (-4, 9, 0), **froh, **eyes(.35, 1.15), **ha((.22, -.17, .52), unten)}), (10.6, {"spine": (-2, 0, 0), "head": (-4, -7, 0), **froh, **eyes(.5, 1.1), **ha(None, unten)}), (BLASE, ha(None, unten))]
+    act(arm, "warte_schuppen-loop", BLASE, ks, N, blinks=(.4, 5.6, 10.9), hold=.35); zeig(arm, "warte_schuppen-loop"); n = round(BLASE * 30); B = []
+    for f in range(n + 1): bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); b = arm.pose.bones["hand.R"]; B.append((hand(arm, ".L"), hand(arm, ".R")))
+    arm.animation_data.action = None; EXTRA.append(lambda: pusterohr(B, n))
+def pusterohr(B, n):
+    """Stab mit Ring, dazu die Blase. Sie waechst vor dem Ring, steigt, sinkt auf die linke Hand und platzt"""
+    P = [tube("st", [(0, 0, -.085), (0, -.002, -.02), (0, -.010, .050), (0, -.022, .085)], .0085, mat("a_koralle"), 12), sphere("kn", (0, 0, -.090), (.014, .014, .012), mat("a_gelb"), 12, 8), torus("ri", (0, -.035, .115), .034, .0055, mat("a_gelb"), 28, 8, Euler((math.radians(74), 0, 0)))]
+    for i in range(3): P.append(torus("rl", (0, 0, -.06 + .022 * i), .0095, .0028, mat("a_gelb"), 14, 6))
+    for o in P: weight(o, "g")
+    bu = sphere("blase", (0, 0, 0), .1, mat("a_seifenblase"), 36, 24); weight(bu, "b"); P.append(bu)
+    o = join(P, "Pusterohr"); r = rig("BlaseRig", {"g": ((0, 0, 0), (0, 0, .05), None), "b": ((0, 0, 0), (0, 0, .05), None)}); bind(o, r)
+    def f(u):
+        t = u * BLASE; L, R = B[min(n, round(u * n))]; z = smooth_(.55, 1.2, t) * (1 - smooth_(3.5, 4.3, t)); kipp = -18 * z - 30 * (1 - z); g = {"l": tuple(R + Vector((0, -.006, .01))), "r": (kipp * -1 if False else kipp * .3, 0, 0)}
+        ring = R + Vector((0, -.006, .01)) + ROHR; auf = B[round(3.4 / BLASE * n)][1] + Vector((0, -.006, .01)) + ROHR
+        if t < 1.55 or t > 8.66: return {"g": g, "b": {"l": (0, 0, .5), "s": (.001, .001, .001)}}
+        k = smooth_(1.55, 3.3, t); s = .14 + .90 * k; w = .05 * S(t * 7.0) * (1 if t > 3.4 else .5)
+        if t < 3.4: q = ring + Vector((0, -.1 * s, 0))
+        else:
+            A = auf + Vector((0, -.1 * s, 0)); O = Vector((.10, -.42, 1.32)); H = lambda: L + Vector((0, -.020, .135))
+            a, b = smooth_(3.4, 4.7, t), smooth_(4.7, 6.5, t); q = A.lerp(O, a) if b <= 0 else O.lerp(H(), b); q += Vector((.025 * S(t * 2.1), 0, .012 * S(t * 2.7))) * (a * (1 - b) + .25 * b)
+        e = smooth_(8.50, 8.66, t); return {"g": g, "b": {"l": tuple(q), "s": (s * (1 + w - .1 * e), s * (1 + w * .5), s * (1 - w))}}
+    action(r, "lauf-loop", BLASE, f); return "pusterohr", [r, o]
+def smooth_(a, b, x): k = max(0., min(1., (x - a) / (b - a))); return k * k * (3 - 2 * k)
 # ---------------------------------------------------------------- Pixel: sitzt am Boden und spielt auf einem kleinen Geraet
 SPIEL = 9.0
 def pixel(arm, sit):

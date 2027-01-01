@@ -303,6 +303,7 @@ def uboot():
     for x in (-2.4, 2.4): ps += [brett((x, 0, .13), (.55, 3.4, .26), D("holzdunkel")), *[M(brett((0, 0, .45), (.5, .28, 1.0), D("holzdunkel")), T(x, s * 1.45, .05) @ Rx(s * .55)) for s in (-1, 1)]]
     # innen: Boden, Tresen, Regale mit Ware
     ps += [q_((0, .15, .30), (6.4, 2.5, .10), A_("braun"), .02)] + [brett((x, .15, .42), (.74, 2.45, .05), D("natur")) for x in np.arange(-2.6, 2.7, .77)]
+    ps += [brett((-.6, .02, .80), (1.5, 1.3, .72), D("holzdunkel")), q_((-.6, .02, 1.16), (1.6, 1.4, .06), A_("koralle"), .025)]      # Podest, damit Perla ueber den Tresen schaut
     ps += [brett((0, -1.42, 1.02), (4.3, .62, 1.16), A_("tuerkis")), brett((0, -1.50, 1.66), (4.6, .86, .12), D("natur"))] + [M(lathe("mu", [(0, .0), (.17, .0), (.20, .03), (.12, .07), (0, .08)], A_("creme"), 22), T(x, -1.74, 1.05) @ Rx(PI / 2)) for x in (-1.6, -.8, 0, .8, 1.6)] + [torus("ta", (x, -1.77, 1.05), .24, .025, MS, 24, 6, Euler((PI / 2, 0, 0))) for x in (-1.6, -.8, 0, .8, 1.6)]
     for z in (1.55, 2.45, 3.30): w = 4.6 if z < 3 else 3.8; y1 = math.sqrt(R * R - (z - H) ** 2) - .12; ps.append(q_((0, y1 - .34, z), (w, .62, .07), D("natur"), .015)); r = random.Random(int(z * 10)); xs = np.linspace(-w / 2 + .3, w / 2 - .3, 8 if z < 3 else 6); [ps.extend(ware(r.randrange(5), (x, y1 - .36, z + .07), r.choice(("rosa", "tuerkis", "orange", "gelb", "mint", "lila")), r)) for x in xs]
     ps += schild("PERLAS MUSCHELBAR", 4.4, .66, (0, -1.93, H + 1.66), "blau", "creme", "Lobster", .42); ps += [tube("sh", [(x, -1.90, H + z), (x, -math.sqrt(R * R - z * z) + .03, H + z)], .035, MS, 7) for x in (-1.9, 1.9) for z in (1.50, 1.82)]
@@ -311,6 +312,13 @@ def uboot():
     reset(); ps = [torus("mr", (0, 0, .03), r, .062, Q_(c), 40, 6) for r, c in ((.06, "gelb"), (.17, "koralle"), (.28, "creme"), (.39, "blau"), (.50, "creme"), (.61, "koralle"), (.72, "gelb"), (.83, "blau"), (.94, "creme"))]; [M(q, Matrix.Scale(.62, 4, (0, 0, 1))) for q in ps]; fertig("matte_aqua", ps, False)
     reset(); MS = A_("messing"); ps = [lathe("ei", [(0, 0), (.19, 0), (.235, .36), (.25, .37), (.25, .39), (.225, .39), (.18, .04), (0, .04)], A_("blau"), 28), tube("eb", fein([(-.24, 0, .36), (-.20, -.12, .52), (.20, -.12, .52), (.24, 0, .36)], [.01] * 4, 5)[0], .011, MS, 6), lathe("sf", [(0, .33), (.222, .33), (0, .335)], A_("perle"), 24)] + [M(lathe("sp", [(0, 0), (.055, .004), (.05, .012), (0, .02)], A_(("tuerkis", "himmel", "mint", "rosa")[i % 4]), 14), T(C(i * 2.4) * .032 * math.sqrt(i), S(i * 2.4) * .032 * math.sqrt(i), .345 + .002 * (i % 5)) @ Rx(.35 * S(i)) @ Ry(.35 * C(i * 3))) for i in range(38)]; fertig("schuppeneimer", ps, False)
     reset(); ps = [lathe("hs", [(0, 0), (.24, 0), (.25, .03), (.14, .06), (.05, .10), (.045, .22), (.12, .26), (.15, .32), (.10, .36), (0, .37)], A_("koralle"), 26)]; fertig("helmstaender", ps, False)
+def lampen():
+    """Kajuetenlampen: Messingfassung, Glas im Gitter. Sitzen mit dem Ruecken (y = 0) an der Wand"""
+    for n, f in (("warm", "birne"), ("blau", "tuerkis"), ("gruen", "gruen")):
+        reset(); MS = A_("messing"); J = Rx(PI / 2); ps = [M(lathe("fu", [(0, 0), (.30, 0), (.31, .03), (.30, .07), (.22, .10), (.21, .15), (0, .15)], MS, 30), J), M(lathe("gl", [(.17, .14), (.185, .22), (.17, .34), (.12, .43), (.05, .47), (0, .475)], mat("neon_" + f, (1, .8, .5), 0, .4, 1.5), 24), J), M(torus("ri", (0, 0, .25), .215, .014, MS, 28, 7), J), M(torus("ri", (0, 0, .17), .215, .018, MS, 28, 7), J)]
+        for i in range(4): a = i * PI / 4; ps.append(M(tube("gi", [(C(a) * .215 * s, S(a) * .215 * s, z) for s, z in ((1, .15), (1, .28), (.93, .38), (.70, .47), (.35, .515), (0, .525), (-.35, .515), (-.70, .47), (-.93, .38), (-1, .28), (-1, .15))], .012, MS, 7), J))
+        ps += [M(lathe("sr", [(0, .08), (.030, .078), (.032, .066), (0, .066)], A_("grau"), 9), T(C(a) * .255, 0, S(a) * .255) @ J) for a in np.arange(4) * PI / 2 + .6]
+        fertig("lampe_" + n, ps, False)
 def umriss_xz(b, h, r, cz): return [(sx * (b / 2 - r) + r * C(a), cz + sz * (h / 2 - r) + r * S(a)) for sx, sz, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, 1.5 * PI)) for a in np.linspace(a0, a0 + PI / 2, 8)]
 def ware(art, c, f, r):
     """kleine Dinge fuers Regal"""

@@ -18,6 +18,10 @@ const WAREN := {
 		"dazu": "Die geht über beide Ohren, Schätzchen.\nDer Zipfel war mal ein Strumpf von mir.", "gekauft": "Ach, wie niedlich! Und nicht\nauf den Zipfel treten, ja?"},
 	"flicken": {"welt": "traum", "wo": "bei Oma Plumeau am Kissenufer", "art": "farbe", "name": "Flickendecken-Bemalung", "preis": 160, "schau": "flickenmantel", "teile": [["flickenmantel", "spine"]], "anstrich": {"n_coat": "d_blau_cord", "n_tin2": "d_gelb_cord", "n_cream": "d_creme", "n_boot": "d_koralle_cord"},
 		"dazu": "Siebenundzwanzig Flicken, alle von Hand genäht.\nAn einem bin ich eingenickt, der ist schief.", "gekauft": "Jetzt bist du schön warm eingepackt.\nKomm mal her, der Kragen sitzt noch nicht."},
+	"taucherhelm": {"welt": "aqua", "wo": "bei Perla im Kiesgarten", "art": "hut", "name": "Alter Taucherhelm", "preis": 130, "teile": [["taucherhelm", "head"]],
+		"dazu": "Echtes Kupfer, mein Lieber. Mein dritter Mann\nhat ihn dreißig Jahre lang getragen.", "gekauft": "Entzückend! Aber nicht dagegenklopfen,\ndas dröhnt furchtbar."},
+	"schuppen": {"welt": "aqua", "wo": "bei Perla im Kiesgarten", "art": "farbe", "name": "Fischschuppen-Bemalung", "preis": 180, "schau": "schuppenkleid", "teile": [["schuppenkleid", "spine"]], "anstrich": {"n_coat": "schuppe1", "n_tin2": "a_koralle", "n_cream": "a_perle", "n_boot": "schuppe0"},
+		"dazu": "Fünfundsiebzig Schuppen, jede einzeln poliert.\nSo etwas trägt man zu einem Konzert!", "gekauft": "Dreh dich mal. Herrlich, wie das schimmert!\nDie Sardinen werden platzen vor Neid."},
 }
 ## Teile an ein Nilo-Modell haengen und umlackieren; gibt die neuen Teile zurueck, alt wird abgenommen
 static func anlegen(model: Node3D, h: String, f: String, alt: Array[Node3D]) -> Array[Node3D]:
