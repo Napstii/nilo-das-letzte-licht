@@ -113,11 +113,11 @@ const L := {"insel": [], "suess": [
 	{"id": "burg4", "g": "Plastikschloss", "name": "Hauklotz", "tipp": "Der Hummer im Schlosshof hat einen harten Panzer. Nur hinten ist er weich."},
 	{"id": "burg5", "g": "Plastikschloss", "name": "Das Glockenspiel", "mit": "kugel", "tipp": "Am Glockenturm spielt die Spieluhr eine Melodie vor. Schieß sie mit dem Kugelspucker nach."},
 	{"id": "burg6", "g": "Plastikschloss", "name": "Der Zahnradschacht", "mit": "zeit", "tipp": "Im schmalen Turm drehen sich Zahnräder. Mit dem Zeitlupen-Knopf passt du zwischen den Zähnen durch."},
-	{"id": "wald1", "g": "Plastikwald", "name": "Laternen für den Tang", "mit": "hupe", "tipp": "Im Tang ist es stockdunkel. Hup die Quallen an, dann leuchten sie dir eine Weile den Weg."},
-	{"id": "wald2", "g": "Plastikwald", "name": "Die Strömungsrutsche", "tipp": "Östlich vom Wald zieht dich die Strömung in eine Röhre. Lenk einfach mit und halt dich fest."},
+	{"id": "wald1", "g": "Plastikwald", "name": "Laternen für den Tang", "mit": "hupe", "tipp": "Im Tang ist es stockdunkel. Hup die Quallen an, dann leuchten sie acht Sekunden lang, und die Blätter machen dir Platz."},
+	{"id": "wald2", "g": "Plastikwald", "name": "Die Strömungsrutsche", "tipp": "Östlich vom Wald zieht dich die Strömung in eine Röhre. Komm unten an, ohne herauszufallen."},
 	{"id": "wald3", "g": "Plastikwald", "name": "Jede einzelne Perle", "tipp": "Nimm auf der Strömungsrutsche alle dreißig Perlen in einer Fahrt mit."},
-	{"id": "wald4", "g": "Plastikwald", "name": "Der Anemonengang", "mit": "hupe", "tipp": "Die Anemonen brennen. Beim Hupen ziehen sie sich ein, aber nur für drei Sekunden."},
-	{"id": "wald5", "g": "Plastikwald", "name": "Kugelfisch-Billard", "mit": "hupe", "tipp": "Hup die Kugelfische auf und stoß sie an, bis alle fünf in den Löchern stecken. Zähl deine Stöße!"},
+	{"id": "wald4", "g": "Plastikwald", "name": "Der Anemonengang", "mit": "hupe", "tipp": "Die Anemonen brennen. Beim Hupen ziehen sie sich drei Sekunden lang ein. Danach sind sie sauer und hören kurz nicht hin."},
+	{"id": "wald5", "g": "Plastikwald", "name": "Kugelfisch-Billard", "mit": "hupe", "tipp": "Hup die Kugelfische auf und stoß sie mit {pound} an. Mit zwölf Stößen müssen alle fünf in die Löcher."},
 	{"id": "truhe1", "g": "Taucher und Truhe", "name": "In der Schatztruhe", "tipp": "Die große Truhe geht auf und zu. Bleib nicht im Spalt stecken."},
 	{"id": "taucher1", "g": "Taucher und Truhe", "name": "Im Taucheranzug", "tipp": "Hinten im Stiefel vom großen Taucher ist ein Loch. Innen geht es hoch bis in den Helm."},
 	{"id": "taucher2", "g": "Taucher und Truhe", "name": "Die Perlenschnur", "tipp": "Vom Helm des Tauchers führt eine Perlenschnur durchs Becken. Hol die nächste Perle, bevor die letzte verblasst."},
@@ -171,7 +171,7 @@ const QUELLE := {
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
 	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
 	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6", "treppe": "haus3", "nikolaus": "mond2", "wal": "mond3", "regen": "mond4", "mondlauf": "mond5", "bodo": "alb1", "flur": "alb2", "pruefung": "alb4", "daunela": "bett1", "rodel": "rodel1", "rodel_meister": "rodel2"},
-	"aqua": {"reifen": "ober1", "wasserball": "ober3", "muscheln": "kies1", "sardinen": "kies2", "turbo": "kies3", "turbo_schnell": "kies4", "kraken": "kies6", "hauklotz": "burg4", "glocken": "burg5", "perlen": "wald3", "billard": "wald5", "schnur": "taucher2", "schrubb": "putz1", "wels": "wels1", "rad": "filter1", "rohrpost": "filter4", "oktavia": "orgel1", "meisterstueck": "orgel2"},
+	"aqua": {"rutsche": "wald2", "reifen": "ober1", "wasserball": "ober3", "muscheln": "kies1", "sardinen": "kies2", "turbo": "kies3", "turbo_schnell": "kies4", "kraken": "kies6", "hauklotz": "burg4", "glocken": "burg5", "perlen": "wald3", "billard": "wald5", "schnur": "taucher2", "schrubb": "putz1", "wels": "wels1", "rad": "filter1", "rohrpost": "filter4", "oktavia": "orgel1", "meisterstueck": "orgel2"},
 }
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20, "aqua": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)

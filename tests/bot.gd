@@ -2924,3 +2924,94 @@ func aqua_ober3() -> void:
 	# wer nur zuschaut, verliert
 	await _wasser(w.global_position.x - 5.0, 39.4, w.global_position.z, PI / 2); w.stoss(Vector3(3, 2, 1)); await _wasser(w.global_position.x - 13.0, 39.4, w.global_position.z + 8.0, PI / 2); await _bis(func() -> bool: return w.st == Wasserball.S.ENDE, 7200); check("Wer nur zuschaut, verliert", w.tore[1] >= 3, "%d zu %d" % w.tore); await _bis(func() -> bool: return w.st == Wasserball.S.RUHE, 400)
 	await _f(20); w.stoss(Vector3(3, 2, 1)); check("Spiel laeuft", w.st == Wasserball.S.SPIEL); await _wasser(w.global_position.x - 30.0, 39.4, w.global_position.z, PI / 2); await _f(620); check("Wer wegschwimmt, gibt auf", w.st == Wasserball.S.RUHE)
+## ---- Aquarialand, Plastikwald
+## Schwimmt eine feine Linie nach, auf Wunsch nur ein Stueck davon
+func _linie(f: PackedVector3Array, tol := 1.3, sek := 4.0, stoss := false) -> bool:
+	for q in f: if not await _schw(q, tol, sek, stoss): return false
+	return true
+func _hell(n: int) -> bool:
+	var v: Array = Game.level.find_children("Tangvorhang*", "", true, false); return (v[n] as Tangvorhang).auf > 0.9
+func aqua_wald1() -> void:
+	var T: Array = Aqua.TANG[0]; var v: Array = Game.level.find_children("Tangvorhang*", "", true, false); check("Vier Vorhaenge", v.size() == 4, str(v.size())); await _wasser(28, 7, -20, -PI / 2); await _schw(Vector3(33, 6.8, -18), 1.0, 4.0)
+	await _schw(T[1], 1.0, 4.0); await _schw(T[2], 1.0, 4.0); check("Im Tang ist es finster", (Game.level as Aqua)._nacht == "aqua_tang" and (Game.level as Aqua)._dunkel > 0.8); var vo := (v[0] as Node3D).global_position
+	await _schw(vo + (v[0] as Node3D).global_basis.z * 3.0, 0.5, 3.0); check("Ohne Licht kommt er nicht durch", (v[0] as Tangvorhang).auf < 0.1 and ((v[0] as Node3D).global_transform.affine_inverse() * p.schwimm.mitte()).z < 0.0, str(p.schwimm.mitte()))
+	var f := Stroemung.fein(PackedVector3Array(T.slice(0, 13))); var l := 0.0; var hp := 0; var tore: Array[float] = [20.0, 40.5, 68.5, 86.0]; var wo: Array[float] = [10.0, 30.5, 0.0, 76.0]
+	for n in 4:
+		if n == 2:
+			p.hp = Game.hp_max(); var b: Array = Aqua.TANG[2]; var q5 := _auf(f, 50.0); await _schw(_auf(f, 54.0), 1.0, 4.0); await _f(40); var gut := false
+			for w in 6:
+				await _schw(q5, 1.2, 3.0); await _hup(); await _linie(PackedVector3Array([_auf(f, 55.0), _auf(f, 59.0), b[0], b[1] as Vector3]), 1.5, 3.0, true); await _hup(); await _linie(PackedVector3Array([b[0], _auf(f, 65.5)]), 1.4, 3.0, true); await _f(20); gut = _hell(2); print("    Zwei Quallen, Versuch %d: %s, auf %.1f" % [w + 1, gut, (v[2] as Tangvorhang).auf]); if gut: break
+			check("Mit zwei Quallen geht der dritte auf", gut); await _linie(PackedVector3Array([_auf(f, 68.5), _auf(f, 72.0)]), 1.2, 3.0)
+		else:
+			await _schw(_auf(f, wo[n]), 1.2, 4.0); await _hup(); await _f(30); check("Vorhang %d geht bei Licht auf" % (n + 1), _hell(n), "%.2f" % (v[n] as Tangvorhang).auf); var s := wo[n]; p.hp = Game.hp_max(); var h0 := p.hp
+			while s < tore[n] + 3.0: s += 1.5; await _schw(_auf(f, s), 1.1, 2.0)
+			hp += h0 - p.hp
+		check("Hinter Vorhang %d" % (n + 1), ((v[n] as Node3D).global_transform.affine_inverse() * p.schwimm.mitte()).z > 0.0, str(p.schwimm.mitte().snapped(Vector3.ONE * 0.1)))
+	print("    Herzen verloren: ", hp); await _schw(T[12], 1.2, 4.0); await _licht_hol("wald1"); p.hp = Game.hp_max(); await _schw(Vector3(53.5, 9.6, -33), 1.5, 3.0); await _f(150); var o := p.schwimm.mitte(); check("Der Ausgang traegt ihn hinaus", not Aqua.im_tang(o), str(o.round()))
+	await _schw(Vector3(53.5, 9.6, -33), 1.0, 5.0, true); await _schw(T[12], 1.0, 4.0, true); check("Durch den Ausgang kommt keiner hinein", p.schwimm.mitte().distance_to(T[12]) > 5.5, str(p.schwimm.mitte().round()))
+func _auf(f: PackedVector3Array, m: float) -> Vector3:
+	for i in f.size() - 1:
+		var d := f[i].distance_to(f[i + 1]); if m <= d: return f[i].lerp(f[i + 1], m / d)
+		m -= d
+	return f[f.size() - 1]
+func _fahrt(perlen: bool) -> Rutsche:
+	var r := Game.level.get_node("Rutsche") as Rutsche; p.hp = Game.hp_max(); var a := r.rahmen(0.0); var o := a.origin + a.basis.z * 5.0; await _wasser(o.x, o.y, o.z, PI); await _schw(a.origin - a.basis.z * 3.0, 1.0, 4.0); var t := 0; var hp := p.hp
+	while r.laeuft_ and t < 3600:
+		var m := p.schwimm.mitte(); var z := r.rahmen(r.s + 7.0).origin
+		if perlen: for q in r._pe: if q.da and r._st.bei(q.global_position).s > r.s + 0.3: z = q.global_position; break
+		var d := (z - m).normalized(); var b := r.rahmen(r.s); var bei: float = r._st.bei(z).s - r.s; Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()) / 1.35 - 0.22, -1.25, 0.85)
+		var quer := (z - m) - b.basis.z * (z - m).dot(b.basis.z); var zeit := maxf(bei, 0.5) / 14.0; Game.move_touch = Vector2(0, -1) if quer.length() > 7.0 * zeit * 0.6 or not perlen else Vector2.ZERO
+		if perlen and quer.length() > 8.0 * zeit: Game.cam.yaw = atan2(b.basis.z.x - quer.normalized().x * 0.8, b.basis.z.z - quer.normalized().z * 0.8)
+		if perlen and quer.length() > 8.0 * zeit: var e := (quer.normalized() * 1.2 + b.basis.z).normalized(); Game.cam.yaw = atan2(-e.x, -e.z); Game.cam.pitch = clampf(atan2(e.y, Vector2(e.x, e.z).length()) / 1.35 - 0.22, -1.25, 0.85); Game.move_touch = Vector2(0, -1)
+		await _f(1); t += 1; if p.hp < 2: p.hp = Game.hp_max(); hp += Game.hp_max() - 1
+	stop(); print("    Fahrt: %.1f s, %d Perlen, bis %.0f m, %d Treffer" % [t / 60.0, r.zahl, r.s, hp - p.hp]); return r
+func aqua_wald2() -> void:
+	var r := Game.level.get_node("Rutsche") as Rutsche; var b: Licht = null; for x: Licht in Game.level.lichter(): if x.id == "wald2": b = x
+	check("Licht erst nach der Fahrt", not b.da); await _wasser(84, 12, 27); await _schw(Vector3(85, 8, 29), 1.0, 4.0); await _f(60); check("Von unten zaehlt nicht", not r.laeuft_ and not Game.geloest("rutsche")); await _fahrt(false); check("Unten angekommen", Game.geloest("rutsche")); await _f(200); await _licht_hol("wald2")
+func aqua_wald3() -> void:
+	var r: Rutsche; var best := 0
+	for v in 5:
+		r = await _fahrt(true); best = maxi(best, r.zahl); if Game.geloest("perlen"): break
+		await _f(60)
+	check("Alle dreissig Perlen", best == 30, "%d" % best); await _f(260); if best == 30: await _licht_hol("wald3")
+func aqua_wald4() -> void:
+	var G := Stroemung.fein(PackedVector3Array([Vector3(82, 6.6, -17), Vector3(86, 7.4, -23), Vector3(89, 9.5, -31), Vector3(88.5, 11.5, -39), Vector3(83, 12.5, -45), Vector3(77, 11.5, -40), Vector3(76, 9.0, -32), Vector3(81, 8.2, -27.5)])); await _wasser(80, 7.5, -12, PI); var hp := p.hp; await _schw(_auf(G, 7.0), 1.0, 4.0); await _schw(_auf(G, 11.0), 0.8, 2.0); await _f(20); check("Ohne Hupe brennt es", p.hp < hp, "%d Herzen" % p.hp)
+	p.hp = Game.hp_max(); await _schw(_auf(G, 5.0), 1.0, 4.0); await _f(200); hp = p.hp; var vor: Array[float] = [6.5, 15.5, 24.0, 35.0, 42.5]; var nach: Array[float] = [15.5, 24.0, 35.0, 42.5, 53.5]
+	for i in 5:
+		await _schw(_auf(G, vor[i]), 0.8, 4.0); await _bis(func() -> bool: return Game.level.find_children("Anemone*", "", true, false).all(func(a: Anemone) -> bool: return a.st == Anemone.A.OFFEN and a._k < 0.1), 500); var h := p.hp; await _hup(); await _f(12); var s := vor[i]
+		while s < nach[i]: s = minf(s + 2.0, nach[i]); await _schw(_auf(G, s), 1.1, 2.0, true)
+		print("    Gruppe %d: %d Treffer" % [i + 1, h - p.hp]); if p.hp < 2: p.hp = Game.hp_max(); hp += Game.hp_max() - 1
+	check("Mit Hupe kommt er durch", p.hp >= hp - 1, "%d von %d" % [p.hp, hp]); await _licht_hol("wald4"); await _schw(Vector3(80, 14, -26), 1.5, 4.0); await _f(120); check("Oben hinaus", p.schwimm.mitte().y > 17.0, str(p.schwimm.mitte().round())); await _schw(Vector3(79.5, 18, -25.3), 1.0, 4.0); await _schw(Vector3(81, 8.2, -27.5), 1.0, 5.0, true); check("Von oben kommt keiner hinein", p.schwimm.mitte().y > 12.0, str(p.schwimm.mitte().round()))
+## Sucht den besten Stoss: gerade vom Fisch zum Loch, mit freier Bahn und Platz fuer den Anlauf
+func _stoss_suche(b: Billard) -> Array:
+	var best := []; var bw := 1e9
+	for k in b.kugeln:
+		if k.nr == 5 or k.drin: continue
+		for i in 6:
+			var z: Vector2 = Billard.LOCH[i]; var r := (z - k.o).normalized(); var l := k.o.distance_to(z); if i in [1, 4] and absf(r.y) < 0.62: continue
+			var frei := true
+			for q in b.kugeln: if q != k and not q.drin: var t := clampf((q.o - k.o).dot(r), 0.0, l); frei = frei and q.o.distance_to(k.o + r * t) > Billard.R * 2.02
+			var a := k.o - r * 3.0; if absf(a.x) > 11.8 or absf(a.y) > 7.2: continue
+			for q in b.kugeln: if q != k and not q.drin: frei = frei and q.o.distance_to(a) > 1.9
+			if not frei: continue
+			var w := l + (4.0 if i in [1, 4] else 0.0); if w < bw: bw = w; best = [k, r]
+	if best.is_empty():
+		for k in b.kugeln: if k.nr < 5 and not k.drin: var r := Vector2.from_angle(randf() * TAU); best = [k, r]; var a := k.o - r * 3.0; if absf(a.x) < 9.0 and absf(a.y) < 5.0 and (k.o + r * 2.0).distance_to(b.kugeln[5].o) > 4.0: break
+	return best
+func aqua_wald5() -> void:
+	var b := Game.level.get_node("Billard") as Billard; var c := b.global_position; seed(4); await _wasser(c.x, c.y + 5, c.z + 6, PI); await _schw(c + Vector3(1.2, 1.4, 0.9), 0.5, 3.0, true); check("Schlaff rollt keiner", b.zahl == 0 and not b.rollt()); var v := 0; await _schw(c + Vector3(0, 5, 3), 1.0, 3.0)
+	while v < 90 and not b.fertig:
+		v += 1; p.hp = Game.hp_max(); await _bis(func() -> bool: return not b.rollt() and b._wart <= 0.0, 900); if b.fertig: break
+		var s := _stoss_suche(b); var k: Billard.Kugel_ = s[0]; var r: Vector2 = s[1]; var a := k.o - r * 3.0; await _schw(Vector3(p.schwimm.mitte().x, c.y + 4.0, p.schwimm.mitte().z), 0.8, 2.0); await _schw(c + Vector3(a.x, 4.0, a.y), 0.6, 4.0); await _schw(c + Vector3(a.x, 1.15, a.y), 0.25, 3.0); await _hup(); await _f(30)
+		var z := b.zahl; var n := 0; await _schw(c + Vector3(a.x, 1.15, a.y), 0.22, 1.0); await _f(10)
+		while b.zahl == z and n < 50:
+			n += 1; var d := c + Vector3(k.o.x, 1.15, k.o.y) - p.schwimm.mitte(); Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = -0.22; Game.move_touch = Vector2(0, -1); if n == 2: press("pound")
+			await _f(1)
+		rel("pound"); stop(); if OS.has_environment("SPUR"): print("    Stoss %d auf %d: %s soll %s" % [b.zahl, k.nr + 1, k.v.normalized(), r])
+		await _f(4)
+	check("Alle fuenf versenkt", b.fertig, "%d Stoesse, %d Anlaeufe insgesamt" % [b.zahl, v]); await _f(240); if b.fertig: await _licht_hol("wald5")
+func aqua_kies6() -> void:
+	var k: Array = Game.level.find_children("*", "Tarnkrake", true, false); k = Game.level.get_children().filter(func(q: Node) -> bool: return q is Tarnkrake); check("Fuenf Kraken", k.size() == 5); var n := 0
+	for q: Tarnkrake in k:
+		var o := q.mitte(); await _wasser(o.x + 5.0, o.y + 2.0, o.z + 5.0, -2.4); await _f(10); check("%s ist noch versteckt" % Tarnkrake.WER[q.nr], not q.gefunden); await _hup(); await _f(40); n += 1; check("%s gefunden" % Tarnkrake.WER[q.nr], q.gefunden and Tarnkrake.liste().size() == n)
+	await _f(260); await _licht_hol("kies6")

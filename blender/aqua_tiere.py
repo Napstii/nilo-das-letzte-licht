@@ -51,11 +51,14 @@ def muraene():
         h = lathe("ha", pr, Q_(c1), 32); [p_ for p_ in ()]; h.data.materials.append(Q_(c2)); [setattr(p_, "material_index", 1) for p_ in h.data.polygons if int(p_.center.z * n) % 3 == 1]; M(h, Rx(-PI / 2)); hs = teil_("hals", [h], dist=.2); export("muraene%d" % nr, [k, ki, hs])
     reset(); fertig("muraenenrohr", [M(o, Rx(PI / 2)) for o in [lathe("ro", [(.62, -1.6), (.62, .0), (.78, .03), (.80, .20), (.74, .26), (.54, .26), (.50, .18), (.50, -1.6)], A_("grau"), 40), lathe("bo", [(0, -1.5), (.5, -1.5)], SW(), 24), torus("rr", (0, 0, -.35), .63, .04, A_("grau"), 36, 8), torus("rr", (0, 0, -.7), .63, .04, A_("grau"), 36, 8)] + [M(lathe("sc", [(0, 0), (.06, 0), (.06, .04), (0, .06)], A_("alu"), 6), T(C(a) * .66, S(a) * .66, .25)) for a in np.arange(8) * PI / 4]], True, (), .6, 14, None)
 def seeigel():
-    for nr, (c1, c2) in enumerate((("lila", "pink"), ("nacht", "koralle"))):
+    for nr, (c1, c2) in enumerate((("lila", "pink"), ("nacht", "koralle"), ("schwarz", "gelb"))):
         reset(); ps = [sphere("ko", (0, 0, 0), (.42, .42, .40), Q_(c1), 30, 20)]
         for i, v in enumerate(kugelpunkte(64)):
-            if v.y < -.86: continue
+            if v.y < -.86 or nr == 2 and abs(v.z) > .74: continue
             h = .30 + .07 * S(i * 2.3); X = T(*(v * .40)) @ v.to_track_quat("Z", "Y").to_matrix().to_4x4(); ps += [M(lathe("st", [(.050, -.02), (.036, h * .5), (.024, h * .8)], Q_(c1), 7), X), M(lathe("sp", [(.024, h * .8), (.018, h), (0, h + .03)], Q_(c2), 7), X)]
+        if nr == 2:                # Die Acht vom Billard: oben und unten ein weisses Feld mit Zahl
+            from zirkus import schrift
+            for s in (1, -1): X = Matrix() if s > 0 else Rx(PI); ps += [M(lathe("fe", [(0, .36), (.26, .36), (.26, .41), (.24, .425), (0, .425)], Q_("weiss"), 30), X), M(schrift("8", .95, Q_("schwarz"), .02, 0, "Bungee"), X @ T(0, 0, .43) @ Rx(-PI / 2))]
         f = type("F", (), {"P": [], "add": lambda s, o, w: (s.P.append(o), o)[1]})(); [auge(f, (s * .12, -.38, .06), .10, iris="orange", lid=Q_(c1), zu=.30, blick=(-s * .01, 0), dr=.7) for s in (-1, 1)]; ps += f.P + [tube("mu", [(-.07, -.425, -.12), (0, -.435, -.10), (.07, -.425, -.12)], .014, A_("rot"), 7)]; export("seeigel%d" % nr, [teil_("koerper", ps, dist=.3)])
     reset(); ps = [sphere("ku", (0, 0, -z), .050, A_("silber"), 12, 8) for z in np.arange(.05, 1., .125)] + [tube("dr", [(0, 0, 0), (0, 0, -1)], .014, A_("silber"), 6)]; export("perlkette", [teil_("kette", ps, dist=.1, rays=8)])
 def krabbe():

@@ -58,7 +58,15 @@ static func im_becken(p: Vector3) -> bool: return absf(p.x) < BX + 0.5 and absf(
 ## Filterwerk und Orgelsaal haengen hinter der Nordwand und sind ganz voll
 static func im_werk(p: Vector3) -> bool: return p.z <= -BZ - 0.5 and p.z > -215.0 and p.x > -80.0 and p.x < 62.0 and p.y < 38.0
 ## Hier kommt kein Tageslicht hin: Filterwerk und die Gaenge unter dem Kies
-static func finster(p: Vector3) -> bool: return im_werk(p) or p.y < 1.5 and im_becken(p) and p.x < -38.0 and p.z > 46.0
+const TANG := [[Vector3(33, 6.8, -18), Vector3(40, 6.6, -17), Vector3(47, 7.4, -14), Vector3(53, 7.0, -8), Vector3(54, 7.6, -1), Vector3(50, 10, 4), Vector3(43, 12.5, 3), Vector3(38, 16, -4), Vector3(41, 17.2, -12), Vector3(48, 17, -18), Vector3(55, 14.6, -18), Vector3(59, 11.5, -23), Vector3(58, 9.5, -28), Vector3(53.5, 9.6, -33)], [Vector3(47, 7.4, -14), Vector3(46, 7.6, -20), Vector3(42, 8.4, -25)], [Vector3(41, 17.2, -12), Vector3(34, 18.2, -14), Vector3(28, 17.2, -10)]]
+## Im Tangtunnel sieht man die Hand vor Augen nicht
+static func im_tang(p: Vector3) -> bool:
+	if p.x < 24.0 or p.x > 65.0 or p.z < -38.0 or p.z > 10.0: return false
+	for w: Array in TANG:
+		for i in w.size() - 1:
+			if Geometry3D.get_closest_point_to_segment(p, w[i], w[i + 1]).distance_to(p) < 3.9: return true
+	return p.distance_to(TANG[0][12]) < 5.3
+static func finster(p: Vector3) -> bool: return im_werk(p) or im_tang(p) or p.y < 1.5 and im_becken(p) and p.x < -38.0 and p.z > 46.0
 var _oben := Vector3.UP
 func tauch(p: Vector3) -> float:
 	_oben = Vector3.UP; var t := WASSER - p.y if im_becken(p) else (maxf(4.0, WASSER - p.y) if im_werk(p) else -99.0)
@@ -130,8 +138,17 @@ func _merk(t: String, sek := 3.5) -> void:
 func merk_text(was: String, a := 0, b := 0) -> void:
 	match was:
 		"haken": _merk("Erwischt! Oben hält die Schnur nur kurz.\nMit {jump} springst du ab.", 3.5)
+		"tang_zu": _merk("Hier ist alles zugewachsen." + (" Die Blätter mögen\nkein Licht, und hier hängt eine Qualle mit Birne." if b == 1 else ("\nFür die Blätter müssen zwei Quallen zugleich leuchten." if a == 0 else "\nEine Qualle leuchtet schon. Eine fehlt noch!")), 4.0)
+		"rutsche_los": _merk("Festhalten! Bleib in der Röhre\nund nimm die Perlen mit.", 2.6)
+		"rutsche_raus": _merk("Rausgefallen, nach %d von %d Metern.\nDer Einstieg ist oben an der Scheibe." % [a, b], 3.5)
+		"perlen": _merk("Unten angekommen, mit %d von %d Perlen." % [a, b] if a > 0 else "Unten angekommen, aber ganz ohne Perlen.", 3.0)
+		"billard_schlaff": _merk("So schlaff rollt er nicht.\nHup ihn zuerst auf!", 2.6)
+		"billard_drin": _merk("Die %d ist drin! %s" % [a, "Noch einer." if b == 1 else "Noch %d." % b], 2.0)
+		"billard_voll": _merk("Zwölf Stöße sind weg, und %s. Alles auf Anfang!" % ("keiner ist drin" if a == 0 else ("nur einer ist drin" if a == 1 else "nur %d sind drin" % a)), 3.4)
+		"billard_acht": _merk("Die Acht darf nicht hinein! Alles auf Anfang.", 3.4)
+		"billard_fertig": _merk("Alle fünf versenkt, mit %d Stößen!" % a, 3.5)
 		"reifen_spaet": _merk("Zu langsam, %s. Noch mal von Reifen 1!" % ["ein Reifen war geschafft" if a == 1 else "%d von %d Reifen waren geschafft" % [a, b]][0], 3.0)
-		"roehre_heiss": _merk("Autsch! Wenn eine Röhre orange glimmt,\nbrennt sie gleich.", 3.0)
+		"roehre_heiss": _merk("Autsch! Wenn eine Röhre rot glimmt,\nbrennt sie gleich.", 3.0)
 		"ball_los": _merk("@Die Zwicks@Dein Tor ist im Westen! Da fliegt gleich was rein!", 3.0)
 		"ball_weg": _merk("Wer das Feld verlässt, gibt auf.\nDer Ball liegt wieder in der Mitte.", 3.0)
 		"ball_sieg": _merk("@Die Zwicks@%s!? Der Schiri war gekauft!" % ("%d zu %d" % [a, b]), 3.5)
@@ -158,6 +175,7 @@ func tarnung_auf(nr: int, n: int) -> void: _merk("@%s@%s" % [Tarnkrake.WER[nr], 
 var klar := 0.0
 var _unter := -1.0
 var _dunkel := 0.0
+var _nacht := "aqua_dunkel"
 var _alt := Vector4(-9, -9, -9, -9)
 func klar_soll(n: int) -> float: return 1.0 if Game.flags.has("aqua_fest") else 0.92 * pow(clampf(n / float(NOETIG), 0.0, 1.0), 0.7)
 func stand(n: int, sek: float) -> void:
@@ -166,12 +184,12 @@ func stand(n: int, sek: float) -> void:
 ## Je nachdem, wo die Kamera ist: ueber Wasser Mittag, unter Wasser die Farbe des Beckens, im Filterwerk dunkel
 func _bild(dt: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c == null: return
-	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if finster(o) else 0.0
+	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if finster(o) else 0.0; if werk > 0.0: _nacht = "aqua_tang" if im_tang(o) else "aqua_dunkel"
 	if u != _unter: Sfx.tauchen(u > 0.5)
 	_dunkel = move_toward(_dunkel, werk, dt * 1.6) if _unter >= 0.0 else werk; _unter = u; var ra := raum(o); var s := ra.pegel() if ra else WASSER; var j := Vector4(u + (2.0 if ra else 0.0), klar, _dunkel, s); if j.is_equal_approx(_alt): return
 	_alt = j; var z: Dictionary
 	if u < 0.5: z = Look._voll("aqua" if ra == null else "aqua_innen")
-	else: z = _misch(_misch(Look._voll("aqua_trueb"), Look._voll("aqua_klar"), klar), Look._voll("aqua_dunkel"), _dunkel)
+	else: z = _misch(_misch(Look._voll("aqua_trueb"), Look._voll("aqua_klar"), klar), Look._voll(_nacht), _dunkel)
 	if look._tw: look._tw.kill()
 	look._apply(z); var w := _misch(Look._voll("aqua_trueb"), Look._voll("aqua_klar"), klar) if u < 0.5 else z; var f: Color = w.fog; look.env.fog_aerial_perspective = 0.0 if u > 0.5 else 0.45; look.env.fog_sun_scatter = 0.0 if u > 0.5 else 0.18; look.env.volumetric_fog_albedo = f.lerp(Color.WHITE, 0.25) if u > 0.5 else Color.WHITE
 	RenderingServer.global_shader_parameter_set("wasser", Vector4(s, klar, 1.0 - _dunkel, u)); var l := f.srgb_to_linear(); RenderingServer.global_shader_parameter_set("wasser_trueb", Vector4(l.r, l.g, l.b, w.dens))

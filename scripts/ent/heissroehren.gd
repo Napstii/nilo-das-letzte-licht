@@ -21,7 +21,7 @@ func _ready() -> void:
 	for s in 3:
 		for i in TEIL:
 			var q := Roehre.new(); q.teil = s; q.nr = i; q.x = (s - 1) * L - 12.25 + 4.9 * i; q.n = Ent.glb("roehre_heiss"); q.n.position = Vector3(q.x, OBEN - 0.72, 0); add_child(q.n); q.g = q.n.find_child("glas*", true, false); q.g.material_override = sh; q.stop = Standbild.an(q.n, Vector3.ZERO, 1.6); _r.append(q)
-	_licht = OmniLight3D.new(); _licht.light_color = Color(1.0, 0.86, 0.62); _licht.omni_range = 9.0; _licht.light_energy = 0.0; _licht.shadow_enabled = false; add_child(_licht)
+	_licht = OmniLight3D.new(); _licht.light_color = Color(1.0, 0.62, 0.30); _licht.omni_range = 9.0; _licht.light_energy = 0.0; _licht.shadow_enabled = false; add_child(_licht)
 ## 0 kalt, bis 0.35 glimmt (Warnung), 1 heiss
 func stand(q: Roehre, t: float) -> float:
 	var u: float = PLAN[q.teil][0]; var h: float = PLAN[q.teil][1]; var v := u * 0.5 * (q.nr % 2) if q.teil == 0 else (q.nr * 0.80 if q.teil == 1 else -q.nr * 0.74); var w := fposmod(t - v, u)
@@ -36,7 +36,7 @@ func _physics_process(dt: float) -> void:
 		var z := stand(q, q.t); var war := q.heiss; q.heiss = z >= 1.0; q.k = lerpf(q.k, z, 1.0 - exp(-dt * (16.0 if z > q.k else 7.0))); q.g.set_instance_shader_parameter("glut", q.k)
 		if q.heiss and not war and nah and absf(q.x - l.x) < 12.0: Sfx.at("switch", q.n.global_position, -11, 0.05, 1.5)
 		if q.heiss and absf(q.x - l.x) < hell: hell = absf(q.x - l.x); _licht.position = Vector3(q.x, OBEN + 1.2, clampf(l.z, -3.5, 3.5))
-	_licht.light_energy = move_toward(_licht.light_energy, 1.6 if nah and hell < 9.0 else 0.0, dt * 8.0)
+	_licht.light_energy = move_toward(_licht.light_energy, 1.1 if nah and hell < 9.0 else 0.0, dt * 8.0)
 	if not nah or _zu or p._dead: _an = _an and nah; return
 	if p.is_on_floor():
 		if l.y < 2.3 and l.y > 1.2 and absf(l.z) < 5.6: _ab = roundf(l.x / L + 0.5) * L - 0.5 * L; _an = true

@@ -74,7 +74,7 @@ func _process(dt: float) -> void:
 	# Hoehe: folgt dem Boden, nicht jedem Huepfer
 	var swim := target.st == Nilo.S.SWIM
 	if swim: _ground = lerpf(_ground, p.y - 0.25, 1.0 - exp(-dt * 11.0))      # im Wasser geht der Blick jede Hoehe mit
-	elif target.is_on_floor() or target.st in [Nilo.S.WALL, Nilo.S.LIFT]: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 7.0))
+	elif target.is_on_floor() or target.st in [Nilo.S.WALL, Nilo.S.LIFT] or target._anim == "haeng": _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 7.0))
 	elif ziel_k > 0.3: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 16.0))
 	elif p.y > _ground + 2.6: _ground = lerpf(_ground, p.y - 2.6, 1.0 - exp(-dt * 7.0))
 	elif p.y < _ground - 0.2: _ground = lerpf(_ground, p.y, 1.0 - exp(-dt * 11.0))

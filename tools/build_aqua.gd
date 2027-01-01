@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); bewuchs(); pflanzen()
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
@@ -123,6 +123,66 @@ func oberflaeche() -> void:
 	for i in 7: coins([Vector3(60 + i * 5.5, BALKEN + 0.8, -20 + sin(i * 1.3) * 3.5)])
 	# ---- Wasserball
 	ent(Wasserball.new(), "Wasserball", Vector3(70, WASSER, 30)); licht("ober3", Vector3(70, WASSER + 1.0, 24.5), "wasserball")
+var W_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/aqua_wege.json"))
+func bahn_(n: String) -> Array[Vector3]:
+	var r: Array[Vector3] = []; for q: Array in W_[n]: r.append(Vector3(q[0], q[1], q[2]))
+	return r
+func wald() -> void:
+	glb("tangtunnel", Vector3.ZERO); glatt(glb("rutsche", Vector3.ZERO)); glb("grotte", Vector3.ZERO); glatt(glb("billardtisch", TISCH))
+	# ---- Tangtunnel: dunkel, Blaetter gehen nur bei Licht auf
+	var T := bahn_("tang"); var TA := bahn_("tang_a"); var TB := bahn_("tang_b"); laterne("Tang", "Plastikwald", g(28.5, -23.5), 2.1); laterne("Tangkammer", "Im Tangtunnel", Vector3(38, 12.35, -4), 0.0)
+	var qu: Array[Vector3] = []
+	for q: Array in [[0, 8.0, 0.0, 1.3, 1.0], [1, 29.0, 1.2, 0.9, 0.9], [0, 47.5, 0.0, 1.4, 1.1], [1, 73.5, -0.9, 1.2, 1.0]]: var f := auf_(T, q[1]); ent(s(Qualle.new(), {"art": q[0], "gross": q[4]}), "Qualle", f.origin + f.basis.x * q[2] + f.basis.y * q[3]); qu.append(f.origin + f.basis.x * q[2] + f.basis.y * q[3])
+	ent(s(Qualle.new(), {"art": 1}), "Qualle", TB[2] + Vector3(0, 0.9, 0)); qu.append(TB[2] + Vector3(0, 0.9, 0)); ent(s(Qualle.new(), {"art": 0, "gross": 1.2}), "Qualle", T[12] + Vector3(0, 2.6, 0))
+	for q: Array in [[20.0, [0]], [40.5, [1]], [68.5, [2, 4]], [86.0, [3]]]: auf_ent(s(Tangvorhang.new(), {"braucht": q[1].size(), "vorn": auswahl_(qu, q[1])}), "Tangvorhang", T, q[0])
+	for q: Array in [[25.0, 0.0, 2.6], [34.5, 0.5, 3.0], [57.0, 0.0, 3.4], [77.5, 0.0, 2.4], [81.5, 0.5, 2.4]]: auf_ent(s(Seeigel.new(), {"art": "kreist", "lang": 1.55, "sek": q[2], "phase": q[1], "form": 1}), "Seeigel", T, q[0], true)
+	tier("laternenfisch", TA[2]); tier("laternenfisch", auf_(T, 62.0).origin + Vector3(0, 1.0, 0)); coins([TA[1], TA[1] + Vector3(-1.2, 0.2, -1.6), TB[1], TB[1] + Vector3(-1.6, 0, 0.9), TB[1] + Vector3(-3.0, -0.3, 1.8)])
+	licht("wald1", T[12] + Vector3(1.2, -1.2, 0.6)); tier("stroemung", Vector3.ZERO, 0, {"punkte": punkte_(bahn_("tang_e"), 0.45), "radius": 2.3, "kraft": 13.0, "sammelt": 2.0})
+	# ---- Stroemungsrutsche
+	var RU := bahn_("rutsche"); var ru := Rutsche.new(); ru.punkte = PackedVector3Array(RU); ru.kreuze = [58.0, 104.0, 141.0, 186.0, 221.0]; ent(ru, "Rutsche", Vector3.ZERO); licht("wald2", RU[19] + Vector3(1.6, 0.4, -4.5), "rutsche"); licht("wald3", RU[19] + Vector3(-1.8, 0.4, -4.5), "perlen")
+	for q: Array in [[34, -0.4], [47, -2.7], [76, -1.57], [90, -0.3], [91, -2.8], [117, -1.1], [126, -2.1], [158, -1.57], [165, -0.2], [172, -2.9], [203, -1.0], [207, -2.2], [236, -1.57]]: var f := auf_(RU, q[0]); ent(s(Seeigel.new(), {"form": int(q[0]) % 2, "gross": 0.95}), "Seeigel", f.origin + (f.basis.x * cos(q[1]) + f.basis.y * sin(q[1])) * 2.15)
+	laterne("Rutsche", "Strömungsrutsche", g(89.5, 31.5), -2.4)
+	# ---- Anemonengrotte
+	for q: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://tools/aqua_anemonen.json")):
+		var n := Vector3(q.n[0], q.n[1], q.n[2]); var h := Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT; var x := h.cross(n).normalized(); var a := s(Anemone.new(), {"art": int(q.g) % 2, "gross": clampf(float(q.d) / 2.75, 1.0, 1.42)}); a.basis = Basis(x, n, x.cross(n)); var b := a.basis; ent(a, "Anemone", Vector3(q.p[0], q.p[1], q.p[2]) - n * 0.1); a.basis = b
+	var GR := bahn_("grotte"); licht("wald4", GR[7] + Vector3(0, -0.6, 0)); laterne("Grotte", "Anemonengrotte", g(78.0, -13.5), 2.6); tier("stroemung", Vector3.ZERO, 0, {"punkte": punkte_(bahn_("grotte_e"), 0.35), "radius": 2.2, "kraft": 13.0, "sammelt": 2.0})
+	# ---- Fuenf kleine Kraken, ueber das ganze Becken verteilt und als Deko verkleidet
+	for q: Array in [[0, "kiesel0", 1.5, 1.25, 23.0, 12.0, 40], [1, "hirn0", 1.15, 1.6, -27.0, -38.0, 110], [2, "amphore", 1.1, 2.0, -89.0, 24.0, 250], [3, "koralle1", 0.8, 2.0, 88.0, -62.0, 20], [4, "roehrenschwamm1", 1.25, 2.2, 36.0, 68.0, 160]]: tier("krake", g(q[4], q[5]), q[6], {"nr": q[0], "tarnung": q[1], "gross": q[2], "hoch": q[3]})
+	licht("kies6", g(8.0, 21.0, 2.4), "kraken")
+	# ---- Billard
+	ent(Billard.new(), "Billard", TISCH); licht("wald5", TISCH + Vector3(0, 2.6, 0), "billard")
+func auswahl_(a: Array[Vector3], n: Array) -> Array[Vector3]:
+	var r: Array[Vector3] = []; for i: int in n: r.append(a[i])
+	return r
+## Plastikpflanzen, Korallen und Steine auf dem Kies, mit Abstand zu Glas, Wegen und allem, was schon dasteht
+func pflanz(m: Array, n: int, r: Rect2, sc: Vector2, abst: float, tiefer := 0.05) -> void:
+	var da := 0; var v := 0
+	while da < n and v < n * 30:
+		v += 1; var x := rng.randf_range(r.position.x, r.end.x); var z := rng.randf_range(r.position.y, r.end.y); if absf(x) > 95.0 or absf(z) > 75.0 or bo.art(x, z) == Boden.WEG or bo.art(x, z) == Boden.NICHTS: continue
+		var h := bo.hoehe(x, z, 30.0); if h < 0.5 or bo.neigung(x, z).y < 0.86 or not frei(x, z, abst): continue
+		if [Vector2(abst, 0), Vector2(-abst, 0), Vector2(0, abst), Vector2(0, -abst)].any(func(q: Vector2) -> bool: return bo.art(x + q.x, z + q.y) == Boden.WEG): continue
+		leg(m[rng.randi() % m.size()], Vector3(x, h - tiefer, z), rng.randf() * TAU, rng.randf_range(sc.x, sc.y), 0.0, rng.randf() * 0.07); belegt.append(Vector3(x, abst, z)); da += 1
+	if da < n * 0.6: print("pflanz %s: nur %d von %d" % [m[0], da, n])
+func bewuchs() -> void:
+	for n: String in ["tang", "tang_a", "grotte"]: for q in Stroemung.fein(PackedVector3Array(bahn_(n)), 3.0): if q.y < 12.0: belegt.append(Vector3(q.x, 5.6, q.z))
+	for q in Stroemung.fein(PackedVector3Array(bahn_("rutsche")), 3.0): if q.y < 13.0: belegt.append(Vector3(q.x, 3.6, q.z))
+	for i in 9: for k in 5: belegt.append(Vector3(TISCH.x - 12 + i * 3.0, 2.2, TISCH.z - 7 + k * 3.5))
+	for q: Array in [[-62, -12, 33], [-60, 14, 8], [6, -14, 9], [56, 56, 5], [66, 61, 5], [-78, 62, 4], [-48, 67, 4], [58, -50, 15], [22, -60, 11], [-10, -66, 11], [-10, -78, 9], [32, 44, 8], [85, 27, 4]]: belegt.append(Vector3(q[0], q[2], q[1]))
+	var G := Rect2(-96, -76, 192, 152); var W := Rect2(26, -36, 70, 90); var N := Rect2(-96, -76, 192, 34)
+	pflanz(["riesentang0", "riesentang1"], 13, W, Vector2(0.85, 1.1), 3.2, 0.1); pflanz(["riesentang0", "riesentang1", "riesentang2"], 15, N, Vector2(0.8, 1.05), 3.2, 0.1); pflanz(["riesentang0"], 8, Rect2(-96, 20, 70, 55), Vector2(0.7, 1.0), 3.0, 0.1)
+	pflanz(["wurzel0", "wurzel1"], 9, G, Vector2(0.8, 1.2), 3.6, 0.2); pflanz(["koralle0", "koralle1", "koralle2"], 26, G, Vector2(0.7, 1.25), 2.2); pflanz(["hirn0", "hirn1"], 24, G, Vector2(0.6, 1.2), 1.9, 0.1); pflanz(["faecher0", "faecher1"], 30, G, Vector2(0.7, 1.3), 1.9)
+	pflanz(["vallis0", "vallis1", "vallis2"], 46, W, Vector2(0.8, 1.4), 1.5); pflanz(["vallis0", "vallis1", "vallis2"], 50, G, Vector2(0.7, 1.3), 1.6); pflanz(["schwert0", "schwert1", "schwert2"], 34, W, Vector2(0.8, 1.4), 1.7); pflanz(["schwert0", "schwert1", "schwert2"], 40, G, Vector2(0.7, 1.3), 1.7)
+	pflanz(["stiel0", "stiel1"], 24, G, Vector2(0.7, 1.15), 1.3); pflanz(["nadel_kraut0", "nadel_kraut1"], 30, G, Vector2(0.7, 1.2), 1.2); pflanz(["roehrenschwamm0", "roehrenschwamm1", "roehrenschwamm2"], 36, G, Vector2(0.7, 1.3), 1.4); pflanz(["kiesel0", "kiesel1", "kiesel2", "kiesel3"], 44, G, Vector2(0.4, 1.1), 1.8, 0.1); pflanz(["seestern"], 26, G, Vector2(0.5, 1.0), 1.1, 0.02)
+const TISCH := Vector3(69, 8.2, -3.5)
+## Stelle nach m Metern auf einer Linie, -z zeigt voraus
+func auf_(bahn: Array[Vector3], m: float) -> Transform3D:
+	var f := Stroemung.fein(PackedVector3Array(bahn)); var i := 0
+	while i < f.size() - 2 and m > f[i].distance_to(f[i + 1]): m -= f[i].distance_to(f[i + 1]); i += 1
+	var d := (f[i + 1] - f[i]).normalized(); var x := d.cross(Vector3.UP).normalized(); return Transform3D(Basis(x, x.cross(d), -d), f[i] + d * m)
+func auf_ent(n: Node3D, name_: String, bahn: Array[Vector3], m: float, achse := false) -> void:      # achse: y des Dings zeigt den Gang entlang, sonst z voraus
+	var f := auf_(bahn, m); ent(n, name_, f.origin); n.basis = f.basis * Basis(Vector3.RIGHT, PI / 2) if achse else Basis(-f.basis.x, f.basis.y, -f.basis.z)
+## Linie ab einem Anteil ihrer ersten Strecke
+func punkte_(a: Array[Vector3], k: float) -> PackedVector3Array: var r := PackedVector3Array(a); r[0] = a[0].lerp(a[1], k); return r
 func becken() -> void:
 	for n: String in ["becken_glas", "becken_rahmen", "becken_rueckwand"]: glb(n, Vector3.ZERO).name = n.capitalize().replace(" ", "")
 	for i in 7: glb("lampenbalken" if absi(i - 3) > 1 else "lampenbalken_offen", Vector3((i - 3) * 29.4, 56.0, -20.0))

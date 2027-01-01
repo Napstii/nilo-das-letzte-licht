@@ -129,11 +129,12 @@ func q_max() -> int: return 3 if Look.plus() else 2
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on; if DisplayServer.get_name() != "headless" and OS.has_feature("windows"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 const KEYS := {"jump": ["den gelben Knopf", "die Leertaste"], "throw": ["den orangen Knopf", "die linke Maustaste"], "pound": ["den blauen Knopf", "die Umschalttaste"], "map": ["den Kartenknopf oben rechts", "M"], "gadget": ["den türkisen Knopf", "R"], "aim": ["das kleine Fadenkreuz", "die rechte Maustaste"], "wechsel": ["die kleinen Pfeile", "das Mausrad"], "ziel": ["das Fähnchen oben rechts", "G"]}
+const KEYS_MIT := {"jump": ["dem gelben Knopf", "der Leertaste"], "throw": ["dem orangen Knopf", "der linken Maustaste"], "pound": ["dem blauen Knopf", "der Umschalttaste"], "map": ["dem Kartenknopf oben rechts", "M"], "gadget": ["dem türkisen Knopf", "R"], "aim": ["dem kleinen Fadenkreuz", "der rechten Maustaste"], "wechsel": ["den kleinen Pfeilen", "dem Mausrad"], "ziel": ["dem Fähnchen oben rechts", "G"]}      ## hinter "mit"
 ## Texte je Eingabegeraet: "Touch|Tastatur|Gamepad", dazu {jump}, {throw}, {pound}.
 ## Beim Gamepad bleiben die Platzhalter stehen, PadText setzt dort die Symbole ein.
 func tx(t: String) -> String:
 	var i := ["touch", "key", "pad"].find(device); var a := t.split("|"); var r := a[mini(i, a.size() - 1)]
-	if i < 2: for k: String in KEYS: r = r.replace("{%s}" % k, KEYS[k][i])
+	if i < 2: for k: String in KEYS: r = r.replace("it {%s}" % k, "it " + KEYS_MIT[k][i]).replace("{%s}" % k, KEYS[k][i])
 	return r
 func _input(e: InputEvent) -> void:
 	var d := device
