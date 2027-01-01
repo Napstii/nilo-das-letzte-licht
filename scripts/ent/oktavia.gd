@@ -200,7 +200,7 @@ func _note(von: Vector3, v: Vector3) -> void:
 	if _noten.size() > (34 if Look.plus() else 26): return
 	var n := Tonnote.new(); n.v = v; n.position = von - home; add_child(n); _noten.append(n); n.tree_exited.connect(func() -> void: _noten.erase(n))
 func _faecher(n: int) -> void:
-	var von := home + Vector3(0, 13.0, -16.5); var d := (Game.player.schwimm.mitte() - von).normalized(); Sfx.at("pfeifen", von, -1, 0.04); _einmal("noten", "Noten! Weich ihnen aus oder dreh dich durch sie durch: {throw}", 4.0)
+	var von := home + Vector3(0, 13.0, -16.5); var d := (Game.player.schwimm.mitte() - von).normalized(); Sfx.at("pfeifen", von, -1, 0.04); _einmal("noten", "Noten! Weich ihnen aus oder drück {throw},\ndann drehst du dich durch sie durch.", 4.0)
 	for i in n: _note(von + d * 1.5, d.rotated(Vector3.UP, (i - (n - 1) * 0.5) * 0.26) * (7.4 if hp > 2 else 8.2))
 ## Ein Kranz rundherum auf Nilos Hoehe, mit einer Luecke
 func _kranz(n: int) -> void:

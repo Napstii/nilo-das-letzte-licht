@@ -10,7 +10,7 @@ var _rest := 0.0
 var _was := ""
 var f_big: Font = load("res://assets/fonts/Londrina.ttf")
 var f_hand: Font = load("res://assets/fonts/PatrickHand.ttf")
-func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 func zeige(sek := 2.0) -> void: _zeig = sek; _puls = 1.0
 func ruckel() -> void: _ruck = 1.0
 func _process(dt: float) -> void:

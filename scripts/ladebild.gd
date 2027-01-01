@@ -62,7 +62,8 @@ func _male(o: Control) -> void:
 	o.draw_texture_rect(_boot, Rect2(-s / 2, s), false); o.draw_set_transform(Vector2.ZERO)
 	# Zettel von Mira
 	var hand: Font = Game.hud.f_hand; var zl := _z.split("\n"); var br := 0.0; for q in zl: br = maxf(br, hand.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x)
-	var r := Rect2(-br / 2 - 28, -62, br + 56, 124); var e := smoothstep(0.15, 0.55, _t); o.draw_set_transform(Vector2(size.x * (0.22 if _flug else 0.5), size.y - 88.0 + (1.0 - e) * 190.0), -0.022)
+	var r := Rect2(-br / 2 - 28, -62, br + 56, 124); var e := smoothstep(0.15, 0.55, _t); var vier := _blatt() == "see4"      # auf der grossen Seekarte ist nur oben rechts Platz, unten liegen die beiden neuen Welten
+	o.draw_set_transform(Vector2(size.x - br / 2 - 40.0, 73.0 - (1.0 - e) * 210.0) if vier else Vector2(size.x * (0.22 if _flug else 0.5), size.y - 88.0 + (1.0 - e) * 190.0), 0.016 if vier else -0.022)
 	o.draw_rect(Rect2(r.position + Vector2(5, 8), r.size), Color(0, 0, 0, 0.32)); o.draw_rect(r, Hud.PAPER); o.draw_rect(Rect2(-46, -76, 92, 28), Color(0.86, 0.74, 0.46, 0.75))
 	for i in zl.size(): o.draw_string(hand, Vector2(-br / 2, -14 + i * 38), zl[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Hud.INK)
 	o.draw_string(hand, Vector2(br / 2 - 40, 54), "Mira", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, rot); o.draw_set_transform(Vector2.ZERO)

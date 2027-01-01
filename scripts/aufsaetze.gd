@@ -19,7 +19,6 @@ static func alle(w: String) -> Array:
 	var a: Array = ["kugeln", "hand", "zeit"]
 	for id: String in LISTE: if LISTE[id].welt == w and not id in a: a.append(id)
 	return a
-static func bild(id: String) -> Texture2D: return load("res://assets/ui/aufsatz_%s.png" % id)
 static func modell(id: String) -> Node3D: return Ent.glb("aufsatz_" + str(LISTE[id].get("modell", id)))
 ## Wie viel noch drin ist; die Nachkommastelle ist das Stueck, das gerade nachkommt
 static func rest(id: String) -> float: return float(Game.vorrat.get(id, LISTE[id].get("vorrat", 0)))
@@ -41,7 +40,7 @@ static func plakette(c: Control, id: String, o: Vector2, r: float, grund: Color,
 		c.draw_circle(o, r - 9.0, Color(0.07, 0.10, 0.12, 0.85 * a), true, -1, true)
 		for i in 10: c.draw_arc(o, r - 5.0, i * TAU / 10.0, (i + 0.55) * TAU / 10.0, 6, Color(hell, 0.45 * a), 3.0, true)
 		return
-	var s := Vector2.ONE * r * 1.72; c.draw_texture_rect(_bild(id), Rect2(o - s * 0.5, s), false, Color(1, 1, 1, a) if k >= 1.0 else Color(0.72, 0.70, 0.74, 0.9 * a))
+	var s := Vector2.ONE * r * 1.72; c.draw_texture_rect(bild(id), Rect2(o - s * 0.5, s), false, Color(1, 1, 1, a) if k >= 1.0 else Color(0.72, 0.70, 0.74, 0.9 * a))
 	if LISTE[id].has("vorrat"):                                                                   # ein Stueck Ring je Kugel, das naechste waechst nach
 		var z: int = LISTE[id].vorrat; var v := rest(id); var w := TAU / z
 		for i in z:
@@ -55,6 +54,7 @@ static func plakette(c: Control, id: String, o: Vector2, r: float, grund: Color,
 	if k < 0.985: c.draw_colored_polygon(f, Color(0.05, 0.05, 0.08, 0.62 * a))
 	c.draw_arc(o, r - 4.5, 0, TAU, 56, Color(hell, 0.22 * a), 4.0, true); if k > 0.01: c.draw_arc(o, r - 4.5, -PI / 2, -PI / 2 + TAU * k, 56, tuerkis, 5.0, true)
 static var _bilder := {}
-static func _bild(id: String) -> Texture2D:
-	if not _bilder.has(id): _bilder[id] = bild(str(LISTE[id].get("modell", id)))
+## Die Bilder muessen hier liegen bleiben: Wer sie nur zum Zeichnen laedt, verliert sie gleich wieder und malt ein weisses Feld
+static func bild(id: String) -> Texture2D:
+	if not _bilder.has(id): _bilder[id] = load("res://assets/ui/aufsatz_%s.png" % LISTE[id].get("modell", id))
 	return _bilder[id]

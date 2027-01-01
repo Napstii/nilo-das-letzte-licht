@@ -18,7 +18,7 @@ func _da(b: String) -> bool:
 	return Game.aufsatz != "" if b == "gadget" else (b != "aim" or (Game.player != null and Game.player.kann_zielen()))
 var _seen := false
 
-func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = not Game.desktop()
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; visible = not Game.desktop()
 func _pos(b: String) -> Vector2: return size + _btn[b].o
 func release_all() -> void:
 	_stick = -1; _cam = -1; Game.move_touch = Vector2.ZERO

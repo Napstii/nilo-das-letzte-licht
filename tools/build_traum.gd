@@ -11,7 +11,7 @@ func build() -> void:
 	for q: Array in BRUECKEN: for k in 2: var e: Vector2 = q[1 + k]; var u := ((q[2] - q[1]) as Vector2).normalized() * (-1.0 if k == 0 else 1.0); for d in 3: belegt.append(Vector3(e.x + u.x * d * 1.8, 2.3, e.y + u.y * d * 1.8))
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
 	for q: Array in BRUECKEN: glb("bruecke_" + q[0], Vector3.ZERO).name = "Kissenbruecke_" + q[0]
-	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); albtraum(); himmelbett(); bewuchs()
+	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); albtraum(); himmelbett(); bewuchs(); mehr_knoepfe("traum")
 	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glatt(glb("buegelsteg", Vector3(0.4, 5.20, 125.0), 0)); glb("boat", Vector3(3.9, 4.6, 134.6), 0, 1.6).name = "Boot"; ent(s(Abreise.new(), {"raus": Vector3(-3.4, 1.5, -1.0), "radius": 1.7, "hoch": 2.2}), "Abreise", Vector3(3.9, 4.9, 134.4))
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
@@ -231,13 +231,16 @@ func obendrauf(o: Vector3) -> void:
 	var n := o + Vector3(-29, 0, -10); n.y = y(n.x, n.z) - 0.05; var h := n.y + 12.06 - o.y; glatt(glb("nachttisch", n)); belegt.append(Vector3(n.x, 7.6, n.z)); belegt.append(Vector3(n.x, 4.5, n.z + 7.0)); var t := Vector3(n.x, n.y + 12.05, n.z)
 	glatt(glb("tischlampe", t + Vector3(-3.0, 0, -2.5), 20)); schein(t + Vector3(-3.0, 5.8, -2.5), 0, 13.0, 2.2); glatt(glb("buecher1", t + Vector3(2.7, 0, 2.4), 6)); glatt(glb("buecher0", t + Vector3(2.9, 0, -2.2), -14)); glatt(glb("milchglas", t + Vector3(0.2, 0, -3.6), 30)); glatt(glb("keksteller", t + Vector3(-3.3, 0, 0.3))); glatt(glb("lesebrille", t + Vector3(-1.7, 0, 4.3), 0, 0.8))
 	for q: Vector3 in [n + Vector3(0, 10.4, 12.0), n + Vector3(0, 16.4, 6.9)]: ent(s(Griffring.new(), {"model": "mondring0"}), "Ring", q, 0)
-	laterne("Nachttisch", "Nachttisch", t + Vector3(-4.7, 0, 4.1), PI)
+	laterne("Nachttisch", "Nachttisch", t + Vector3(-4.7, 0, 4.1), 0)
 	var a := o + Vector3(-19.5, 20.6, -20.0); glb("gardinenstange", o + Vector3(-19.5, 26.0, 0)); ent(s(Laeufer.new(), {"unten": t + Vector3(1.9, 5.06, 2.6) - a, "oben": Vector3(-0.5, -0.04, 1.5)}), "Laeufer", a)
 	ent(Sausekissen.new(), "Sausekissen", o + Vector3(-19.5, 26.0, -12.0)); var b := o + Vector3(-19.5, 20.6, 19.0); var hb := glb("haengebrett", b); hb.name = "Haengebrett"; var k := StaticBody3D.new(); k.name = "Brettkoerper"; k.position = b; k.add_to_group("glatt", true); own(k); kasten(k, Vector3(4.4, 0.42, 3.4), Vector3(0, -0.16, 0))
 	ent(s(Griffring.new(), {"model": "mondring1", "fahrt": Vector3(0, 1.2, 0), "dauer": 4.0}), "Ring", o + Vector3(-9.6, 22.4, 30.2), 40); var c := wolke(-1.5, o.y + 21.4, BETT.z + 33.0, 20, true); var w: Array = [punkt_(b), punkt_(o + Vector3(-9.6, 22.4, 30.2)), c]
 	for q: Array in [[4.8, 22.3, 32.6, {"gross": 0.95}], [10.6, 23.3, 30.4, {"gross": 0.9, "travel": Vector3(0, 0, -2.4), "period": 3.6}], [12.6, 24.3, 23.6, {"gross": 0.85}]]: w.append(nplatte(STERN, o + Vector3(q[0], q[1], q[2]), rng.randf() * 360, q[3]))
 	weg("bett2", w + [punkt_(o + Vector3(12.5, 25.6, 16.5))]); licht("bett2", o + Vector3(0, 29.9, 3.0)); ent(s(Rueckfeder.new(), {"height": 17.0, "merke": "feder_tisch", "oben": t + Vector3(-1.0, 0, 3.0)}), "Rueckfeder", g(n.x, n.z + 10.6)); ent(s(Rueckfeder.new(), {"height": 24.0, "merke": "feder_brett", "oben": b}), "Rueckfeder2", g(b.x - 4.2, b.z + 1.0))
 	glb("bettvorleger", g(-24.6, -129.6, 0.03), 12); voll("pantoffel0", -25.9, -129.8, -76); voll("pantoffel1", -23.9, -126.0, -101)
+## Aus tools/knoepfe.gd: Reihen entlang der Wege, schon geprueft, dass nichts im Weg steht
+func mehr_knoepfe(w: String) -> void:
+	for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://level/knoepfe.json")).get(w, []): var k := Coin.new(); k.set_meta("mehr", true); ent(k, "Knopf", Vector3(q[0], q[1], q[2]))
 func bewuchs() -> void:
 	var W := [Boden.WIESE, Boden.SAND]; var H := ["haekelblume0", "haekelblume1", "haekelblume2", "haekelblume3"]
 	for q: Array in [[Vector2(106.7, 39.4), 40.0, 1.0], [Vector2(165, 73), 15.0, 0.16], [Vector2(0, 83.5), 44.0, 0.25], [Vector2(-72, 121), 15.0, 0.10]]:

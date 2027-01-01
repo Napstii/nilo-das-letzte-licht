@@ -315,6 +315,24 @@ func cypapier(teil := 0) -> void:
 	else:
 		var q: Laden = l.get_node("Laden"); var m := q.matte(); Game.buttons = 500; await put(m.x, m.y + 0.2, m.z); await sec(2.0); var z := Game.hud.laden._liste.get_children(); (z[0] as Button).grab_focus(); await sec(1.0); await snap(); z[0].pressed.emit(); (z[1] as Button).grab_focus(); await sec(1.0); z[1].pressed.emit(); await sec(0.8); await snap(); Game.hud.laden.schliesse(); await sec(1.0); var f := q.global_basis.z; await put(m.x + f.x * 5, m.y + 0.3, m.z + f.z * 5, 0.6); Game.move_touch = Vector2(0.4, 1); await sec(0.35); await snap(); stop(); await sec(0.12); await snap()
 
+## Karten der beiden neuen Welten mit allen Laternen und der Haelfte der Lichter, Reisekarte, Ladebilder
+func _papier33() -> void:
+	var w := Game.world; Game.flags.merge({"suess_da": true, "zehn": true, "zirkus_da": true, "show": true, "zirkus_fertig": true, "fernrohr": true, "cyber_da": true, "bin_fest": true, "bin_fertig": true, "besucher": true, "traum_da": true, "aqua_da": true}); Game.intro_done = true; for i in Lichter.zahl(w): if i % 2 == 0: Game.add_light(w, Lichter.alle(w)[i].id)
+	for i in Lichter.zahl(w): Game.tips.append(w + ":" + Lichter.alle(w)[i].id)
+	for q: Checkpoint in l.laternen(): q.lit = true
+	await sec(0.3); Game.set_device("key")
+	var ui := func() -> void:
+		RenderingServer.render_loop_enabled = true; get_viewport().disable_3d = true
+		for i in 3: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [out, tag, n]); n += 1; RenderingServer.render_loop_enabled = false
+	await put(l.laternen()[0].platz().x, l.laternen()[0].platz().y + 0.2, l.laternen()[0].platz().z, PI); await sec(0.6); var k := Game.hud.karte; k.oeffne(); await sec(0.5); await ui.call()
+	for t: float in [0.35, 0.99]: k._scroll.scroll_vertical = int(k._scroll.get_v_scroll_bar().max_value * t); await sec(0.2); await ui.call()
+	k.schliesse(); await sec(0.3); k.oeffne("reise"); await sec(0.5); await ui.call(); k.schliesse(); Game.state = Game.State.CUTSCENE
+	for q: String in (["insel", "suess", "zirkus", "cyber", "aqua"] if w == "traum" else ["insel"]): Game.hud._fahrt.zeige(w, q); Game.hud._fahrt.fortschritt(0.7); await sec(1.3); await ui.call(); Game.hud._fahrt.visible = false; await frames(2)
+	RenderingServer.render_loop_enabled = true
+func aqpapier() -> void: await _papier33()
+func trpapier() -> void: await _papier33()
+
 # ---------------------------------------------------------------- Aquarialand
 func _aqlicht(k: int, dazu: Array = []) -> void: Game.lights["aqua"] = (Lichter.alle("aqua").slice(0, k).map(func(i: Dictionary) -> String: return i.id) + dazu); l.stand(k, 0.0)
 func aqankunft(teil := 0) -> void: _aqlicht(0); Game.flags.erase("aqua_da"); l.story.ankunft(); await rolle(1.4 + teil * 30.0, 2.45, 12)

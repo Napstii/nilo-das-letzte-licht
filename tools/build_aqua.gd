@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); filterwerk(); orgelsaal(); bewuchs(); pflanzen()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); filterwerk(); orgelsaal(); bewuchs(); pflanzen(); mehr_knoepfe("aqua")
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0)); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)

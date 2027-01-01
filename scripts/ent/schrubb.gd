@@ -52,10 +52,13 @@ var _kv := Vector3.ZERO
 var _kl := Vector3.ZERO
 var _quiet := 0.0
 var _t_ges := 0.0
+var _sm: ShaderMaterial
+## Der Algenfleck liegt vor der Scheibe, aber hinter dem Wasserspiegel: Von oben gesehen muss das Wasser darueber liegen
+func _process(_dt: float) -> void: var k := get_viewport().get_camera_3d(); _sm.render_priority = -1 if k and k.global_position.y > Aqua.WASSER else 1
 func _ready() -> void:
 	add_to_group("laeuft"); _dr = Node3D.new(); add_child(_dr); _m = Ent.glb("schrubb"); _m.position = Vector3(0, -1.12, 0); _dr.add_child(_m); _augen = _m.find_child("augen", true, false); _brauen = _m.find_child("brauen", true, false); _schaum = _m.find_child("schaum", true, false)
 	for q in ORTE: var n := Napf.new(); n.o = q; n.chef = self; n.position = Vector3(q.x, q.y, 0.02); add_child(n); naepfe.append(n)
-	_bild = Image.create(int(HB.x * PX * 2), int(HB.y * PX * 2), false, Image.FORMAT_L8); _tex = ImageTexture.create_from_image(_bild); var q := MeshInstance3D.new(); var f := QuadMesh.new(); f.size = HB * 2.0; q.mesh = f; q.position.z = 0.05; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/schlieren.gdshader"); sm.set_shader_parameter("maske", _tex); sm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); sm.set_shader_parameter("halb", HB); sm.render_priority = 1; q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
+	_bild = Image.create(int(HB.x * PX * 2), int(HB.y * PX * 2), false, Image.FORMAT_L8); _tex = ImageTexture.create_from_image(_bild); var q := MeshInstance3D.new(); var f := QuadMesh.new(); f.size = HB * 2.0; q.mesh = f; q.position.z = 0.05; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/schlieren.gdshader"); sm.set_shader_parameter("maske", _tex); sm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); sm.set_shader_parameter("halb", HB); sm.render_priority = 1; _sm = sm; q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
 	_pfeil = MeshInstance3D.new(); var pq := QuadMesh.new(); pq.size = Vector2(1.0, 1.0); _pfeil.mesh = pq; var pm := StandardMaterial3D.new(); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; pm.albedo_color = Color(1.0, 0.30, 0.18, 0.34); _pfeil.material_override = pm; _pfeil.visible = false; _pfeil.position.z = 0.3; _pfeil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_pfeil)
 	if Game.geloest("schrubb"): z = Z.FERTIG; _bild.fill(Color.WHITE); _tex.update(_bild)
 	_setz(0.0)

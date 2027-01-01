@@ -294,7 +294,7 @@ func _karte(w: String) -> void:
 	var k := Game.hud.karte; var gut := true; var aussen := []; Game.no_save = true
 	check(w + ": Karte oeffnet mit M", await _taste(KEY_M) and k.visible and get_tree().paused); check(w + ": Bild und Lage da", k._bild.texture != null and k._hin.get(w, []).size() == 9); await frames(3)
 	var s: Vector2 = k._bild.size; for q: Checkpoint in l.laternen(): var u := k.punkt(q.global_position) - k._bild.position; if u.x < 30 or u.y < 30 or u.x > s.x - 30 or u.y > s.y - 30: aussen.append(q.name)
-	for q: Node in l.lichter(): var u := k.punkt((q as Node3D).global_position) - k._bild.position; if u.x < 30 or u.y < 30 or u.x > s.x - 30 or u.y > s.y - 30: aussen.append((q as Licht).id)
+	for q: Licht in l.lichter(): var u := k.punkt(q.ort()) - k._bild.position; if u.x < 30 or u.y < 30 or u.x > s.x - 30 or u.y > s.y - 30: aussen.append((q as Licht).id)
 	check(w + ": alles liegt auf dem Blatt", aussen.is_empty(), str(aussen)); await _taste(KEY_M); check(w + ": M schliesst", not k.visible and not get_tree().paused and gut)
 func _taste(k: Key) -> bool: key(k, true); await frames(2); key(k, false); await frames(4); return true
 func suess_karte() -> void:
@@ -338,6 +338,8 @@ func rote() -> void: await _rote()
 func suess_rote() -> void: await _rote(); await _leben("Süßholz")
 func zirkus_rote() -> void: await _rote(); await _leben("Flicken")
 func cyber_rote() -> void: await _rote(); await _leben("Rausch")
+func traum_rote() -> void: await _rote(); await _leben("Plumeau")
+func aqua_rote() -> void: await _rote(); await _leben("Perla")
 func _rote() -> void:
 	await _f(5); var w := Game.world; var alle := get_tree().get_nodes_in_group("rote"); var ort: Array[Vector3] = []; for g: Array in RoteOrte.ORTE[w]: for q: Vector3 in g: ort.append(q)
 	check("100 Muenzen liegen in der Welt", alle.size() == 100 and ort.size() == 100 and RoteOrte.SOLL == 100, "%d %d" % [alle.size(), ort.size()]); var raum := l.get_world_3d().direct_space_state; var eng := []; var steckt := []; var luft := []; var ku := SphereShape3D.new(); ku.radius = 0.32
@@ -345,8 +347,8 @@ func _rote() -> void:
 		for j in i: if ort[i].distance_to(ort[j]) < 0.6: eng.append([j, i])
 		var f := PhysicsShapeQueryParameters3D.new(); f.shape = ku; f.transform.origin = ort[i]; f.collision_mask = 1; if raum.intersect_shape(f, 1): steckt.append(i)
 	var tiefe := func(q: Vector3, t: float) -> bool: return not raum.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3.DOWN * t, 1)).is_empty()
-	for g: Array in RoteOrte.ORTE[w]:                                  # ueber einem Spalt nur als Bogen, und dann ist an beiden Enden fester Boden
-		if g.all(func(q: Vector3) -> bool: return tiefe.call(q, 5.0)): continue
+	for g: Array in RoteOrte.ORTE[w]:                                  # unter Wasser schwimmt er hin, da braucht es keinen Boden. Sonst: ueber einem Spalt nur als Bogen, und dann ist an beiden Enden fester Boden
+		if g.all(func(q: Vector3) -> bool: return tiefe.call(q, 5.0) or l.spiegel(q) > q.y): continue
 		var r: Vector3 = g[-1] - g[0]; r.y = 0; var weit := r.length(); r = r.normalized(); if g.size() < 4 or weit > 5.5 or not tiefe.call(g[0] - r * 1.2 + Vector3.UP, 4.0) or not tiefe.call(g[-1] + r * 1.2 + Vector3.UP, 4.0): luft.append([g[0], weit])
 	check("Keine zwei aufeinander", eng.is_empty(), str(eng)); check("Keine steckt in etwas", steckt.is_empty(), str(steckt)); check("Unter jeder ist Boden", luft.is_empty(), str(luft))
 	Game.save_path = "user://test_rot_%s.cfg" % w; Game.no_save = false; Game.flags.erase("rot_erklaert"); var vorher := 0; var sprung := []; var h := Game.hud; var erklaert := ""; var tot := ort.size() / 2
@@ -419,7 +421,7 @@ func zirkus_ziele() -> void:
 ## Warte-Bewegung je Bemalung: laeuft an, das passende Ding ist da, und beim Loslaufen, Umziehen oder Getroffenwerden verschwindet es wieder
 func warten() -> void:
 	Game.no_save = true; Game.intro_done = true; l.zuhause(); Game.state = Game.State.PLAY; await put(Level.HOF.x, Level.HOF.y + 0.5, Level.HOF.z); await _f(40); var wa: Warten = p.model.get_node("Warten")
-	for f: String in ["", "schoko", "clown", "pixel"]:
+	for f: String in ["", "schoko", "clown", "pixel", "flicken", "schuppen"]:
 		Game.farbe = f; p.anziehen("", f); p._idle_t = 13.9; await _f(60); var soll: String = Warten.ANIM[f]; var braucht: bool = soll in Warten.DING
 		check("Warten '%s'" % f, p.anim.current_animation == soll and (wa._ding != null) == braucht, str([p.anim.current_animation, wa._ding])); await _f(60 * 15); check("laeuft in der Schleife '%s'" % f, p.anim.current_animation == soll and p.is_on_floor() and Game.state == Game.State.PLAY)
 		if f == "pixel": p.hurt(p.global_position + Vector3(1, 0, 0))
@@ -466,6 +468,63 @@ func cyber_karte() -> void:
 	await _taste(KEY_M); check("Alle gefunden", k._rest.text == "Alle 38 gefunden!", k._rest.text); await _taste(KEY_M)
 	for w: String in ["insel", "suess", "zirkus"]:
 		var lb := Ladebild.new(); Game.hud.root.add_child(lb); Game.flags["fernrohr"] = true; lb.zeige("cyber", w); await frames(2); var a := lb._w[0]; var b := lb._w[-1]; check("Seekarte: von der Wolke nach " + w, lb._flug and a.distance_to(Vector2(10, 34)) < a.distance_to({"insel": Vector2(-62, 15), "suess": Vector2(58, -10), "zirkus": Vector2(-10, -29)}[w]) and b.distance_to(Vector2(10, 34)) > 20.0, str([a, b])); lb.visible = false; await frames(2); lb.queue_free()
+func _karte33(hier: Vector2) -> void:
+	var w := Game.world; await frames(5); var k := Game.hud.karte; await _karte(w); await _taste(KEY_M); check("33 Zeilen", _zeilen().size() == 33, str(_zeilen().size())); check("Birnenreihen haben Platz", k._birnen.custom_minimum_size.y > 90.0); await _taste(KEY_M)
+	for i in 33: Game.add_light(w, Lichter.alle(w)[i].id)
+	await _taste(KEY_M); check("Alle gefunden", k._rest.text == "Alle 33 gefunden!", k._rest.text); await _taste(KEY_M); Game.flags.merge({"besucher": true, "fernrohr": true})
+	for nach: String in ["insel", "suess", "zirkus", "cyber", "traum", "aqua"]:
+		if nach == w: continue
+		var lb := Ladebild.new(); Game.hud.root.add_child(lb); lb.zeige(w, nach); await frames(2); var a := lb._w[0]; var b := lb._w[-1]; check("Seekarte: nach " + nach, a.distance_to(hier) < 9.0 and b.distance_to(hier) > 20.0 and lb._blatt() == "see4", str([a, b])); lb.visible = false; await frames(2); lb.queue_free()
+	for nach: String in ["suess", "zirkus", "cyber", "traum", "aqua"]: var alle := range(400).map(func(_i: int) -> String: return Ladebild._zettel(nach)); check("Zettel zu " + nach, alle.any(func(t: String) -> bool: return "%d Birnen" % Lichter.noetig(nach) in t) and not alle.any(_unsinn), str(alle[0]))
+func traum_karte() -> void: await _karte33(Ladebild.WEGE["traum"][-1])
+func aqua_karte() -> void: await _karte33(Ladebild.WEGE["aqua"][-1])
+## Hut und Bemalung kaufen; unter Wasser schwimmt er auf die Matte
+func _kauf(wer: String, hut: String, farbe: String) -> void:
+	await _f(5); var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; var bild := Game.hud.laden; var preis: int = Kleider.WAREN[hut].preis + Kleider.WAREN[farbe].preis; Game.set_device("key"); Game.buttons = preis + 7
+	await put(m.x + f.x * 3.4, m.y + 0.3, m.z + f.z * 3.4); check("Kommt auf die Matte", await go(m.x, m.z, 0.5, 6.0)); stop(); await _f(60); check("Zettel geht auf, richtiger Name", bild.visible and bild._wer.text == wer, bild._wer.text); await _f(20); var z := bild._liste.get_children(); check("Hut, Bemalung, Extra-Leben, Schluss", z.size() == 4, str(z.size())); if z.size() < 4: return
+	z[0].pressed.emit(); (z[1] as Button).grab_focus(); await _f(3); z[1].pressed.emit(); check("Beides gekauft", Game.kleider == [hut, farbe] and Game.hut == hut and Game.farbe == farbe and Game.buttons >= 7 and Game.buttons < 12, str([Game.kleider, Game.buttons, Game.hut, Game.farbe])); z[3].pressed.emit(); await _f(70); check("Weiter geht es", Game.state == Game.State.PLAY and not bild.visible)
+	await go(m.x + f.x * 3.0, m.z + f.z * 3.0, 0.6, 4.0); stop(); await _f(60); check("Matte laesst ihn gehen", not bild.visible and not p._dead)
+func traum_laden() -> void: await _kauf("Oma Plumeau", "schlafmuetze", "flicken")
+func aqua_laden() -> void: await _kauf("Perla", "taucherhelm", "schuppen")
+## Jedes Ziel fuehrt zu einem Licht, das schon geht, und danach stimmt jeder Schritt bis zur Heimfahrt
+func _ziele33(aufsatz: String, tor: int, zu_: Array, boss: String, flag: String, stufen: Array) -> void:
+	var w := Game.world; Game.flags.merge({"besucher": true, "fernrohr": true, "bin_fertig": true, "gezeigt_cyber": 16, "bin_fest": true, w + "_da": true}); Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; await _f(5); _ziel("Erst der Aufsatz", stufen[0]); Game.aufsaetze.append(aufsatz); Game.aufsatz = aufsatz; _ziel("Vor dem Tor", "Finde noch %d Lichter" % tor); var alle := {}
+	for i in tor:
+		var ort: Vector3 = Ziele.jetzt().ort; var b: Array = l.lichter().filter(func(q: Licht) -> bool: return q.ort().distance_to(ort) < 0.1); if b.is_empty(): check("Ziel %d ist ein Licht" % i, false, str(Ziele.jetzt())); return
+		alle[b[0].id] = true; Game.add_light(w, b[0].id)
+	check("Lauter verschiedene, nichts Gesperrtes", alle.size() == tor and not zu_.any(func(x: String) -> bool: return alle.has(x)), str(alle.keys())); _ziel("Das Tor", stufen[1], stufen[2]); Game.flags[flag] = true; _ziel("Zum Kampf", stufen[3], stufen[4]); Game.add_light(w, boss)
+	for i: Dictionary in Lichter.alle(w): if Game.light_count(w) < 19 and i.id != boss: Game.add_light(w, i.id)
+	_ziel("Noch eins", "Finde noch ein Licht"); for i: Dictionary in Lichter.alle(w): if Game.light_count(w) < 20: Game.add_light(w, i.id)
+	_ziel("Bescheid sagen", stufen[5], stufen[6]); check("bereit", l.bereit()); Game.flags[w + "_fest"] = true; _ziel("Heim", "bring Mira die Lichter", "Abreise"); Game.flags["gezeigt_" + w] = 20; _ziel("Dann die andere Welt", "Aquarialand" if w == "traum" else "Schlummerland", "Abreise")
+	var o := "aqua" if w == "traum" else "traum"; Game.flags.merge({o + "_da": true, o + "_fest": true}); for i in 20: Game.add_light(o, Lichter.alle(o)[i].id)
+	Game.flags["gezeigt_" + o] = 20; Game.flags["rakete"] = true; _ziel("Rest", "fehlen dir noch 13"); for i: Dictionary in Lichter.alle(w): Game.add_light(w, i.id)
+	_ziel("Fertig", "alle Lichter gefunden", "Abreise")
+func traum_ziele() -> void: await _ziele33("schirm", Traum.TOR, ["bett1", "bett2", "rodel1", "rodel2"], "bett1", "bettor", ["Nachtschirm", "Wachen an der Himmelstreppe", "Bettor", "Daunela", "Daunela", "Herrn Körnchen", "Koernchen"])
+func aqua_ziele() -> void: await _ziele33("hupe", Aqua.TOR, ["filter1", "filter2", "filter3", "filter4", "filter5", "orgel1", "orgel2"], "orgel1", "rad", ["Blubberhupe", "große Rad", "Filterrad", "Oktavia", "Oktavia", "Herrn Gluck", "Gluck"])
+## Von der Reisekarte bis zur Heimfahrt: Ankunft, Zwischenszene, Boss schon besiegt, Abschlussfest
+func _faden33(w: String, name_: String, aufsatz: String, tor: int, mitte: int, wer: String, flag: String) -> void:
+	Game.no_save = true; Game.intro_done = true; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "hand"; Game.flags = {"gezeigt": 10, "gezeigt_zirkus": 12, "gezeigt_cyber": 16, "suess_da": true, "zehn": true, "hilferuf": true, "zirkus_da": true, "show": true, "zirkus_fertig": true, "fernrohr": true, "cyber_da": true, "bin_fest": true, "bin_fertig": true, "besucher": true}; Game.mover = func(x: String) -> void: _neue_welt.call_deferred(x)
+	for q: Array in [["suess", 10], ["zirkus", 12], ["cyber", 16]]: for i in q[1]: Game.add_light(q[0], Lichter.alle(q[0])[i].id)
+	Game.entry = "test"; await _neue_welt("insel"); await _f(30); var a: Node3D = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.6, a.global_position.z); await _f(20); var z := _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with(name_)); check("Steht auf der Reisekarte", z.size() == 1); if z.is_empty(): return
+	(z[0] as Button).pressed.emit(); for i in 60 * 40: await _f(1); if is_instance_valid(l) and l.welt == w: break
+	for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has(w + "_da"): break
+	if not Game.flags.has(w + "_da"): await l.story.ankunft()
+	check("Ankunft laeuft durch", l.welt == w and Game.state == Game.State.PLAY and Game.flags.has(w + "_da") and not p._dead, str([Game.state, p.global_position])); await _f(60); check("Steht danach richtig", p.hp == 3 and not p._dead and Game.state == Game.State.PLAY, str(p.global_position))
+	Game.aufsaetze.append(aufsatz); Game.aufsatz = aufsatz
+	for m: int in [6, 12]:
+		for i: Dictionary in Lichter.alle(w): if Game.light_count(w) < m and not i.id in Testmenue.BOSS[w]: Game.add_light(w, i.id)
+		await put(l.laternen()[0].platz().x, l.laternen()[0].platz().y + 0.2, l.laternen()[0].platz().z); await _f(60); l.nach_licht(m); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("%s%d" % [w, m]): break
+		check("Szene bei %d Lichtern" % m, Game.state == Game.State.PLAY and Game.flags.has("%s%d" % [w, m]), str(Game.flags)); await _f(60); check("Danach geht es weiter", Game.state == Game.State.PLAY and not p._dead)
+	for i: Dictionary in Lichter.alle(w): if Game.light_count(w) < 19 and not i.id in Testmenue.BOSS[w]: Game.add_light(w, i.id)
+	Game.flags[flag] = true; Game.add_light(w, {"traum": "bett1", "aqua": "orgel1"}[w]); await _f(5); check("Zwanzig", Game.light_count(w) == 20 and l.bereit()); var ja: Volk = l.get_node(wer); var v := ja.global_position + ja.global_basis.z * 1.5; await put(v.x, v.y + 0.3, v.z)
+	for i in 60 * 260: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has(w + "_fest"): break
+	check("Abschluss laeuft durch", Game.state == Game.State.PLAY and Game.flags.has(w + "_fest") and not p._dead, str([Game.flags, p.global_position])); await _f(60); _ziel("Nach Hause", "bring Mira die Lichter", "Abreise")
+	a = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.8, a.global_position.z); await _f(20); z = _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Miras Inseln")); check("Heimweg steht da", z.size() == 1); if z.is_empty(): return
+	(z[0] as Button).pressed.emit(); for i in 60 * 60: await _f(1); if is_instance_valid(l) and l is Level: break
+	for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and int(Game.flags.get("gezeigt_" + w, 0)) == 20: break
+	check("Zu Hause, Lichter sind im Turm", l is Level and Game.state == Game.State.PLAY and int(Game.flags.get("gezeigt_" + w, 0)) == 20, str(Game.flags))
+func traum_faden() -> void: await _faden33("traum", "Schlummerland", "schirm", Traum.TOR, 12, "Koernchen", "bettor")
+func aqua_faden() -> void: await _faden33("aqua", "Aquarialand", "hupe", Aqua.TOR, 12, "Gluck", "rad")
 func cyber_laden() -> void:
 	await _f(5); var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; var bild := Game.hud.laden; Game.set_device("key"); Game.buttons = 250
 	await put(m.x + f.x * 3.4, m.y + 0.3, m.z + f.z * 3.4); check("Kommt zu Fuss auf die Matte", await go(m.x, m.z, 0.5, 5.0)); stop(); await _f(60); check("Zettel geht auf, richtiger Name", bild.visible and bild._wer.text == "Herr Rausch"); await _f(20); var z := bild._liste.get_children(); check("Hut, Bemalung, Extra-Leben, Schluss", z.size() == 4, str(z.size())); if z.size() < 4: return
@@ -1375,6 +1434,14 @@ func cyber_liste() -> void:
 	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", Game.buttons_total > 150, "%d" % Game.buttons_total)
 	for q: Checkpoint in l.laternen(): await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(12); if not p.is_on_floor() or p._dead or absf(p.global_position.y - q.global_position.y) > 0.8: check("Laterne " + q.ort, false, str(p.global_position))
 	for v: Node in l.get_children(): if v is Volk or v is Einheit: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+func _liste(n: int) -> void:
+	var w := Game.world; var ids: Array = l.lichter().map(func(b: Licht) -> String: return b.id); var soll: Array = Lichter.alle(w).map(func(i: Dictionary) -> String: return i.id); ids.sort(); soll.sort(); check("%d Lichter in Liste und Welt gleich" % n, ids == soll and ids.size() == n, str([ids.size(), soll.filter(func(x: String) -> bool: return not x in ids)]))
+	check("Laternen mit Namen", l.laternen().all(func(q: Checkpoint) -> bool: return q.ort != ""), str(l.laternen().size())); check("Genug Knoepfe", Game.buttons_total > 220, "%d" % Game.buttons_total)
+	for q: Checkpoint in l.laternen(): await put(q.platz().x, q.platz().y + 0.3, q.platz().z); await _f(40); if p._dead or p.global_position.distance_to(q.platz()) > 1.2: check("Laterne " + q.ort, false, str(p.global_position - q.platz()))
+	for v: Node in l.get_children(): if v is Volk or v is Einheit: check("Text von " + v.wer, l.rede(v) != "" and v.wer != "")
+	for i: Dictionary in Lichter.alle(w): check("Name und Tipp %s" % i.id, i.name.length() > 2 and i.tipp.length() > 12 and not _unsinn(i.name) and not _unsinn(i.tipp), str(i))
+func traum_liste() -> void: await _liste(33)
+func aqua_liste() -> void: await _liste(33)
 func _bis(f: Callable, n: int) -> void: while n > 0 and not f.call(): n -= 1; await _f(1)
 func cyber_kran() -> void: Game.aufsatz = "hand"; await _ringe("Kranringe", l.get_meta("ringe")["kran"]); await _hol("bucht1")
 func cyber_laser() -> void:
@@ -1692,6 +1759,8 @@ func traum_auf11() -> void:
 func aufgaben_suess() -> void: await _aufgaben()
 func aufgaben_zirkus() -> void: await _aufgaben()
 func aufgaben_cyber() -> void: await _aufgaben()
+func aufgaben_traum() -> void: await _aufgaben()
+func aufgaben_aqua() -> void: await _aufgaben()
 func _reden(wann: String) -> void:
 	for v: Node in l.get_children():
 		if not v is Volk or v.rolle == "firlefanz" and l.bereit_fuer_show(): continue
@@ -1700,17 +1769,18 @@ func _neu_laden() -> void:
 	l.queue_free(); await get_tree().process_frame; Game.entry = "test"; l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player; await _f(20)
 ## Alle Gespraeche und Ziele bei jedem Lichterstand, mit und ohne das Licht vom Boss
 func _staende(wann: String) -> void:
-	var w := Game.world; var war: Array = (Game.lights.get(w, []) as Array).duplicate(); var boss: String = {"suess": "torte2", "zirkus": "zelt1", "cyber": "turm1"}[w]; var gesehen := {}; var am := Game.aufsaetze.duplicate(); var nl := Game.n0l1; Game.n0l1 = true; for a: String in ["kugeln", "hand", "zeit"]: if not a in Game.aufsaetze: Game.aufsaetze.append(a)
+	var w := Game.world; var war: Array = (Game.lights.get(w, []) as Array).duplicate(); var boss: String = {"suess": "torte2", "zirkus": "zelt1", "cyber": "turm1", "traum": "bett1", "aqua": "orgel1"}[w]; var gesehen := {}; var fl := Game.flags.duplicate(); var am := Game.aufsaetze.duplicate(); var nl := Game.n0l1; Game.n0l1 = true; for a: String in ["kugeln", "hand", "zeit", "schirm", "hupe"]: if not a in Game.aufsaetze: Game.aufsaetze.append(a)
 	for mit: bool in [false, true]:
+		if mit and w in ["traum", "aqua"]: Game.flags["bettor" if w == "traum" else "rad"] = true
 		for n in Lichter.zahl(w) + 1:
 			Game.lights[w] = Testmenue.lichter(w, n, [boss] if mit and n > 0 else []); if not mit: (Game.lights[w] as Array).erase(boss)
 			var tx: Array = [["Ziel", Ziele.jetzt().get("text", "")]]
-			for v: Node in l.get_children(): if v is Volk and not (l.has_method("bereit_fuer_show") and l.bereit_fuer_show() and v.rolle == "firlefanz") and not (l.has_method("bereit") and l.bereit() and v.rolle == "jojo"): tx.append([v.wer, l.rede(v)])
+			for v: Node in l.get_children(): if v is Volk and not (l.has_method("bereit_fuer_show") and l.bereit_fuer_show() and v.rolle == "firlefanz") and not (l.has_method("bereit") and l.bereit() and v.rolle in ["jojo", "koernchen", "gluck"]): tx.append([v.wer, l.rede(v)])
 			for q: Array in tx:
 				if gesehen.has(q[0] + q[1]): continue
 				gesehen[q[0] + q[1]] = true; if q[1] == "" or _unsinn(q[1]): check("%s bei %d Lichtern, %s" % [q[0], n, wann], false, q[1])
 				if OS.has_environment("TEXTE"): print("TEXT %s|%s|%d|%s|%s" % [wann, "Boss" if mit else "-", n, q[0], q[1].replace("\n", " / ")])
-	Game.lights[w] = war; Game.n0l1 = nl; Game.aufsaetze.assign(am)
+	Game.lights[w] = war; Game.n0l1 = nl; Game.aufsaetze.assign(am); Game.flags = fl
 func _an(m: MeshInstance3D) -> bool: return float(m.get_instance_shader_parameter("an")) > 0.9
 func _aufgaben() -> void:
 	var w := Game.world; var q := {}; for b: Licht in l.lichter(): if b.quelle != "": q[b.quelle] = b.id
@@ -2057,6 +2127,8 @@ func _ankommen() -> void:
 func suess_ankommen() -> void: await _ankommen()
 func zirkus_ankommen() -> void: await _ankommen()
 func cyber_ankommen() -> void: await _ankommen()
+func traum_ankommen() -> void: await _ankommen()
+func aqua_ankommen() -> void: await _ankommen()
 ## Verloren, ohne dass die Laterne auf dem Dach brennt: unten aufwachen, die Runde faengt neu an, nichts laeuft weiter
 func cyber_boss4() -> void:
 	var k: Kopirr = l.kopirr

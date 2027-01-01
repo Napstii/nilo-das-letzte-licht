@@ -73,7 +73,7 @@ func _braucht(b: Button, mit: String, hat: bool, id := "") -> void:
 	var pin := id != ""; if mit == "" and not pin: return
 	var q: Array = [] if mit == "" else (Aufsaetze.alle(Game.world) if mit == "alle" else [mit]); if pin: q.append("")
 	for k in ["normal", "hover", "pressed", "focus"]: (b.get_theme_stylebox(k) as StyleBoxFlat).content_margin_right = 14 + 36 * q.size()
-	b.draw.connect(func() -> void:
+	b.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; b.draw.connect(func() -> void:
 		if pin:
 			var m := Vector2(b.size.x - 24, b.size.y / 2); var an: bool = Game.world + ":" + id in Game.gemerkt; b.draw_circle(m, 15.5, Hud.INK if an else Color(Hud.INK, 0.55), true, -1, true); b.draw_circle(m, 13.0, Color(0.90, 0.24, 0.12) if an else Color(0.93, 0.89, 0.79), true, -1, true)
 			var g := hud.f_big.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x; b.draw_string(hud.f_big, m + Vector2(-g / 2, 8.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Hud.PAPER if an else Color(Hud.INK, 0.55))
@@ -221,6 +221,6 @@ func _male() -> void:
 		var q := punkt(ld.global_position) + Vector2(0, -12); _marken.draw_circle(q, 17, Hud.PAPER, true, -1, true); _marken.draw_arc(q, 17, 0, TAU, 32, Hud.INK, 3.0, true); huetlein(_marken, q)
 	if _ziel_ort != Ziele.WEIT and _ziel == null: _faehnchen(punkt(_ziel_ort))
 	if _ziel and is_instance_valid(_ziel): _male_ziel(punkt(n.global_position))
-	var o := punkt(n.global_position) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(n.global_position + n.facing() * 3.0) - punkt(n.global_position); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
+	var no: Vector3 = Game.level.karten_ort(); var o := punkt(no) + Vector2(0, -4.0 + 3.0 * sin(_t * 4.0)); var v := punkt(no + n.facing() * 3.0) - punkt(no); var d := v.normalized() if v.length() > 0.01 else Vector2.DOWN; var s := d.orthogonal()
 	_marken.draw_colored_polygon(PackedVector2Array([o + d * 34, o + d * 14 + s * 15, o + d * 14 - s * 15]), Hud.INK); _marken.draw_colored_polygon(PackedVector2Array([o + d * 29, o + d * 14 + s * 10, o + d * 14 - s * 10]), Color(0.90, 0.36, 0.14))      # Laternenkopf mit Blickrichtung
 	_marken.draw_circle(o, 20, Hud.INK, true, -1, true); _marken.draw_circle(o, 16.5, Color(1.0, 0.86, 0.58), true, -1, true); _marken.draw_circle(o + Vector2(-5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_circle(o + Vector2(5.5, 0), 3.2, Hud.INK, true, -1, true); _marken.draw_colored_polygon(PackedVector2Array([o + Vector2(-15, -9), o + Vector2(15, -9), o + Vector2(6, -22), o + Vector2(-6, -22)]), Color(0.70, 0.50, 0.20)); _schrift(o + Vector2(0, -34), "Du bist hier", 26, Hud.INK)

@@ -50,6 +50,7 @@ var zimmer: Traumraum                 ## hier ist Nilo gerade drin
 func tief(p: Vector3) -> float:
 	if p.y > -60.0: return 0.0
 	return zimmer.tiefe() if zimmer else -99999.0
+func karten_ort() -> Vector3: return zimmer.tuer.davor() if zimmer and zimmer.tuer else super()      # in den Zimmern: vor der Tuer, durch die er kam
 func nass(_p: Vector3) -> String: return "wolke"
 ## Decken und Laken geben unter den Fuessen nach; nur auf der Weide waechst Gras
 func bodenart(p: Vector3) -> int: return Boden.NICHTS if boden == null or p.y < -60.0 else (Boden.WIESE if Vector2(p.x - 106.7, p.z - 39.4).length() < 44.0 or Vector2(p.x - 165.0, p.z - 73.0).length() < 14.0 else Boden.STOFF)

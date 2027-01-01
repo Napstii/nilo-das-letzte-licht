@@ -22,7 +22,7 @@ func _process(dt: float) -> void:
 	_m.rotation.y = _t * 2.6; _m.position.y = sin(_t * 2.0) * 0.07
 	if loose and _t < 60.0:
 		vel.y = maxf(vel.y - 20.0 * dt, -22.0); _flieg(dt)
-	if not _done and global_position.y > -0.3 and (d < 1.9 or _pull > 0.0) and (not loose or _age() > 0.35): _pull += dt * 26.0; global_position = global_position.move_toward(p.global_position + Vector3.UP * 0.6, _pull * dt)
+	if not _done and (global_position.y > -0.3 or Game.world == "aqua") and (d < 1.9 or _pull > 0.0) and (not loose or _age() > 0.35): _pull += dt * 26.0; global_position = global_position.move_toward(p.global_position + Vector3.UP * 0.6, _pull * dt)
 
 ## Lose Knoepfe fallen wirklich: ueber Kanten hinunter, an Waenden prallen sie ab, im Wasser gehen sie unter
 const DICK := 0.45

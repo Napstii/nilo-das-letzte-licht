@@ -50,6 +50,8 @@ func spiegel_ort(p: Vector3) -> Vector3: return p + ober(p) * tauch(p)
 func kamera_ort(o: Vector3) -> Vector3: return o
 static func netz_von(m: String) -> Mesh: var s := (load("res://assets/models/%s.glb" % m) as PackedScene).instantiate(); var q: Mesh = (s.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; s.free(); return q
 func rede(v: Volk) -> String: return v.text
+## Wo Nilo auf der Karte steht
+func karten_ort() -> Vector3: return player.global_position
 func laternen() -> Array: return get_tree().get_nodes_in_group("laternen")
 
 # ---------------------------------------------------------------- Lichter
