@@ -342,4 +342,9 @@ func aqrad() -> void: _aqlicht(14); Game.flags["rad"] = true; await put(-10, 10,
 func aqintro(teil := 0) -> void: _aqlicht(16); await put(-10, 8, -160, PI); l.oktavia.st = Oktavia.K.WAKE; l.story.boss_intro(l.oktavia); await rolle(0.8 + teil * 29.0, 2.4, 12)
 func aqdown(teil := 0) -> void: _aqlicht(16); await put(-10, 8, -160, PI); l.oktavia.st = Oktavia.K.DEAD; l.story.boss_down(l.oktavia); await rolle(0.8 + teil * 31.0, 2.55, 12)
 func aqkonzert(teil := 0) -> void: _aqlicht(20, ["orgel1"]); Game.flags["rad"] = true; await put(0, 20, 30); l.oktavia.zahm(); l.story.konzert(); await rolle(0.8 + teil * 30.0, 2.45, 12)
+## Handy-Anzeige: an Land, im Wasser, mit Schwung, mit der Hupe, im Filterwerk und im Orgelsaal
+func aqfinger() -> void:
+	_aqlicht(16); Game.intro_done = true; _mit(true); Game.set_device("touch"); await put(2, 41.2, 62, 0); await sec(1.2); await snap()
+	await put(2, 9, 44, 0); await sec(0.8); Input.action_press("move_forward"); await sec(0.5); await snap(); press("pound"); await sec(0.22); await snap(); rel("pound"); Input.action_release("move_forward")
+	await sec(0.5); press("gadget"); await sec(0.16); await snap(); rel("gadget"); await put(30, 7, 54, 0); await sec(0.8); await snap(); await put(-10, 5, -110, 0); await sec(0.8); await snap()
 func aqabfahrt() -> void: await put(3, 41, 64, 0); l.story.abfahrt("insel"); await rolle(0.5, 0.5, 9)

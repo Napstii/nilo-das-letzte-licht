@@ -26,8 +26,9 @@ var _alt := Vector3.ZERO
 var _str: Array[Stroemung] = []
 var _pfeil := 0.0
 var _gerade := false
+func laeuft() -> bool: return st == Z.ZAEHLT or st == Z.LAEUFT
 func _ready() -> void:
-	_c.bake_interval = 0.5; var q: Array[Vector3] = [start]; q.append_array(ringe); q.append(start + Vector3.UP * 0.4)
+	add_to_group("laeuft"); _c.bake_interval = 0.5; var q: Array[Vector3] = [start]; q.append_array(ringe); q.append(start + Vector3.UP * 0.4)
 	for i in q.size(): var v := (q[mini(i + 1, q.size() - 1)] - q[maxi(i - 1, 0)]) / 6.0; _c.add_point(q[i], -v, v)
 	for i in ringe.size():
 		var n := Ent.glb("rennring"); add_child(n); var d := (q[i + 2] - q[i]).normalized(); n.global_transform = Transform3D(Basis.looking_at(-d, Vector3.UP), ringe[i]); _r.append(n); _netz.append(n.find_child("neon_pfeile", true, false)); _am.append(_c.get_closest_offset(ringe[i]))

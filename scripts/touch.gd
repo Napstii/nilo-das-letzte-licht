@@ -72,7 +72,11 @@ func _draw() -> void:
 				draw_colored_polygon(f, w)
 			"aim":
 				draw_arc(p, 15, 0, TAU, 32, w, 4.5, true); for i in 4: var v := Vector2.UP.rotated(i * PI / 2); draw_line(p + v * 9, p + v * 23, w, 4.5, true)
-			"pound": draw_polyline([p + Vector2(-17, -12), p + Vector2(0, 6), p + Vector2(17, -12)], w, 7, true); draw_line(p + Vector2(-20, 18), p + Vector2(20, 18), w, 7, true)
+			"pound":
+				if Game.player != null and Game.player.st == Nilo.S.SWIM:                # unter Wasser gibt der Knopf Schwung: Pfeile nach vorn und Blasen
+					for i in 2: var x := -12.0 + i * 16.0; draw_polyline([p + Vector2(x, -17), p + Vector2(x + 15, 0), p + Vector2(x, 17)], Color(w, 0.95 if i == 1 else 0.6), 7, true)
+					for v: Vector3 in [Vector3(-25, -9, 4.5), Vector3(-29, 4, 3.0), Vector3(-23, 13, 3.6)]: draw_arc(p + Vector2(v.x, v.y), v.z, 0, TAU, 20, Color(w, 0.8), 2.0, true)
+				else: draw_polyline([p + Vector2(-17, -12), p + Vector2(0, 6), p + Vector2(17, -12)], w, 7, true); draw_line(p + Vector2(-20, 18), p + Vector2(20, 18), w, 7, true)
 func _draw_aufsatz(p: Vector2, d: Dictionary, on: bool) -> void:
 	var g := Game.hud.gadget; Aufsaetze.plakette(self, Game.aufsatz, p + g.versatz(), d.r * (0.92 if on else 1.0) * g.puls(), d.c, on, 0.92)
 	var q := size + WECHSEL; var a := 0.9 if Game.aufsaetze.size() > 1 else 0.35; draw_circle(q, WR * (1.0 - 0.1 * _wz), Color(0.13, 0.12, 0.14, 0.55 * a), true, -1, true); draw_arc(q, WR - 3, 0, TAU, 32, Color(1, 0.97, 0.9, 0.55 * a), 2.0, true)

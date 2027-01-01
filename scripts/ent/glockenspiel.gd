@@ -28,7 +28,7 @@ func _ready() -> void:
 	for i in 5:
 		var g := Glocke.new(); g.nr = i; g.spiel = self; g.position = ORT[i]; add_child(g); g.add_child(Ent.glb("glocke%d" % i)); g.add_to_group("hittable"); g.set_meta("dash_r", 1.6); g.l = OmniLight3D.new(); g.l.light_color = FARBE[i]; g.l.omni_range = 5.0; g.l.light_energy = 0.0; g.l.position = Vector3(0, -1.0, 1.4); g.add_child(g.l); _g.append(g)
 	_kasten = StaticBody3D.new(); _kasten.position = uhr; _kasten.rotation.y = PI; add_child(_kasten); var m := Ent.glb("spieluhr_aqua"); _kasten.add_child(m); _walze = m.find_child("walze", true, false); Ent.box(_kasten, Vector3(2.3, 1.3, 1.5), Vector3(0, 0.65, 0))
-	if Game.geloest("glocken"): z = Z.FERTIG
+	add_to_group("laeuft"); if Game.geloest("glocken"): z = Z.FERTIG
 func laeuft() -> bool: return z in [Z.SPIELT, Z.DRAN, Z.PAUSE]
 func _vorspiel() -> void: z = Z.SPIELT; _folge = (LIED[runde] as Array).pick_random(); _n = 0; _t = -0.9; Sfx.at("spieluhr", _kasten.global_position, -6)
 func getroffen(nr: int, art: String) -> void:
