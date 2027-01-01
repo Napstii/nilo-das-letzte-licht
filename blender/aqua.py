@@ -42,6 +42,7 @@ def becken():
         ps.append(platte_("ru%d" % s, -A - 1.6, A + 1.6, -5., 2.6, *( (B - .2, B + 1.6) if s > 0 else (-B - 1.6, -B + .2)), ra, .35, 3)); ps.append(platte_("rl%d" % s, -A - .5, A + .5, 2.5, 3.4, *((B - .2, B + .6) if s > 0 else (-B - .6, -B + .2)), ra, .25, 2))
         ps.append(platte_("so%d" % s, *((A - .2, A + 1.6) if s > 0 else (-A - 1.6, -A + .2)), -5., 2.6, -B, B, ra, .35, 3)); ps.append(platte_("sl%d" % s, *((A - .2, A + .6) if s > 0 else (-A - .6, -A + .2)), 2.5, 3.4, -B, B, ra, .25, 2))
         for t in (-1, 1): ps.append(tube("si%d%d" % (s, t), [(s * (BX - .05), -t * (BZ - .05), .4), (s * (BX - .05), -t * (BZ - .05), RAND - 1.4)], [.55, .55], si, 10))
+    for s in (-1, 1): ps.append(platte_("eck%d" % s, *((BX - .25, A + .5) if s > 0 else (-A - .5, -BX + .25)), 1.0, RAND - 1.5, -B - .5, -BZ + .12, si, .12, 2))      # Nordecken: dahinter haengt nur das Poster
     teil_ = []
     for s in (-1, 1):
         teil_.append(platte_("rim_a%d" % s, -A - 1.2, A + 1.2, RAND - 2.2, RAND, *((BZ - 2.6, B + 1.2) if s > 0 else (-B - 1.2, -BZ + 2.6)), ra, .28, 3)); teil_.append(platte_("rim_b%d" % s, *((BX - 2.6, A + 1.2) if s > 0 else (-A - 1.2, -BX + 2.6)), RAND - 2.2, RAND - .002, -BZ + 2.5, BZ - 2.5, ra, .28, 3))

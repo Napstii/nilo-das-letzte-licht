@@ -3058,3 +3058,72 @@ func aqua_taucher2() -> void:
 		await _f(150)
 	print("    Perlen 24-30: ", s._o.slice(24, 31))
 	check("Perlenschnur geschafft", Game.geloest("schnur"), "bis Perle %d von %d, bei %s" % [best, s.zahl(), p.schwimm.mitte().round()]); await _f(200); if Game.geloest("schnur"): await _licht_hol("taucher2")
+## Spielt Schrubb wie ein Mensch: hinter den Saugnapf stellen, ausweichen, zustossen. faul: laesst den Bot absichtlich nichts tun
+func _schrubb(s: Schrubb, sek: float) -> void:
+	var alt := -1; var hp := p.hp; var verl := 0
+	for i in int(sek * 60):
+		if not s.laeuft(): break
+		var n := s.flach(p); var ziel := n; var stoss := false; var hup := false
+		if p.hp < hp: verl += hp - p.hp; if p.hp < 2: p.hp = Game.hp_max()
+		hp = p.hp
+		if s.z != alt: alt = s.z; if OS.has_environment("SPUR"): print("   ~ %5.1f s %s leben %d mal %d ab %.1f hp %d" % [i / 60.0, Schrubb.Z.keys()[s.z], s.leben, s._mal, n.distance_to(s.o), p.hp])
+		if s.z == Schrubb.Z.FEST: ziel = s.o; stoss = n.distance_to(s.o) < 6.0 and i % 44 == 0
+		else:
+			var best: Schrubb.Napf = null; var bw := 99.0
+			for q in s.naepfe:
+				if not q.da: continue
+				var hin := q.o + (q.o - s.o).normalized() * 4.2; var w := hin.distance_to(n) + (8.0 if absf(hin.x) > Schrubb.HB.x - 1.0 or absf(hin.y) > Schrubb.HB.y - 1.0 else 0.0); if w < bw: bw = w; best = q
+			if best: ziel = best.o + (best.o - s.o).normalized() * 4.2; hup = best.schaum.visible and n.distance_to(best.o) < 6.0
+			if s.z == Schrubb.Z.SAUS and s.o.distance_to(n) < 9.0:
+				var quer := Vector2(-s._richt.y, s._richt.x); if (n - s.o).dot(quer) < 0.0: quer = -quer
+				if (best == null or best.schaum.visible or absf((best.o - s.o).dot(quer)) > 1.6): ziel = n + quer * 5.0; stoss = i % 44 == 0
+		var nah := false
+		for b: Array in s._blasen: if (b[1] as Vector2).distance_to(n) < 2.2: nah = true
+		var d := ziel - n; Game.move_touch = Vector2(d.x, -d.y).limit_length(1.0) if d.length() > 0.4 else Vector2.ZERO
+		if stoss: press("pound")
+		if nah and i % 6 == 0: press("throw")
+		if hup and i % 50 == 0: press("gadget")
+		await _f(1); rel("pound"); rel("throw"); rel("gadget")
+	stop(); print("    Schrubb: %d Herzen verloren" % verl)
+func aqua_putz1() -> void:
+	var s := Game.level.get_node("Schrubb") as Schrubb; await _wasser(85, 26, -47, PI / 2); await _schw(Vector3(96, 26, -47), 2.0, 3.0); await _f(20); check("Magnet zieht an", s.laeuft() and p.schwimm.wand == s); await _f(100); check("Klebt flach an der Scheibe", absf(s.to_local(p.schwimm.mitte()).z - 1.45) < 0.25, str(s.to_local(p.schwimm.mitte()).snapped(Vector3.ONE * 0.01)))
+	await _schrubb(s, 110.0); check("Schrubb besiegt", s.z == Schrubb.Z.FERTIG, "leben %d" % s.leben); await _f(240); check("Kamera wieder frei", not Game.cam.fest.is_valid() and p.schwimm.wand == null); await _licht_hol("putz1")
+func aqua_putz2() -> void:       # weglaufen, sterben, untaetig bleiben
+	var s := Game.level.get_node("Schrubb") as Schrubb; await _wasser(94, 26, -47, PI / 2); await _f(40); check("Laeuft", s.laeuft()); Game.move_touch = Vector2(-1, 0)
+	for i in 600:
+		await _f(1); if p.hp < 2: p.hp = Game.hp_max()
+		if not s.laeuft(): break
+	stop(); check("Seitlich hinaus: vorbei", not s.laeuft() and p.schwimm.wand == null and not Game.cam.fest.is_valid(), str(s.flach(p).round())); await _f(60); await _wasser(94, 24, -47, PI / 2); await _f(40); check("Geht wieder los", s.laeuft() and s.leben == Schrubb.LEBEN); var n := 0
+	while s.laeuft() and n < 3600: n += 1; await _f(1)
+	check("Wer nichts tut, verliert", n < 3000 and p._dead or not s.laeuft(), "%.1f s" % (n / 60.0)); await _f(420); check("Danach alles frei", p.schwimm.wand == null and not Game.cam.fest.is_valid() and not p._dead and p.st != Nilo.S.LOCK, str(p.global_position.round()))
+func _ritt(w: Welsritt, sek: float) -> void:
+	for i in int(sek * 60):
+		if not w.laeuft(): break
+		var ziel := 0.0; var spring := false
+		for q: Array in w._reihen:
+			var ab: float = q[0] - w.s - 0.9
+			if not q[3] or ab < 0.0: continue
+			if ab < 20.0:
+				match q[1]:
+					"l": ziel = 0.85
+					"r": ziel = -0.85
+					"m": ziel = 0.85 if w._phi >= 0.0 else -0.85
+					"o": spring = ab < 4.6 and ab > 3.0
+			break
+		var druck := w.kurve(w.s) * 62.0
+		for q in w._bock: if w.s > q.x and w.s < q.y: druck += q.z * (1.0 if int((w.s - q.x) / 8.0) % 2 == 0 else -1.0) * 10.5
+		Game.move_touch = Vector2(clampf(((ziel - w._phi) * 26.0 - w._vphi * 5.0 - druck) / 15.0, -1.0, 1.0), 0)
+		if spring: press("jump")
+		await _f(1); rel("jump")
+		if OS.has_environment("SPUR") and i % 30 == 0: print("   ~ %5.1f s  %.0f m phi %.2f druck %.1f griffe %d" % [i / 60.0, w.s, w._phi, druck, w.griffe])
+	stop()
+func aqua_wels1() -> void:
+	var w := Game.level.get_node("Wels") as Welsritt; print("    Bahn %.0f m, %.0f s, %d Reihen" % [w.laenge, w.laenge / Welsritt.V, w._reihen.size()]); var g := w.griff(); await _wasser(g.x - 6, g.y + 4, g.z, -PI / 2); await _schw(g, 0.9, 4.0); await _f(30); check("Schlaeft weiter", w.z == Welsritt.Z.SCHLAF); await _hup(); await _f(30); check("Ist wach", w.z != Welsritt.Z.SCHLAF); await _schw(g, 0.9, 4.0); await _f(5); check("Sitzt auf", w.laeuft())
+	await _ritt(w, 60.0); check("Bis zum Schluss oben", Game.geloest("wels") or w.z == Welsritt.Z.RAUS, "bei %.0f m, %d Griffe" % [w.s, w.griffe]); await _f(150); check("Steht neben dem Bett", p.st == Nilo.S.SWIM and p.global_position.distance_to(w.global_position) < 9.0 and not Game.cam.fest.is_valid(), str(p.global_position.round())); await _licht_hol("wels1")
+func aqua_wels2() -> void:       # nichts tun: abgeworfen, gleich wieder am Bett
+	var w := Game.level.get_node("Wels") as Welsritt; var sp := p.get_world_3d().direct_space_state; var ku := SphereShape3D.new(); ku.radius = 2.6; var n := 0
+	for i in int((w.laenge - 24.0) / 2.0):
+		var f := PhysicsShapeQueryParameters3D.new(); f.shape = ku; f.collision_mask = 1; f.transform = w.rahmen(12.0 + i * 2.0); for h: Dictionary in sp.intersect_shape(f, 4): n += 1; if n < 14: print("    Bahn bei %d m %s streift %s" % [12 + i * 2, f.transform.origin.round(), (h.collider as Node).get_path()])
+	check("Bahn ist frei", n == 0, str(n)); var g := w.griff(); await _wasser(g.x, g.y + 2.5, g.z, -PI / 2); await _hup(); await _f(20); await _schw(g, 0.9, 4.0); await _f(5); check("Sitzt auf", w.laeuft()); var t := 0
+	while w.laeuft() and t < 3600: t += 1; await _f(1)
+	check("Faellt herunter", t < 2400, "%.1f s" % (t / 60.0)); await _f(200); check("Gleich wieder am Bett", p.st == Nilo.S.SWIM and p.global_position.distance_to(w.global_position) < 9.0 and w.z == Welsritt.Z.SCHLAF and not Game.cam.fest.is_valid(), str(p.global_position.round()))

@@ -27,6 +27,8 @@ var _schlag := 0.0
 var _blub := 0.0
 var _liegt := 0.0
 var _takt := 0.0
+var wand: Node3D                ## Schrubbs Magnet haelt ihn flach an der Scheibe: Der Stick geht dann hinauf, hinunter und zur Seite
+var wand_ab := 1.45
 var _spur: CPUParticles3D
 var _blase: MeshInstance3D      ## Funke steckt unter Wasser in einer Luftblase
 
@@ -63,13 +65,16 @@ func _raus(n: Vector3) -> void:
 func _ende() -> void:
 	p.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; p._cap.radius = 0.30; p._cap.height = 1.20; p._capn.position.y = 0.60; p._low = false; p.visual.transform = Transform3D(Basis(Vector3.UP, p.yaw), Vector3.ZERO); _spur.emitting = false; _stoss = 0.0; _dreh = 0.0
 ## Zwischensequenz, Versetzen, Umziehen in ein anderes Zimmer: alles wieder aufrecht
-func einpacken() -> void: if p.motion_mode == CharacterBody3D.MOTION_MODE_FLOATING: _ende()
+func einpacken() -> void:
+	wand = null
+	if p.motion_mode == CharacterBody3D.MOTION_MODE_FLOATING: _ende()
 
 ## Blickrichtung mit Hoehe, zum Schiessen aus der Huefte
 func blick() -> Vector3: var w := clampf((Game.cam.pitch + 0.22) * 1.35, -1.3, 1.3) if Game.cam else 0.0; return p.facing() * cos(w) + Vector3.UP * (sin(w) if absf(w) > 0.1 else 0.001)
 ## Wohin er will, in der Welt: geradeaus folgt dem Blick auch nach oben und unten, rueckwaerts und seitwaerts bleibt er auf einer Hoehe
 func _will(ctl: bool) -> Vector3:
 	if not ctl: return Vector3.ZERO
+	if wand: var w_ := Game.move_input().limit_length(1.0); var b_ := wand.global_basis; return (b_.x * w_.x - b_.y * w_.y + b_.y * (1.0 if Game.gedrueckt("jump") else 0.0)).limit_length(1.0)
 	var i := Game.move_input(); if p.spiegel: i.x = -i.x
 	var d := Vector3.ZERO
 	if i.length() > 0.08 and Game.cam:
@@ -95,6 +100,7 @@ func schritt(dt: float, ctl: bool) -> void:
 		if s > V + 0.4 and d.length() > 0.1: a = 13.0                        # Schwung laeuft aus, statt abzureissen
 		p.velocity = p.velocity.move_toward(d * V * (0.45 if p.zielt else 1.0), a * dt)
 	if _dreh > 0.0: _dreh -= dt; _treffer(DREH_R)
+	if wand: var b := wand.global_basis.z; p.velocity += b * (clampf((wand_ab - wand.to_local(mitte()).z) * 6.0, -9.0, 9.0) - p.velocity.dot(b))
 	# Oberflaeche: langsam kommt er mit dem Kopf heraus und treibt, schnell springt er hindurch
 	var vn := p.velocity.dot(n)
 	if t < 0.9 and t > -0.3 and vn < RAUS:

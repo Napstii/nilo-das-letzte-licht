@@ -110,7 +110,7 @@ var zielt := false         ## Knopf gehalten: Kamera ueber der Schulter, er laeu
 var visier_ziel: Node3D    ## liegt gerade unter dem Fadenkreuz
 var visier_punkt := Vector3.ZERO
 var _dreh: Zieldreh
-func kann_zielen() -> bool: return Game.aufsatz != "" and n0l1 != null and Aufsaetze.LISTE[Game.aufsatz].has("vorrat")
+func kann_zielen() -> bool: return schwimm.wand == null and Game.aufsatz != "" and n0l1 != null and Aufsaetze.LISTE[Game.aufsatz].has("vorrat")
 func _zielen(ctl: bool) -> void:
 	var war := zielt; zielt = ctl and st in [S.NORMAL, S.SWIM] and kann_zielen() and Game.gedrueckt("aim"); visier_ziel = null
 	if zielt and not war: Game.cam.anlegen(); Sfx.play("servo", -12, 0.05, 1.5); _hovering = false
