@@ -8,6 +8,7 @@ func _ready() -> void:
 	var l := (load(Game.WELTEN[a[0]].scene) as PackedScene).instantiate(); add_child(l); await get_tree().process_frame; Game.hud.visible = false; Game.hud.black(0.0, 0.0); var c := Camera3D.new(); c.far = 1200; add_child(c)
 	if OS.has_environment("WO"): for k: Node in l.find_children("*", "", true, false): if k is Node3D and k.get_script() and str(k.get_script().get_global_name()) in OS.get_environment("WO").split(","): print("WO ", k.get_script().get_global_name(), " ", k.name, " ", k.global_position.snappedf(0.1), " ", snappedf(k.global_rotation_degrees.y, 1.0))
 	get_viewport().disable_3d = true; for i in 20: await get_tree().process_frame
+	if OS.has_environment("EXPR"): for t in OS.get_environment("EXPR").split(";"): var x := Expression.new(); x.parse(t); x.execute([], l); print("EXPR ", t, " ", x.get_error_text())      # zum Ausprobieren: Ausdruecke auf der Welt
 	# WART=schoko:3.0,clown:2.0  Nilo mit dieser Bemalung, so viele Sekunden in seiner Warte-Bewegung; Kamera schraeg vor ihm
 	if OS.has_environment("WART"):
 		var p: Nilo = Game.player; var nr := 0; Game.state = Game.State.PLAY; for i in 90: await get_tree().physics_frame

@@ -87,6 +87,8 @@ func _process(dt: float) -> void:
 		if ziel_k <= 0.0 and _manual <= 0.0 and not ruhe and to.length() > 2.0: yaw = lerp_angle(yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 1.8))
 		var kh: float = boss_focus.get_meta("kopf", 0.0)                              # grosser Gegner: so weit hochschauen, dass der Kopf unter der Lebensanzeige bleibt
 		if kh > 0.0 and ziel_k <= 0.0 and _manual <= 0.0 and not ruhe: var kv := mitte + Vector3.UP * kh - global_position; pitch = lerpf(pitch, clampf(atan2(kv.y, Vector2(kv.x, kv.z).length()) - deg_to_rad(fov) * 0.27, -0.33, -0.10), 1.0 - exp(-dt * 1.6))
+		# Im Wasser kommt auch etwas von oben und unten: Der Blick neigt sich mit
+		if boss_focus.get_meta("neig", false) and ziel_k <= 0.0 and _manual <= 0.0: pitch = lerpf(pitch, clampf(atan2(to.y, Vector2(to.x, to.z).length()) * 0.75 - 0.20, -0.75, 0.32), 1.0 - exp(-dt * 1.5))
 	else: _boss = move_toward(_boss, 0.0, dt)
 	var zug := lerpf(14.0, 26.0, zk); _focus = Vector3(lerpf(_focus.x, goal.x, 1.0 - exp(-dt * zug)), lerpf(_focus.y, goal.y, 1.0 - exp(-dt * lerpf(9.0, 18.0, zk))), lerpf(_focus.z, goal.z, 1.0 - exp(-dt * zug)))
 	# dreht beim Laufen langsam hinter Nilo

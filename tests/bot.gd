@@ -3236,3 +3236,73 @@ func _jag(q: Wassertier) -> void:
 		else: rel("throw")
 		await _f(1)
 	rel("throw"); stop()
+# ---------------------------------------------------------------- Oktavia
+## Kaempft mit: haelt sich bei wo auf, hupt goldene Ringe zurueck, dreht sich durch Noten, verscheucht den Putzarm. Hoert auf, wenn ende() wahr ist
+func _okt_kampf(o: Oktavia, sek: float, ende: Callable) -> void:
+	var w := 0.0; var n := 0; var alt := p.hp; var verloren := 0
+	for i in int(sek * 60):
+		if ende.call(): break
+		var m := p.schwimm.mitte(); var z := o.home + Vector3(sin(w) * 15.0, 7.0 + 2.5 * sin(w * 2.3), 4.0 + cos(w) * 12.0); w += 0.0045; rel("throw"); rel("pound")
+		if p.hp < alt:
+			verloren += alt - p.hp; var wer := "?"; var wd := 3.2
+			for q in o._noten: if is_instance_valid(q) and q.global_position.distance_to(m) < wd: wd = q.global_position.distance_to(m); wer = "Note"
+			for a in o._arme: if a.z != Fangarm.Z.WEG and a.mitte().distance_to(m) < wd: wd = a.mitte().distance_to(m); wer = "Arm (%d)" % a.z
+			print("      Treffer durch %s, %.1f m, Ringe %d, Schlag %.1f" % [wer, wd, o._ringe.size(), o._b - o._start])
+		alt = p.hp; Game.unverwundbar = false
+		for a in o._arme:
+			if a.z == Fangarm.Z.PUTZ:
+				z = a.mitte() + Vector3(0, 0.5, 0)
+				if m.distance_to(z) < 5.0 and i % 40 == 0: press("pound")
+			elif a.z in [Fangarm.Z.HOL, Fangarm.Z.SCHLAG, Fangarm.Z.WIEGT] and m.distance_to(a.global_position) < 15.0: z = m + (m - a.global_position).normalized().cross(Vector3.UP) * 8.0
+		if o.st == Oktavia.K.LUFT:
+			z = o.home + Oktavia.BIRNE + Vector3(0, 0.6, 0); if m.distance_to(z) < 9.0 and i % 42 == 0: press("pound")
+		for q in o._noten: if is_instance_valid(q) and q.global_position.distance_to(m) < 2.9 and i % 4 == 0: press("throw")
+		for r in o._ringe:
+			if is_instance_valid(r) and r.rest < 0.22 and r.z == Tonring.Z.GERADE and r.global_position.distance_to(m) < 6.0 and not Game.gedrueckt("gadget"): press("gadget"); n += 1
+		var d := z - m; Game.cam.yaw = atan2(-d.x, -d.z); Game.cam.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()) / 1.35 - 0.22, -1.25, 0.85); Game.move_touch = Vector2(0, -1) if d.length() > 1.0 else Vector2.ZERO
+		await _f(1)
+		if i % 3 == 0: rel("gadget")
+	stop(); rel("gadget"); rel("throw"); rel("pound"); print("    Kampf: %d mal gehupt, %d Herzen verloren, Leben %d, Zustand %d" % [n, verloren, o.hp, o.st])
+func aqua_okt1() -> void:
+	var o: Oktavia = Game.level.oktavia; check("Oktavia sitzt im Saal", o != null and o.st == Oktavia.K.SLEEP); _wasser(-10, 12, -136, PI); await _f(5); check("Schwimmt aus dem Gang in den Saal", await _schw(o.home + Vector3(0, 9, 16), 1.5, 10.0)); check("Der Kampf beginnt", o.st != Oktavia.K.SLEEP, str(o.st))
+	for r in 3:
+		await _bis(func() -> bool: return o.st == Oktavia.K.KAMPF, 400); var hp := o.hp; var t0 := Time.get_ticks_msec(); var b := o._b; await _okt_kampf(o, 120.0, func() -> bool: return o.hp < hp or p._dead); check("Runde %d gewonnen" % (r + 1), o.hp == hp - 1, "nach %.0f Sekunden, Herzen %d" % [(o._b - b) * 0.5, p.hp]); p.heal(9)
+	await _f(200); check("Besiegt", o.st == Oktavia.K.DEAD and o.freund); check("Birne ist weg vom Staender", not o._birne.visible); await _f(60); await _licht_hol("orgel1")
+func aqua_okt2() -> void:
+	var o: Oktavia = Game.level.oktavia; _wasser(-10, 9, -150, PI); await _f(5); await _bis(func() -> bool: return o.st == Oktavia.K.KAMPF, 300); var hp := o.hp
+	# Der Vorhang haelt dicht
+	for i in 4: await _schw(o.home + Oktavia.BIRNE + Vector3(0, 0.6, 0), 0.9, 3.0, true); Game.player.inv = 2.0
+	check("Durch den Blasenvorhang kommt niemand", o.hp == hp and p.schwimm.mitte().distance_to(o._birne.mitte()) > 2.4, "%.1f m" % p.schwimm.mitte().distance_to(o._birne.mitte()))
+	# Zu frueh gehupt
+	p.heal(9); _wasser(-10, 7, -152, PI); await _bis(func() -> bool: return o._ringe.size() > 0 and is_instance_valid(o._ringe[-1]) and o._ringe[-1].rest > 1.0, 900); var r: Tonring = o._ringe[-1] if o._ringe.size() > 0 else null; check("Ein Ring kommt", r != null, "Zustand %d, Schlag %.1f, Start %d, frei %d, Spiel %d" % [o.st, o._b, o._start, o._offen(), Game.state])
+	if r: await _bis(func() -> bool: return not is_instance_valid(r) or r.rest < 0.62, 300); var rr := r.rest if is_instance_valid(r) else -9.0; var rd := r.global_position.distance_to(p.schwimm.mitte()) if is_instance_valid(r) else -9.0; Game.kalt.erase("hupe"); press("gadget"); await _f(2); rel("gadget"); await _f(20); print("    Ring bei %.2f s, %.1f m" % [rr, rd]); check("Zu frueh gehupt: Er fliegt weiter", not is_instance_valid(r) or r.z != Tonring.Z.ZURUECK); check("Die Hupe verschluckt sich", float(Game.kalt.get("hupe", 0.0)) > 0.8, str(Game.kalt.get("hupe", 0.0)))
+	# Stur hupen reicht nicht: in 30 Sekunden nicht alle drei
+	p.heal(9); Game.unverwundbar = true; await _f(120); var zu := 0
+	for i in 1800:
+		if float(Game.kalt.get("hupe", 0.0)) <= 0.0: press("gadget")
+		await _f(1); rel("gadget"); zu = 3 - o._offen() if o.st == Oktavia.K.KAMPF else 3
+	print("    Stur gehupt: %d von 3 Trichtern zu" % zu)
+	# Sterben: dieselbe Runde, alles wieder frei
+	Game.unverwundbar = false; await _bis(func() -> bool: return o.st == Oktavia.K.KAMPF, 1200); o.hp = 2; p.hp = 1; p.inv = 0.0; p.hurt(p.global_position + Vector3.FORWARD, 1.0); await _bis(func() -> bool: return not p._dead and p.hp > 1 and Game.state == Game.State.PLAY, 900); await _f(30); check("Nach dem Verlieren bleibt die Runde", o.hp == 2, str(o.hp)); check("Trichter wieder frei", o._h.all(func(h: Dictionary) -> bool: return h.zu < 0.0)); print("    danach bei ", p.global_position.snapped(Vector3.ONE), " Zustand ", o.st)
+func aqua_okt3() -> void:
+	var o: Oktavia = Game.level.oktavia; Game.add_light("aqua", "orgel1"); o.zahm(); var ms: Meisterstueck = Game.level.get_node("Meisterstueck"); _wasser(-10, 4, -156, PI); await _f(60); check("Hinweis an der Note", Game.hud._note_raw != "", Game.hud._note_raw)
+	# Erst gar nichts tun: zweimal drei Patzer, dann ist Schluss, und man kann wieder frei schwimmen
+	await _schw(ms.mitte() + Vector3(0, 2.6, 0), 0.8, 5.0); stop(); await _f(20); press("pound"); await _f(4); rel("pound"); await _f(60); check("Es geht los", ms.laeuft() and p.schwimm.wand != null, str(ms.z)); await _bis(func() -> bool: return not ms.laeuft(), 3000); check("Wer nur zuschaut, kommt wieder frei", not ms.laeuft() and p.schwimm.wand == null and not Game.cam.fest.is_valid())
+	await _f(60); await _schw(ms.mitte() + Vector3(0, 2.6, 0), 0.8, 8.0); stop(); await _f(20); press("pound"); await _f(4); rel("pound"); await _f(60); check("Noch einmal", ms.laeuft()); var patz := 0; var alt := 0; var spaet := -1.0
+	for i in 60 * 70:
+		if not ms.laeuft(): break
+		if ms._fehl > alt: patz += 1
+		alt = ms._fehl; var z := {}; var bd := {}
+		for q in ms._toene:
+			if q.st != 0: continue
+			var r := float(q.b) * Meisterstueck.SPB - ms._zeit
+			if q.m >= 0 and (z.is_empty() or q.b < z.b): z = q
+			if q.m < 0 and r < 0.55 and r > -0.15: bd = q
+		var y := ms.to_local(p.schwimm.mitte()).y; rel("gadget"); rel("pound")
+		if not z.is_empty():
+			var ziel := ms._hoehe(z.l); var r := float(z.b) * Meisterstueck.SPB - ms._zeit
+			if not bd.is_empty() and absf(ms._hoehe(bd.l) - ziel) < 1.0 and z.b > bd.b: ziel += 1.5 if int(bd.l) < 2 else -1.5
+			Game.move_touch = Vector2(0, -clampf((ziel - y) * 2.2, -1, 1)); if r < 0.05 and absf(y - ziel) < 0.9: press("gadget")
+		await _f(1)
+	stop(); rel("gadget"); print("    Patzer: %d" % patz); check("Alle drei Strophen gespielt", Game.geloest("meisterstueck") or ms.z == Meisterstueck.Z.FERTIG, "Strophe %d, %d Toene" % [ms._str + 1, ms._ok]); await _f(120); await _licht_hol("orgel2")
+

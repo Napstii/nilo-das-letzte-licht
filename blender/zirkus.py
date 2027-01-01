@@ -21,8 +21,10 @@ def wear(o): _wear(o); kanten(o)
 def done(name, ps, col=False, ground=None, dist=.8, rays=24, extra=()): fertig(name, ps, None, col, ground, dist, rays, extra)
 def fertig(name, ps, lampen=None, col=False, ground=None, dist=.8, rays=24, extra=(), wo=None):
     """Haupt-Netz mit Verdeckung, dazu optional ein Netz 'lampen' und weitere bewegliche Teile"""
+    kol = [q for q in extra if "-col" in q.name]; extra = [q for q in extra if "-col" not in q.name]                      # Kollision wirft keinen Schatten
     o = join(ps, name) if isinstance(ps, list) else ps; bake_ao(o, extra, ground=ground, dist=dist, rays=rays); wear(o); out = [o]
     for q in extra: bake_ao(q, [o], dist=dist, rays=rays); wear(q); out.append(q)
+    out += kol
     if lampen: l = join(lampen, "lampen"); out.append(l)
     o.name = name + ("-col" if col else ""); export(name, out); [bpy.data.objects.remove(q) for q in out]
 def stern(R, r, z, h, m, n=5, a0=PI / 2):

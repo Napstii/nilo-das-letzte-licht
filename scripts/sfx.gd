@@ -108,6 +108,13 @@ func _ufer(unten: bool) -> void:
 	var t := create_tween().set_parallel().set_ignore_time_scale(true); var u: AudioStreamPlayer = _loops["amb_unter"]; if unten and not u.playing: u.volume_db = -40.0; u.play(randf() * 20.0)
 	t.tween_property(u, "volume_db", -11.0 if unten else -60.0, 0.5 if unten else 0.3); for n: String in ["amb_sea", "amb_birds"]: t.tween_property(_loops[n], "volume_db", -60.0 if unten else {"amb_sea": -13.0, "amb_birds": -17.0}[n], 0.4)
 	if not unten: t.chain().tween_callback(u.stop)
+## Wo das Lied im Takt gerade ist, in Schlaegen (0 bis 4). -1, wenn es nicht laeuft oder die Tests schneller rechnen als die Uhr
+func takt(n: String, spb: float) -> float:
+	if _cur != n or _music == null or not _music.playing or Game.level == null or Game.level.fast: return -1.0
+	return fposmod((_music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()) / spb, 4.0)
+## Oktavias Orgel geht die Luft aus: Das Lied sackt weg, laeuft aber im Takt weiter
+func dumpf(an: bool) -> void:
+	if _music and _cur == "oktavia": create_tween().tween_property(_music, "volume_db", -25.0 if an else -7.0, 0.5 if an else 0.25)
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
 func duck(on: bool) -> void:
 	var t := create_tween().set_parallel().set_ignore_time_scale(true)

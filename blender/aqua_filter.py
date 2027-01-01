@@ -47,7 +47,7 @@ def aussen_(o):
 LO = [(-10, 11, 6.95, "s"), (-10, 12, 4.7, "n"), (-93, 5, 2.5, "w")]                # Loecher: laengs, Hoehe, Radius, Wand
 def halle():
     """Filterhalle: Kasten aus dunklem Kunststoff mit Rippen, Laufsteg-Streifen und Rohren. Spielkoordinaten"""
-    NA = A_("nacht"); RA = A_("rahmen"); TU = A_("tuerkis"); WE = A_("weiss"); KU = A_("kupfer"); MS = A_("messing"); GR = A_("grau")
+    NA = A_("kessel"); RA = A_("rahmen"); TU = A_("tuerkis"); WE = A_("weiss"); KU = A_("kupfer"); MS = A_("messing"); GR = A_("grau")
     X0, X1, Z0, Z1, H = -60., 40., -134., -84.2, 30.; W = []
     wa = {"s": platte_("ws", X0 - 1, X1 + 1, -1, H + 1, Z1, Z1 + .8, NA), "n": platte_("wn", X0 - 1, X1 + 1, -1, H + 1, Z0 - 1.2, Z0, NA), "w": platte_("ww", X0 - 1.2, X0, -1, H + 1, Z0, Z1, NA), "o": platte_("wo", X1, X1 + 1.2, -1, H + 1, Z0, Z1, NA)}
     for l, y, r, w in LO:
@@ -170,9 +170,10 @@ def rohrpost():
         p = P[i]
         if all((Vector((q.x - p.x, q.y - p.y))).length > R + .9 for q in P if q.z > p.z + 2.5): ps += [tube("ha", [(p.x, p.y, p.z + R + .05), (p.x, p.y, 29.2)], .09, RA, 8), M(lathe("hr", [(R + .04, -.22), (R + .2, -.22), (R + .2, .22), (R + .04, .22), (R + .04, -.22)], RA, 28), an_(p, P[i + 1] - P[i - 1]))]
     fertig("rohrpost", ps, False, kol, 1.2, 12, None)
+def kapsel():
     MS, RA, RO, GE, WE, NA, GR, TU, KU = stoffe(); ps = [M(lathe("gl", [(1.12, -.95), (1.16, -.6), (1.16, .6), (1.12, .95)], A_("glas_klar"), 36), J)]      # Kapsel: faehrt nach -y
-    for s in (-1, 1): ps += [M(lathe("ka", [(1.10, .80), (1.24, .82), (1.24, 1.02), (1.12, 1.30), (.70, 1.55), (.28, 1.62), (.26, 1.75), (0, 1.78)], RO if s > 0 else MS, 36), Matrix.Rotation(0 if s > 0 else PI, 4, "Z") @ J), M(torus("fi", (0, 0, .92), 1.27, .09, Q_("schwarz"), 36, 9), Matrix.Rotation(0 if s > 0 else PI, 4, "Z") @ J)]
-    ps += [rb((0, 0, -1.02), (1.1, 1.7, .22), A_("leder"), .1), rb((0, .66, -.85), (1.1, .3, .9), A_("leder"), .1)]; fertig("kapsel", ps, False, (), .5, 14, None)
+    for s in (-1, 1): ps += [M(lathe("ka", [(1.10, .80), (1.24, .82), (1.24, 1.02), (1.12, 1.30), (.70, 1.55), (.28, 1.62), (.26, 1.75), (0, 1.78)] if s > 0 else [(1.10, .80), (1.24, .82), (1.26, 1.00), (1.20, 1.12), (1.10, 1.08), (1.10, .80)], RO if s > 0 else MS, 36), Matrix.Rotation(0 if s > 0 else PI, 4, "Z") @ J), M(torus("fi", (0, 0, .92), 1.27, .09, Q_("schwarz"), 36, 9), Matrix.Rotation(0 if s > 0 else PI, 4, "Z") @ J)]
+    ps += [rb((0, 0, -1.02), (1.1, 1.7, .22), A_("leder"), .1), rb((0, .60, -.85), (1.0, .24, .42), A_("leder"), .1), rb((0, .1, -1.14), (1.3, 1.7, .16), RA, .03)]; fertig("kapsel", ps, False, (), .5, 14, None)
     MS, RA, RO, GE, WE, NA, GR, TU, KU = stoffe(); ps = [M(lathe("sl", [(0, -.06), (.95, -.06), (1.0, 0), (.95, .06), (0, .06)], NA, 40), T(0, 0, 0))] + [M(obj("pf", [(x, y, z) for z in (.06, .13) for x, y in ((-.17, .62), (.17, .62), (.17, -.05), (.46, -.05), (0, -.74), (-.46, -.05), (-.17, -.05))], [tuple(range(7)), tuple(range(13, 6, -1))] + [(i, i + 7, (i + 1) % 7 + 7, (i + 1) % 7) for i in range(7)], NE("gelb")), Matrix())]; aussen_(ps[1]); ps += [torus("ra", (0, 0, 0), .98, .07, MS, 40, 9), lathe("fu", [(0, -.5), (.12, -.5), (.12, -.06), (0, -.06)], MS, 14)]; fertig("weichenpfeil", ps, False, (), .4, 14, None)
 def schacht():
     """Wartungsschacht (filter5): trockener Turm hinter der Westwand. Spielkoordinaten, innen x -76..-62, z -99.5..-86.5, y 0..36"""

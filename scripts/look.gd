@@ -22,7 +22,7 @@ const MOODS := {
 	"aqua_trueb": {"vol": 0.0140, "sky": 0.60, "tint": Color(1, 1, 1, 0), "amb": 2.0, "fog": Color(0.135, 0.215, 0.128), "sat": 0.92, "dens": 0.0270, "sun": 1.40, "sunc": Color(0.78, 1.0, 0.62), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.22, "beam": 0.0},
 	"aqua_klar": {"vol": 0.0085, "sky": 0.80, "tint": Color(1, 1, 1, 0), "amb": 1.55, "fog": Color(0.018, 0.190, 0.265), "sat": 1.20, "dens": 0.0118, "sun": 1.75, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.14, "beam": 0.0},
 	"aqua_tang": {"vol": 0.0040, "sky": 0.05, "tint": Color(1, 1, 1, 0), "amb": 0.34, "fog": Color(0.004, 0.022, 0.020), "sat": 1.10, "dens": 0.0240, "sun": 0.0, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.16, "beam": 0.0},
-	"aqua_dunkel": {"vol": 0.0060, "sky": 0.22, "tint": Color(1, 1, 1, 0), "amb": 1.20, "fog": Color(0.012, 0.050, 0.070), "sat": 1.10, "dens": 0.0200, "sun": 0.0, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.16, "beam": 0.0},
+	"aqua_dunkel": {"vol": 0.0050, "sky": 0.34, "tint": Color(1, 1, 1, 0), "amb": 2.7, "fog": Color(0.020, 0.085, 0.112), "sat": 1.10, "dens": 0.0130, "sun": 0.0, "sunc": Color(0.72, 1.0, 0.94), "dir": Vector3(-0.42, 0.80, 0.38), "exp": 1.16, "beam": 0.0},
 	"zirkus": {"sky": 0.62, "tint": Color(1.10, 0.60, 0.66, 0.35), "amb": 1.12, "fog": Color(0.48, 0.28, 0.34), "sat": 1.10, "dens": 0.0020, "sun": 1.55, "sunc": Color(1.0, 0.62, 0.38), "dir": Vector3(-0.66, 0.34, 0.50), "exp": 1.14, "beam": 0.0},
 }
 const SONST := {"vol": 0.0075, "sat": 0.98, "glut": Color(0, 0, 0, 0)}

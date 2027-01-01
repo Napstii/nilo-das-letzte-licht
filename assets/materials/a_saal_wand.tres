@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/kachel.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="noise_t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/noise_t = ExtResource("noise_t")
+shader_parameter/farbe = Color(0.055, 0.3, 0.33, 1)
+shader_parameter/farbe2 = Color(0.86, 0.62, 0.24, 1)
+shader_parameter/band = 99.0
+shader_parameter/band_ab = 13.0

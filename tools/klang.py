@@ -347,6 +347,28 @@ def unter():
         for k in range(r.integers(2, 6)): h = q("nass", f"bubble_0{1 + (i + k) % 3}", None, r.uniform(.9, 1.7), g * r.uniform(.5, 1), hi=3000); j = int((t + k * r.uniform(.07, .16)) * SR); m = min(len(h), n - j); st[j:j + m, 0] += h[:m] * (1 - p); st[j:j + m, 1] += h[:m] * p
         t += r.uniform(.8, 2.6)
     save("amb_unter", st, 22, 3, wie="amb_sea", dazu=-1)
+def okt():
+    """Oktavia und ihre Wasserorgel: gesampelte Kirchenorgel, Tuba, Blasen; die Arme klatschen wie nasses Gummi"""
+    sh = lambda n, r, g, t=0, aus=.3: q("imp", n, None, r, g, t, aus=aus); bl = lambda i, r=1., g=.5, t=0: q("nass", f"bubble_0{1 + i % 3}", None, r, g, t); rausch = lambda d, f, kind="low": filt(rng.standard_normal(int(d * SR)) * .5, f, kind)
+    save("okt_ton", raum(mix(spiel(19, [(0, .55, 74, 104), (0, .55, 86, 66)], .75, aus=.5), spiel(114, [(0, .5, 74, 112)], .8, aus=.8), bl(1, 1.5, .18, 0)), 1.0, .18), wie="bereit", dazu=3)
+    save("horn_luft", raum(mix(rausch(.55, 1500) * np.interp(np.linspace(0, .55, int(.55 * SR)), [0, .40, .55], [0, 1, .2]) * 1.2, filt(q("rpg", "creak1", .45, .8, .5), 1800), bl(0, .6, .35, .2)), .7, .14), wie="whoosh", dazu=-3)
+    save("horn_ton", raum(mix(spiel(58, [(0, .7, 62, 116), (0, .7, 50, 100)], .9, aus=.4), spiel(19, [(0, .7, 62, 100), (0, .7, 69, 80)], .5, aus=.5), filt(q("nass", "loop_bubbles_1", .7, 1.1, .4, .05, an=.05), 2600)), 1.1, .2), wie="tusch" if os.path.exists("assets/audio/tusch.ogg") else "glocke", dazu=-2)
+    save("horn_zu", raum(mix(filt(q("m", BOING + "1", .4, (.9, .45), 1.), 2400), spiel(58, [(0.04, .35, 50, 110), (.04, .35, 51, 100)], .8, aus=.2), sh("impactPlate_heavy_001", .5, .8, 0, .5), bl(0, .5, .6, .15), bl(2, .7, .5, .28)), .9, .16), wie="slam", dazu=-2)
+    save("horn_frei", raum(mix(q("rpg", "cloth3", .05, .7, .4), filt(q("m", BOING + "2", .35, (.6, 1.6), .7), 3000), spiel(58, [(.18, .5, 57, 112)], .8, aus=.3), *[bl(k, .6 + .15 * k, .5, .1 + .07 * k) for k in range(5)]), .9, .16), wie="bounce", dazu=1)
+    save("ton_frueh", raum(mix(spiel(58, [(0, .14, 46, 100), (0, .14, 47, 96)], .8, aus=.12), filt(q("m", BOING + "3", .2, .8, .4), 2200)), .4, .08), wie="leer", dazu=3)
+    save("ton_zurueck", raum(mix(spiel(114, [(0, .5, 74, 120), (.05, .5, 81, 116), (.10, .9, 86, 118)], .9, aus=1.), spiel(19, [(0, .5, 62, 104), (0, .5, 69, 90)], .35, aus=.4), sh("impactBell_heavy_000", 1.2, .5, 0, .8), filt(q("m", "SWSH_Swoosh_OS_02", None, (.8, 1.5), .8, .02), 5000), bl(1, 1.2, .4, .05)), 1.0, .2), wie="bereit", dazu=5)
+    reihe("pfeifen", lambda i: raum(mix(*[spiel(19, [(k * .06, .28, 62 + [0, 3, 7, 10, 12][(k + i) % 5] + 12 * (k > 2), 92)], .55, aus=.3) for k in range(5)], filt(q("nass", "loop_bubbles_1", .6, 1.5, .3, .05, an=.05), 4000)), .9, .18), n=3, wie="glocke", dazu=-3)
+    save("strudel", raum(mix(q("nass", "loop_water_01", 3.2, (.5, .75), 1., an=.8, aus=.8, hi=1800), q("nass", "loop_bubbles_02", 3.0, (.6, 1.0), .7, .2, an=.6, aus=.6, hi=2600), rausch(3.2, 260) * np.sin(np.linspace(0, np.pi, int(3.2 * SR))) * 1.5), 1.0, .16), wie="rutsch", dazu=5)
+    save("orgel_aus", raum(mix(spiel(19, [(0, 1.5, 50, 110), (0, 1.5, 57, 100), (0, 1.5, 62, 100), (0, 1.5, 65, 96)], 1., aus=.5, bieg=[(0, 0), (.3, 0), (1.6, -1.)]), rausch(1.9, 1100) * np.interp(np.linspace(0, 1.9, int(1.9 * SR)), [0, .3, 1.2, 1.9], [0, .9, .6, 0]), *[bl(k, .45 + .06 * k, .5, .9 + .11 * k) for k in range(7)]), 1.4, .2), wie="slam", dazu=2)
+    cl = lambda lo, n, d, t=0, v=112: spiel(19, [(t, d, lo + k, v) for k in range(n)], .8, aus=.5)
+    save("oktavia_autsch", raum(mix(cl(66, 7, .5), cl(48, 5, .35, .12), filt(q("m", BOING + "2", .5, (1.3, .6), .8), 3000), sh("impactSoft_heavy_001", .7, .9, 0, .3), *[bl(k, .8 + .1 * k, .5, .1 + .06 * k) for k in range(6)]), 1.1, .2), wie="slam", dazu=1)
+    save("oktavia_wut", raum(mix(cl(38, 4, 1.2, 0, 118), cl(50, 4, 1.0, .22, 114), cl(62, 5, .8, .44, 118), sh("impactWood_heavy_001", .42, 1., .44, .7), rausch(1.3, 200) * 1.6 * np.linspace(.2, 1, int(1.3 * SR))), 1.6, .24), wie="slam", dazu=2)
+    save("rohr_blubbern", raum(mix(q("nass", "loop_bubbles_02", 1.2, (.55, .95), 1., an=.25, aus=.3, hi=2200), *[bl(k, .40 + .05 * k, .6, .10 * k) for k in range(9)], sh("impactPlate_heavy_002", .5, .3, .3, .4)), .8, .16), wie="anemone", dazu=4)
+    reihe("arm_raus", lambda i: raum(mix(filt(q("m", BOING + str(1 + i), .6, (.45, .9), .9), 1800), q("nass", "loop_water_02", .7, .7, .8, an=.05, aus=.4, hi=2400), bl(i, .5, .6, .1), bl(i + 1, .6, .5, .25)), .7, .14), n=3, wie="whoosh", dazu=2)
+    reihe("arm_hol", lambda i: raum(mix(filt(q("m", "WHSH_WhooshMedium_OS_02", None, (.5, .9), 1.), 1500), filt(q("rpg", "creak3", .6, .5 + .08 * i, .5, .05), 1600)), .6, .12), n=3, wie="whoosh", dazu=0)
+    reihe("arm_schlag", lambda i: raum(mix(sh("impactSoft_heavy_00%d" % i, .55, 1.2, 0, .5), sh("impactPunch_heavy_00%d" % i, .6, .9, .005, .4), rausch(.5, 320) * np.exp(-T(.5) * 9) * 1.8, bl(i, .5, .7, .06), bl(i + 2, .8, .5, .14)), .8, .16), n=3, wie="slam", dazu=0)
+    reihe("arm_autsch", lambda i: raum(mix(filt(q("m", BOING + str(3 - i), .5, (1.5, .8), 1.), 3400), sh("impactSoft_heavy_001", .9, .8, 0, .25), bl(i, 1.1, .5, .06)), .5, .10), n=3, wie="bounce", dazu=2)
+    save("schief", raum(mix(spiel(19, [(0, .3, 61, 112), (0, .3, 62, 108), (0, .3, 67, 90)], .9, aus=.2), spiel(114, [(0, .3, 73, 100), (0.02, .3, 74, 100)], .6, aus=.4)), .6, .12), wie="leer", dazu=5)
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")
     if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
@@ -357,7 +379,7 @@ def kulisse():
     y = _stereo("WINDVege_LightWindTreesBirds_LOOP_01", 8, 31)[:int(30.5 * SR)]; r = np.random.default_rng(5); y = y / np.abs(y).max() * .6
     for t, n, g, w in ((3.5, 1, .5, .25), (12.5, 2, .45, .75), (21.5, 3, .5, .4)): h = q("m", f"AMBForst_ForestBirds_OS_0{n}", None, 1., g, an=.1); i = int(t * SR); y[i:i + len(h), 0] += h * (1 - w); y[i:i + len(h), 1] += h * w
     save("amb_birds", y, 27, 3)
-TEILE = [traum, aqua, unter, cyber, kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
+TEILE = [traum, aqua, okt, unter, cyber, kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
 def lauf(f): f(); return f.__name__
 if __name__ == "__main__":
     nur = [globals()[n] for n in sys.argv[1:]]
