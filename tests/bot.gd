@@ -2262,6 +2262,159 @@ func traum_auf21() -> void:
 			await _f(1)
 		stop(); print("      Lauf %d: %.1f s, Stufe %d" % [v, (Engine.get_physics_frames() - t0) / 60.0, m._stufe]); await _bis(func() -> bool: return p.st == Nilo.S.NORMAL and not m._rueck, 300); await _f(20); if Game.geloest("mondlauf"): gut = true; break
 	check("Einmal ganz durchgelaufen", gut); await _f(20); check("Mond steht wieder gerade, Kamera frei", absf(m.phi) < 0.001 and not Game.cam.fest.is_valid()); await _hol("mond5")
+func traum_auf22() -> void:
+	var u := l.get_node("Unterbett") as Unterbett; var gut := false; var tode := 0
+	# Im Dunkeln stehen bleiben: Die Handschuhe muessen ihn holen
+	await put(u.global_position.x + 14.6, u.global_position.y + 0.1, u.global_position.z, -PI * 0.5); await _f(20); var erwischt := false
+	for i in 400: steer(u.global_position.x + 9.0, u.global_position.z + 6.0); await _f(1); if u._zu: erwischt = true; break
+	stop(); check("Im Dunkeln holen ihn die Handschuhe", erwischt); await _bis(func() -> bool: return not u._zu, 200); await _f(40); check("Danach steht er wieder vor dem Bett", absf(u.to_local(p.global_position).x - 14.6) < 1.0, str(u.to_local(p.global_position)))
+	for v in 20:
+		await put(u.global_position.x + 14.6, u.global_position.y + 0.1, u.global_position.z, -PI * 0.5); await _f(30); var an := -1; var stufe := -1; var t := 0; const W := [[0], [1, 2, 3], [4, 5]]; const ZU := [0, 0, 1, 2, 2]; var hol := false
+		while t < 60 * 90 and not u._zu and not u._fertig:
+			t += 1; var q := u.to_local(p.global_position); var ziel := Vector3(11.4, 0, 0); if an >= 0: ziel = u.fleck(an)
+			var stern := -1; for i: int in [1, 0, 2, 4, 3]: if not u._hab[i]: stern = i; break
+			var soll: int = ZU[stern]; var sp := Vector3(Unterbett.STERNE[stern].x, 0, Unterbett.STERNE[stern].y); var ds := Vector2(sp.x - q.x, sp.z - q.z).length()
+			if hol and u.dunkel > 0.34: hol = false
+			if not hol and stufe == soll and ds < 2.7 and u.dunkel <= 0.05 and p.is_on_floor(): hol = true
+			if hol: ziel = sp
+			elif u.dunkel > 0.0 and an >= 0:                 # zurueck ins naechste Licht
+				var best := 99.0; for i in Unterbett.BAHN.size(): var f := u.fleck(i); var ab := Vector2(f.x - q.x, f.z - q.z).length() - float(Unterbett.BAHN[i][6]); if ab < best: best = ab; an = i
+				for k in 3: if an in W[k]: stufe = k
+				ziel = u.fleck(an)
+			elif stufe != soll:
+				var n: int = stufe + signi(soll - stufe)
+				for i: int in W[n]:
+					var f := u.fleck(i); var ab := Vector2(f.x - q.x, f.z - q.z).length() - float(Unterbett.BAHN[i][6]); if ab < 2.6 and _frei_unterm_bett(q, f): an = i; stufe = n; ziel = f; break
+			else:                                            # auf den Fleck warten, der dem Stern am naechsten kommt
+				for i: int in W[stufe]: var f := u.fleck(i); var ab := Vector2(f.x - q.x, f.z - q.z).length() - float(Unterbett.BAHN[i][6]); if i != an and ab < 1.6 and f.distance_to(sp) < u.fleck(an).distance_to(sp) - 1.0 and _frei_unterm_bett(q, f): an = i; break
+				if an >= 0: var f := u.fleck(an); ziel = f + (sp - f).limit_length(float(Unterbett.BAHN[an][6]) * 0.7)
+			var g := u.to_global(ziel); var d := steer(g.x, g.z); if d < 0.5: steer(g.x, g.z, d)
+			for m in u._maus: var mv := m.position - q; if Vector2(mv.x, mv.z).length() < 2.3 and p.is_on_floor() and mv.dot(ziel - q) > 0.0: press("jump"); await _f(3); rel("jump"); break
+			await _f(1)
+		stop(); if u._fertig: gut = true; print("    Fuenf Sterne nach %d Versuchen, letzter Lauf %.1f s" % [v + 1, t / 60.0]); break
+		tode += 1; print("    erwischt in Stufe %d bei %s, Sterne %s" % [stufe, u.to_local(p.global_position).snapped(Vector3.ONE * 0.1), u._hab]); await _bis(func() -> bool: return not u._zu, 200)
+	await _f(120); check("Alle Sterne haengen, Licht liegt bereit", u._fertig and _leuchte("alb1").da and u._sterne[4].position.distance_to(u._haken(4)) < 0.1); var li := u.to_global(Vector3(-10.9, 0, -0.5)); await go(u.global_position.x - 4.0, u.global_position.z - 3.4, 0.6, 6.0); await go(li.x, li.z, 0.5, 6.0); await _f(20); gut = gut and Game.has_light("traum", "alb1"); check("Jetzt ist es unterm Bett ungefaehrlich", u.dunkel == 0.0)
+	check("alb1 unter dem Bett geholt", gut, "%d mal erwischt" % tode)
+func _frei_unterm_bett(a: Vector3, b: Vector3) -> bool:
+	var d := Vector2(b.x - a.x, b.z - a.z); var n := d.length(); if n < 0.1: return true
+	var k := clampf(-Vector2(a.x, a.z).dot(d) / (n * n), 0.0, 1.0); return (Vector2(a.x, a.z) + d * k).length() > 1.9
+func traum_auf23() -> void:
+	var r := await _tuer(4) as Langerflur; var q0 := r._tz; for i in 300: steer(p.global_position.x, p.global_position.z - 5.0); await _f(1)
+	stop(); var q := r.to_local(p.global_position); check("Die Tuer bleibt immer gleich weit weg", absf(q.z - r._tz - Langerflur.WEIT) < 2.5 and not r.da, "%.1f m" % (q.z - r._tz)); check("Der Flur laeuft im Kreis", q.z > -18.0 and q.z < 1.0, "%.1f" % q.z); check("Tuer auf und davon", q0 < -20.0)
+	var gut := false; p.inv = 0; var tode := 0
+	for v in 30:
+		if await _flurlauf(r): gut = true; break
+		tode += 1; await _bis(func() -> bool: return not p._dead and p.st == Nilo.S.NORMAL, 300); await _f(10); if not r.drin: print("    aus dem Flur gefallen"); await _tuer(4, " noch einmal")
+	check("Einmal durch den ganzen Flur", gut, "%d mal gescheitert, %d Marken" % [tode, r._stufe]); await _bis(func() -> bool: return Game.geloest("flur"), 200); check("Tuer steht offen, Licht liegt da", Game.geloest("flur") and _leuchte("alb2").da and _leuchte("alb2").global_position.distance_to(r.to_global(Vector3(0, 1.35, r._tz + 1.5))) < 1.0); await _f(40)
+	var li := _leuchte("alb2").global_position; await go(li.x, li.z, 0.5, 6.0); await _f(20); check("alb2 geholt", Game.has_light("traum", "alb2")); await _bis(func() -> bool: return not r.drin and not r._zu, 400); await _f(30); check("Wieder draussen vor der Tuer", not r.drin and p.global_position.distance_to(l.get_node("Traumtuer4").global_position) < 4.0, str(p.global_position))
+	var r2 := await _tuer(4, " nach dem Loesen") as Langerflur; check("Spaeter wartet die Tuer offen auf ihn", r2.da and absf(r2._tz + 6.0) < 0.1)
+## laeuft auf die Kamera zu und nimmt jedes Hindernis einzeln
+func _flurlauf(r: Langerflur) -> bool:
+	var o := r.global_position; var t := 0
+	while t < 60 * 90:
+		t += 1; var q := r.to_local(p.global_position); if r.da: stop(); return true
+		if p._dead or p.st == Nilo.S.HURT or q.y < -0.6: stop(); return false
+		var x := 0.0; var vor := true
+		for g in r._gard: if absf(q.z - g.z + 1.0) < 3.0: x = -g.s * 1.9
+		for u in r._uhren:
+			var d := u.z - q.z; if d > 0.4 and d < 2.6: var w := sin((r._t + d / 7.0) * 2.35 + u.ph) * 0.62; var ox := sin(w) * 4.25; if d > 1.5 and absf(ox) < 1.9: vor = false
+			elif d > -0.8 and d < 6.0 and x == 0.0: x = 1.5 if sin((r._t + maxf(d, 0.0) / 7.0) * 2.35 + u.ph) < 0.0 else -1.5
+		for l_: Array in Langerflur.LOCH:
+			if l_[0] - q.z < 0.75 and l_[0] - q.z > -0.2 and p.is_on_floor() and vor: await _flurhupf(r, clampf(x, -1.5, 1.5), float(l_[1]) + 1.1); vor = true
+		q = r.to_local(p.global_position)
+		if q.z > 78.0 and q.z < 87.0 and x == 0.0: x = 2.25
+		for k: Array in Langerflur.KOMMODE: if absf(k[1]) > 0.1 and float(k[0]) - q.z < 2.2 and float(k[0]) - q.z > 0.9 and p.is_on_floor() and q.y < 1.0: await _flurhupf(r, float(k[1]), float(k[0]) + 0.1)
+		for c in r._rollen: if c.an and c.z - q.z < 2.9 and c.z - q.z > 0.0 and p.is_on_floor() and c.y > 0.0: press("jump"); for i in 26: steer(o.x + x, p.global_position.z + 3.0); await _f(1)
+		rel("jump"); if vor: steer(o.x + x, p.global_position.z + 2.0)
+		else: stop()
+		await _f(1)
+	stop(); return false
+func _flurhupf(r: Langerflur, x: float, z: float) -> void: await leap(r.global_position.x + x, r.global_position.z + z, false)
+func traum_auf24() -> void:
+	Game.aufsatz = "schirm"; var w: Dictionary = l.get_meta("wege"); var W: Array = w["alb3"]; var gut := false; var P: Array = l.get_children().filter(func(n: Node) -> bool: return n is Nachtplatte)
+	for v in 12:
+		var ab := 0; await put(W[0][0], W[0][1] + 0.1, W[0][2], atan2(W[1][0] - W[0][0], W[1][2] - W[0][2])); p.schirm.zu(); await _f(110); var i := 1
+		while i < W.size():
+			var z := Vector3(W[i][0], W[i][1], W[i][2]); var n: Nachtplatte = null
+			for b: Nachtplatte in P: if b._o.distance_to(z) < 0.3: n = b
+			if not await _platte(n, z, i): print("    Tag und Nacht: Schritt %d daneben, steht bei %s" % [i, p.global_position.snapped(Vector3.ONE * 0.1)]); break
+			i += 1
+		if i == W.size(): gut = true; print("    geschafft im Versuch ", v + 1); break
+		p.schirm.zu(); await _bis(func() -> bool: return not p._dead and p.st == Nilo.S.NORMAL, 400)
+	check("Tag und Nacht bis zur letzten Wolke", gut); await _f(20); var li := _leuchte("alb3"); if li: await go(li.global_position.x, li.global_position.z, 0.5, 4.0); await _f(20)
+	check("alb3 geholt", Game.has_light("traum", "alb3")); var h := l.get_node("Heimtuer") as Traumtuer; var hd := h.davor(); await go(hd.x, hd.z, 0.5, 3.0)
+	for i in 240: steer(h.global_position.x, h.global_position.z); await _f(1); if p.st == Nilo.S.LOCK: break
+	stop(); await _bis(func() -> bool: return p.st == Nilo.S.NORMAL, 200); await _f(30); check("Die Tuer bringt ihn zurueck auf die Insel", p.global_position.distance_to(h.heim) < 1.5 and p.is_on_floor(), str(p.global_position))
+## Sprung auf die naechste Platte: Schirm unterwegs auf oder zu
+func _platte(n: Nachtplatte, z: Vector3, _i: int) -> bool:
+	var nachts := n != null and n.art == "stern"; var hoch := Vector2(z.x - p.global_position.x, z.z - p.global_position.z).length() < 1.5
+	if nachts and not p.schirm.offen: await _bis(func() -> bool: return float(Game.kalt.get("schirm", 0.0)) <= 0.0, 200)
+	if n and n.travel != Vector3.ZERO: await _bis(func() -> bool: return Vector2(n.global_position.x - p.global_position.x, n.global_position.z - p.global_position.z).length() < 9.6 and n.global_position.y - p.global_position.y < 1.9, 500)
+	press("jump"); var um := false
+	for t in 300:
+		var g := n.global_position if n else z; var d := steer(g.x, g.z); if d < 0.9: steer(g.x, g.z, d * 0.5)
+		if d < 0.3: stop()
+		if not um and ((not hoch and t > 14) or (hoch and p.global_position.y > g.y + 0.06)):
+			um = true; if nachts and not p.schirm.offen: p.schirm.los()
+			elif not nachts and n and p.schirm.offen: p.schirm.zu()
+		if d < 0.6 and p.global_position.y > g.y + 0.3 and not hoch: rel("jump")
+		await _f(1); if p.is_on_floor() and t > 20: break
+	rel("jump"); stop(); await _f(2); var s := n.global_position if n else z; return p.is_on_floor() and absf(p.global_position.y - s.y) < 0.5
+func traum_auf25() -> void:
+	var q := l.get_node("Pruefung") as Pruefung; var S := Pruefung.BANK + Vector3(0, 1.1, 2.0)
+	# Jede Frage im Topf: Antwort eindeutig, keine doppelt
+	for k: int in [0, 3]:
+		Game.buttons = [0, 37][k / 3]; q.nr = 7; q.fehler = k / 3; q._letzt = k; var alle_: Array = Pruefung.leicht() + q.mittel() + q.schwer(); var ok := true
+		for f: Pruefung.Frage in alle_:
+			var a: Array = [f.r] + f.f; var ein := {}; for x: String in a: ein[x] = 1
+			if ein.size() != a.size() or a.size() != 4: ok = false; print("    FRAGE ", f.t, a)
+			for x: String in a: if x.length() > 21: ok = false; print("    ZU LANG ", x)
+			for z_: String in f.t.split("\n"): if z_.length() > 36: ok = false; print("    ZEILE ZU LANG ", z_)
+		check("%d Fragen, jede mit vier verschiedenen Antworten" % alle_.size(), ok)
+	q._grund(); var st := func() -> void: var s := q.to_global(S); await put(s.x, s.y + 0.3, s.z, q.global_rotation.y + PI)
+	await st.call(); await _bis(func() -> bool: return q.z == Pruefung.Z.FRAGE, 120); check("Auf der Bank geht es los", q.z == Pruefung.Z.FRAGE); await _f(30)
+	# Dreimal falsch: von vorn
+	p.inv = 99999; var drei := await _test(q, true); check("Nach drei Fehlern von vorn", not drei and q.z == Pruefung.Z.RUHE, str(q.z)); await _f(60); check("Er steht wieder hinter der Bank", absf(q.to_local(p.global_position).z - Pruefung.BANK.z - 5.0) < 1.2, str(q.to_local(p.global_position)))
+	# Mittendrin weglaufen
+	await st.call(); await _bis(func() -> bool: return q.z == Pruefung.Z.FRAGE, 120); await put(-106.0, 12.3, -60.0); await _f(30); check("Weggelaufen: Test vorbei, Kamera frei", q.z == Pruefung.Z.RUHE and not Game.cam.fest.is_valid() and Game.hud._uhr_t <= 0.0)
+	var gut := false; p.inv = 0
+	for v in 8:
+		await st.call(); await _bis(func() -> bool: return q.z == Pruefung.Z.FRAGE, 120); gut = await _test(q, false); if gut: print("    bestanden im Versuch ", v + 1, " mit ", q.fehler, " Fehlern"); break
+		await _bis(func() -> bool: return not q._zu and not p._dead and p.st == Nilo.S.NORMAL, 400); p.hp = 3
+	check("Alle neun Fragen geschafft", gut and Game.geloest("pruefung")); await _f(60); await _hol("alb4"); check("An der Tafel steht die Eins", q.z == Pruefung.Z.ENDE and q._bild.gross.begins_with("Eine Eins"))
+func _test(q: Pruefung, falsch: bool) -> bool:
+	var fe := 0
+	for t in 60 * 180:
+		if q.z == Pruefung.Z.ENDE: stop(); rel("jump"); return true
+		if q.z == Pruefung.Z.RUHE and t > 5: stop(); rel("jump"); return false
+		if q.fehler != fe: fe = q.fehler; if not falsch: print("      Fehler bei Frage %d, richtig %d, er ist bei %s, Feld bei %s, Herzen %d" % [q.nr, q.richtig, q.to_local(p.global_position).snapped(Vector3.ONE * 0.1), q._felder[q.richtig].position.snapped(Vector3.ONE * 0.1), p.hp])
+		if p._dead: stop(); rel("jump"); print("      Herzen alle bei Frage ", q.nr + 1); return false
+		var z := q.richtig if not falsch else (q.richtig + 1) % q.antwort.size(); var g := q._felder[z].global_position; var d := Vector2(g.x - p.global_position.x, g.z - p.global_position.z).length()
+		if q.z == Pruefung.Z.FRAGE:
+			var aus := Vector3.ZERO; for s in q._sch: if s.t > 0.45 and q.to_global(s.nach).distance_to(p.global_position) < 2.0: aus = (p.global_position - q.to_global(s.nach)) * Vector3(1, 0, 1)
+			if aus != Vector3.ZERO and d < 1.5: aus = aus.normalized() if aus.length() > 0.1 else Vector3.RIGHT; var a := g + aus * 1.5; steer(a.x, a.z)
+			else: steer(g.x, g.z, 1.0 if d > 1.2 else d * 0.6)
+			if p.is_on_floor() and d > 2.2: press("jump")
+			elif d < 1.0 or (p.velocity.y < 0.0 and d < 1.4): rel("jump")
+		else: stop(); if p.velocity.y < 0.0 and q.to_local(p.global_position).y < 1.2: pass
+		await _f(1)
+	stop(); return false
+func traum_weit() -> void:
+	var w: Array = l.get_meta("wege")["alb3"]
+	for paar: Array in [[1, 3], [3, 5], [6, 8], [8, 10]]:
+		var a := Vector3(w[paar[0]][0], w[paar[0]][1], w[paar[0]][2]); var b := Vector3(w[paar[1]][0], w[paar[1]][1], w[paar[1]][2]); var best := 99.0
+		for dash in [0, 1, 3, 5, 7, 9]:
+			for lauf_ in [0, 8, 14]:
+				var ri := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); await put(a.x - ri.x * 1.4, a.y + 0.2, a.z - ri.z * 1.4, atan2(ri.x, ri.z)); await _f(20); var nah := 99.0
+				for t in lauf_: steer(b.x, b.z); await _f(1)
+				if dash > 0:
+					steer(b.x, b.z); press("pound"); await _f(1); rel("pound"); for t in dash: steer(b.x, b.z); await _f(1)
+				press("jump")
+				for t in 260:
+					steer(b.x, b.z); await _f(1); if p.global_position.y > b.y - 0.2: nah = minf(nah, Vector2(b.x - p.global_position.x, b.z - p.global_position.z).length())
+					elif t > 50: break
+				rel("jump"); stop(); best = minf(best, nah)
+		print("    Platte %d ohne Schirm nach %d: fehlen noch %.1f m" % [paar[0], paar[1], best])
 ## Vorausschauen auf dem rollenden Mond: erst in Spur a, ab Entfernung t in Spur b; gewinnt, was am wenigsten anstoesst
 func _mondspur(m: Mondlauf, w: float, px: float, ri: float) -> float:
 	var hin: Array = []; var v := maxf(3.0, absf(m.om) * Mondlauf.R)

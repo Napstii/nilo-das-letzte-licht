@@ -28,7 +28,7 @@ func rein(t: Traumtuer) -> void:
 	if drin or _zu: return
 	_zu = true; tuer = t; var p := Game.player; p.stop_all(); p.st = Nilo.S.LOCK; Sfx.play("whoosh", -5, 0.0, 0.7); await Game.hud.iris_out(0.4)
 	visible = true; if not _gebaut: _gebaut = true; _bau()
-	_licht = _find_licht(); _hatte = Game.has_light(Game.world, gruppe); _fertig = -1.0; _neu(); p.teleport(start_ort(), start_yaw()); p._sicher = start_ort(); p._sicher_yaw = start_yaw(); p.st = Nilo.S.NORMAL; drin = true; (Game.level as Traum).zimmer = self; _stell(100.0)
+	_licht = _find_licht(); _hatte = Game.has_light(Game.world, gruppe); _fertig = -1.0; _neu(); p.checkpoint = tuer.davor(); p.checkpoint_yaw = tuer.global_rotation.y; p.teleport(start_ort(), start_yaw()); p._sicher = start_ort(); p._sicher_yaw = start_yaw(); p.st = Nilo.S.NORMAL; drin = true; (Game.level as Traum).zimmer = self; _stell(100.0)
 	if kamera().is_empty(): Game.cam.snap(start_yaw() + PI)
 	else: Game.cam.fest = kamera
 	Game.changed.emit(); Game.hud.iris_in(0.45); _zu = false; if regel != "": Game.level._merk(regel, 6.0)

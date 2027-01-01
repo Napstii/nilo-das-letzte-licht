@@ -121,7 +121,7 @@ def flurdinge():
     ps = [q_((0, .1, -.9), (2.2, 1.0, 1.7), DU(), .10), q_((0, .1, .78), (2.6, 1.2, .22), lack("rosa"), .06), q_((0, .1, -1.08), (2.5, 1.15, .22), lack("rosa"), .06), M(lathe("zi", [(0, 0), (.70, 0), (.76, .08), (.66, .14), (0, .12)], BR(), 36), T(0, -.40, -.02) @ Rx(PI / 2)), M(lathe("zb", [(0, 0), (.64, 0), (0, .005)], D("creme"), 36), T(0, -.560, -.02) @ Rx(PI / 2))]
     ps += [M(brett((0, 0, .50), (.05, .03, .14), D("iris"), .005), T(0, -.575, -.02) @ Ry(math.tau * i / 12)) for i in range(12)] + [M(brett((0, 0, .16), (.07, .03, .40), D("iris"), .01), T(0, -.59, -.02) @ Ry(2.5)), M(brett((0, 0, .22), (.05, .03, .54), D("rot"), .01), T(0, -.605, -.02) @ Ry(-.35))]
     for s in (-1, 1): ps += [sphere("ua", (s * .24, -.56, .14), .13, D("auge"), 14, 10), sphere("up", (s * .20, -.67, .11), .06, D("iris"), 10, 8)]
-    pe = teil("pendel", [q_((0, .1, -3.6), (.16, .10, 3.5), BR(), .03), M(lathe("ps", [(0, -.16), (.62, -.14), (.80, 0), (.62, .14), (0, .16)], BR(), 40), T(0, .1, -3.9) @ Rx(PI / 2)), M(sternform(.50, .22, .40, D("gold_satin")), T(0, .1, -3.9))], .5); ganz("pendeluhr", ps, [pe], ground=None, fest=False, dist=.8)
+    pe = teil("pendel", [q_((0, .1, -3.95), (.16, .10, 3.85), BR(), .03), M(lathe("ps", [(0, -.16), (.62, -.14), (.80, 0), (.62, .14), (0, .16)], BR(), 40), T(0, .1, -4.25) @ Rx(PI / 2)), M(sternform(.50, .22, .40, D("gold_satin")), T(0, .1, -4.25))], .5); ganz("pendeluhr", ps, [pe], ground=None, fest=False, dist=.8)
     # Teppichrolle, rollt den Gang entlang. Achse x, Ursprung = Mitte der Rolle
     v = []; f = []; n = 84; R0, R1 = .16, .78
     for i in range(n + 1): t = i / n; a = t * math.tau * 4.25; q = R0 + (R1 - R0) * t; v += [(-2.9, C(a) * q, S(a) * q), (2.9, C(a) * q, S(a) * q)]
@@ -206,5 +206,14 @@ def fein3(P, k):
         a, b, c, d = Q[i - 1:i + 3]
         for j in range(k): t = j / k; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return o + [Q[-2]]
+def bodokette():
+    """Bodos Leuchtsterne: ein einzelner Stern mit Nase und Backen (Ursprung = Oese oben) und die leere Kordel mit fuenf Haken (Ursprung = Mitte zwischen den beiden Naegeln)"""
+    st = [M(sternform(.40, .22, .17, D("leucht")), T(0, 0, -.44)), torus("oe", (0, 0, -.02), .055, .018, BR(), 16, 6, Euler((PI / 2, 0, 0)))] + [tube("ok", [(0, 0, -.07), (0, 0, -.14)], .022, BR(), 6)]
+    st += [sphere("au", (s * .10, -.095, -.42), (.030, .014, .042), D("holzdunkel"), 10, 8) for s in (-1, 1)] + [tube("mu", [(.075 * C(a), -.098, -.50 + .035 * S(a)) for a in np.linspace(PI + .3, math.tau - .3, 9)], .011, D("holzdunkel"), 6)] + [sphere("ba", (s * .165, -.085, -.485), (.035, .012, .026), D("koralle"), 10, 6) for s in (-1, 1)]
+    ganz("bodostern", st, ground=None, fest=False, dist=.3); reset()
+    f = lambda y: (.0, y, -.95 * (1 - (y / 3.6) ** 2)); ps = [tube("ko", [f(y) for y in np.linspace(-3.6, 3.6, 40)], .032, D("gold_satin"), 8)]
+    for s in (-1, 1): ps += [M(lathe("na", [(0, 0), (.10, 0), (.10, .03), (.03, .05), (.025, .22), (0, .22)], BR(), 14), T(.12, s * 3.6, 0) @ Ry(-PI / 2)), sphere("kn", (0, s * 3.6, 0), .075, D("gold_satin"), 12, 8)]
+    for i in range(5): y = -2.6 + 1.3 * i; x, _, z = f(y); ps.append(torus("ha", (x, y, z - .06), .045, .014, BR(), 14, 6, Euler((0, PI / 2, 0))))
+    ganz("bodokette", ps, ground=None, fest=False, dist=.3)
 if __name__ == "__main__":
     for n in sys.argv[sys.argv.index("--") + 1:]: reset(); globals()[n]()

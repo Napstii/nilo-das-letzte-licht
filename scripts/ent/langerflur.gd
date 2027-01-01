@@ -13,6 +13,7 @@ const KOMMODE := [[19.5, -1.75, 0.0], [20.0, 1.55, 0.1], [84.5, 0.0, 0.0]]
 const GARDEROBE := [[38.5, -2.45], [42.5, 2.45], [53.0, 2.45], [59.0, -2.45]]
 const PENDEL := [[50.0, 0.0], [56.0, 1.6], [62.0, 3.0], [68.0, 0.8], [112.0, 0.0], [120.0, 1.7]]
 const TEPPICH := [72.5, 88.0]             ## hier rollen die Teppiche: von rechts nach links in diesem Bereich
+const SCHWUNG := 0.62                     ## so weit, dass auch an der Wand kein Platz bleibt
 const MARKEN := [46.0, 89.0]
 class Diele:
 	var n: Node3D; var b: CollisionShape3D; var t := -1.0; var z := 0.0; var v := 0.0
@@ -42,11 +43,13 @@ var _hin := 0.0                          ## so lange rennt er schon hinterher
 var _gesagt := 0
 var da := false
 var _stufe := 0
-func _init() -> void: regel = "Da hinten ist die Tür, mehr gibt es hier nicht.\nGeh einfach hindurch."
+const ANSAGE := "Da hinten ist die Tür, mehr gibt es hier nicht.\nGeh einfach hindurch."
+func _init() -> void: regel = ANSAGE
 func grenze() -> float: return 240.0
 func tiefe() -> float: return global_position.y - 9.0
-func start_ort() -> Vector3: return global_position + Vector3(0, 0.1, 0.0)
-func start_yaw() -> float: return PI
+## Wer schon an einer Lampe war, faengt dort wieder an
+func start_ort() -> Vector3: return global_position + (Vector3(0, 0.1, MARKEN[_stufe - 1] + 0.6) if _stufe > 0 and not da else Vector3(0, 0.1, 0.0))
+func start_yaw() -> float: return 0.0 if _stufe > 0 and not da else PI
 static func loch(z: float) -> bool: return LOCH.any(func(l: Array) -> bool: return z > l[0] and z < l[1])
 static func bruechig(z: float) -> bool: return BRUECHIG.any(func(l: Array) -> bool: return z > l[0] and z < l[1])
 func _bau() -> void:
@@ -64,6 +67,8 @@ func _bau() -> void:
 				for b: StaticBody3D in n.find_children("*", "StaticBody3D", true, false): b.add_to_group("glatt")
 		z += 2.0
 	for i in range(-7, 12): if i < 1: glb("lflur_laeufer", Vector3(0, 0.005, i * 8.0 + 4.0))
+	# Unter den Dielen ist es stockfinster
+	var gr := MeshInstance3D.new(); var gm := PlaneMesh.new(); gm.size = Vector2(70, 320); gr.mesh = gm; var ma := StandardMaterial3D.new(); ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ma.albedo_color = Color(0.030, 0.018, 0.070); ma.disable_fog = true; gr.material_override = ma; gr.position = Vector3(0, -5.0, 40.0); add_child(gr)
 	wand(Vector3(8, 8, 0.6), Vector3(0, 3, LANG + 2.3)); glb("lflur_wand0", Vector3(0, 0, LANG + 5.4), PI * 0.5); glb("flur_kommode", Vector3(0, 0, LANG + 1.4), PI); glb("flur_blumen", Vector3(0.1, 1.63, LANG + 1.4))
 	for k: Array in KOMMODE: var m := glb("lflur_kommode", Vector3(k[1], 0, k[0]), PI + float(k[2])); m.scale = Vector3(1.28 if absf(k[1]) > 0.1 else 1.0, 1.0, 1.0); var b := wand(Vector3(2.55 if absf(k[1]) > 0.1 else 2.4, 1.63, 1.2), Vector3(k[1], 0.815, k[0])); b.rotation.y = k[2]
 	for g: Array in GARDEROBE:
@@ -76,10 +81,12 @@ func _bau() -> void:
 	for i in 5: _lampen.append(lampe(Vector3(0, 4.2, 0), Color(1.0, 0.76, 0.48), 11.0, 2.1))
 	for m: float in MARKEN: glb("nachtlampe1", Vector3(-2.5, 0, m), 0.0, 0.8); lampe(Vector3(-2.3, 2.6, m), Color(1.0, 0.85, 0.6), 6.0, 1.6)
 func _neu() -> void:
-	da = Game.geloest("flur"); _tz = -WEIT; _ty = 0.0; _hin = 0.0; _gesagt = 0; _stufe = 0; _blick = 0.0; _vor = 0.0; for d in _dielen: _heil(d)
+	da = Game.geloest("flur"); _tz = -WEIT; _ty = 0.0; _hin = 0.0; _gesagt = 0; _blick = 0.0; _vor = 0.0; _teppich = 0.0; for d in _dielen: _heil(d)
 	for r in _rollen: r.an = false; r.n.visible = false
 	_lid(0.0); _blatt(1.0 if da else 0.0)
 	if da: _tz = -6.0; _licht_hin()
+	regel = "" if _stufe > 0 or da else ANSAGE
+	if _stufe > 0 and not da: _tz = MARKEN[_stufe - 1] - dist(MARKEN[_stufe - 1])
 func _heil(d: Diele) -> void: d.t = -1.0; d.v = 0.0; d.n.position = Vector3(0, 0, d.z); d.n.rotation = Vector3.ZERO; d.n.visible = true; d.b.disabled = false
 func _licht_hin() -> void: if _licht and is_instance_valid(_licht): _licht.global_position = global_position + Vector3(0, 1.35, _tz + 1.5)
 func dist(z: float) -> float: return lerpf(WEIT, NAH, clampf(z / (LANG - 4.0), 0.0, 1.0))
@@ -93,7 +100,7 @@ func _lauf(dt: float) -> void:
 		elif _hin > 9.0 and _gesagt == 1: _gesagt = 2; Game.level.merk_text("flur_tipp")
 		if q.z > LANG - 2.5 and p.is_on_floor(): _erwischt(p); return
 	_tuer_an(dt); _gefahr(dt, p, q)
-	for i in MARKEN.size(): if _stufe == i and q.z > MARKEN[i] and p.is_on_floor(): _stufe = i + 1; Sfx.play("bereit", -6)
+	for i in MARKEN.size(): if _stufe == i and q.z > MARKEN[i] and p.is_on_floor(): _stufe = i + 1; Sfx.play("bereit", -6); p.heal(3); Fx.burst("glow", to_global(Vector3(-2.5, 2.4, MARKEN[i])), 1.0)
 ## die Tuer trippelt, huepft ueber Loecher und Moebel und schielt zu Nilo
 func _tuer_an(dt: float) -> void:
 	_tt += dt * (2.0 + absf(_tv) * 1.5); var l := absf(_tv) > 0.4; var hoch := 0.0
@@ -131,9 +138,9 @@ func _gefahr(dt: float, p: Nilo, q: Vector3) -> void:
 			if g.k > 1.1: g.k = 0.0; g.t = 0.0
 		else: _arme(g, 0.10 * sin(_t * 1.6 + g.z) if not fern else -0.5)
 	for u in _uhren:
-		var fern := absf(_tz - u.z) < 2.6; u.halt = move_toward(u.halt, 1.0 if fern else 0.0, dt * 3.0); var a := _t * 2.35 + u.ph; u.w = lerpf(sin(a) * 0.86, 0.95, u.halt); u.p.rotation.z = u.w
+		var fern := absf(_tz - u.z) < 2.6; u.halt = move_toward(u.halt, 1.0 if fern else 0.0, dt * 3.0); var a := _t * 2.35 + u.ph; u.w = lerpf(sin(a) * SCHWUNG, 0.95, u.halt); u.p.rotation.z = u.w
 		u.n.visible = to_local(Game.cam.global_position).z - u.z > 1.3 or to_local(Game.cam.global_position).z < u.z - 1.0
-		var o := Vector3(sin(u.w) * 3.9, 5.15 - cos(u.w) * 3.9, u.z); var c := q + Vector3.UP * 0.65; if hin and absf(c.z - o.z) < 0.62 and Vector2(c.x - o.x, c.y - o.y).length() < 1.22: p.hurt(global_position + Vector3(o.x - signf(cos(a)) * 1.0, q.y, o.z), 7.0); Sfx.at("glocke", global_position + o, -6, 0.05, 0.7)
+		var o := Vector3(sin(u.w) * 4.25, 5.15 - cos(u.w) * 4.25, u.z); var c := q + Vector3.UP * 0.65; if hin and absf(c.z - o.z) < 0.62 and Vector2(c.x - o.x, c.y - o.y).length() < 1.22: p.hurt(global_position + Vector3(o.x - signf(cos(a)) * 1.0, q.y, o.z), 7.0); Sfx.at("glocke", global_position + o, -6, 0.05, 0.7)
 		if absf(sin(a)) < 0.05 and absf(q.z - u.z) < 14.0 and u.halt < 0.5: Sfx.at("whoosh", global_position + o, -13, 0.05, 0.6)
 	# Teppiche kommen von vorn angerollt und fallen ins Loch
 	if q.z > TEPPICH[0] - 6.0 and q.z < TEPPICH[1] - 1.0 and not da:
@@ -159,5 +166,5 @@ func _erwischt(p: Nilo) -> void:
 func kamera() -> Array: return [global_position + _kam, global_position + Vector3(_kam.x * 0.8, 1.75 - 0.35 * _vor, _blick), lerpf(54.0, 66.0, _vor)]
 func _stell(dt: float) -> void:
 	var p := Game.player; var q := to_local(p.global_position); var v := 1.0 if q.z > 7.0 or p.velocity.z > 2.0 else 0.0; if da: v = 0.0
-	_vor = lerpf(_vor, v, 1.0 - exp(-dt * 2.4)); var ab := lerpf(6.4, 11.6, _vor); var z := minf(q.z + ab, LANG + 1.0); _kam = Vector3(lerpf(_kam.x, q.x * 0.35, 1.0 - exp(-dt * 5.0)), lerpf(2.9, 3.5, _vor), lerpf(_kam.z, z, 1.0 - exp(-dt * 9.0))); _blick = _kam.z - ab - 2.0
+	_vor = lerpf(_vor, v, 1.0 - exp(-dt * 2.4)); var ab := lerpf(6.0, 9.6, _vor); var z := minf(q.z + ab, LANG + 1.0); _kam = Vector3(lerpf(_kam.x, q.x * 0.35, 1.0 - exp(-dt * 5.0)), lerpf(2.8, 3.3, _vor), lerpf(_kam.z, z, 1.0 - exp(-dt * 9.0))); _blick = _kam.z - ab - 2.0
 	for i in _lampen.size(): var n := roundf(q.z / 4.0) + i - 2; _lampen[i].position = Vector3(1.9 if int(n) % 2 == 0 else -1.9, 3.9, n * 4.0 + 1.0)

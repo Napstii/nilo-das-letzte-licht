@@ -7,6 +7,9 @@ const DUNKEL := 0.62                       ## so lange darf er im Dunkeln sein
 ## Flecken: [Halbmesser der Bahn in x, in z, Mitte des Bogens (Grad), halber Bogen (Grad, 0 = ganz herum), Zeit je Runde oder Hin und Her, Phase, Groesse]
 const BAHN := [[8.9, 5.3, 0.0, 58.0, 7.4, 0.0, 1.55], [3.9, 3.7, 0.0, 0.0, 9.0, 0.0, 1.45], [3.9, 3.7, 0.0, 0.0, 9.0, 0.333, 1.45], [3.9, 3.7, 0.0, 0.0, 9.0, 0.667, 1.45], [8.6, 5.2, 142.0, 30.0, 5.2, 0.0, 1.25], [8.6, 5.2, 218.0, 30.0, 5.2, 0.55, 1.25]]
 const ZEUG := [["altesocke", 6.9, 4.5, 0.5], ["buchstapel", 6.6, -4.4, -0.4], ["blechauto", -5.8, 5.4, 0.35], ["pantoffel", -6.2, -5.3, 2.5], ["buchstapel", -2.0, 6.0, 1.2], ["altesocke", -1.6, -5.7, 2.2]]
+## Bodos Leuchtsterne: hierhin sind sie gerollt, immer ein Stueck neben die Flecken
+const STERNE := [Vector2(8.3, -4.9), Vector2(3.4, 6.0), Vector2(0.6, -5.9), Vector2(-8.7, 4.5), Vector2(-8.5, -4.5)]
+const KETTE := Vector3(-11.55, 4.1, 0.0)
 const MAUS := [[Vector2(6.2, -1.8), Vector2(6.2, 6.0), 4.2, 0.0], [Vector2(-5.9, 3.4), Vector2(-5.9, -3.6), 3.6, 0.5], [Vector2(-9.6, -5.2), Vector2(-4.4, -2.0), 3.9, 0.2]]
 var _l: Node3D
 var _trommel: Node3D
@@ -27,6 +30,10 @@ var dunkel := 0.0
 var _zu := false
 var _mtick := 0.0
 var _warnung := false
+var _sterne: Array[Node3D] = []
+var _hab: Array[bool] = [false, false, false, false, false]
+var _fertig := false
+var _gesagt := false
 func _ready() -> void:
 	var b := Ent.glb("albbett"); add_child(b); for q: StaticBody3D in b.find_children("*", "StaticBody3D", true, false): q.add_to_group("glatt")
 	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = HALB * 2.0 + Vector2(0.3, 0.3); pm.subdivide_width = 1; m.mesh = pm; _boden = ShaderMaterial.new(); _boden.shader = load("res://shaders/flecken.gdshader"); _boden.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); m.material_override = _boden; m.position.y = 0.035; m.visibility_range_end = 60.0; add_child(m)
@@ -39,7 +46,13 @@ func _ready() -> void:
 	for i in 5:
 		var h := Ent.glb("schattenhand"); h.visible = false; add_child(h); _haende.append(h); var q := MeshInstance3D.new(); var d := CylinderMesh.new(); d.top_radius = 0.5; d.bottom_radius = 0.5; d.height = 0.02; d.radial_segments = 24; q.mesh = d; q.material_override = load("res://assets/materials/d_schatten.tres"); q.visible = false; add_child(q); _pfuetze.append(q)
 	for a: Array in MAUS: var w := Ent.glb("wollmaus"); add_child(w); _maus.append(w)
+	_fertig = Game.geloest("bodo"); var ke := Ent.glb("bodokette"); ke.position = KETTE; add_child(ke)
+	for i in STERNE.size():
+		var n := Ent.glb("bodostern"); add_child(n); _sterne.append(n); var o := OmniLight3D.new(); o.light_color = Color(1.0, 0.86, 0.5); o.omni_range = 2.2; o.light_energy = 0.9; o.position.y = -0.4; n.add_child(o); if _fertig: _hab[i] = true; _haengt(i)
 	_stell()
+## Platz an der Kordel
+func _haken(i: int) -> Vector3: var z := 2.6 - 1.3 * i; return KETTE + Vector3(0.0, -0.95 * (1.0 - pow(z / 3.6, 2.0)) - 0.10, z)
+func _haengt(i: int) -> void: _sterne[i].position = _haken(i); _sterne[i].rotation = Vector3(0, PI * 0.5, 0)
 func fleck(i: int) -> Vector3: return _fl[i]
 func drunter(q: Vector3) -> bool: return absf(q.x) < HALB.x + 0.3 and absf(q.z) < HALB.y + 0.3 and q.y < 5.5 and q.y > -1.0
 func _stell() -> void:
@@ -53,6 +66,7 @@ func _stell() -> void:
 	v.append(Vector4(-10.9, 0.0, 1.5, 0.3)); _boden.set_shader_parameter("fl", v); _nacht.set_shader_parameter("fl", v)      # bei Bodo steht noch eine kleine Lampe
 ## im Licht?
 func hell(q: Vector3) -> bool:
+	if _fertig: return true
 	if q.x > HALB.x - 0.7 or Vector2(q.x + 10.9, q.z).length() < 1.75 or Vector2(q.x, q.z).length() < 1.35: return true
 	for i in BAHN.size(): if Vector2(q.x - _fl[i].x, q.z - _fl[i].z).length() < BAHN[i][6] + 0.12: return true
 	return false
@@ -71,7 +85,7 @@ func _physics_process(dt: float) -> void:
 			_mtick = 0.5; if d.y > 0.75: p.bounce(2.2, "bounce", "jump2")
 			else: var s := Vector3(d.x, 0, d.z).normalized(); p.velocity = global_basis * s * 8.5 + Vector3.UP * 4.5; p._lock_air = 0.22; Sfx.at("plopp", n.global_position, -2, 0.1, 0.8)
 			Fx.burst("dust", n.global_position + Vector3.UP * 0.6, 0.8)
-	_mtick -= dt; if _zu: return
+	_mtick -= dt; _sterne_an(dt, p, q); if _zu: return
 	var unten := drunter(q) and Game.state == Game.State.PLAY and not p._dead; dunkel = minf(dunkel + dt, DUNKEL + 0.2) if unten and not hell(q) else maxf(0.0, dunkel - dt * 2.2); _greifen(q, dt); _boden.set_shader_parameter("greif", clampf(dunkel / DUNKEL, 0.0, 1.0)); _boden.set_shader_parameter("nilo", Vector2(q.x, q.z))
 	if dunkel >= DUNKEL + 0.05 and p.st not in [Nilo.S.LOCK, Nilo.S.HURT] and (q.y < 1.6 or dunkel > DUNKEL + 0.18): _holen(p)
 var _gr := 0.0
@@ -91,3 +105,17 @@ func _holen(p: Nilo) -> void:
 	var t := 0.0
 	while t < 0.3: t += get_physics_process_delta_time(); _greifen(to_local(p.global_position), get_physics_process_delta_time()); await get_tree().physics_frame
 	await Game.hud.iris_out(0.28); dunkel = 0.0; _gr = 0.0; _krumm = 0.0; _greifen(Vector3.ZERO, 1.0); p.teleport(to_global(Vector3(14.6, 0.1, 0.0)), global_rotation.y - PI * 0.5); p.st = Nilo.S.NORMAL; Game.cam.snap(global_rotation.y + PI * 0.5); _zu = false; Game.hud.iris_in(0.32); Game.level.merk_text("bett_hand")
+## Die Sterne liegen am Boden und wackeln; eingesammelt fliegen sie an Bodos Kordel
+func _sterne_an(dt: float, p: Nilo, q: Vector3) -> void:
+	var k := 0.32 if _fertig else 1.0; _nacht.set_shader_parameter("k_", lerpf(float(_nacht.get_shader_parameter("k_") if _nacht.get_shader_parameter("k_") != null else k), k, 1.0 - exp(-dt * 1.5)))
+	if not _fertig and not _gesagt and q.x < 13.0 and drunter(q): _gesagt = true; Game.level.merk_text("bodo_los")
+	for i in _sterne.size():
+		if _hab[i]: continue
+		var n := _sterne[i]; var w := sin(_t * 3.1 + i * 1.7); n.position = Vector3(STERNE[i].x, 1.15 + 0.10 * sin(_t * 2.2 + i), STERNE[i].y); n.rotation = Vector3(0, _t * 1.3 + i, 0.16 * w)
+		if Game.state == Game.State.PLAY and not _zu and not p._dead and Vector2(q.x - STERNE[i].x, q.z - STERNE[i].y).length() < 1.0 and q.y < 2.2: _nimm(i)
+func _nimm(i: int) -> void:
+	_hab[i] = true; var n := _sterne[i]; var z := _hab.count(true); Fx.burst("glow", n.global_position, 0.9); Sfx.play("sternschnuppe", -6, 0.0, 0.9 + 0.08 * z); Game.hud.zaehler(z, _sterne.size()); var a := n.position; var b := _haken(i); var t := create_tween()
+	t.tween_method(func(k: float) -> void: n.position = a.lerp(b, k) + Vector3.UP * 1.2 * sin(k * PI); n.rotation = Vector3(0, lerpf(0.0, PI * 2.5, k), 0), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE); t.tween_callback(func() -> void: _haengt(i); Sfx.at("blip", n.global_position, -4, 0.0, 1.4))
+	if z == _sterne.size(): _fertig = true; await get_tree().create_timer(1.0, false).timeout; Game.level.merk_text("bodo_fertig"); Sfx.play("bereit"); Fx.burst("konfetti", to_global(KETTE + Vector3(1.2, -0.4, 0)), 1.0); var bo := Game.level.get_node_or_null("Bodo") as Volk; if bo: bo.jubel(4.0)
+	if z == _sterne.size(): Game.level.fertig("bodo")
+	elif z == 1 or z == _sterne.size() - 1: Game.level.merk_text("bodo_noch", _sterne.size() - z)

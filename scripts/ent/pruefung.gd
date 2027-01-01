@@ -33,6 +33,8 @@ var _fv: Array[float] = [0, 0, 0, 0]
 var _platz: Array = [0, 1, 2, 3]
 var _ort: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _dreh := 0.0
+var _vier := false
+var _erklaert := 0.0
 var _liste: Array = []
 var _tafel: Node3D
 var _bild: Kreidebild
@@ -57,7 +59,7 @@ class Kreidebild:
 	func satz(t: String, o: Vector2, gr: int, c: Color, breit := -1.0) -> void: draw_string(f, o, t, HORIZONTAL_ALIGNMENT_LEFT if breit < 0.0 else HORIZONTAL_ALIGNMENT_CENTER, breit, gr, c)
 	func _draw() -> void:
 		# Gesicht: runde Brille, strenger Dutt, und der Mund redet mit
-		var o := Vector2(512, 128); bogen(o + Vector2(0, -10), Vector2(150, 112), -PI * 0.98, -PI * 0.02, W, 9.0, 34); bogen(o + Vector2(0, -126), Vector2(38, 26), 0.25, TAU - 0.35, W, 9.0); strich(PackedVector2Array([o + Vector2(-46, -132), o + Vector2(48, -112)]), Y, 10.0)
+		var o := Vector2(512, 118); bogen(o + Vector2(0, -10), Vector2(150, 112), -PI * 0.98, -PI * 0.02, W, 9.0, 34); bogen(o + Vector2(0, -126), Vector2(38, 26), 0.25, TAU - 0.35, W, 9.0); strich(PackedVector2Array([o + Vector2(-46, -132), o + Vector2(48, -112)]), Y, 10.0)
 		for s: float in [-1.0, 1.0]:
 			var e := o + Vector2(s * 58, -6); bogen(e, Vector2(44, 42), 0.1, TAU + 0.16, W, 9.0, 32); var h := 1.0 - lid
 			if lid > 0.8 or laune > 1.5: bogen(e + Vector2(0, 12), Vector2(20, 18), PI * 1.08, PI * 1.92, W, 10.0)
@@ -79,16 +81,17 @@ class Kreidebild:
 			var zl := gross.split("\n"); for i in zl.size(): satz(zl[i], Vector2(0, 330 + i * 92), 84, Y, 1024)
 			return
 		if frage == "": return
-		var z_ := frage.split("\n"); var rest := int(k * 40.0)
-		for i in z_.size(): satz(z_[i].left(maxi(rest, 0)), Vector2(40, 288 + i * 62), 62, W); rest -= z_[i].length()
+		var z_ := frage.split("\n"); var rest := int(k * 40.0); var fg := 90; for t in z_: fg = mini(fg, passt(t, 950.0, 90))
+		for i in z_.size(): satz(z_[i].left(maxi(rest, 0)), Vector2(40, (284 if z_.size() > 1 else 320) + i * 78), fg, W); rest -= z_[i].length()
 		if k > 0.9:
-			var gr := 66 if aw.all(func(a: String) -> bool: return a.length() <= 12) else 56
+			var drei := aw.size() == 3; var br := 262.0 if drei else 420.0; var gr := 80; for t: String in aw: gr = mini(gr, passt(t, br, 80))
 			for i in aw.size():
-				var q := Vector2(52 + 488 * (i % 2), 436 + 84 * (i / 2)); if aw.size() == 3: q = Vector2(44 + 326 * i, 462)
-				var c: Color = [R, B, G, Y][i]; var a := 0.35 if haken >= 0 and haken != i else 1.0; satz("ABCD"[i], q, 72, Color(c, a)); satz(aw[i], q + Vector2(52, 0), gr if aw.size() > 3 else (gr if aw.all(func(x: String) -> bool: return x.length() <= 9) else 46), Color(W, a))
-				if haken == i: strich(PackedVector2Array([q + Vector2(-34, -24), q + Vector2(-20, -2), q + Vector2(12, -62)]), G, 9.0)
-				if falsch == i: strich(PackedVector2Array([q + Vector2(-10, -20), q + Vector2(250, -26)]), R, 8.0)
-		if zeit > 0.0: strich(PackedVector2Array([Vector2(40, 560), Vector2(44 + 940 * zeit, 562)]), R if zeit < 0.3 else B, 11.0)
+				var q := Vector2(40 + 330 * i, 488) if drei else Vector2(44 + 492 * (i % 2), 446 + 82 * (i / 2)); var c: Color = [R, B, G, Y][i]; var a := 0.35 if haken >= 0 and haken != i else 1.0; satz("ABCD"[i], q, 84, Color(c, a)); satz(aw[i], q + Vector2(56, 0), gr, Color(W, a))
+				if haken == i: strich(PackedVector2Array([q + Vector2(-30, -24), q + Vector2(-14, -2), q + Vector2(20, -66)]), G, 11.0)
+				if falsch == i: strich(PackedVector2Array([q + Vector2(-10, -22), q + Vector2(240, -28)]), R, 9.0)
+		if zeit > 0.0: strich(PackedVector2Array([Vector2(40, 566), Vector2(44 + 940 * zeit, 568)]), R if zeit < 0.3 else B, 11.0)
+	## Schriftgroesse, mit der ein Satz in die Breite passt
+	func passt(t: String, breit: float, gr: int) -> int: var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x; return gr if w <= breit else int(gr * breit / w)
 # ---------------------------------------------------------------- Aufbau
 func _ready() -> void:
 	add_child(Ent.glb("tintenwanne")); var m := MeshInstance3D.new(); var d := CylinderMesh.new(); d.top_radius = 7.66; d.bottom_radius = 7.66; d.height = 0.02; d.radial_segments = 64; m.mesh = d; var tm := ShaderMaterial.new(); tm.shader = load("res://shaders/tinte.gdshader"); tm.set_shader_parameter("noise_t", load("res://assets/textures/noise.png")); m.material_override = tm; m.position.y = 0.60; add_child(m)
@@ -137,27 +140,27 @@ func schwer() -> Array:
 func _naechste() -> void:
 	var pool: Array = leicht() if nr < 3 else (mittel() if nr < 6 else schwer()); pool = pool.filter(func(q: Frage) -> bool: return not q.t in _liste); frage = pool[randi() % pool.size()]; _liste.append(frage.t); var n := 3 if nr < 3 else 4
 	antwort = frage.f.slice(0, n - 1); richtig = randi() % n; antwort.insert(richtig, frage.r); z = Z.FRAGE; _uhr = ZEIT[nr]; _bild.k = 0.0; _bild.frage = frage.t; _bild.aw = antwort; _bild.nr = nr + 1; _bild.gross = ""; _bild.haken = -1; _bild.falsch = -1; _bild.laune = 0.0; _schw = 2.4
-	_mat.set_shader_parameter("spiegel", 1.0 if nr == 7 else 0.0); _platz = [0, 1, 2, 3]; if nr >= 4: _platz.shuffle()
+	_mat.set_shader_parameter("spiegel", 1.0 if nr == 7 else 0.0); _vier = nr >= 3; _platz = [0, 1, 2, 3]; if nr >= 4: _platz.shuffle()
 	_tausch = 3.2 if nr == 8 else -1.0
 	for i in 4: _will[i] = 1.0 if i < n else 0.0; if _hoch[i] < 0.05: _ort[i] = _stelle(i)
 	Sfx.at("kreide", _tafel.global_position, -6, 0.05)
 func _stelle(i: int) -> Vector3:
-	if nr < 3: return ORTE3[mini(_platz[i], 2)]
+	if not _vier: return ORTE3[mini(_platz[i], 2)]
 	return (ORTE4[_platz[i]] as Vector3).rotated(Vector3.UP, _dreh)
 # ---------------------------------------------------------------- Ablauf
 func los() -> void:
-	z = Z.FRAGE; nr = 0; fehler = 0; _letzt = -1; _liste = []; _dreh = 0.0; _bild.fehler = 0; Sfx.at("gong", _tafel.global_position, -3, 0.0, 1.3); Game.cam.fest = kamera; _kam = 0.0; Game.level.merk_text("test_los"); _naechste()
+	z = Z.FRAGE; nr = 0; fehler = 0; _letzt = -1; _liste = []; _dreh = 0.0; _bild.fehler = 0; Sfx.at("gong", _tafel.global_position, -3, 0.0, 1.3); Game.cam.fest = kamera; _kam = 0.0; Game.hint.emit(""); _naechste()
 ## Wer steht wo? -1 = auf keinem Feld
 func feld(q: Vector3) -> int:
 	for i in 4: var d := q - _felder[i].position; if _hoch[i] > 0.5 and absf(d.x) < 1.85 and absf(d.z) < 1.85 and d.y > -0.4 and d.y < 3.2: return i
 	return -1
 func _pruefen(f: int) -> void:
-	z = Z.AUS; _ruhe = 2.1; _bild.k = 1.0; _bild.haken = richtig; _bild.zeit = 0.0; for i in 4: _will[i] = 1.0 if i == richtig else 0.0
+	z = Z.AUS; _ruhe = 2.1; _bild.k = 3.0; _bild.haken = richtig; _bild.zeit = 0.0; for i in 4: _will[i] = 1.0 if i == richtig else 0.0
 	if f == richtig: _bild.laune = 1.0; Sfx.play("richtig", -2); Fx.burst("spark", _felder[richtig].global_position + Vector3.UP * 0.6, 1.0); _ruhe = 1.3
 	else: fehler += 1; _bild.falsch = f; _bild.laune = -1.0; _bild.fehler = fehler; Sfx.play("falsch", -2)
 	_letzt = richtig; nr += 1; _malen()
 func _fertig() -> void:
-	z = Z.ENDE; Game.cam.fest = Callable(); Game.cam.snap(global_rotation.y); Game.hud.uhr(0.0); _grund(); Sfx.play("bereit"); Fx.burst("konfetti", _tafel.global_position + global_basis.z * 2.0 + Vector3.UP * 5.0, 1.6); Game.level.merk_text("test_eins", fehler); Game.level.fertig("pruefung")
+	var fe := fehler; z = Z.ENDE; Game.cam.fest = Callable(); Game.cam.snap(global_rotation.y); Game.hud.uhr(0.0); _grund(); Sfx.play("bereit"); Fx.burst("konfetti", _tafel.global_position + global_basis.z * 2.0 + Vector3.UP * 5.0, 1.6); Game.level.merk_text("test_eins", fe); Game.level.fertig("pruefung")
 func _abbruch(text := "") -> void:
 	Game.hud.uhr(0.0); Game.cam.fest = Callable(); for s in _sch: s.t = -1.0; s.n.visible = false; s.s.visible = false
 	_grund(); if text != "": Game.level.merk_text(text)
@@ -181,7 +184,9 @@ func _physics_process(dt: float) -> void:
 	if Game.state != Game.State.PLAY: return
 	_gesicht(dt, q); _kam = minf(1.0, _kam + dt * 1.2)
 	match z:
-		Z.RUHE: if absf(q.x - BANK.x) < 1.6 and absf(q.z - BANK.z - 1.0) < 2.2 and q.y > 0.75 and q.y < 2.3 and p.is_on_floor() and p.st == Nilo.S.NORMAL: los()
+		Z.RUHE:
+			_erklaert -= dt; if w < 19.0 and q.z > 9.0 and q.y < 3.0 and _erklaert <= 0.0: _erklaert = 25.0; Game.level.merk_text("test_los")
+			if absf(q.x - BANK.x) < 1.6 and absf(q.z - BANK.z - 1.0) < 2.2 and q.y > 0.75 and q.y < 2.3 and p.is_on_floor() and p.st == Nilo.S.NORMAL: los()
 		Z.FRAGE:
 			_bild.k = minf(3.0, _bild.k + dt * 2.2); _uhr -= dt; _bild.zeit = clampf(_uhr / ZEIT[nr], 0.0, 1.0); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; _bild.queue_redraw(); _schwaemme(dt, p, q)
 			var n := ceili(_uhr); if n <= 3 and n < ceili(_uhr + dt) and n > 0: Sfx.play("tick", -5, 0.0, 1.0)
@@ -211,6 +216,6 @@ func _schwaemme(dt: float, p: Nilo, q: Vector3) -> void:
 	for s in _sch:
 		if s.t < 0.0: continue
 		s.t += dt / 1.15; var k := s.t; s.n.position = s.von.lerp(s.nach, k) + Vector3.UP * 4.2 * 4.0 * k * (1.0 - k) * 0.6; s.n.rotation = Vector3(_t * 7.0, _t * 3.0, 0.0); s.s.position = Vector3(s.nach.x, OBEN + 0.05, s.nach.z); s.s.scale = Vector3(1, 1, 1) * lerpf(0.35, 1.0, k)
-		var d := q + Vector3.UP * 0.6 - s.n.position; if d.length() < 1.25 and Game.state == Game.State.PLAY: p.hurt(to_global(Vector3(s.n.position.x, q.y, s.n.position.z - 0.6)), 6.0); k = 1.0
+		var d := q + Vector3.UP * 0.6 - s.n.position; if d.length() < 1.15 and Game.state == Game.State.PLAY and not p._dead: k = 1.0; var st := Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.15 else Vector3.BACK; p.bounce(1.4, "bounce", "hurt"); p.velocity += global_basis * st * 8.0; p._lock_air = 0.3; Game.cam.shake(0.3); Game.buzz(60, 0.8); Sfx.play("hurt", -6)      # kein Herz weg, aber er fliegt vom Feld
 		if k >= 1.0: s.t = -1.0; s.n.visible = false; s.s.visible = false; Fx.burst("splash", to_global(s.n.position), 0.7); Sfx.at("plopp", to_global(s.n.position), -2, 0.1, 0.7)
 func w_(q: Vector3) -> float: return Vector2(q.x, q.z).length()

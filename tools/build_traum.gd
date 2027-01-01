@@ -177,7 +177,7 @@ func mond() -> void:
 func albtraum() -> void:
 	laterne("Albtraum", "Albtraum-Ecke", g(-102.6, -47.6), 0.0); laterne("TagNacht", "Tag und Nacht", g(-118.4, -97.6), PI)
 	# 1 Unter dem Bett
-	var be := Vector3(-124.0, 12.0, -66.0); ent(Unterbett.new(), "Unterbett", be); licht("alb1", be + Vector3(-10.9, 1.3, -0.55)); ent(s(Volk.new(), {"form": 22, "wer": "Bodo", "rolle": "bodo", "laune": "idle"}), "Bodo", be + Vector3(-10.7, 0.03, 1.1), 90)
+	var be := Vector3(-124.0, 12.0, -66.0); ent(Unterbett.new(), "Unterbett", be); licht("alb1", be + Vector3(-10.9, 1.3, -0.55), "bodo"); ent(s(Volk.new(), {"form": 22, "wer": "Bodo", "rolle": "bodo", "laune": "idle"}), "Bodo", be + Vector3(-10.7, 0.03, 1.1), 90)
 	for i in 5: for j in 3: belegt.append(Vector3(be.x - 10.0 + i * 5.0, 4.0, be.z - 5.0 + j * 5.0))
 	# 2 Der lange Flur
 	var wo := Vector3(-700, -300, 0); ent(s(Langerflur.new(), {"gruppe": "alb2"}), "Langerflur", wo); var o := g(-87.2, -59.5); ent(s(Traumtuer.new(), {"nr": 4, "raum": "Langerflur"}), "Traumtuer4", o, -56); licht("alb2", wo + Vector3(0, 1.35, -6.0), "flur"); s(lvl.get_child(lvl.get_child_count() - 1), {"tuer": o + Vector3.UP * 1.6}); belegt.append(Vector3(o.x, 3.0, o.z))
