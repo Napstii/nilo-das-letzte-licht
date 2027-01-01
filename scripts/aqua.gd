@@ -101,7 +101,7 @@ func rede(v: Volk) -> String:
 			if not _hat("ober1"): return "Siehst du die Reifen da draußen? Da springt man\ndurch. Einer nach dem anderen und ohne Trödeln!"
 			return "Hupen ist verboten, Regel drei! Na gut.\nBei dir mach ich eine Ausnahme." if n < 20 else "Ich pfeife heute mal gar nicht.\nEs macht ja keiner mehr was falsch."
 		"gluck":
-			if bereit(): return "Zwanzig Lichter! Und Oktavia auch! Ich muss sofort\ndie Pumpen, blubb, wo ist der Schalter?"
+			if bereit(): nach_licht(0); return "Zwanzig Lichter! Und Oktavia auch! Ich muss sofort\ndie Pumpen, blubb, wo ist der Schalter?"
 			if fest: return "Alles läuft! Ich hab sogar den Helm dicht gekriegt,\nguck! ... Blubb. Fast." if not alle else "Dreiunddreißig! So klar war das Wasser nicht mal,\nals es noch, blubb, im Hahn war!"
 			if not hupe: return "Frau Tonkrug-Schmidt, unten, im Kiesgarten, die weiß,\nwo was zum Hupen liegt! Blubb. Moment, mein Helm\nist schon wieder voll."
 			if ruhig: return "Oktavia ist ja gar nicht böse! Jetzt noch %s,\ndann springen die Pumpen wieder an." % _fehlt(NOETIG - n)

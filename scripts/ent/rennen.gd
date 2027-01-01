@@ -54,7 +54,7 @@ func _physics_process(dt: float) -> void:
 		Z.ZAEHLT: _zaehlt(p, dt)
 		Z.LAEUFT: _rennt(p, dt)
 func _los(p: Nilo) -> void:
-	st = Z.ZAEHLT; _still = 0.0; runde = 1 if geschafft(0) else 0; dran = 0; zeit = 0.0; ts = 0.0; p.stop_all(); p.st = Nilo.S.LOCK; p.velocity = Vector3.ZERO; _alt = p.global_position; _t = 0.0; _zeig(); _ta.play("aufziehen"); Sfx.at("aufziehen", _tu.global_position, -3, 0.0)
+	st = Z.ZAEHLT; _still = 0.0; runde = 1 if geschafft(0) else 0; dran = 0; zeit = 0.0; ts = 0.0; p.stop_all(); p.st = Nilo.S.LOCK; p.velocity = Vector3.ZERO; _alt = p.global_position; _t = 0.0; _zeig(); _ta.play("aufziehen"); Sfx.at("ratchet", _tu.global_position, -3, 0.0)
 func _zaehlt(p: Nilo, dt: float) -> void:
 	var o := start + Basis(Vector3.UP, blick) * Vector3(-1.6, -Schwimmen.MITTE, 0); p.global_position = p.global_position.lerp(o, 1.0 - exp(-dt * 7.0)); p.yaw = lerp_angle(p.yaw, blick, 1.0 - exp(-dt * 9.0)); p.visual.rotation = Vector3(0, p.yaw, 0); p.play("schwimm_ruhe", 0.2); if _t < 0.1: Game.cam.snap(blick + PI)
 	var n := int(_t / 0.75); var v := int((_t - dt) / 0.75); if n != v or _t <= dt: if n < 3: Sfx.play("tick", 0, 0.0, 0.9); Game.hud.rennen(str(3 - n), "")

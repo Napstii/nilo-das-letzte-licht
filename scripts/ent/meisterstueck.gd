@@ -136,7 +136,7 @@ func _ende(ja: bool) -> void:
 	if p.schwimm.wand == _wand: p.schwimm.wand = null
 	if Game.cam.fest == Callable(self, "_kamera"): Game.cam.fest = Callable(); Game.cam.snap(0.0); Game.cam.pitch = -0.22
 	_weg(); Game.hud.rennen("", ""); var t := create_tween(); t.tween_property(_musik, "volume_db", -50.0, 1.2); t.tween_callback(_musik.stop); Sfx.music(Game.level.lied, 2.0)
-	if ja: chef()._play("jubel"); Sfx.play("win", -2); Game.level.fertig("meisterstueck"); get_tree().create_timer(6.0, false).timeout.connect(func() -> void: z = Z.RUHE; chef()._play("stolz"))
+	if ja: chef()._play("jubel"); Sfx.play("richtig", -2); Game.level.fertig("meisterstueck"); get_tree().create_timer(6.0, false).timeout.connect(func() -> void: z = Z.RUHE; chef()._play("stolz"))
 	else: chef()._play("stolz"); Game.level.merk_text("meister_ab")
 func _process(dt: float) -> void: _bild(dt)
 func _bild(dt: float) -> void:

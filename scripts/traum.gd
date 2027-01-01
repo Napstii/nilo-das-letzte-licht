@@ -91,7 +91,7 @@ func rede(v: Volk) -> String:
 	var fest := Game.flags.has("traum_fest"); var ruhig := _hat("bett1"); var schirm := "schirm" in Game.aufsaetze
 	match v.rolle:
 		"koernchen":
-			if bereit(): return "Mit der Königin sind es zwanzig Lichter!\nIch hol nur schnell meinen Sand."
+			if bereit(): nach_licht(0); return "Mit der Königin sind es zwanzig Lichter!\nIch hol nur schnell meinen Sand."
 			if fest: return "Zwanzig Uhr schlafen, sieben Uhr aufstehen.\nDazwischen habe ich endlich auch mal frei." if n < Lichter.zahl(welt) else "Dreiunddreißig von dreiunddreißig Birnen sind weg!\nDas trage ich mit Goldstift in den Plan ein."
 			if not schirm: return "In der Kiste da drüben im Westen liegt mein Nachtschirm.\nNimm ihn ruhig, ich hab ihn sowieso nur dreimal benutzt."
 			if ruhig: return "Die Königin schläft! Jetzt noch %s,\ndann kann ich endlich wieder Sand streuen." % _fehlt(NOETIG - n)

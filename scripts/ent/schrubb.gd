@@ -164,7 +164,7 @@ func _treffer(p: Nilo, ab: Vector2) -> void:
 	_an.zeig(false); _an = null; _v = -d * 13.0; _los(Z.TREFF); if leben <= 0: _sieg(); return
 	Game.level.merk_text("schrubb_treffer", leben); for q in naepfe: q.zeig(true); q.seife = 0.0
 func _sieg() -> void:
-	z = Z.FERTIG; _t = 0.0; Game.player.schwimm.wand = null; Game.hud.boss(false, 0); Sfx.music(Game.level.lied, 1.2); Sfx.at("win", mitte(), 0) if false else Sfx.at("richtig", mitte(), 2); for q in naepfe: q.zeig(false)
+	z = Z.FERTIG; _t = 0.0; Game.player.schwimm.wand = null; Game.hud.boss(false, 0); Sfx.music(Game.level.lied, 1.2); Sfx.at("richtig", mitte(), 2); for q in naepfe: q.zeig(false)
 	_dr.rotation.z = wrapf(_dr.rotation.z, -PI, PI); Fx.burst("konfetti", mitte(), 1.6); Game.level.merk_text("schrubb_matt"); create_tween().tween_method(_putz, 0.0, 1.0, 1.6); await get_tree().create_timer(1.9, false).timeout; _kamera_los(); if not Game.geloest("schrubb"): Game.level.fertig("schrubb")
 ## Ein letzter Schwung von links nach rechts, und die ganze Scheibe ist blank
 func _putz(k: float) -> void: _bild.fill_rect(Rect2i(0, 0, int(_bild.get_width() * k), _bild.get_height()), Color.WHITE); _tex.update(_bild)

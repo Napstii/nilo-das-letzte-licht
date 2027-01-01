@@ -26,7 +26,7 @@ func hupe(_v: Vector3, _d2: float) -> void: _raus()
 func hit(_kind: String, _by: Node3D) -> void: _raus()
 func _raus() -> void:
 	if gefunden: return
-	gefunden = true; remove_from_group("hupbar"); remove_from_group("hittable"); var l := liste().duplicate(); l.append(nr); Game.flags["kraken"] = l; Game.save_game(); Sfx.at("notice", mitte(), 0, 0.0, 1.5); Sfx.at("plustern", mitte(), -5, 0.1, 1.5); Fx.burst("blubber", mitte(), 2.4); Fx.burst("spark", mitte(), 1.0)
+	gefunden = true; remove_from_group("hupbar"); remove_from_group("hittable"); var l := liste().duplicate(); l.append(nr); Game.flags["kraken"] = l; Game.save_game(); Sfx.at("alert", mitte(), 0, 0.0, 1.5); Sfx.at("plustern", mitte(), -5, 0.1, 1.5); Fx.burst("blubber", mitte(), 2.4); Fx.burst("spark", mitte(), 1.0)
 	_a.play("jubel"); var t := create_tween().set_parallel(); t.tween_property(_k, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_property(_k, "position:y", hoch + 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_property(_d, "scale", Vector3.ONE * gross, 0.2)
 	var p := Game.player; if p: var d := p.global_position - global_position; _k.rotation.y = atan2(d.x, d.z) - rotation.y
 	Game.level.tarnung_auf(nr, l.size()); Game.hud.zaehler(l.size(), WER.size())

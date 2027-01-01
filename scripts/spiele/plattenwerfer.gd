@@ -54,7 +54,7 @@ func _lauf(dt: float) -> void:
 		var d: float = (k.sb as Standbild).dt(dt); k.x += k.d * 2.6 * d; var n: Node3D = k.n; if absf(k.x - seite(k.i) * 1.0) > 6.0: k.d = -signf(k.x - seite(k.i) * 1.0)
 		n.position = Vector3(k.x, hoch(k.i, k.x), 0); n.rotation.y = k.d * PI * 0.5; (n.find_child("AnimationPlayer", true, false) as AnimationPlayer).speed_scale = 1.0 if d > 0.0 else 0.0
 		if d > 0.0 and Vector2(l.x - k.x, l.y + 0.5 - n.position.y - 0.6).length() < 0.95:
-			if l.y > n.position.y + 0.75 and p.velocity.y < 0.0: p.bounce(2.6); Fx.burst("pixel", n.global_position + Vector3.UP * 0.5, 1.2); Sfx.play("squash"); k.x = seite(k.i) * 7.0; k.d = -seite(k.i)
+			if l.y > n.position.y + 0.75 and p.velocity.y < 0.0: p.bounce(2.6); Fx.burst("pixel", n.global_position + Vector3.UP * 0.5, 1.2); Sfx.play("stomp"); k.x = seite(k.i) * 7.0; k.d = -seite(k.i)
 			else: treffer(); return
 func _kletter(p: Nilo, l: Vector3, dt: float) -> void:
 	var ziel := hoch(_kl + 1, leiter(_kl)); var e := eingabe(); var r := -e.y if absf(e.y) > 0.3 else (1.0 if Game.gedrueckt("up") else (-1.0 if Game.gedrueckt("down") else 0.0)); l.y += r * 5.6 * dt; l.x = move_toward(l.x, leiter(_kl), dt * 4.0); l.z = move_toward(l.z, -0.25, dt * 3.0)

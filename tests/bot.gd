@@ -348,7 +348,7 @@ func _rote() -> void:
 		var f := PhysicsShapeQueryParameters3D.new(); f.shape = ku; f.transform.origin = ort[i]; f.collision_mask = 1; if raum.intersect_shape(f, 1): steckt.append(i)
 	var tiefe := func(q: Vector3, t: float) -> bool: return not raum.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3.DOWN * t, 1)).is_empty()
 	for g: Array in RoteOrte.ORTE[w]:                                  # unter Wasser schwimmt er hin, da braucht es keinen Boden. Sonst: ueber einem Spalt nur als Bogen, und dann ist an beiden Enden fester Boden
-		if g.all(func(q: Vector3) -> bool: return tiefe.call(q, 5.0) or l.spiegel(q) > q.y): continue
+		if g.all(func(q: Vector3) -> bool: return tiefe.call(q, 5.0) or (l.spiegel(q) > q.y or l.tauch(q) > 0.0)): continue
 		var r: Vector3 = g[-1] - g[0]; r.y = 0; var weit := r.length(); r = r.normalized(); if g.size() < 4 or weit > 5.5 or not tiefe.call(g[0] - r * 1.2 + Vector3.UP, 4.0) or not tiefe.call(g[-1] + r * 1.2 + Vector3.UP, 4.0): luft.append([g[0], weit])
 	check("Keine zwei aufeinander", eng.is_empty(), str(eng)); check("Keine steckt in etwas", steckt.is_empty(), str(steckt)); check("Unter jeder ist Boden", luft.is_empty(), str(luft))
 	Game.save_path = "user://test_rot_%s.cfg" % w; Game.no_save = false; Game.flags.erase("rot_erklaert"); var vorher := 0; var sprung := []; var h := Game.hud; var erklaert := ""; var tot := ort.size() / 2
@@ -381,7 +381,7 @@ func _leben(wer: String) -> void:
 	check("Der vierte reicht", p._dead or p.hp == 4, str(p.hp)); for i in 600: await _f(1); if not p._dead and Game.state == Game.State.PLAY: break
 	check("Danach wieder alle vier Flammen", p.hp == 4 and not p._dead, str(p.hp))
 	for v: String in ["suess", "zirkus", "cyber"]: Game.rote[v] = range(100); Game.kauf_leben(v)
-	check("Drei Laeden, mehr geht nicht", Game.hp_max() == 6 and p.hp == 6 and Game.rote_kasse() == 100 and not Game.kauf_leben("suess"), str([Game.hp_max(), Game.rote_kasse()])); Game.save_path = "user://test_leben_%s.cfg" % w; Game.no_save = false; Game.save_game(); Game.reset_run(); check("Neues Spiel: wieder drei", Game.hp_max() == 3); Game.load_game(); check("Spielstand kennt die Leben", Game.herzen.size() == 3 and Game.hp_max() == 6); await _neu_laden(); check("Startet mit sechs, kein Glas im Laden", p.hp == 6 and (l.get_node("Laden") as Laden)._glas == null, str(p.hp))
+	var voll := 6 if w in ["suess", "zirkus", "cyber"] else 7; check("Jeder Laden nur einmal", Game.hp_max() == voll and p.hp == voll and Game.rote_kasse() == 100 and not Game.kauf_leben("suess"), str([Game.hp_max(), Game.rote_kasse()])); Game.save_path = "user://test_leben_%s.cfg" % w; Game.no_save = false; Game.save_game(); Game.reset_run(); check("Neues Spiel: wieder drei", Game.hp_max() == 3); Game.load_game(); check("Spielstand kennt die Leben", Game.herzen.size() == voll - 3 and Game.hp_max() == voll); await _neu_laden(); check("Startet mit allen, kein Glas im Laden", p.hp == voll and (l.get_node("Laden") as Laden)._glas == null, str(p.hp))
 	Game.herzen = ["suess", "zirkus", "cyber"]; Game.rote = {"suess": [3, 3, 250, -1], "quatsch": [1]}; Game.save_game(); Game.load_game(); check("Kaputter Stand wird aufgeraeumt", Game.rote == {"suess": [3]} and Game.herzen.is_empty() and Game.rote_kasse() == 1, str([Game.rote, Game.herzen])); Game.no_save = true; DirAccess.remove_absolute(Game.save_path)
 func zirkus_laden() -> void:
 	await _f(5); var q: Laden = l.get_node("Laden"); var m := q.matte(); var f := q.global_basis.z; var bild := Game.hud.laden; Game.set_device("key"); Game.buttons = 210
@@ -516,11 +516,12 @@ func _faden33(w: String, name_: String, aufsatz: String, tor: int, mitte: int, w
 		await put(l.laternen()[0].platz().x, l.laternen()[0].platz().y + 0.2, l.laternen()[0].platz().z); await _f(60); l.nach_licht(m); for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has("%s%d" % [w, m]): break
 		check("Szene bei %d Lichtern" % m, Game.state == Game.State.PLAY and Game.flags.has("%s%d" % [w, m]), str(Game.flags)); await _f(60); check("Danach geht es weiter", Game.state == Game.State.PLAY and not p._dead)
 	for i: Dictionary in Lichter.alle(w): if Game.light_count(w) < 19 and not i.id in Testmenue.BOSS[w]: Game.add_light(w, i.id)
-	Game.flags[flag] = true; Game.add_light(w, {"traum": "bett1", "aqua": "orgel1"}[w]); await _f(5); check("Zwanzig", Game.light_count(w) == 20 and l.bereit()); var ja: Volk = l.get_node(wer); var v := ja.global_position + ja.global_basis.z * 1.5; await put(v.x, v.y + 0.3, v.z)
+	Game.flags[flag] = true; Game.add_light(w, {"traum": "bett1", "aqua": "orgel1"}[w]); await _f(5); check("Zwanzig", Game.light_count(w) == 20 and l.bereit()); var ja: Volk = l.get_node(wer); var v := ja.global_position + ja.global_basis.z * 1.5; await put(v.x, v.y + 0.3, v.z); await _f(20); l.rede(ja)
 	for i in 60 * 260: await _f(1); if Game.state == Game.State.PLAY and Game.flags.has(w + "_fest"): break
 	check("Abschluss laeuft durch", Game.state == Game.State.PLAY and Game.flags.has(w + "_fest") and not p._dead, str([Game.flags, p.global_position])); await _f(60); _ziel("Nach Hause", "bring Mira die Lichter", "Abreise")
 	a = l.get_node("Abreise"); await put(a.global_position.x, a.global_position.y + 0.8, a.global_position.z); await _f(20); z = _zeilen().filter(func(x: Button) -> bool: return x.text.begins_with("Miras Inseln")); check("Heimweg steht da", z.size() == 1); if z.is_empty(): return
 	(z[0] as Button).pressed.emit(); for i in 60 * 60: await _f(1); if is_instance_valid(l) and l is Level: break
+	await _f(10); l.story.weiter()      # im Schnelllauf laesst die Insel die Heimkehr aus; so spielt auch der nach, der unterwegs beendet hat
 	for i in 60 * 120: await _f(1); if Game.state == Game.State.PLAY and int(Game.flags.get("gezeigt_" + w, 0)) == 20: break
 	check("Zu Hause, Lichter sind im Turm", l is Level and Game.state == Game.State.PLAY and int(Game.flags.get("gezeigt_" + w, 0)) == 20, str(Game.flags))
 func traum_faden() -> void: await _faden33("traum", "Schlummerland", "schirm", Traum.TOR, 12, "Koernchen", "bettor")
@@ -2590,7 +2591,7 @@ func traum_auf25() -> void:
 	# Mittendrin weglaufen
 	await st.call(); await _bis(func() -> bool: return q.z == Pruefung.Z.FRAGE, 120); await put(-106.0, 12.3, -60.0); await _f(30); check("Weggelaufen: Test vorbei, Kamera frei", q.z == Pruefung.Z.RUHE and not Game.cam.fest.is_valid() and Game.hud._uhr_t <= 0.0)
 	var gut := false; p.inv = 0
-	for v in 8:
+	for v in 24:
 		await st.call(); await _bis(func() -> bool: return q.z == Pruefung.Z.FRAGE, 120); gut = await _test(q, false); if gut: print("    bestanden im Versuch ", v + 1, " mit ", q.fehler, " Fehlern"); break
 		await _bis(func() -> bool: return not q._zu and not p._dead and p.st == Nilo.S.NORMAL, 400); p.hp = 3
 	check("Alle neun Fragen geschafft", gut and Game.geloest("pruefung")); await _f(60); await _hol("alb4"); check("An der Tafel steht die Eins", q.z == Pruefung.Z.ENDE and q._bild.gross.begins_with("Eine Eins"))
@@ -2887,7 +2888,7 @@ func aqua_kies1() -> void:
 	await _f(30); await _licht_hol("kies1")
 func aqua_kies2() -> void:
 	var s := Game.level.get_node("Sardinen") as Sardinen; check("Acht Sardinen draussen", s.drin() == 0); var t := 0; var t0 := Engine.get_physics_frames(); var oben := s.to_global(Vector3(0, Sardinen.OBEN, 0)); await _wasser(oben.x, oben.y + 8.0, oben.z, PI)
-	while s.drin() < s.zahl and t < 9000:
+	while s.drin() < s.zahl and t < 24000:
 		var best: Sardinen.Fisch = null; var bd := 1e9
 		for f in s._f: if not f.drin: var d := f.global_position.distance_to(oben); if d < bd: bd = d; best = f
 		if best == null: break

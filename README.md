@@ -1,6 +1,6 @@
 # Nilo – Das letzte Licht
 
-3D-Platformer, gebaut mit Godot 4.8: das Vorspiel auf Miras Inseln und drei große Welten, das Süße Paradies, der Zirkus Absurdio und die Bin-Bin-Insel.
+3D-Platformer, gebaut mit Godot 4.8: das Vorspiel auf Miras Inseln und fünf große Welten: das Süße Paradies, der Zirkus Absurdio, die Bin-Bin-Insel, das Schlummerland und Aquarialand.
 
 Hauptfassung ist **Windows** (Forward+-Renderer). Die **Android**-Fassung entsteht aus demselben Projekt und wird bei jedem Build mitgebaut, beide haben also immer denselben Stand.
 
@@ -12,17 +12,20 @@ Danach braucht der Leuchtturm neue Glühbirnen für seine große Lichterkette. N
 - **Süßes Paradies**: offene Welt mit 24 Lichtenergien, vom Strand über Lebkuchendorf, Wattewald, Geleehügel und Schokoladenwerk bis auf die Torte. Zehn reichen für den Leuchtturm, die anderen kann man zusätzlich suchen. Bei Herrn Süßholz im Dorf gibt es für Knöpfe ein Lakritz-Hütchen und eine Schoko-Bemalung. An- und ausgezogen wird im Kleiderschrank, der über die Karte aufgeht.
 - **Zirkus Absurdio**: offene Welt mit 30 Lichtenergien, zwölf braucht man für die Geschichte. Am Anfang ist alles dunkel, mit jedem Licht gehen Lampen, Karussells und Musik wieder an. Es gibt Rätsel, Sprungstrecken, Jahrmarktbuden und den Springteufel Kasimir im großen Zelt. Frau Flicken verkauft einen Clownshut mit Bommeln und die passende Bemalung.
 - **Bin-Bin-Insel**: offene Welt in einer dicken Wolke, geformt wie eine 1 und eine 0. In der Mitte der 0 liegt die Großstadt Electri\*CITY mit Hochbahn, Dächern und Spielhalle, dazwischen der Glitch-Ecksee. 38 Lichtenergien, 16 braucht man für die Geschichte: Sprungstrecken, Rätsel, Zeitrennen, vier Spielautomaten, ein flaches Pixelspiel an der Hauswand und eine Tastatur, auf der man durch Springen tippt. Einige Lichter gehen nur mit den Aufsätzen aus den früheren Welten. Ganz oben auf dem Serverturm sitzt Kopirr, der alles nachmacht. Bei Herrn Rausch gibt es leuchtende Kopfhörer und eine Pixel-Bemalung.
+- **Schlummerland**: eine Welt aus Kissen, Decken und Wolken, in der niemand mehr schlafen kann. 33 Lichtenergien, 20 braucht man für die Geschichte. Der Nachtschirm trägt Nilo über weite Lücken und hilft gegen die Kissen-Königin.
+- **Aquarialand**: ein riesiges Aquarium mitten im Meer, fast alles spielt unter Wasser. Nur hier kann Nilo schwimmen. Auch hier sind es 33 Lichtenergien und 20 für die Geschichte. Mit der Blubberhupe wirft Nilo der Krake Oktavia ihre Töne zurück.
+- **Freie Wahl**: Nach der Bin-Bin-Insel sucht man sich aus, ob es zuerst ins Schlummerland oder nach Aquarialand geht.
 - **N0L1**: ein kleiner Werkzeugroboter, der am Weg ins Lebkuchendorf liegt. In jeder Welt findet sich ein Aufsatz für N0L1, benutzen kann man immer nur einen. Der erste ist der Kugelspucker: acht Kaugummis, die langsam nachkommen. Damit lässt sich über die Schulter zielen. Der Beißer oben auf der Torte hat Schwachstellen, die erst verklebt werden müssen, bevor ihm etwas wehtut. Der zweite, die Klatschhand aus dem Zirkus, packt Ringe, Kisten und Kurbeln und zieht Nilo hin oder die Sachen her. Der dritte ist der Zeitlupen-Knopf von der Bin-Bin-Insel: Er hält ein Ding für ein paar Sekunden an, auch mitten in der Luft. Noch einmal drücken gibt es wieder frei, dann ist der Knopf auch schneller wieder bereit.
-- **Rote Münzen**: In jeder Welt sind 100 versteckt. In jedem der drei Läden gibt es für 100 Stück einmal ein Extra-Leben, das für immer bleibt. Fehlen in einer Welt nur noch zehn, zeigen Karte und Minimap, wo sie liegen.
+- **Rote Münzen**: In jeder Welt sind 100 versteckt. In jedem Laden gibt es für 100 Stück einmal ein Extra-Leben, das für immer bleibt. Fehlen in einer Welt nur noch zehn, zeigen Karte und Minimap, wo sie liegen.
 - **Minimap**: oben rechts, dreht sich mit oder zeigt immer nach Norden, lässt sich in den Einstellungen auch ausschalten. Gekaufte Tipps wählt man auf der Karte aus, dann stehen sie auf der Minimap.
 - **Bemalungen**: Steht Nilo eine Weile herum, macht er je nach Bemalung etwas anderes.
 
 ## Herunterladen
 
-Aktueller Stand: 1.2.0
+Aktueller Stand: 2.0.0
 
-- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.2.0/Nilo-Windows.zip)** (163 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
-- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/1.2.0/Nilo-Android.apk)** (201 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
+- **[Nilo-Windows.zip](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/2.0.0/Nilo-Windows.zip)** (163 MB): entpacken und `Nilo.exe` starten. Die Datei ist nicht signiert, Windows warnt deshalb beim ersten Start („Weitere Informationen“, dann „Trotzdem ausführen“).
+- **[Nilo-Android.apk](https://gitlab.com/api/v4/projects/90845564/packages/generic/nilo/2.0.0/Nilo-Android.apk)** (201 MB): auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Braucht ein 64-Bit-Gerät (arm64).
 
 ## Steuerung
 

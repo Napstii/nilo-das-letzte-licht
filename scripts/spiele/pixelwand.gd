@@ -161,7 +161,7 @@ func _physics_process(dt: float) -> void:
 	match was.get_slice(":", 0):
 		"sprung": Sfx.play("spiel_punkt", -8, 0.03, 0.62)
 		"feder": Sfx.play("spring", -4); Game.buzz(20, 0.4)
-		"stampf": _feinde[int(was.get_slice(":", 1))].weg = true; Sfx.play("squash", -3); Fx.burst("pixel", ort_, 0.8); Game.buzz(25, 0.5)
+		"stampf": _feinde[int(was.get_slice(":", 1))].weg = true; Sfx.play("stomp", -3); Fx.burst("pixel", ort_, 0.8); Game.buzz(25, 0.5)
 		"tot": _tot = 0.8; Sfx.play("pixel"); Fx.burst("pixel", ort_, 1.6); Game.buzz(70, 0.8)
 	_setz_ihn(); if _tot > 0.0: return
 	for q in muenzen(_st): _punkte[q] = false; Game.add_button(); Sfx.coin(); Fx.burst("spark", lage(q.x + 0.5, q.y + 0.5, 0.15).origin, 0.5)

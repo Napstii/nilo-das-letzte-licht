@@ -38,7 +38,7 @@ func _rein(f: Fisch, laut := true) -> void:
 	f.drin = true; f.remove_from_group("hupbar"); var z := platz(f.nr)
 	if not laut: f.position = z; f.m.rotation = Vector3(0, PI if f.nr % 2 else 0.0, 0); return
 	var t := create_tween(); t.tween_property(f, "position", z + Vector3.UP * 1.0, 0.28); t.tween_property(f, "position", z, 0.25).set_trans(Tween.TRANS_BOUNCE); f.m.rotation.x = 0.0; var t2 := create_tween(); t2.tween_property(f.m, "rotation:y", PI if f.nr % 2 else 0.0, 0.5)
-	Sfx.at("blech", f.global_position, -6, 0.05, 1.3); Sfx.play("coin", -2, 0.0, 0.6 + drin() * 0.05); Fx.burst("blubber", f.global_position, 1.4); Game.hud.zaehler(drin(), zahl)
+	Sfx.at("dose", f.global_position, -6, 0.05, 1.3); Sfx.play("coin", -2, 0.0, 0.6 + drin() * 0.05); Fx.burst("blubber", f.global_position, 1.4); Game.hud.zaehler(drin(), zahl)
 	if drin() >= zahl: Game.level.fertig(gruppe)
 func _physics_process(dt: float) -> void:
 	var p := Game.player; if p == null or p.global_position.distance_to(global_position) > 75.0: return

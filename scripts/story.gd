@@ -21,7 +21,7 @@ func title() -> void:
 	l.light(0.0, 0.01); weiter()
 ## Weiterspielen auf der Insel. Fehlt noch eine Szene mit Mira (beendet, bevor sie lief, oder ein aelterer Spielstand), kommt sie jetzt
 func weiter() -> void:
-	if Game.intro_done and ((Game.light_count("suess") >= Lichter.noetig("suess") and not Game.flags.has("zehn")) or (Game.flags.has("show") and not Game.flags.has("zirkus_fertig")) or (Game.flags.has("bin_fest") and not Game.flags.has("besucher")) or _rakete_dran()): heimkehr()
+	if Game.intro_done and ((Game.light_count("suess") >= Lichter.noetig("suess") and not Game.flags.has("zehn")) or (Game.flags.has("show") and not Game.flags.has("zirkus_fertig")) or (Game.flags.has("bin_fest") and not Game.flags.has("besucher")) or _rakete_dran() or ["traum", "aqua"].any(func(q: String) -> bool: return Game.flags.has(q + "_fest") and int(Game.flags.get("gezeigt_" + q, 0)) < Lichter.noetig(q))): heimkehr()
 	elif Game.flags.has("zirkus_fertig") and not Game.flags.has("fernrohr"): begin(); Game.hud.black(1.0, 0.0); fernrohr(l.boden_an(Level.HOF))
 	else: landen("insel", "world")
 func _titel_weg() -> void: Sfx.play("ui"); Game.hud.title(false); Game.hud.black(1.0, 0.7); await get_tree().create_timer(0.75).timeout
@@ -160,7 +160,7 @@ func heimkehr() -> void:
 		await _einschrauben(h, q[1], vor, n); Game.flags["gezeigt_" + q[0]] = n
 	if _rakete_dran(): await rakete(h); return
 	if Game.flags.has("zirkus_fertig") and not Game.flags.has("fernrohr"): await dip(1.0, 0.6); await fernrohr(h); return
-	Game.save_game(); _daheim(h, 2.4); finish(1.0)
+	l.besuch_da(true); Game.save_game(); _daheim(h, 2.4); finish(1.0)
 ## Alle noetigen Lichter aus beiden neuen Welten haengen: jetzt reicht die Kraft
 func _rakete_dran() -> bool: return Game.flags.has("traum_fest") and Game.flags.has("aqua_fest") and not Game.flags.has("rakete") and ["suess", "zirkus", "cyber", "traum", "aqua"].all(func(w_: String) -> bool: return Game.light_count(w_) >= Lichter.noetig(w_))
 ## Neue Birnen leuchten eine nach der anderen auf
