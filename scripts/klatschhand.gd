@@ -55,7 +55,8 @@ func an() -> bool: return Game.aufsatz == "hand" and p.n0l1 != null
 func los() -> void:
 	if st != H.DA: return
 	ziel = suche(); _t = 0.0; st = H.RAUS; var a := brust(); var z := punkt(ziel) if ziel else a + p.facing() * OHNE; _hin = z; _richt = (z - a).normalized()
-	if ziel == null: var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, z, 1)); if h: _hin = h.position - _richt * 0.25
+	if ziel == null:
+		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, z, 1)); if h: _hin = h.position - _richt * 0.25
 	elif p.is_on_floor() and Vector2(p.velocity.x, p.velocity.z).length() < 3.0: p.yaw = atan2(_richt.x, _richt.z)
 	_hand.global_position = p.n0l1.muendung(); _hand.visible = true; _arm.visible = true; _legen(); _hand.reset_physics_interpolation(); _arm.reset_physics_interpolation(); p.n0l1.hand(false); p.n0l1.schuss(); Sfx.play("hand_raus", -4, 0.05); Game.buzz(18, 0.45); if p.st == Nilo.S.NORMAL and p.is_on_floor(): p.act("schuss", 0.03); p._anim_hold = 0.22
 	Game.kalt["hand"] = 9.0

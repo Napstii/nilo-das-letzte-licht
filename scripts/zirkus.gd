@@ -77,7 +77,8 @@ func nach_licht(n: int) -> void:
 	if n in [3, 6, 8] and not Game.flags.has("wach%d" % n):
 		Game.flags["wach%d" % n] = true; Game.save_game(); await get_tree().create_timer(0.7).timeout; if Game.state != Game.State.PLAY: return
 		await s.erwacht(get_node(STUFEN[n][0] as String) as Node3D, n, STUFEN[n][1])
-	elif n >= NOETIG and bereit_fuer_show(): await get_tree().create_timer(1.2).timeout; if Game.state == Game.State.PLAY: s.show()
+	elif n >= NOETIG and bereit_fuer_show():
+		await get_tree().create_timer(1.2).timeout; if Game.state == Game.State.PLAY: s.show()
 	elif n == NOETIG: await get_tree().create_timer(0.9).timeout; Game.hint.emit("Zwölf Lichter! Das reicht für die Vorstellung.\nHol jetzt nur noch das Licht aus der Manege." if kasimir.freund else "Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt muss nur noch Kasimir aus der Manege." if vorhang.offen else "Zwölf Lichter! Das reicht für die Vorstellung.\nJetzt musst du nur noch ins große Zelt."); await get_tree().create_timer(6.5).timeout; if Game.hud._note_raw.begins_with("Zwölf Lichter"): Game.hint.emit("")
 func bereit_fuer_show() -> bool: return not Game.flags.has("show") and Game.has_light(welt, "zelt1") and Game.light_count(welt) >= NOETIG
 func licht_zahl() -> String: var n := Game.light_count(welt); return "%d von %d für die Vorstellung" % [n, NOETIG] if n <= NOETIG else "%d von %d" % [n, Lichter.zahl(welt)]

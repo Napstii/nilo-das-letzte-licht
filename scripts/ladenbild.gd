@@ -30,7 +30,8 @@ const LEBEN := "leben"
 const LEBEN_SAGT := {
 	"suess": {"dazu": "Damit hältst du einen Treffer mehr aus.\nAber dafür nehme ich nur rote Münzen.", "gekauft": "Bitte schön! Pass gut auf dich auf,\nda draußen ist einiges los.", "schon": "Das war mein einziges Glas.\nIn anderen Läden gibt es bestimmt auch welche."},
 	"zirkus": {"dazu": "Eine Ersatzflamme, falls dir eine ausgeht.\nDie kostet hundert rote Münzen.", "gekauft": "So, sitzt wie angenäht!\nJetzt wirft dich so schnell nichts mehr um.", "schon": "Mehr als eine hatte ich nicht.\nAber schön, dass sie dir so gut passt!"},
-	"cyber": {"dazu": "Die Flamme ist noch von Hand angezündet!\nIch gebe sie nur gegen rote Münzen her.", "gekauft": "Die passt ja perfekt in deine Laterne!\nLass sie bloß nicht ausgehen.", "schon": "Die eine war alles, was ich hatte.\nPlatten hätte ich noch, magst du Platten?"}}
+	"cyber": {"dazu": "Die Flamme ist noch von Hand angezündet!\nIch gebe sie nur gegen rote Münzen her.", "gekauft": "Die passt ja perfekt in deine Laterne!\nLass sie bloß nicht ausgehen.", "schon": "Die eine war alles, was ich hatte.\nPlatten hätte ich noch, magst du Platten?"},
+	"traum": {"dazu": "Das ist ein Nachtlicht, das nie ausgeht, Schätzchen.\nKostet hundert von den roten Münzen.", "gekauft": "So, und jetzt schön festhalten.\nDamit musst du dich vor nichts mehr fürchten.", "schon": "Ich hatte nur das eine, Schätzchen.\nAber ein Kissen findet sich hier immer!"}}
 func _zeilentext(id: String) -> String:
 	if id == LEBEN: return "Extra-Leben\n" + ("Hast du schon." if Game.world in Game.herzen else "%d rote Münzen" % RoteOrte.PREIS)
 	var w: Dictionary = Kleider.WAREN[id]; if id not in Game.kleider: return "%s\n%d Knöpfe" % [w.name, w.preis]

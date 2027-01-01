@@ -337,7 +337,11 @@ func _wall(dt: float, dir: Vector3) -> void:
 		_jump(2.7 * pow(0.3, _walls - 1), "jump2", "jump2", false, false); _lock_air = 0.20; Game.buzz(14, 0.3)
 	elif is_on_floor() or not is_on_wall() or (dir != Vector3.ZERO and dir.normalized().dot(_wall_n) > 0.5 and _t > 0.12): st = S.NORMAL
 
+var wurf := Callable()        ## Spiele, in denen er etwas anderes wirft als Funke
 func _throw() -> void:
+	if wurf.is_valid():
+		if wurf.call(): play("throw", 0.03); _anim_hold = 0.30; _squash_v = 2.0
+		return
 	if funke.throw(facing(), Vector3(velocity.x, 0, velocity.z).length(), not is_on_floor()):
 		if not is_on_floor() and st == S.NORMAL: velocity.y = maxf(velocity.y, 3.2)
 		if st == S.WALL: st = S.NORMAL

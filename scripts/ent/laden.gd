@@ -18,7 +18,7 @@ const MATTE := Vector3(0, 0, 3.1)
 @export var hell := 2.2
 @export var sperre := AABB()          ## unsichtbar zu, damit niemand ueber den Tresen in den Laden springt
 ## Hier steht das Glas mit der Ersatzflamme, bis er sie gekauft hat
-const GLAS := {"kaufladen": Vector3(-1.85, 0, 0.12), "kostuemwagen": Vector3(-1.66, 0, 0.14), "musikladen": Vector3(-2.3, 0, 0.10)}
+const GLAS := {"kaufladen": Vector3(-1.85, 0, 0.12), "kostuemwagen": Vector3(-1.66, 0, 0.14), "musikladen": Vector3(-2.3, 0, 0.10), "laden_traum": Vector3(-1.75, 0, 0.06)}
 var frei := true
 var _glas: Node3D
 var _flamme: Node3D

@@ -12,8 +12,9 @@ func _ready() -> void:
 	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part in ["aufsatz", "aufgaben_suess"]: Game.world = "suess"; Game.entry = "test"
 	if part.begins_with("zirkus") or part == "aufgaben_zirkus": Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
 	if part.begins_with("cyber") or part == "aufgaben_cyber": Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
+	if part.begins_with("traum") or part == "aufgaben_traum": Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
-	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
+	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg") or part.begins_with("traum_"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	if part.begins_with("cyber_weg"): for g in l.get_children(): if g is Laserauge: g.queue_free()
 	await _f(30); await call(part); print("ERGEBNIS %s ok=%d fehler=%d zeit=%.1fs" % [part, ok, bad, Game.play_time]); get_tree().quit(1 if bad else 0)
 func _f(n: int) -> void: for i in n: await get_tree().physics_frame; _wache()
@@ -1454,6 +1455,7 @@ func cyber_auf5() -> void:      # Floss quer ueber den See
 		if not gut: break
 		print("    Wegpunkt ", w, " erreicht, Treffer ", tr)
 	stop(); check("Floss kommt drueben an", gut, "%d Treffer, %s" % [tr, f.position]); if gut: await _f(40); check("Floss hat angelegt", l.get_node("Anlegesteg").angelegt); await leap(-23, -51.4); check("Sprung auf den Steg", p.global_position.y > 1.6, str(p.global_position)); await _hol("see2")
+	await put(-36.0, 3.2, -10.4); await _f(420); check("Verlassenes Floss kommt an den Anleger zurueck", f.position.distance_to(f._o) < 0.6, str(f.position))
 func _jage(gruppe: String, licht: String) -> void:
 	for v in 40:
 		var q: Array = get_tree().get_nodes_in_group("hittable").filter(func(n: Node) -> bool: return n is Grummel and n.st != Grummel.G.DEAD and (n.gruppe == gruppe or n.get("bande") == gruppe)); if q.is_empty(): break
@@ -1463,6 +1465,57 @@ func cyber_auf6() -> void:
 	var v: Virling = get_tree().get_nodes_in_group("b_kinder")[0]; await put(v.home.x + 6.0, v.home.y + 1.0, v.home.z); v.global_position = Vector3(-30.0, -3.0, -4.0); await _f(4); check("Reingefallenes Virenkind kommt zurueck", is_instance_valid(v) and v.global_position.distance_to(v.home) < 1.5, str(v.global_position))
 	_stand.clear(); await _jage("kinder", "see3"); var z: Array = _stand.map(func(t: String) -> int: return int(t.get_slice(" ", 0)) if t.ends_with(" von 15") else -1); var gut: bool = z.size() > 5 and z[0] == 1 and z[-1] == 15; for i in range(1, z.size()): gut = gut and z[i] > z[i - 1]      # zwei im selben Augenblick sind erlaubt
 	check("Virenkinder zaehlen von 1 bis 15", gut, str(_stand)); await _jage("einheiten", "wald4")
+# ---------------------------------------------------------------- Schlummerland
+## Strecke ohne Verschnaufen, oeffnet dabei bei Bedarf den Nachtschirm
+func _eile(n: String, w: Array, nacht := false) -> void:
+	for versuch in 4:
+		var a: Array = w[0]; var b: Array = w[1]; await put(a[0], a[1] + 0.1, a[2], atan2(b[0] - a[0], b[2] - a[2])); var gut := true; await _f(100)
+		for i in range(1, w.size()):
+			var q: Array = w[i]; var weit := Vector2(q[0] - p.global_position.x, q[2] - p.global_position.z).length(); var hoch: float = q[1] - p.global_position.y; var takt: bool = q.size() > 3 and q[3] == "takt"
+			if nacht and takt and p.schirm.offen and p.schirm.rest < 1.8: p.schirm.zu()
+			if nacht and takt and not p.schirm.offen: await _bis(func() -> bool: return float(Game.kalt.get("schirm", 0.0)) <= 0.0, 200); p.schirm.los(); await _f(20)
+			if not await leap(q[0], q[2], weit > 4.6 or hoch > 1.7) or absf(p.global_position.y - q[1]) > 1.0: gut = false; print("    %s: Schritt %d weit %.1f hoch %.1f, steht bei %s" % [n, i, weit, hoch, p.global_position.snapped(Vector3.ONE * 0.1)]); break
+		if gut: check(n, true, "Versuch %d" % (versuch + 1)); return
+	check(n, false)
+func traum_auf1() -> void:
+	var w: Dictionary = l.get_meta("wege"); await _eile("Kissenberg", w["ufer1"]); await _hol("ufer1"); await _eile("Erste Nacht", w["ufer2"], true); await _hol("ufer2")
+func traum_auf2() -> void:
+	var ks := l.get_node("Kissenschlacht") as Kissenschlacht; check("Gegner stehen auf dem Bett", ks._w.size() == 3 and ks._w[0].k > 0.9, "%s" % [ks._w[0].m.global_position])
+	for r in 2:
+		var siege := 0; var spiele := 0
+		for v in 6:
+			await _f(220); var kn := ks._k.global_position; await _stampf(kn.x, kn.y, kn.z); if not ks.laeuft: check("Kissenschlacht %d startet" % (r + 1), false); break
+			await _schlacht(ks); spiele += 1; if ks.gewonnen(r): siege = 1; break
+		check("Kissenschlacht %d gewonnen" % (r + 1), siege == 1, "nach %d Runden, noch %d Federn, %.0f s" % [spiele, ks.leben, _zeit_s]); await _f(260); await _hol(["ufer3", "ufer4"][r])
+var _zeit_s := 0.0
+func _schlacht(ks: Kissenschlacht) -> void:
+	_zeit_s = 0.0
+	for i in 60 * 120:
+		if not ks.laeuft: break
+		_zeit_s += 1.0 / 60.0; var o := ks.to_local(p.global_position); var ziel := Vector3(o.x, 0, 3.0); var ge := false
+		for f: Array in ks._flug:                                     # Ring kommt auf ihn zu: zur Seite
+			if f[7] == "sie" and Vector2(f[2].x - o.x, f[2].z - o.z).length() < 1.7: ziel = o + Vector3(o.x - f[2].x + 0.01, 0, 0).normalized() * 3.0; ziel.x = clampf(ziel.x, -7.5, 7.5); ge = true
+		if not ge and ks._haelt == null:
+			var best := 99.0; for q in ks._kissen: if q.visible and Vector2(q.position.x - o.x, q.position.z - o.z).length() < best: best = Vector2(q.position.x - o.x, q.position.z - o.z).length(); ziel = q.position
+		elif not ge:
+			for g in ks._w: if not g.aus and g.k > 0.8 and i % 4 == 0: ziel = Vector3(lerpf(o.x, g.o.x, 0.6), 0, o.z - 1.0); var zz := ks.to_global(ziel); steer(zz.x, zz.z); await _f(5); press("throw"); await _f(2); rel("throw"); break
+		var zi := ks.to_global(ziel); steer(zi.x, zi.z); if Vector2(ziel.x - o.x, ziel.z - o.z).length() < 0.4: stop()
+		await _f(1)
+	stop()
+func traum_auf3() -> void:
+	var n := l.get_node("Nadelritt") as Nadelritt; var gut := false; var tuch: Array = l.get_children().filter(func(x: Node) -> bool: return x is StaticBody3D and x.name.begins_with("Lakenk"))
+	for v in 4:
+		await _bis(func() -> bool: return n._z == 0, 900); var c := n._n.global_position; await put(c.x, c.y + 0.5, c.z); await _bis(func() -> bool: return n._z == 1, 200)
+		if n._z != 1: check("Nadel faehrt los", false); return
+		var sprung := 0
+		while n._z == 1 and p.global_position.distance_to(n._n.global_position) < 9.0 and not p._dead:
+			var t := n._n.global_transform; steer(t.origin.x, t.origin.z, clampf(Vector2(t.origin.x - p.global_position.x, t.origin.z - p.global_position.z).length(), 0.0, 1.0)); var vor := -t.basis.z
+			for k: Node3D in tuch: var d := (k.global_position - p.global_position).dot(vor); if d > 0.6 and d < 2.7 and p.is_on_floor() and (k.global_position - p.global_position).length() < 5.0: sprung += 1; press("jump"); await _f(20); rel("jump"); break
+			await _f(1)
+		if n._z == 2: gut = true; print("    Spruenge ", sprung); break
+		print("    Nadelritt abgefallen bei %.0f m, %s" % [n._s, p.global_position.snapped(Vector3.ONE * 0.1)])
+	check("Nadelritt bis zum Ende", gut); var li := _leuchte("ufer5").global_position; await leap(li.x, li.z, true); await _f(20); check("ufer5 vom Nadelende erreicht", Game.has_light("traum", "ufer5"), str(p.global_position))
+
 # ---------------------------------------------------------------- Jede Aufgabe: Zwischenstaende, Gespraeche, geloest und noch einmal geladen
 func aufgaben_suess() -> void: await _aufgaben()
 func aufgaben_zirkus() -> void: await _aufgaben()
@@ -1838,3 +1891,4 @@ func cyber_boss4() -> void:
 	for q: Array in [[Vector3(-90, 3, 89), 3, 4], [Vector3(60.5, 60.1, -26), 5, 6]]:
 		k.hp = q[1]; k._reset(); p.checkpoint = q[0]; await put(66, 60.1, -30, 0.0); await _f(90); check("Kampf laeuft", k.st != Kopirr.K.SLEEP); p.inv = 0.0; p.hp = 1; p.hurt(k.home, 1.0)
 		await _bis(func() -> bool: return not p._dead, 900); check("steht wieder auf", not p._dead and p.hp == 3, "hp %d" % p.hp); check("an der Laterne", p.global_position.distance_to(q[0]) < 2.5, str(p.global_position)); check("Runde von vorn", k.hp == q[2], str(k.hp)); check("nichts liegt herum", k._kl.is_empty() and k._schl.is_empty() and k._kop.is_empty()); var f := Game.falls; await _f(200); check("stirbt nicht weiter", Game.falls == f and not p._dead)
+

@@ -14,6 +14,10 @@ const WAREN := {
 		"dazu": "Hör mal rein, da ist mein altes Lieblingslied drauf!\nUnd leuchten tun sie auch.", "gekauft": "Aber nicht zu laut machen, hörst du?\nSonst bekommst du nichts mehr mit."},
 	"pixel": {"welt": "cyber", "wo": "bei Herrn Rausch in Electri*CITY", "art": "farbe", "name": "Pixel-Bemalung", "preis": 140, "schau": "pixelteile", "teile": [["pixelteile", "spine"]], "anstrich": {"n_coat": "y_tief", "n_tin2": "y_tuerkis", "n_cream": "y_weiss", "n_boot": "y_pink"},
 		"dazu": "Jedes Kästchen ist einzeln aufgeklebt.\nFrag nicht, wie lange ich dafür gebraucht habe.", "gekauft": "Das Herz vorne war Jojos Idee.\nSteht dir richtig gut!"},
+	"schlafmuetze": {"welt": "traum", "wo": "bei Oma Plumeau am Kissenufer", "art": "hut", "name": "Lange Schlafmütze", "preis": 110, "teile": [["schlafmuetze", "head"]],
+		"dazu": "Die geht über beide Ohren, Schätzchen.\nDer Zipfel war mal ein Strumpf von mir.", "gekauft": "Ach, wie niedlich! Und nicht\nauf den Zipfel treten, ja?"},
+	"flicken": {"welt": "traum", "wo": "bei Oma Plumeau am Kissenufer", "art": "farbe", "name": "Flickendecken-Bemalung", "preis": 160, "schau": "flickenmantel", "teile": [["flickenmantel", "spine"]], "anstrich": {"n_coat": "d_blau_cord", "n_tin2": "d_gelb_cord", "n_cream": "d_creme", "n_boot": "d_koralle_cord"},
+		"dazu": "Siebenundzwanzig Flicken, alle von Hand genäht.\nAn einem bin ich eingenickt, der ist schief.", "gekauft": "Jetzt bist du schön warm eingepackt.\nKomm mal her, der Kragen sitzt noch nicht."},
 }
 ## Teile an ein Nilo-Modell haengen und umlackieren; gibt die neuen Teile zurueck, alt wird abgenommen
 static func anlegen(model: Node3D, h: String, f: String, alt: Array[Node3D]) -> Array[Node3D]:
@@ -29,6 +33,7 @@ static func anlegen(model: Node3D, h: String, f: String, alt: Array[Node3D]) -> 
 			if name_.begins_with("n_") and name_ != "n_glow": q.set_surface_override_material(i, load("res://assets/materials/%s.tres" % anstrich[name_]) if anstrich.has(name_) else null)
 	for t: Array in teile:                                            # Teile sind in Koerpermassen gebaut und haengen fest am Knochen
 		var b := BoneAttachment3D.new(); b.bone_name = t[1]; sk.add_child(b); var m := Ent.glb(t[0]); if t[0] == "clownshut": m.set_script(preload("res://scripts/bommel_wippe.gd"))
+		if t[0] == "schlafmuetze": m.set_script(preload("res://scripts/zipfel.gd"))
 		b.add_child(m); m.transform = sk.get_bone_global_rest(sk.find_bone(t[1])).affine_inverse(); neu.append(b)
 	return neu
 ## Modell fuer das Bildchen im Schrank

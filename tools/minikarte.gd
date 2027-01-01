@@ -10,7 +10,8 @@ func _ready() -> void:
 	var b := l.boden; var x0 := floorf(b.x0 - 14.0); var z0 := floorf(b.z0 - 14.0); var br := b.w * b.cell + 28.0; var ho := b.d * b.cell + 28.0
 	for n: Node in l.find_children("*", "", true, false):
 		if not is_instance_valid(n) or not n.is_inside_tree(): continue
-		if n is CharacterBody3D or n is RigidBody3D or n is Area3D or n is AnimatableBody3D or n is Label3D or n is GPUParticles3D or n is CPUParticles3D or (n is MultiMeshInstance3D and not n is Deko) or n is Inselnacht or n is Fernsicht or n is FernCyber: (n as Node3D).visible = false; if n is CollisionObject3D: (n as CollisionObject3D).collision_layer = 0
+		if n is CharacterBody3D or n is RigidBody3D or n is Area3D or n is AnimatableBody3D or n is Label3D or n is GPUParticles3D or n is CPUParticles3D or (n is MultiMeshInstance3D and not n is Deko) or n is Inselnacht or n is Fernsicht or n is FernCyber:
+			(n as Node3D).visible = false; if n is CollisionObject3D: (n as CollisionObject3D).collision_layer = 0
 		elif n is Deko: (n as Deko).visibility_range_end = 0.0
 		elif n is MeshInstance3D and (n as MeshInstance3D).mesh:
 			var m := n as MeshInstance3D; m.visibility_range_end = 0.0; var weg := m.global_position.y > 150.0 or m.global_position.y < -60.0; var hatte := false

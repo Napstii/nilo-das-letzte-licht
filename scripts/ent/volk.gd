@@ -9,7 +9,7 @@ extends StaticBody3D
 @export var rolle := ""
 @export_multiline var text := ""
 @export var laune := "idle"
-const TON := [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92, 0.78, 0.88, 1.45, 0.62, 1.30, 1.12, 1.00, 0.86, 1.26]
+const TON := [0.95, 1.05, 0.7, 1.15, 0.82, 0.55, 1.22, 1.32, 0.92, 0.78, 0.88, 1.45, 0.62, 1.30, 1.12, 1.00, 0.86, 1.26, 0.92, 1.18, 0.86, 1.34, 0.52, 1.40, 1.30, 0.72]
 var _m: Node3D
 var _a: AnimationPlayer
 var _cur := ""

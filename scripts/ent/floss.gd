@@ -17,8 +17,8 @@ func _frei(q: Vector3) -> bool:
 func _physics_process(dt: float) -> void:
 	_t += dt; var p := Game.player; if p == null: return
 	var d := p.global_position - global_position; drauf = p.is_on_floor() and absf(d.x) < 2.75 and absf(d.z) < 2.75 and absf(d.y - 0.06) < 0.5; var z := Vector3.ZERO
-	if drauf: _allein = 0.0; var f := Vector3(d.x, 0, d.z); if f.length() > 0.55: z = f.normalized() * tempo * clampf((f.length() - 0.35) / 1.4, 0.0, 1.0)
-	else: _allein += dt
+	_allein = 0.0 if drauf else _allein + dt; var f := Vector3(d.x, 0, d.z)
+	if drauf and f.length() > 0.55: z = f.normalized() * tempo * clampf((f.length() - 0.35) / 1.4, 0.0, 1.0)
 	_pf.visible = drauf and z.length() > 0.3; if _pf.visible: _pf.rotation.y = atan2(-z.z, z.x); _pf.position = Vector3(z.x, 0.10 + 0.02 * sin(_t * 9.0), z.z).normalized() * 1.9 * Vector3(1, 0, 1) + Vector3.UP * 0.12
 	if _allein > 5.0 and position.distance_to(_o) > 0.5 and d.length() > 9.0: Fx.burst("pixel", global_position + Vector3.UP * 0.3, 1.6); position = _o; v = Vector3.ZERO; reset_physics_interpolation(); return
 	v = v.move_toward(z, dt * 9.0); var n := position + v * dt
