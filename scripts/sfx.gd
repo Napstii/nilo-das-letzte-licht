@@ -15,6 +15,10 @@ var _coin_t := 0.0
 var _coin_n := 0
 var _loops: Dictionary = {}
 var _letzte := {}
+var _schief := 0.0
+var _schief_soll := 0.0
+var _eier := 0.0
+const LEER := {"zirkus": 26.0, "cyber": 6.0, "traum": 5.0}      ## Lieder mit dritter Ebene, und wie viel leiser die zweite ohne sie ist
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -22,9 +26,9 @@ func _ready() -> void:
 		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
 	for i in 18:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "mus_cyber_a", "mus_cyber_b", "mus_cyber_c", "mus_kopirr", "mus_spiel", "hover", "amb_sea", "amb_birds"]:
+	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "mus_cyber_a", "mus_cyber_b", "mus_cyber_c", "mus_traum_a", "mus_traum_b", "mus_traum_c", "mus_daunela", "mus_kopirr", "mus_spiel", "hover", "amb_sea", "amb_birds"]:
 		if _s.has(n): (_s[n] as AudioStreamOggVorbis).loop = true
-	for n: String in ["world", "suess", "zirkus", "cyber"]:
+	for n: String in ["world", "suess", "zirkus", "cyber", "traum"]:
 		var y := AudioStreamSynchronized.new(); var e: Array = ["a", "b", "c"].filter(func(k: String) -> bool: return _s.has("mus_%s_%s" % [n, k])); y.stream_count = e.size(); for i in e.size(): y.set_sync_stream(i, _s["mus_%s_%s" % [n, e[i]]])
 		_sync[n] = y
 	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:
@@ -81,8 +85,12 @@ func _process(dt: float) -> void:
 	_layer = move_toward(_layer, _layer_goal, dt * (26.0 if _layer_goal > _layer else 9.0))
 	for y: AudioStreamSynchronized in _sync.values(): y.set_sync_stream_volume(1, _layer)
 	_wach = move_toward(_wach, _wach_goal, dt * 0.25)
-	for n: String in ["zirkus", "cyber"]: if _sync[n].stream_count > 2: _sync[n].set_sync_stream_volume(2, linear_to_db(maxf(0.001, _wach))); _sync[n].set_sync_stream_volume(1, _layer - (26.0 if n == "zirkus" else 6.0) * (1.0 - _wach))
-## Im Zirkus und auf der Bin-Bin-Insel kommen die Musiker erst nach und nach dazu: 0 = nur Spieluhr oder Chip, 1 = alle spielen
+	for n: String in LEER: if _sync[n].stream_count > 2: _sync[n].set_sync_stream_volume(2, linear_to_db(maxf(0.001, _wach))); _sync[n].set_sync_stream_volume(1, _layer - LEER[n] * (1.0 - _wach))
+	_schief = move_toward(_schief, _schief_soll, dt * 0.4); _eier += dt
+	if _music and _cur == "traum": _music.pitch_scale = 1.0 - _schief * (0.055 + 0.022 * sin(_eier * 1.7) + 0.012 * sin(_eier * 4.3))
+## In der Albtraum-Ecke leiert die Spieluhr: 0 = gerade, 1 = ganz schief
+func schief(k: float) -> void: _schief_soll = k
+## Im Zirkus, auf der Bin-Bin-Insel und im Schlummerland kommen die Musiker erst nach und nach dazu: 0 = nur Spieluhr oder Chip, 1 = alle spielen
 func wach(_lied: String, k: float) -> void: _wach_goal = k
 
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft

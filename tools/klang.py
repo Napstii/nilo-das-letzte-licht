@@ -91,6 +91,7 @@ def schritte():
         save(f"step_stone{i}", mix(q("imp", f"footstep_concrete_00{i}", r=1.18), q("imp", f"impactMetal_light_00{i}", .08, 1.2, .10)))
         save(f"step_wood{i}", mix(q("imp", f"footstep_wood_00{i}", r=1.15), q("imp", f"impactWood_light_00{i}", .10, 1.0, .25)))
         save(f"step_sand{i}", mix(q("imp", f"footstep_snow_00{i}", r=1.25, lo=300), q("imp", f"footstep_carpet_00{[0, 1, 3][i]}", r=1.1, g=.5)))
+        save(f"step_stoff{i}", mix(q("imp", f"footstep_carpet_00{[0, 1, 3][i]}", r=1.15), q("rpg", f"cloth{i + 1}", .16, [1.15, 1.3, 1.05][i], .45, .01), q("imp", "impactSoft_medium_00%d" % i, .12, .9, .22)), wie="step_grass0")
         save(f"step_keks{i}", mix(q("imp", f"footstep_wood_00{i + 1}", r=1.3, g=.6), q("tier", "eat_01", .07, 1.1, .55, e=i), q("bruch", "bfh1_wood_breaking_02", r=1.2 + .15 * i, g=.25)))
         save(f"step_guss{i}", mix(q("imp", f"footstep_carpet_00{[1, 3, 0][i]}", r=.95), q("nass", ["slime_16", "slime_04", "slime_08"][i], .13, 1.2, .35, .01)))
 def springen():
@@ -259,7 +260,14 @@ def alb():
     save("richtig", raum(mix(spiel(10, [(0, .5, 79, 90), (.11, .9, 84, 100)], .8, aus=.9), q("orch", "Triangle6-HitM_v1_rr1_Sum", .6, 1.2, .2, .11)), .6, .10), wie="bereit")
     save("falsch", raum(mix(q("orch", "Claves1_Hit_v3_rr1_Sum", .1, .62, .7), q("floete", "Wobble Fall", .55, .9, .55, .04, hi=2600), q("orch", "BDrumNewhit_v7_rr1_Sum", .3, 1.1, .5, .05)), .5, .08), wie="hoppla")
     reihe("diele", lambda i: raum(mix(q("rpg", f"creak{i + 1}", .32, [1.5, 1.35, 1.6][i], .8, an=.02, aus=.1), q("imp", f"impactWood_light_00{i}", .07, .9, .5)), .3, .06), n=3, wie="crate", dazu=-4)
-    daunela(); tisch(); rodel()
+    daunela(); tisch(); rodel(); sand()
+def sand():
+    """Herr Koernchen kommt und geht im Sand: es rieselt, und oben drueber klimpert die Spieluhr nach oben"""
+    def s_(i):
+        n = int(1.1 * SR); t = np.arange(n) / SR; z = np.random.default_rng(60 + i); korn = z.standard_normal(n) * (z.random(n) < .05 + .30 * np.exp(-((t - .28) / .20) ** 2)); e = np.minimum(1, t / .10) * np.exp(-np.maximum(0, t - .30) * 4.2)
+        riesel = filt(filt(korn * e, 2600, "high"), 9000) * .55
+        return raum(mix(riesel, q("m", "SWSH_Swoosh_OS_0%d" % (3 + i % 2), None, .8, .45), q("rpg", "cloth3", .3, .7, .35), spiel(10, [(.06 + k * .055, .5, m + i, 62 + 4 * k) for k, m in enumerate((77, 81, 84, 89, 93))], .34, aus=.7)), .9, .14)
+    reihe("sand", s_, n=2, wie="aufsatz", dazu=-3)
 def tisch():
     """Auf den Baldachin: Gardinenringe sausen ueber die Stange, der Laeufer rollt sich aus und wieder ein"""
     rg = lambda t, a, k, r: mix(*[q("imp", f"impactMetal_light_00{i % 5}", .05, r * (1.5 + .11 * (i % 4)), a * (.5 + .5 * np.sin(np.pi * (i + .5) / k)), t + .034 * i) for i in range(k)])

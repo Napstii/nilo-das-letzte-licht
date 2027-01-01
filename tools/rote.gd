@@ -30,11 +30,11 @@ func _ready() -> void:
 		if not n is StaticBody3D or n is AnimatableBody3D: beweglich.append(n.get_rid()); meiden.append(n.global_position); continue
 		if s in ["lantern", "sign", "mira_da", "volk", "laden", "crate", "murmel", "sammel", "zielscheibe", "schalter", "spring", "kanone"]: meiden.append(n.global_position)
 		var bild := n.get_parent() != l and not n.get_parent().find_children("*", "MeshInstance3D", true, false).is_empty() or n.get_parent() is MeshInstance3D or not n.find_children("*", "MeshInstance3D", true, false).is_empty()
-		if s != "" or not bild: kein_stand[n.get_instance_id()] = true; stumm[(s if s != "" else String(n.name))] = true
+		if s != "" or not bild or n.is_in_group("fluechtig"): kein_stand[n.get_instance_id()] = true; stumm[(s if s != "" else String(n.name))] = true
 	for n: Node3D in l.find_children("*", "Area3D", true, false): if not n is Coin and not n is RoteMuenze: meiden.append(n.global_position)
 	for n: Node3D in l.find_children("*", "Node3D", true, false): if n is Arena: meiden.append(n.global_position)
 	for n: Node3D in get_tree().get_nodes_in_group("hittable"): meiden.append(n.global_position)
-	for n: Node3D in l.find_children("*", "CharacterBody3D", true, false): if n is Grossbeisser or n is Kasimir or n is Kopirr: kampf.append(n.global_position)
+	for n: Node3D in l.find_children("*", "CharacterBody3D", true, false): if n is Grossbeisser or n is Kasimir or n is Kopirr or n is Daunela: kampf.append(n.global_position)
 	print("kein Stand: ", stumm.keys()); _tasten(); _fluten(); var n_ := 0
 	print(name_, " Zellen ", lagen.size(), " erreichbar ", da.size()); _suche()
 	var aus := []; for g: Dictionary in gruppen: n_ += g.p.size(); aus.append({"art": g.art, "p": g.p.map(func(v: Vector3) -> Array: return [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)])})
@@ -85,6 +85,7 @@ func stand(x: float, z: float, y: float, sp := 0.9) -> float:
 var _kugel := SphereShape3D.new()
 func frei(p: Vector3, r := 0.42) -> bool:
 	_kugel.radius = r; var s := PhysicsShapeQueryParameters3D.new(); s.shape = _kugel; s.collision_mask = 1; s.transform = Transform3D(Basis(), p); if not raum.intersect_shape(s, 1).is_empty(): return false
+	if l.welt == "traum" and p.y > 43.0 and p.z < -100.0: return false                 # auf den Baldachin kommt man nur mit allen Aufsaetzen
 	if l.welt == "cyber" and p.y > 52.0: return false                # ganz oben wohnt Kopirr
 	if p.y < l.tief(p) + 0.9 or l.welt == "suess" and p.y < 19.4 and p.y > 12.0 and Vector2(p.x + 80.0, p.z + 64.0).length() < 9.0: return false      # im Krater steht heisser Kakao
 	for q: Node3D in get_tree().get_nodes_in_group("muenzen_alt"): if q.global_position.distance_to(p) < 1.4: return false

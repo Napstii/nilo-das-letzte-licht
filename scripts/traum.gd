@@ -26,14 +26,18 @@ func _geschafft() -> void:
 func bettor(t: Bettor) -> void:
 	Game.flags["bettor"] = true; Game.save_game(); if fast: t.auf()
 	else: story.bettor(t)
-func _process(dt: float) -> void: beat_time += dt; schaukeln(); _ein_kuno(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
+func _process(dt: float) -> void: beat_time += dt; schaukeln(); _ein_kuno(); _leiern(); if Game.state == Game.State.PLAY and player: Sfx.intensity(Vector2(player.velocity.x, player.velocity.z).length() > 2.5)
+## Je naeher an der Albtraum-Ecke, desto schiefer laeuft die Spieluhr
+func _leiern() -> void:
+	if player == null: return
+	var p := player.global_position; var d := Vector2(p.x + 106.7, p.z + 76.6).length(); Sfx.schief(smoothstep(62.0, 34.0, d) if p.y > -60.0 else 0.0)
 
 # ---------------------------------------------------------------- Es wird Abend
 var abend := 0.0
 ## 0 = viel zu hell, 1 = Abendrot, 2 = Nacht. Jedes Licht macht es ein Stueck dunkler. Nacht wird es nur in der Szene gute_nacht;
 ## gespielt wird immer vor dem Schlafengehen, denn Sternplatten soll es nur unter dem Schirm geben
 func abend_soll(n: int) -> float: return 1.0 if Game.flags.has("traum_fest") else pow(clampf(n / float(NOETIG), 0.0, 1.0), 0.6)
-func stand(n: int, sek: float) -> void: abend_an(abend_soll(n), sek)
+func stand(n: int, sek: float) -> void: abend_an(abend_soll(n), sek); Sfx.wach(lied, clampf((n - 2) / 14.0, 0.0, 1.0))
 func abend_an(z: float, sek: float) -> void:
 	if sek <= 0.0: _abend(z)
 	else: create_tween().tween_method(_abend, abend, z, sek).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -46,6 +50,8 @@ func tief(p: Vector3) -> float:
 	if p.y > -60.0: return 0.0
 	return zimmer.tiefe() if zimmer else -99999.0
 func nass(_p: Vector3) -> String: return "wolke"
+## Decken und Laken geben unter den Fuessen nach; nur auf der Weide waechst Gras
+func bodenart(p: Vector3) -> int: return Boden.NICHTS if boden == null or p.y < -60.0 else (Boden.WIESE if Vector2(p.x - 106.7, p.z - 39.4).length() < 44.0 or Vector2(p.x - 165.0, p.z - 73.0).length() < 14.0 else Boden.STOFF)
 func spiegel(p: Vector3) -> float: return 1.0 if p.y > -60.0 else p.y
 func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
 

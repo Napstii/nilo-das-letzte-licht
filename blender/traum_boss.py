@@ -173,7 +173,7 @@ def rodelbahn():
     for i in range(n):
         t = (P[min(n - 1, i + 1)] - P[max(0, i - 1)]).normalized(); s = t.cross(Vector((0, 0, 1))).normalized(); u = s.cross(t); w = PW[i][3]; F_.append((t, s * C(w) - u * S(w), u * C(w) + s * S(w)))
     O = lambda i, x, z: P[i] + F_[i][1] * x + F_[i][2] * z; m = len(q); idx = lambda a: int(round(a / dl)); lu = [(idx(a), idx(b), art) for a, b, art in tc.RODEL_LUECKEN]; frei = lambda i: any(a < i < b for a, b, _ in lu)
-    boecke = [i for i in (idx(a) for a in BOECKE)] + [n - 2, n - 5]
+    boecke = [i for i in (idx(a) for a in BOECKE)] + [n - 2, n - 4]
     def wanne(i0, i1, stoff, kante, holz=True):
         v = [O(i, x, z) for i in range(i0, i1 + 1) for x, z in q]; N = i1 - i0; o = obj("ba", v, [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(N) for j in range(m - 1)], D(stoff), True); uv_fest(o, lambda w: (q[w % m][0] + 3, (i0 + w // m) * dl))
         if sum(p.normal.z for p in o.data.polygons) < 0: [p.flip() for p in o.data.polygons]

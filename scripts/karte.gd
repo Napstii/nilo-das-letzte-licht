@@ -92,6 +92,7 @@ func _fuelle(neu := false) -> void:
 		if w != "suess": _zeile("Süßes Paradies\n%d von %d Lichtern" % [Game.light_count("suess"), Lichter.zahl("suess")], func(_b: Button) -> void: _reise("suess"))
 		if w != "zirkus" and Game.flags.has("zehn"): _zeile("Zirkus Absurdio\n" + ("%d von %d Lichtern" % [Game.light_count("zirkus"), Lichter.zahl("zirkus")] if Game.flags.has("zirkus_da") else "Von da kam das Blinken."), func(_b: Button) -> void: _reise("zirkus"))
 		if w != "cyber" and Game.flags.has("fernrohr"): _zeile("Bin-Bin-Insel\n%d von %d Lichtern" % [Game.light_count("cyber"), Lichter.zahl("cyber")] if Game.flags.has("cyber_da") else "Die dicke Wolke\nMit den Ballons nach oben", func(_b: Button) -> void: _reise("cyber"))
+		for q: Array in [["traum", "Schlummerland", "Da will Nummer 48 endlich schlafen"], ["aqua", "Aquarialand", "Da wird das Wasser trüb"]]: if w != q[0] and Game.flags.has("besucher"): _zeile("%s\n" % q[1] + ("%d von %d Lichtern" % [Game.light_count(q[0]), Lichter.zahl(q[0])] if Game.flags.has(q[0] + "_da") else q[2]), func(_b: Button) -> void: _reise(q[0]))
 	elif _tab == "lichter":
 		_rest.text = _wie_viele(f, n); var g := ""
 		for i: Dictionary in Lichter.alle(w):

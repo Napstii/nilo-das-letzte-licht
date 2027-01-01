@@ -20,8 +20,8 @@ ISL = {
 PATHS = {"ufer": [[(0.0, 139.6), (1.2, 122.5), (-3.7, 107.9), (0.0, 93.3), (2.4, 78.6), (0.0, 64.0), (0.0, 37.1)], [(0.0, 93.3), (17.1, 90.8), (34.2, 85.9), (48.8, 76.2)], [(0.0, 88.4), (-17.1, 83.5), (-34.2, 76.2), (-48.8, 66.4)]], "schaf": [[(62.8, 51.6), (79.9, 49.2), (96.9, 44.3), (114.0, 41.8), (133.5, 54.0), (148.2, 58.9)], [(106.7, 41.8), (106.7, 22.3), (104.3, 0.4)]], "mond": [[(104.3, -35.3), (104.3, -52.4), (106.7, -69.5), (101.8, -86.5), (79.9, -96.3)]], "bett": [[(0.0, -88.4), (0.0, -103.1)]], "alb": [[(-106.7, -40.0), (-104.3, -57.1), (-109.1, -74.2), (-101.8, -93.7), (-79.9, -105.9)]]}
 # Kissenbruecken: Name -> ((Insel, (x, z)), (Insel, (x, z)), Pfostenfarbe, Stoffe oder None)
 BRK = {"bruecke_kind": (("ufer", (-43.3, 69.5)), ("kind", (-67.8, 49.7)), "blau", None), "bruecke_schaf": (("ufer", (43.9, 77.4)), ("schaf", (70.1, 51.0)), "gruen", None), "bruecke_treppe": (("ufer", (0.0, 41.4)), ("treppe", (0.0, -0.2)), "rosa", ("lila_streif", "creme_blume", "rosa_satin")), "bruecke_mond": (("schaf", (104.3, 4.0)), ("mond", (104.3, -39.6)), "gelb", ("nacht_stern", "himmel_punkt", "grau_strick")), "bruecke_alb": (("kind", (-106.6, -2.5)), ("alb", (-106.7, -43.0)), "dunkel", ("lila_satin", "nacht", "grau_streif")), "bruecke_osten": (("treppe", (31.0, -37.5)), ("mond", (70.8, -62.1)), "gelb", ("blau_stern", "lila_satin", "himmel_karo")), "bruecke_westen": (("treppe", (-31.0, -37.5)), ("alb", (-70.6, -64.4)), "dunkel", ("grau_karo", "lila_streif", "nacht"))}
-# Rodelbahn: Stuetzpunkte (x, z, y), einmal hinten um das Himmelbett herum, unter der Himmelstreppe durch bis ans Kissenufer
-RODEL = [(29, -119, 27.3), (39, -130, 27.0), (51, -146, 25.8), (44, -168, 24.6), (18, -178, 23.5), (-12, -178, 22.5), (-39, -171, 21.5), (-54, -152, 20.4), (-51, -126, 19.3), (-56, -105, 18.2), (-43, -87, 17.1), (-21, -81, 16.2), (2, -78, 15.4), (27, -80.5, 14.8), (46, -73, 14.2), (54, -56, 13.7), (51, -37, 13.2), (58, -19, 12.7), (74, -13, 12.2), (90, -18, 11.7), (102, -12, 11.2), (104, 1, 11.4), (101, 9, 12.7)]
+# Rodelbahn: Stuetzpunkte (x, z, y), einmal hinten um das Himmelbett herum, unter der Himmelstreppe und der Kissenbruecke zur Mondwerft durch bis auf die Schafweide
+RODEL = [(29, -119, 27.3), (39, -130, 27.0), (51, -146, 25.8), (44, -168, 24.6), (18, -178, 23.5), (-12, -178, 22.5), (-39, -171, 21.5), (-54, -152, 20.4), (-51, -126, 19.3), (-56, -105, 18.2), (-43, -87, 16.9), (-21, -81, 15.6), (2, -78, 14.3), (27, -80.5, 13.0), (46, -73, 11.8), (54, -56, 11.0), (51, -37, 10.6), (57, -19, 10.4), (71, -9, 10.3), (83, -19, 10.2), (93, -13, 10.3), (94, 0.5, 11.0), (94.4, 10.5, 12.7)]
 # Luecken in der Bahn (Meter von oben): nachts liegt dort ein Sternenstueck, bei Tag ein Sonnenstueck
 RODEL_LUECKEN = [(150., 169., "nacht"), (222., 241., "nacht"), (252., 271., "tag"), (385., 404., "nacht")]
 def rodel(n=6):
@@ -63,6 +63,14 @@ def rand(n, fein=.8):
     if (n, fein) not in _R: i = ISL[n]; _R[(n, fein)] = super_(*i["c"], *i["r"], 0., i["e"], fein, i["wob"], i["seed"])
     return _R[(n, fein)]
 def terrassen(n, fein=.5): return [super_(x, z, rx, rz, rot, e, fein) for x, z, rx, rz, rot, h, e in ISL[n]["ter"]]
+def bruecken_ende(n):
+    """Beide Auflager einer Kissenbruecke: so weit auf die Inseln geschoben, dass Kissen und Pfosten ganz auf der Decke stehen. Liste zweier (x, y, z)"""
+    (ia, a), (ib, b) = BRK[n][:2]; a, b = np.array(a), np.array(b); u = (b - a) / np.hypot(*(b - a)); r = np.array((-u[1], u[0])); o = []
+    for i, p, v in ((ia, a, -u), (ib, b, u)):
+        q = p - v * 9.
+        while max(float(abstand(rand(i), *(q + r * s))[0]) for s in (-1.7, 0, 1.7)) > -.85: q = q + v * .1
+        o.append((float(q[0]), float(hoehe(i, *q)[0]), float(q[1])))
+    return o
 RND = .60                                                       # Rundung der Matratzenkante
 def rund(c): return np.where(c < -RND, 0., np.where(c < 0, RND * (1 - np.sqrt(np.clip(1 - ((c + RND) / RND) ** 2, 0, 1))), RND + np.clip(c / .25, 0, 1) * 9.))
 def basis(n, x, z):

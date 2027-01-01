@@ -85,8 +85,10 @@ func ashore(pos: Vector3, yaw: float) -> void:
 func im_boot(a: Vector3, b: Vector3, sek: float) -> Tween:
 	var d := b - a; var yaw := atan2(d.x, d.z); l.lantern(0.8, 0.10); p.stage(a, yaw); p.act("sit"); var t := create_tween()
 	t.tween_method(func(k: float) -> void: l.boat_at(a.lerp(b, k), yaw); l.schaukeln(); p.global_position = l.boat.to_global(Vector3(0, 0.52, -0.35)), 0.0, 1.0, sek); return t
+## Zur Wolke und ins Schlummerland geht es mit den Ballons, sonst uebers Wasser
+static func fliegt(a: String, b: String) -> bool: return a in ["cyber", "traum"] or b in ["cyber", "traum"]
 func abfahrt(w_: String) -> void:
-	begin(); p.funke.visible = true; var flug := w_ == "cyber" or l.welt == "cyber"; var a := l.boat.position; a.y = l._boat_y if flug or l.welt == "insel" else -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); l.ballons(flug); var hoch := Vector3.UP * (9.0 if flug else 0.0); var t := im_boot(a + f * 5.0, a + f * 16.0 + hoch, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7 + hoch * 0.2, 4.0, true)
+	begin(); p.funke.visible = true; var flug := fliegt(w_, l.welt); var a := l.boat.position; a.y = l._boat_y if flug or l.welt == "insel" else -0.12; var f := l.boat.global_basis.z; f.y = 0; f = f.normalized(); await dip(1.0, 0.3); l.ballons(flug); var hoch := Vector3.UP * (9.0 if flug else 0.0); var t := im_boot(a + f * 5.0, a + f * 16.0 + hoch, 6.0); Game.hud.black(0.0, 0.4); p.funke.stage(a + f * 7.0 + Vector3.UP * 1.7 + hoch * 0.2, 4.0, true)
 	var s := f.cross(Vector3.UP)
 	if flug: c.shot(a + f * 13.0 + s * 6.0 + Vector3.UP * 2.6, a + f * 6.0 + Vector3.UP * 2.4, a + f * 11.5 + s * 7.4 + Vector3.UP * 3.0, a + f * 11.0 + Vector3.UP * 6.8, 3.4, 48, {"blur": 0.03, "hand": 1.4}); snd("whoosh", -8, 0.6)
 	else: c.shot(a + f * 11.0 + s * 3.6 + Vector3.UP * 1.3, a + f * 6.0 + Vector3.UP * 1.1, a + f * 10.0 + s * 4.4 + Vector3.UP * 1.9, a + f * 12.0 + Vector3.UP * 1.3, 3.4, 42, {"blur": 0.05, "hand": 1.4}); snd("splash", -14, 0.8)

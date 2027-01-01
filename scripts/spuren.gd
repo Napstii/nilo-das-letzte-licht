@@ -2,7 +2,7 @@ class_name Spuren
 extends MultiMeshInstance3D
 ## Fussspuren, Landedellen und Rutschspuren in weichem Boden. Ringpuffer: die aelteste Spur wird ueberschrieben.
 
-const WEICH := [Boden.SAND, Boden.SCHOKO, Boden.GUSS]
+const WEICH := [Boden.SAND, Boden.SCHOKO, Boden.GUSS, Boden.STOFF]
 var _i := 0
 var _m: ShaderMaterial
 var _jetzt := 0.0

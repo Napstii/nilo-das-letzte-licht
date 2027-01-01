@@ -33,7 +33,7 @@ func _ready() -> void:
 func zeige(von: String, nach: String) -> void:
 	_karte.texture = load("res://assets/welt/karte_%s.webp" % ("see3" if Game.flags.has("fernrohr") else "see2" if Game.flags.has("zehn") else "see")); _boot = load("res://assets/welt/boot.webp"); var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/welt/karte.json")); _m = js.get("see3" if Game.flags.has("fernrohr") else "see", []) if js is Dictionary else []
 	var quer := von != HEIM and nach != HEIM; var p: Array = WEGE.get(nach + "_" + von, WEGE.get(von + "_" + nach, WEGE.suess)) if quer else WEGE.get(nach if nach != HEIM else von, WEGE.suess); _w = _fein(p); if nach == HEIM or (quer and WEGE.has(von + "_" + nach)): _w.reverse()
-	_flug = "cyber" in [von, nach]
+	_flug = Regie.fliegt(von, nach)
 	_k = 0.0; _ziel = 0.0; _t = 0.0; _z = ZETTEL[randi() % ZETTEL.size()]; visible = true
 	while is_instance_valid(self) and visible: var dt := get_process_delta_time(); _t += dt; _k = move_toward(_k, _ziel, dt * 0.55); (get_child(2) as Control).queue_redraw(); await get_tree().process_frame
 func fortschritt(k: float) -> void: _ziel = maxf(_ziel, k)

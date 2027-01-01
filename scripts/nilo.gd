@@ -484,7 +484,8 @@ func _wo() -> String:
 	return (str(c.name) + str(c.get_parent().name) + str(c.get_parent().get_parent().name)).to_lower()
 func _ground() -> String:
 	var n := _wo()
-	if "island" in n or "gelaende" in n: return ["stone", "grass", "sand", "sand" if Game.level.welt == "insel" else "keks", "sand", "guss", "plastik", "stone", "blech", "plastik", "plastik", "blech", "plastik"][Game.level.bodenart(global_position)]
+	if "island" in n or "gelaende" in n: return ["stone", "grass", "sand", "sand" if Game.level.welt == "insel" else "keks", "sand", "guss", "plastik", "stone", "blech", "plastik", "plastik", "blech", "plastik", "stoff"][Game.level.bodenart(global_position)]
+	if Game.level.welt == "traum": return "stoff" if ["kissen", "matratze", "decke", "bett", "wolke", "stern", "teppich", "baldachin", "himmel", "sofa", "polster", "schaf", "mobile"].any(func(k: String) -> bool: return k in n) else "blech" if "mond" in n or "glocke" in n else "wood"
 	if Game.level.welt == "cyber": return "blech" if ["container", "bahn", "wind", "press", "kabine", "etage", "rotor", "schublade"].any(func(k: String) -> bool: return k in n) else "plastik"
 	for k: String in ["torte", "makrone", "marsh", "donut", "sahne", "gelee", "cupcake"]: if k in n: return "guss"
 	for k: String in ["keks", "waffel", "riegel", "haus", "tunnel", "brezel", "dreher"]: if k in n: return "keks"

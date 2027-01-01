@@ -12,8 +12,8 @@ float tief(vec2 p) {                                    // 1 = eingedrueckt, 0 =
 }
 vec3 abdruck(vec2 uv) {
 	vec2 p = uv * 2.0 - 1.0; float n = texture(noise_t, wp.xz * 2.3).g - 0.5; p += n * 0.12; float h = tief(p), e = 0.07; vec2 g = vec2(tief(p + vec2(e, 0.0)) - h, tief(p + vec2(0.0, e)) - h) / e;
-	float alter = mod(jetzt - q.r + 512.0, 512.0), life = q.g > 3.5 ? 26.0 : 18.0; float al = q.a * (1.0 - smoothstep(life * 0.45, life, alter)) * step(alter, life); al *= q.b > 1.5 ? 1.0 : 1.0 - smoothstep(0.90, 1.0, max(abs(p.x), abs(p.y)));
-	vec3 tiefe = q.g > 4.5 ? vec3(0.80, 0.60, 0.64) : (q.g > 3.5 ? vec3(0.42, 0.36, 0.34) : vec3(0.40, 0.31, 0.25));
+	float alter = mod(jetzt - q.r + 512.0, 512.0), life = q.g > 12.5 ? 5.0 : (q.g > 3.5 ? 26.0 : 18.0); float al = q.a * (1.0 - smoothstep(life * 0.45, life, alter)) * step(alter, life); al *= q.b > 1.5 ? 1.0 : 1.0 - smoothstep(0.90, 1.0, max(abs(p.x), abs(p.y)));
+	vec3 tiefe = q.g > 12.5 ? vec3(0.74, 0.71, 0.82) : q.g > 4.5 ? vec3(0.80, 0.60, 0.64) : (q.g > 3.5 ? vec3(0.42, 0.36, 0.34) : vec3(0.40, 0.31, 0.25));
 	vec3 f = mix(vec3(1.0), tiefe, clamp(h, 0.0, 1.0)) * (1.0 + 0.22 * clamp(-h * 2.0, 0.0, 1.0)); f *= clamp(1.0 + dot(g, L) * 0.12, 0.50, 1.45);      // Kante zur Sonne liegt im Schatten, die andere leuchtet
 	return mix(vec3(1.0), f, al);
 }

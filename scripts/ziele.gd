@@ -11,6 +11,7 @@ static func jetzt() -> Dictionary:
 		"suess": z = _suess(l)
 		"zirkus": z = _zirkus(l as Zirkus)
 		"cyber": z = _cyber(l)
+		"traum": z = _traum(l as Traum)
 	if not z.is_empty(): for b: Licht in l.lichter(): if b.ort().distance_to(z.ort) < 0.1 and not Game.has_light(l.welt, b.id): var i := Lichter.info(l.welt, b.id); z.wo = "Das nächste ist hier: " + (i.g as String)
 	return z
 ## Satz und, wenn es um Lichter geht, die Gegend dazu
@@ -19,9 +20,17 @@ static func _z(t: String, ort := WEIT) -> Dictionary: return {"text": t, "ort": 
 static func _bei(l: Node, n: String, ab := Vector3.ZERO) -> Vector3: var q := l.get_node_or_null(n) as Node3D; return q.global_position + ab if q else WEIT
 static func _fehlt(k: int) -> String: return "ein Licht" if k == 1 else "%d Lichter" % k
 static func _rest() -> Dictionary:
-	var offen: Array = []; for w: String in Lichter.L: if (w != "cyber" or Game.flags.has("cyber_da")) and Lichter.zahl(w) > 0 and Game.light_count(w) < Lichter.zahl(w): offen.append(w)
+	var offen: Array = []; for w: String in Lichter.L: if (w in ["suess", "zirkus"] or Game.flags.has(w + "_da")) and Lichter.zahl(w) > 0 and Game.light_count(w) < Lichter.zahl(w): offen.append(w)
 	if offen.is_empty(): return {}
-	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % " und ".join(offen.map(func(w: String) -> String: return "%s %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "im Süßen Paradies", "zirkus": "im Zirkus Absurdio", "cyber": "auf der Bin-Bin-Insel"}[w]])))
+	return _z("Wenn du magst, such noch die restlichen Lichter: %s." % " und ".join(offen.map(func(w: String) -> String: return "%s %s" % [_fehlt(Lichter.zahl(w) - Game.light_count(w)), {"suess": "im Süßen Paradies", "zirkus": "im Zirkus Absurdio", "cyber": "auf der Bin-Bin-Insel", "traum": "im Schlummerland", "aqua": "im Aquarialand"}[w]])))
+## Nach der Bin-Bin-Insel sind Schlummerland und Aquarialand gleichzeitig offen, die Reihenfolge bestimmt der Spieler
+static func _wahl(ort: Vector3) -> Dictionary:
+	var t := Game.flags.has("traum_fest"); var a := Game.flags.has("aqua_fest")
+	for q: Array in [["traum", t, "gezeigt_traum"], ["aqua", a, "gezeigt_aqua"]]: if q[1] and int(Game.flags.get(q[2], 0)) < Lichter.noetig(q[0]): return _z("Fahr nach Hause und bring Mira die Lichter.", ort)
+	if t and a: return {}
+	if not t and not a and not Game.flags.has("traum_da") and not Game.flags.has("aqua_da"): return _z("Such dir aus, wohin du zuerst willst: ins Schlummerland oder ins Aquarialand.", ort)
+	if not t and not a: return _z("Im Schlummerland und im Aquarialand brauchen sie dich noch. Such dir aus, wo du weitermachst.", ort)
+	return _z("Flieg mit dem Boot ins Schlummerland. Da fehlen noch Lichter für den Leuchtturm." if not t else "Fahr mit dem Boot ins Aquarialand. Da fehlen noch Lichter für den Leuchtturm.", ort)
 ## Das naechste Licht, das er noch nicht hat. gesperrt: geht noch nicht; schwer: erst, wenn sonst nichts mehr da ist
 static func licht(l: Welt, gesperrt: Array = [], schwer: Array = []) -> Vector3:
 	var best := INF; var ort := WEIT; var o := l.player.global_position
@@ -37,6 +46,7 @@ static func _insel(l: Level) -> Dictionary:
 		if not Game.flags.has("show"): return _z("Steig in den Eimer am Kran und fahr zum Zirkus Absurdio.", ab)
 		if Game.flags.has("fernrohr") and not Game.flags.has("cyber_da"): return _z("Steig in den Eimer am Kran und flieg mit dem Boot in die dicke Wolke.", ab)
 		if Game.flags.has("cyber_da") and not Game.flags.has("bin_fest"): return _z("Flieg mit dem Boot zurück auf die Bin-Bin-Insel. Die Einheiten brauchen dich noch.", ab)
+		if Game.flags.has("besucher") and not Game.flags.has("rakete"): var wa := _wahl(ab); if not wa.is_empty(): return wa
 		var r := _rest(); if not r.is_empty(): r.ort = ab
 		return r
 	var la: Array = []; for i in range(1, 7): la.append(l.get_node("Laterne%d" % i))
@@ -76,10 +86,11 @@ static func _zirkus(l: Zirkus) -> Dictionary:
 
 ## Wer in einer frueheren Welt unterwegs ist, obwohl die Geschichte woanders weitergeht
 static func _weiter(boot: Vector3) -> Dictionary:
-	if Game.flags.has("bin_fertig"): return {}
+	if Game.flags.has("rakete"): return {}
+	if Game.flags.has("besucher"): return _wahl(boot)
 	if not Game.flags.has("fernrohr"): return _z("Fahr nach Hause zu Mira. Sie hat auf dem Dachboden etwas gefunden.", boot) if Game.flags.has("zirkus_fertig") else {}
 	if not Game.flags.has("cyber_da"): return _z("Flieg mit dem Boot in die dicke Wolke.", boot)
-	return _z("Flieg mit dem Boot zurück auf die Bin-Bin-Insel.", boot) if not Game.flags.has("bin_fest") else _z("Fahr nach Hause und bring Mira ihre Post.", boot)
+	return _z("Flieg mit dem Boot zurück auf die Bin-Bin-Insel.", boot) if not Game.flags.has("bin_fest") else _z("Fahr nach Hause und erzähl Mira von der Bin-Bin-Insel.", boot)
 
 static func _cyber(l: Welt) -> Dictionary:
 	var n := Game.light_count("cyber"); var boot := _bei(l, "Abreise"); var ruhig := Game.has_light("cyber", "turm1"); var turm := Game.flags.has("firewall")
@@ -92,6 +103,23 @@ static func _cyber(l: Welt) -> Dictionary:
 		return _z("Fang Kopirr oben auf dem Serverturm.", _bei(l, "Kopirr") if l.player.global_position.y > 50.0 else _bei(l, "AufzugHoch"))
 	if n < Lichter.noetig("cyber"): return _z("Finde noch %s, dann laufen alle Einheiten wieder." % _fehlt(Lichter.noetig("cyber") - n), licht(l, zu, schwer))
 	if not Game.flags.has("bin_fest"): return _z("Geh zur Spielhalle in Electri*CITY. Jojo wartet da auf dich.", _bei(l, "Jojo"))
-	if not Game.flags.has("bin_fertig"): return _z("Flieg nach Hause und bring Mira ihre Post.", boot)
+	if not Game.flags.has("besucher"): return _z("Flieg nach Hause und erzähl Mira von der Bin-Bin-Insel.", boot)
+	var wei := _weiter(boot); if not wei.is_empty(): return wei
 	if n < Lichter.zahl("cyber"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("cyber") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("cyber") - n), licht(l, [], schwer))
+	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfliegen.", boot)
+
+static func _traum(l: Traum) -> Dictionary:
+	var n := Game.light_count("traum"); var boot := _bei(l, "Abreise"); var schwer := ["ufer4", "schaf3", "schaf4", "kind1", "kind3", "haus2", "haus4", "mond3", "mond5", "alb2", "alb3", "bett2", "rodel2"]
+	if l.zimmer: for b: Licht in l.lichter(): if b.id == l.zimmer.gruppe and not Game.has_light("traum", b.id): return _z("Hol dir das Licht aus dem Traum.", b.ort())
+	if not "schirm" in Game.aufsaetze: return _z("Hol dir den Nachtschirm aus der Kiste von Herrn Körnchen.", _bei(l, "Fund"))
+	var ruhig := Game.erledigt("traum", "bett1"); var oben := Game.flags.has("bettor"); var zu: Array = ["bett1"] if ruhig else ["bett1", "bett2"]; if not oben: zu.append_array(["bett2", "rodel1", "rodel2"])
+	if not Game.has_light("traum", "bett1"):
+		if n < Traum.TOR: return _z("Finde noch %s, dann lassen dich die Wachen zum Himmelbett." % _fehlt(Traum.TOR - n), licht(l, zu, schwer))
+		if not oben: return _z("Geh zu den Wachen an der Himmelstreppe, auf der anderen Seite vom Treppenhaus.", _bei(l, "Bettor"))
+		if ruhig: return _z("Nimm das Licht vom Himmelbett mit.", _bei(l, "Daunela"))
+		return _z("Bring Königin Daunela ins Bett." if l.daunela._seen else "Geh die Himmelstreppe hoch zu Königin Daunela.", _bei(l, "Daunela"))
+	if n < Traum.NOETIG: return _z("Finde noch %s, dann wird es im Schlummerland wieder Nacht." % _fehlt(Traum.NOETIG - n), licht(l, zu, schwer))
+	if not Game.flags.has("traum_fest"): return _z("Geh zu Herrn Körnchen. Gleich ist Schlafenszeit!", _bei(l, "Koernchen"))
+	var wei := _weiter(boot); if not wei.is_empty(): return wei
+	if n < Lichter.zahl("traum"): return _z("Finde die restlichen Lichter. Hier fehlt dir noch eins." if Lichter.zahl("traum") - n == 1 else "Finde die restlichen Lichter. Hier fehlen dir noch %d." % (Lichter.zahl("traum") - n), licht(l, [], schwer))
 	return _z("Hier hast du alle Lichter gefunden. Mit dem Boot kannst du weiterfliegen.", boot)

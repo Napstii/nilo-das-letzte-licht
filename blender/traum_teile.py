@@ -158,18 +158,19 @@ def nadel():
     ps.append(sphere("en", (0, -L + .28, 0), .21, mat("n_steel"), 14, 10)); ps += [tube("fa", [(0, -L + 1.0, -.5), (0, -L + 1.05, 0), (.02, -L + .9, .42), (0, -L + .1, .30), (0, -L - .5, .0)], .085, D("koralle_strick"), 10)]; fertig("riesennadel", ps, False, ground=None)
     ps = [torus("re", (0, 0, 0), 2.6, .14, D("natur"), 48, 12), torus("ri", (0, 0, .08), 2.42, .10, D("natur"), 48, 10), q_((0, 2.78, -.16), (.5, .34, .32), BR(), .04)]; [M(p, Rx(PI / 2)) for p in ps]; fertig("stickrahmen", ps, True, ground=None)
     fertig("fadenstich", [M(schlauch([(0, 0, z) for z in (-.8, -.5, 0, .5, .8)], [.02, .085, .095, .085, .02], D("koralle_strick"), 10), Rx(PI / 2))], False, ground=None)
+# Oberkante der Kissen und der Lauflaeche liegt an beiden Enden genau auf der Decke. Die letzten 1.35 m sind waagerecht, sonst steht die Mattenkante als Stufe im Weg
 def bruecken(nur=None):
     """Kissen auf zwei Seilen; Hoehen kommen aus dem Lageplan. Einzeln: bruecken_0 bis bruecken_3 laufen nebeneinander"""
     import traum_common as tc
     ST = ("rosa_blume", "blau_stern", "mint_karo", "gelb_punkt", "lila_streif", "koralle_cord", "himmel_blume")
     for n, (a, b, pf, F) in list(tc.BRK.items())[nur::4] if nur is not None else tc.BRK.items():
-        y0, y1 = [float(tc.hoehe(i, *p)[0]) for i, p in (a, b)]; A, B = Vector((a[1][0], -a[1][1], y0)), Vector((b[1][0], -b[1][1], y1)); L = (B - A).length; m = round(L / 1.32); s = min(1.5, L * .035); P = lambda t: A.lerp(B, t) + Vector((0, 0, -s * 4 * t * (1 - t))); ps, col = [], []; q = Vector((B.x - A.x, B.y - A.y, 0)).normalized(); w = Vector((-q.y, q.x, 0)); yaw = math.atan2(q.y, q.x) - PI / 2
+        (xa, y0, za), (xb, y1, zb) = tc.bruecken_ende(n); A, B = Vector((xa, -za, y0)), Vector((xb, -zb, y1)); L = (B - A).length; m = round(L / 1.32); s = .7 if n == "bruecke_osten" else min(1.5, L * .035); fl = 1.35 / L; ho = lambda c: y0 + (y1 - y0) * c - s * 4 * c * (1 - c); P = lambda t: Vector((A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, ho(min(1, max(0, (t - fl) / (1 - 2 * fl)))))); ps, col = [], []; q = Vector((B.x - A.x, B.y - A.y, 0)).normalized(); w = Vector((-q.y, q.x, 0)); yaw = math.atan2(q.y, q.x) - PI / 2
         for i in range(m): t = (i + .5) / m; d = (P(min(1, t + .01)) - P(max(0, t - .01))).normalized(); ps += kissen((0, 0, -.40), 2.75, 1.42, .42, D(F[i % len(F)] if F else ST[(i * 3) % 7]), D("creme"), i, .9, 10, None, .05); [M(o, T(*P(t)) @ Rz(yaw) @ Rx(math.asin(d.z))) for o in ps[-2:]]
         for sd in (-1, 1):
             e = [P(k / 40) + w * sd * 1.18 + Vector((0, 0, -.26)) for k in range(41)]; ps.append(tube("se", e, .06, D("wolle"), 8)); h = [P(k / 40) + w * sd * 1.45 + Vector((0, 0, .95 - .10 * abs(S(k * PI / 4)))) for k in range(41)]; ps.append(tube("gl", h, .035, D("koralle"), 7)); ps += [tube("hg", [h[k], e[k]], .022, D("wolle"), 5) for k in range(4, 40, 4)]
             for t, y in ((0, y0), (1, y1)): p = P(t) + w * sd * 1.45; ps += [M(o, T(p.x, p.y, p.z - .5)) for o in pfosten_((0, 0, 0), 1.62, .11, lack(pf), BR())]
-        v = [P(k / 30) + w * sd * 1.36 + Vector((0, 0, z)) for z in (0, -.4) for k in range(31) for sd in (-1, 1)]; f = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(30)] + [(62 + 2 * k + 2, 62 + 2 * k + 3, 62 + 2 * k + 1, 62 + 2 * k) for k in range(30)] + [(2 * k, 2 * k + 2, 64 + 2 * k, 62 + 2 * k) for k in range(30)] + [(2 * k + 3, 2 * k + 1, 63 + 2 * k, 65 + 2 * k) for k in range(30)]
-        c = obj("weg-colonly", v, f, D("creme")); o = join(ps, n); bake_ao(o, dist=.8, rays=12); wear(o); o.name = n; export(n, [o, c]); [bpy.data.objects.remove(x) for x in (o, c)]
+        v = [P(k / 30) + w * sd * 1.36 + Vector((0, 0, z)) for z in (.0, -.42) for k in range(31) for sd in (-1, 1)]; f = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(30)] + [(62 + 2 * k + 2, 62 + 2 * k + 3, 62 + 2 * k + 1, 62 + 2 * k) for k in range(30)] + [(2 * k, 2 * k + 2, 64 + 2 * k, 62 + 2 * k) for k in range(30)] + [(2 * k + 3, 2 * k + 1, 63 + 2 * k, 65 + 2 * k) for k in range(30)]
+        c = obj("weg-colonly", v, [q_[::-1] for q_ in f], D("creme")); c.data.name = "weg-colonly"; o = join(ps, n); bake_ao(o, dist=.8, rays=12); wear(o); o.name = n; export(n, [o, c]); [bpy.data.objects.remove(x) for x in (o, c)]; [bpy.data.meshes.remove(m_) for m_ in list(bpy.data.meshes) if not m_.users]
 def himmelstreppe():
     """30 Matratzen"""
     N = 30; ps = []; z0, z1 = -61.2, -90.4; y0, y1 = 14.0, 25.95; col = []

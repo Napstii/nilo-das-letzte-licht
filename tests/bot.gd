@@ -2619,4 +2619,11 @@ func traum_auf30() -> void:
 	var e := r.ort(430.0); await put(e.x, e.y + 0.6, e.z, 2.4); var weit := 999.0
 	for i in 420: var b := r._c.get_closest_offset(p.global_position); weit = minf(weit, b); var hin := r.ort(b - 6.0); steer(hin.x, hin.z); press("pound") if i % 40 < 2 else rel("pound"); press("jump") if i % 40 in [3, 4, 5, 6, 7, 8] else rel("jump"); await _f(1)
 	rel("jump"); rel("pound"); stop(); check("Von unten kommt man die Bahn nicht hinauf", weit > 400.0, "hoechstens bis %.0f" % weit)
+## Zu Fuss ueber alle Kissenbruecken, hin und zurueck, ohne einen Sprung
+func traum_wege() -> void:
+	for q: Array in [["Kinderzimmer", -42.9, 69.8, -68.3, 49.3], ["Schafweide", 45.2, 76.1, 71.7, 49.4], ["Treppenhaus", 0.0, 37.8, 0.0, 0.6], ["Mondwerft", 104.3, 2.4, 104.3, -38.6], ["Albtraum-Ecke", -106.6, -3.1, -106.7, -46.0], ["Treppenhaus zur Mondwerft", 31.6, -37.9, 71.6, -62.6], ["Treppenhaus zur Albtraum-Ecke", -30.6, -37.2, -68.8, -63.2]]:
+		for r in 2:
+			var a := Vector2(q[1], q[2]) if r == 0 else Vector2(q[3], q[4]); var b := Vector2(q[3], q[4]) if r == 0 else Vector2(q[1], q[2]); var u := (b - a).normalized(); var leben := p.hp; var g := a - u * 2.0; var z := b + u * 2.2
+			await put(g.x, l.boden.hoehe(g.x, g.y, 60.0) + 0.1, g.y, atan2(u.x, u.y)); await go(z.x, z.y, 0.7, a.distance_to(b) / 6.0 + 3.0); var o := p.global_position
+			check("Bruecke %s %s" % [q[0], "hin" if r == 0 else "zurueck"], Vector2(o.x, o.z).distance_to(z) < 1.5 and absf(o.y - l.boden.hoehe(o.x, o.z, 60.0)) < 0.5 and p.hp == leben, "%s Ziel %s" % [o.snapped(Vector3.ONE * 0.1), z])
 func traum_rodel() -> void: await _an_den_start(); await _rodle(2); await _f(330); print("      ", (l.get_node("Rodelbahn") as Rodelbahn).zeit)
