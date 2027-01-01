@@ -11,7 +11,7 @@ func build() -> void:
 	for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear(); bo = Boden.aus(ms, -101, -81, 101, 81); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_aqua.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_aqua.res"))
 	becken()
-	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); bewuchs(); pflanzen()
+	futterinsel(); kiesgarten(); rennstrecke(); schloss(); oberflaeche(); wald(); taucher(); bewuchs(); pflanzen()
 	ent(Nilo.new(), "Nilo", Vector3(2.0, WASSER + 0.75, 63.0), 180); glb("boat", Vector3(6.5, 39.85, 70.0), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/aqua.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 func tier(art: String, p: Vector3, yaw := 0.0, extra := {}) -> void: ent(s({"kugelfisch": Kugelfisch, "seeigel": Seeigel, "muraene": Muraene, "krabbe": Zwickkrabbe, "laternenfisch": Laternenfisch, "muschel": Muschel, "schwarm": Schwarm, "blasen": Blasen, "stroemung": Stroemung, "krake": Tarnkrake}[art].new(), extra), {"kugelfisch": "Kugelfisch", "krabbe": "Zwickkrabbe"}.get(art, art.capitalize()), p, yaw)
@@ -146,14 +146,27 @@ func wald() -> void:
 	for q: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://tools/aqua_anemonen.json")):
 		var n := Vector3(q.n[0], q.n[1], q.n[2]); var h := Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT; var x := h.cross(n).normalized(); var a := s(Anemone.new(), {"art": int(q.g) % 2, "gross": clampf(float(q.d) / 2.75, 1.0, 1.42)}); a.basis = Basis(x, n, x.cross(n)); var b := a.basis; ent(a, "Anemone", Vector3(q.p[0], q.p[1], q.p[2]) - n * 0.1); a.basis = b
 	var GR := bahn_("grotte"); licht("wald4", GR[7] + Vector3(0, -0.6, 0)); laterne("Grotte", "Anemonengrotte", g(78.0, -13.5), 2.6); tier("stroemung", Vector3.ZERO, 0, {"punkte": punkte_(bahn_("grotte_e"), 0.35), "radius": 2.2, "kraft": 13.0, "sammelt": 2.0})
+	tier("stroemung", Vector3.ZERO, 0, {"punkte": PackedVector3Array([Vector3(95.0, 9, 52), Vector3(95.2, 24, 53.5), Vector3(94.5, 33, 54.5), Vector3(93.2, 34.5, 52.5)]), "radius": 2.4, "kraft": 11.0})
 	# ---- Fuenf kleine Kraken, ueber das ganze Becken verteilt und als Deko verkleidet
-	for q: Array in [[0, "kiesel0", 1.5, 1.25, 23.0, 12.0, 40], [1, "hirn0", 1.15, 1.6, -27.0, -38.0, 110], [2, "amphore", 1.1, 2.0, -89.0, 24.0, 250], [3, "koralle1", 0.8, 2.0, 88.0, -62.0, 20], [4, "roehrenschwamm1", 1.25, 2.2, 36.0, 68.0, 160]]: tier("krake", g(q[4], q[5]), q[6], {"nr": q[0], "tarnung": q[1], "gross": q[2], "hoch": q[3]})
+	for q: Array in [[0, "kiesel0", 1.5, 1.35, 23.0, 12.0, 40], [1, "hirn0", 1.15, 1.6, -27.0, -38.0, 110], [2, "amphore", 1.1, 2.0, -89.0, 24.0, 250], [3, "koralle1", 0.8, 1.5, 88.0, -62.0, 20], [4, "roehrenschwamm1", 1.0, 3.2, 36.0, 68.0, 160]]: tier("krake", g(q[4], q[5]), q[6], {"nr": q[0], "tarnung": q[1], "gross": q[2], "hoch": q[3]})
 	licht("kies6", g(8.0, 21.0, 2.4), "kraken")
 	# ---- Billard
 	ent(Billard.new(), "Billard", TISCH); licht("wald5", TISCH + Vector3(0, 2.6, 0), "billard")
 func auswahl_(a: Array[Vector3], n: Array) -> Array[Vector3]:
 	var r: Array[Vector3] = []; for i: int in n: r.append(a[i])
 	return r
+const TAUCH := Vector3(58, 3.4, -50)
+const TRUHE := Vector3(22, 3.6, -60)
+func taucher() -> void:
+	# ---- Hohler Taucher: atmet, innen kreisen Igel, im Helm liegt das Licht
+	ent(Taucheranzug.new(), "Taucheranzug", TAUCH); ent(Bullauge.new(), "Bullauge", TAUCH + Vector3(0, 21.1, 3.10)); licht("taucher1", TAUCH + Vector3(0, 21.0, 0.3)); laterne("Taucher", "Der große Taucher", TAUCH + Vector3(8.6, 0, 2.0), 0.6)
+	for q: Array in [[3.0, 5.0, 0.0, 1.05, 2.3, 0.0], [2.5, 9.0, 0.0, 1.10, 2.6, 0.5], [0.0, 12.3, 0.0, 2.0, 3.0, 0.0], [0.0, 12.3, 0.0, 2.0, 3.0, 0.5], [0.0, 17.2, 0.0, 1.15, 2.2, 0.3]]: igel("kreist", TAUCH + Vector3(q[0], q[1], q[2]), {"lang": q[3], "sek": q[4], "phase": q[5], "form": 1, "gross": 0.85})
+	tier("muraene", TAUCH + Vector3(-3.0, 3.0, 0), 0, {"lang": 3.0, "art": 0}); coins([TAUCH + Vector3(-2.7, 8.6, 0), TAUCH + Vector3(-3.0, 7.0, 0), TAUCH + Vector3(-3.0, 5.6, 0), TAUCH + Vector3(-5.6, 13.1, 0.3), TAUCH + Vector3(-4.3, 14.5, 0), TAUCH + Vector3(5.6, 13.1, 0.3)])
+	lampe_(TAUCH + Vector3(0, 11.2, -2.9), Vector3(0, 0, 0), 2, 8.0, 1.3)
+	# ---- Schatztruhe
+	ent(Schatztruhe.new(), "Schatztruhe", TRUHE); licht("truhe1", TRUHE + Vector3(0, 2.6, 0.4), "juwelen"); laterne("Truhe", "Die Schatztruhe", g(33.0, -55.0), 0.3); tier("laternenfisch", TRUHE + Vector3(-1.0, 4.6, 0.5)); igel("kreist", TRUHE + Vector3(0, 5.2, 0), {"lang": 3.4, "sek": 4.2, "form": 0})
+	# ---- Perlenschnur
+	var ps := Perlenschnur.new(); ps.punkte = PackedVector3Array([Vector3(58, 24.5, -43.5), Vector3(65, 20, -38), Vector3(67.3, 11.5, -28), Vector3(68, 12, -10), Vector3(70, 17, 7), Vector3(69, 16.5, 22), Vector3(65, 12.5, 36), Vector3(59, 13, 46), Vector3(48, 12, 50), Vector3(34, 11, 54), Vector3(20, 9, 47), Vector3(4, 9, 34), Vector3(-7, 11, 16), Vector3(-21, 13, 14), Vector3(-30, 14, 27), Vector3(-44, 13, 31), Vector3(-55, 11, 28), Vector3(-60, 9.3, 22), Vector3(-60, 9.3, 14), Vector3(-60, 10, 5), Vector3(-56, 16, -8), Vector3(-38, 19, -14), Vector3(-22, 14, -32), Vector3(-9, 9, -56), Vector3(6, 10, -60), Vector3(22, 18, -58), Vector3(38, 13, -45), Vector3(50, 17, -40), Vector3(58, 23, -41)]); ent(ps, "Perlenschnur", Vector3.ZERO); licht("taucher2", Vector3(54.0, 25.5, -42.0), "schnur")
 ## Plastikpflanzen, Korallen und Steine auf dem Kies, mit Abstand zu Glas, Wegen und allem, was schon dasteht
 func pflanz(m: Array, n: int, r: Rect2, sc: Vector2, abst: float, tiefer := 0.05) -> void:
 	var da := 0; var v := 0
@@ -167,7 +180,7 @@ func bewuchs() -> void:
 	for n: String in ["tang", "tang_a", "grotte"]: for q in Stroemung.fein(PackedVector3Array(bahn_(n)), 3.0): if q.y < 12.0: belegt.append(Vector3(q.x, 5.6, q.z))
 	for q in Stroemung.fein(PackedVector3Array(bahn_("rutsche")), 3.0): if q.y < 13.0: belegt.append(Vector3(q.x, 3.6, q.z))
 	for i in 9: for k in 5: belegt.append(Vector3(TISCH.x - 12 + i * 3.0, 2.2, TISCH.z - 7 + k * 3.5))
-	for q: Array in [[-62, -12, 33], [-60, 14, 8], [6, -14, 9], [56, 56, 5], [66, 61, 5], [-78, 62, 4], [-48, 67, 4], [58, -50, 15], [22, -60, 11], [-10, -66, 11], [-10, -78, 9], [32, 44, 8], [85, 27, 4]]: belegt.append(Vector3(q[0], q[2], q[1]))
+	for q: Array in [[-62, -12, 33], [-60, 14, 8], [6, -14, 9], [22, -60, 10], [56, 56, 5], [66, 61, 5], [-78, 62, 4], [-48, 67, 4], [58, -50, 15], [22, -60, 11], [-10, -66, 11], [-10, -78, 9], [32, 44, 8], [85, 27, 4]]: belegt.append(Vector3(q[0], q[2], q[1]))
 	var G := Rect2(-96, -76, 192, 152); var W := Rect2(26, -36, 70, 90); var N := Rect2(-96, -76, 192, 34)
 	pflanz(["riesentang0", "riesentang1"], 13, W, Vector2(0.85, 1.1), 3.2, 0.1); pflanz(["riesentang0", "riesentang1", "riesentang2"], 15, N, Vector2(0.8, 1.05), 3.2, 0.1); pflanz(["riesentang0"], 8, Rect2(-96, 20, 70, 55), Vector2(0.7, 1.0), 3.0, 0.1)
 	pflanz(["wurzel0", "wurzel1"], 9, G, Vector2(0.8, 1.2), 3.6, 0.2); pflanz(["koralle0", "koralle1", "koralle2"], 26, G, Vector2(0.7, 1.25), 2.2); pflanz(["hirn0", "hirn1"], 24, G, Vector2(0.6, 1.2), 1.9, 0.1); pflanz(["faecher0", "faecher1"], 30, G, Vector2(0.7, 1.3), 1.9)

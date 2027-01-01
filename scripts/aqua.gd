@@ -139,6 +139,11 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 	match was:
 		"haken": _merk("Erwischt! Oben hält die Schnur nur kurz.\nMit {jump} springst du ab.", 3.5)
 		"tang_zu": _merk("Hier ist alles zugewachsen." + (" Die Blätter mögen\nkein Licht, und hier hängt eine Qualle mit Birne." if b == 1 else ("\nFür die Blätter müssen zwei Quallen zugleich leuchten." if a == 0 else "\nEine Qualle leuchtet schon. Eine fehlt noch!")), 4.0)
+		"juwel_hell": _merk("Bei Licht bleiben sie stumpf.\nWarte drinnen, bis der Deckel zu ist.", 3.0)
+		"truhe_klemmt": _merk("Eingeklemmt! Wenn der Deckel zugeht,\nbleib weg vom Rand.", 2.8)
+		"bullauge_aussen": _merk("Von außen hält das Bullauge dicht.\nDer Eingang ist woanders.", 3.0)
+		"schnur_los": _merk("Schnell, zur nächsten Perle!", 1.8)
+		"schnur_weg": _merk("Zu langsam! %d von %d Perlen." % [a, b], 2.4)
 		"rutsche_los": _merk("Festhalten! Bleib in der Röhre\nund nimm die Perlen mit.", 2.6)
 		"rutsche_raus": _merk("Rausgefallen, nach %d von %d Metern.\nDer Einstieg ist oben an der Scheibe." % [a, b], 3.5)
 		"perlen": _merk("Unten angekommen, mit %d von %d Perlen." % [a, b] if a > 0 else "Unten angekommen, aber ganz ohne Perlen.", 3.0)
@@ -185,6 +190,8 @@ func stand(n: int, sek: float) -> void:
 func _bild(dt: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c == null: return
 	var o := c.global_position; var u := 1.0 if tauch(o) > 0.0 else 0.0; var werk := 1.0 if finster(o) else 0.0; if werk > 0.0: _nacht = "aqua_tang" if im_tang(o) else "aqua_dunkel"
+	elif u > 0.5:
+		for q in get_tree().get_nodes_in_group("finster"): if q.finster(o): werk = 1.0; _nacht = "aqua_tang" if q is Schatztruhe else "aqua_dunkel"
 	if u != _unter: Sfx.tauchen(u > 0.5)
 	_dunkel = move_toward(_dunkel, werk, dt * 1.6) if _unter >= 0.0 else werk; _unter = u; var ra := raum(o); var s := ra.pegel() if ra else WASSER; var j := Vector4(u + (2.0 if ra else 0.0), klar, _dunkel, s); if j.is_equal_approx(_alt): return
 	_alt = j; var z: Dictionary

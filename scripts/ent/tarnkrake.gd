@@ -16,7 +16,7 @@ static func liste() -> Array: return Game.flags.get("kraken", [])
 func _ready() -> void:
 	_d = Ent.glb(tarnung); _d.scale = Vector3.ONE * gross; add_child(_d); Ent.frei(_d); _k = Ent.glb("krake%d" % nr); add_child(_k); _a = _k.find_child("AnimationPlayer", true, false); _a.play("idle"); _t = nr * 1.3; gefunden = nr in liste() or Game.geloest("kraken")
 	if gefunden: _k.visible = false; return
-	_k.scale = Vector3.ONE * 0.62; _k.position.y = hoch - 0.62; add_to_group("hupbar"); add_to_group("hittable"); set_meta("dash_r", 1.9); set_meta("pound_r", 0.0)
+	_k.scale = Vector3.ONE * 0.62; _k.position.y = hoch - 0.24; add_to_group("hupbar"); add_to_group("hittable"); set_meta("dash_r", 1.9); set_meta("pound_r", 0.0)
 func mitte() -> Vector3: return global_position + Vector3.UP * hoch * 0.6
 func _process(dt: float) -> void:
 	if gefunden or Game.player == null or Game.player.global_position.distance_to(global_position) > 40.0: return

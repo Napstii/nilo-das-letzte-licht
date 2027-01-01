@@ -3015,3 +3015,46 @@ func aqua_kies6() -> void:
 	for q: Tarnkrake in k:
 		var o := q.mitte(); await _wasser(o.x + 5.0, o.y + 2.0, o.z + 5.0, -2.4); await _f(10); check("%s ist noch versteckt" % Tarnkrake.WER[q.nr], not q.gefunden); await _hup(); await _f(40); n += 1; check("%s gefunden" % Tarnkrake.WER[q.nr], q.gefunden and Tarnkrake.liste().size() == n)
 	await _f(260); await _licht_hol("kies6")
+## ---- Taucher und Truhe
+func aqua_truhe1() -> void:
+	var t := Game.level.get_node("Schatztruhe") as Schatztruhe; var o := t.global_position; await _wasser(o.x + 2.0, o.y + 13.0, o.z + 9.0, PI); await _bis(func() -> bool: return t._offen and t._z < 0.4, 900); await _schw(t.to_global(Vector3(2, 10.5, 4.5)), 1.0, 3.0); await _schw(t.to_global(Vector3(3, 5.5, 1.5)), 1.2, 3.0)
+	check("Drin, bevor der Deckel zufaellt", t.drin(p.schwimm.mitte()), str(t.to_local(p.schwimm.mitte()).round())); await _schw(t._ju[2].global_position + Vector3(0, 0, 2.0), 0.8, 2.0); await _schw(t._ju[2].global_position, 0.6, 0.6, true); check("Bei Licht bleibt es aus", t._an.count(true) == 0)
+	for v in 4:
+		p.hp = Game.hp_max(); await _schw(t._ju[0].global_position + Vector3(2.4, 0, 0), 0.7, 3.0); await _bis(func() -> bool: return not t._offen and t.auf <= 0.0, 900); var z := t._z
+		for i in 5:
+			var n := 0
+			while not t._an[i] and n < 120 and t.auf < 0.1: n += 18; await _schw(t._ju[i].global_position, 0.9, 0.3, true)
+		print("    Runde %d: %d Juwelen, %.1f s" % [v + 1, t._an.count(true), t._z - z]); if t.fertig: break
+		await _bis(func() -> bool: return t._offen, 600)
+	check("Alle fuenf Juwelen an", t.fertig); await _f(240); await _licht_hol("truhe1")
+func aqua_truhe2() -> void:      # im Spalt stehen bleiben tut weh, sperrt aber nicht ein
+	var t := Game.level.get_node("Schatztruhe") as Schatztruhe
+	for q: Vector3 in [Vector3(0, 7.2, 4.9), Vector3(5.5, 7.2, 4.7), Vector3(-7.9, 7.3, 0.5)]:
+		p.hp = Game.hp_max(); p.inv = 0.0; await _bis(func() -> bool: return t._offen and t._z > 0.9, 1200); var w := t.to_global(q); await _wasser(w.x, w.y, w.z, PI); var n := 0
+		while n < 420 and p.hp == Game.hp_max(): n += 1; await _f(1)
+		await _f(20); var l := t.to_local(p.schwimm.mitte()); check("Eingeklemmt bei %s" % q, p.hp < Game.hp_max() and (absf(l.x) < 7.3 and absf(l.z) < 4.4 and l.y < 7.0 or absf(l.z) > 5.0 or absf(l.x) > 8.0), str(l.snapped(Vector3.ONE * 0.1)))
+func aqua_taucher1() -> void:
+	var a := Game.level.get_node("Taucheranzug") as Taucheranzug; var o := a.global_position; var b := Game.level.get_node("Bullauge") as Bullauge; await _wasser(58, 24.3, -42, PI); await _schw(Vector3(58, 24.5, -50), 1.0, 2.0, true); check("Bullauge haelt von aussen dicht", not b.auf and p.schwimm.mitte().z > -47.0, str(p.schwimm.mitte().round()))
+	var g := func(x: float, y: float, z: float) -> Vector3: return o + Vector3(x, y, z)
+	await _wasser(61, 6, -60, 0.0); await _schw(g.call(3, 1.95, -5), 0.8, 4.0); await _schw(g.call(3, 2.1, -1.0), 0.7, 3.0); var hp := 0
+	for w: Array in [[Vector3(3, 4.2, 0), Vector3(3, 6.9, 0), Vector3(5.3, 6.85, 0)], [Vector3(3, 6.9, 0), Vector3(3, 8.4, 0), Vector3(1.6, 11.0, 0), Vector3(-2.2, 10.6, 0), Vector3(-2.9, 7.4, 0)], [Vector3(-2.2, 10.6, 0), Vector3(0, 11.8, 0), Vector3(0, 14.3, 0), Vector3(4.0, 14.5, 0), Vector3(5.9, 12.9, 0.3)], [Vector3(4.0, 14.5, 0), Vector3(0, 14.6, 0), Vector3(0, 16.4, 0), Vector3(0, 20.6, 0)]]:
+		var da := false
+		for v in 5:
+			p.hp = Game.hp_max(); await _bis(func() -> bool: return a._ph == 0 and a._z < 0.3, 700); da = true; for q: Vector3 in w: da = await _schw(o + q, 0.9, 2.6) and da
+			hp += Game.hp_max() - p.hp; if da: break
+			if (p.schwimm.mitte() - o).y > 9.0 and w[0].y < 9.0: break
+			await _f(30)
+		check("Etappe bis %s" % w[-1], da, str((p.schwimm.mitte() - o).snapped(Vector3.ONE * 0.1))); await _f(120); if w[-1].y < 20.0: check("  ausgeatmet, er bleibt im Versteck", (p.schwimm.mitte() - o).distance_to(w[-1]) < 2.2, str((p.schwimm.mitte() - o).snapped(Vector3.ONE * 0.1)))
+	print("    Herzen verloren: ", hp); await _schw(g.call(0, 21.0, 0.3), 0.6, 3.0); check("Licht im Helm geholt", Game.has_light("aqua", "taucher1")); await _schw(g.call(0, 20.8, -1.2), 0.6, 3.0); await _schw(g.call(0, 21.1, 7), 1.0, 3.0, true); check("Bullauge springt von innen auf", b.auf and p.schwimm.mitte().z > -45.5, str(p.schwimm.mitte().round()))
+func aqua_taucher2() -> void:
+	var s := Game.level.get_node("Perlenschnur") as Perlenschnur; var best := 0; var l := 0.0; for i in range(1, s.zahl()): l += s._o[i].distance_to(s._o[i - 1])
+	print("    %d Perlen, %.0f m, hoechstens %.0f s" % [s.zahl(), l, range(1, s.zahl()).reduce(func(a: float, i: int) -> float: return a + s.frist(i), 0.0)])
+	for v in 3:
+		p.hp = Game.hp_max(); await _wasser(s._o[0].x - 3, s._o[0].y, s._o[0].z + 1, PI / 2); await _schw(s._o[0], 0.5, 2.0); var t := 0
+		while s.laeuft_ and t < 9000:
+			best = maxi(best, s.dran); var n := s.dran; var z := s._o[n]; if z.distance_to(p.schwimm.mitte()) < 2.5 and n + 1 < s.zahl(): z = z.lerp(s._o[n + 1], 0.12)
+			await _schw(z, 0.35, 0.10, true); t += 6; if n > 23 and n < 29 and OS.has_environment("SPUR"): print("   >> ", n, " ", z.round(), " ", p.schwimm.mitte().snapped(Vector3.ONE * 0.1), " rest %.2f" % s.rest, " ", Nilo.S.keys()[p.st], " hp", p.hp)
+		if Game.geloest("schnur"): break
+		await _f(150)
+	print("    Perlen 24-30: ", s._o.slice(24, 31))
+	check("Perlenschnur geschafft", Game.geloest("schnur"), "bis Perle %d von %d, bei %s" % [best, s.zahl(), p.schwimm.mitte().round()]); await _f(200); if Game.geloest("schnur"): await _licht_hol("taucher2")
