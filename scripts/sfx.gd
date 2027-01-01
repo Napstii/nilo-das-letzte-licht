@@ -18,7 +18,7 @@ var _letzte := {}
 var _schief := 0.0
 var _schief_soll := 0.0
 var _eier := 0.0
-const LEER := {"zirkus": 26.0, "cyber": 6.0, "traum": 5.0}      ## Lieder mit dritter Ebene, und wie viel leiser die zweite ohne sie ist
+const LEER := {"zirkus": 26.0, "cyber": 6.0, "traum": 5.0, "aqua": 6.0}      ## Lieder mit dritter Ebene, und wie viel leiser die zweite ohne sie ist
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -26,14 +26,14 @@ func _ready() -> void:
 		if f.ends_with(".ogg"): _s[f.get_basename()] = load("res://assets/audio/" + f)
 	for i in 18:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "mus_cyber_a", "mus_cyber_b", "mus_cyber_c", "mus_traum_a", "mus_traum_b", "mus_traum_c", "mus_daunela", "mus_kopirr", "mus_spiel", "hover", "amb_sea", "amb_birds"]:
+	for n: String in ["mus_world_a", "mus_world_b", "mus_suess_a", "mus_suess_b", "mus_title", "mus_memory", "mus_finale", "mus_boss", "mus_boss2", "mus_zirkus_a", "mus_zirkus_b", "mus_zirkus_c", "mus_cyber_a", "mus_cyber_b", "mus_cyber_c", "mus_traum_a", "mus_traum_b", "mus_traum_c", "mus_daunela", "mus_kopirr", "mus_spiel", "mus_aqua_a", "mus_aqua_b", "mus_aqua_c", "mus_oktavia", "mus_konzert", "hover", "amb_sea", "amb_birds", "amb_unter"]:
 		if _s.has(n): (_s[n] as AudioStreamOggVorbis).loop = true
-	for n: String in ["world", "suess", "zirkus", "cyber", "traum"]:
+	for n: String in ["world", "suess", "zirkus", "cyber", "traum", "aqua"]:
 		var y := AudioStreamSynchronized.new(); var e: Array = ["a", "b", "c"].filter(func(k: String) -> bool: return _s.has("mus_%s_%s" % [n, k])); y.stream_count = e.size(); for i in e.size(): y.set_sync_stream(i, _s["mus_%s_%s" % [n, e[i]]])
 		_sync[n] = y
-	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0]]:
+	for a: Array in [["amb_sea", -13.0], ["amb_birds", -17.0], ["hover", -60.0], ["amb_unter", -60.0]]:
 		var p := AudioStreamPlayer.new(); p.stream = _s[a[0]]; p.volume_db = a[1]; add_child(p); _loops[a[0]] = p
-		if a[0] != "hover": p.play()
+		if not a[0] in ["hover", "amb_unter"]: p.play()
 
 ## Oft gehoerte Geraeusche gibt es in mehreren Fassungen (name, name_2, name_3), nie zweimal dieselbe hintereinander
 func _fassung(n: String) -> AudioStream:
@@ -101,9 +101,15 @@ func tauchen(an: bool) -> void:
 	_nass = an; if _filter == null: _filter = AudioEffectLowPassFilter.new(); _filter.resonance = 0.35; AudioServer.add_bus_effect(0, _filter)
 	AudioServer.set_bus_effect_enabled(0, AudioServer.get_bus_effect_count(0) - 1, true); var t := create_tween().set_ignore_time_scale(true)
 	if an: _filter.cutoff_hz = 700.0; t.tween_property(_filter, "cutoff_hz", 5200.0, 1.3).set_trans(Tween.TRANS_QUAD)
-	else: t.tween_property(_filter, "cutoff_hz", 20000.0, 0.25); t.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(0, AudioServer.get_bus_effect_count(0) - 1, _nass))
+	_ufer(an)
+	if not an: t.tween_property(_filter, "cutoff_hz", 20000.0, 0.25); t.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(0, AudioServer.get_bus_effect_count(0) - 1, _nass))
+## Unter Wasser statt Moewen und Wellen das dumpfe Blubbern des Beckens
+func _ufer(unten: bool) -> void:
+	var t := create_tween().set_parallel().set_ignore_time_scale(true); var u: AudioStreamPlayer = _loops["amb_unter"]; if unten and not u.playing: u.volume_db = -40.0; u.play(randf() * 20.0)
+	t.tween_property(u, "volume_db", -11.0 if unten else -60.0, 0.5 if unten else 0.3); for n: String in ["amb_sea", "amb_birds"]: t.tween_property(_loops[n], "volume_db", -60.0 if unten else {"amb_sea": -13.0, "amb_birds": -17.0}[n], 0.4)
+	if not unten: t.chain().tween_callback(u.stop)
 ## Musik und Umgebung treten zurueck, wenn die Feder ablaeuft
 func duck(on: bool) -> void:
 	var t := create_tween().set_parallel().set_ignore_time_scale(true)
 	if _music: t.tween_property(_music, "volume_db", -34.0 if on else -7.0, 0.9)
-	for n: String in ["amb_sea", "amb_birds"]: t.tween_property(_loops[n], "volume_db", ({"amb_sea": -13.0, "amb_birds": -17.0}[n] as float) - (18.0 if on else 0.0), 0.9)
+	if not _nass: for n: String in ["amb_sea", "amb_birds"]: t.tween_property(_loops[n], "volume_db", ({"amb_sea": -13.0, "amb_birds": -17.0}[n] as float) - (18.0 if on else 0.0), 0.9)

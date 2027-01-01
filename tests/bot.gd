@@ -12,7 +12,7 @@ func _ready() -> void:
 	Game.no_save = true; var part := OS.get_cmdline_user_args()[0]; if part.begins_with("suess") or part in ["aufsatz", "aufgaben_suess"]: Game.world = "suess"; Game.entry = "test"
 	if part.begins_with("zirkus") or part == "aufgaben_zirkus": Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
 	if part.begins_with("cyber") or part == "aufgaben_cyber": Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
-	if part.begins_with("aqua") or part == "aufgaben_aqua": Game.world = "aqua"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "kugeln"
+	if part.begins_with("aqua") or part == "aufgaben_aqua": Game.world = "aqua"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm", "hupe"]; Game.aufsatz = "hupe"
 	if part.begins_with("traum") or part == "aufgaben_traum": Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"
 	if _foto.size() > 1: get_viewport().disable_3d = true      # sonst kostet jedes Bild bis zum ersten Foto eine Sekunde
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player

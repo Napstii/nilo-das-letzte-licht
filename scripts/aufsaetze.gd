@@ -11,6 +11,8 @@ static var LISTE := {
 		"fund": "Mein Zeitlupen-Knopf! Damit halte ich eine Sache an, die sich bewegt. Nach fünf Sekunden läuft sie wieder los, oder sobald du noch mal drückst.", "hinweis": "Schau die Laser an.\nSobald du den Kreis siehst, drück {gadget}. Dann stehen sie fünf Sekunden still."},
 	"schirm": {"welt": "traum", "name": "Nachtschirm", "kurz": "Macht es um dich herum sechs Sekunden lang Nacht. Noch mal drücken klappt ihn zu", "kalt": 1.5, "mitte": Vector3(0.25, -0.30, -0.02),
 		"fund": "Mein Nachtschirm! Wenn ich ihn aufspanne, wird es um dich herum Nacht, sechs Sekunden lang.", "hinweis": "Drück {gadget}, dann ist es kurz Nacht.\nAuf den Sternen kannst du nur stehen, solange es dunkel ist."},
+	"hupe": {"welt": "aqua", "name": "Blubberhupe", "kurz": "Hupt zwölf Meter weit. Muscheln klappen auf, Fische reißen aus", "kalt": 0.8, "mitte": Vector3(0.25, -0.20, -0.02),
+		"fund": "Meine Blubberhupe! Wenn ich auf den Ball drücke, hört das unter Wasser jeder. Muscheln gehen davon auf.", "hinweis": "Schwimm zur Muschel und drück {gadget}.\nSie bleibt fünf Sekunden offen."},
 }
 ## Alle Aufsaetze, die es bis zu dieser Welt gibt. Von Schlummerland und Aquarialand kennt jede nur ihren eigenen
 static func alle(w: String) -> Array:
