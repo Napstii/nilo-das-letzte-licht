@@ -162,23 +162,70 @@ def schirm():
     for q in bpy.data.materials:
         if q.name in F and q.node_tree: next(n for n in q.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*F[q.name], 1)
     nl.bildchen("schirm", [o])
+GRIFF = (-.446, .512)        # Griffstange: y, z im Kissen; Nilo sitzt bei y -.16, z .33
+BOECKE = (30, 62, 94, 126, 180, 211, 246, 316, 348, 375, 414, 436)              # Meter von oben, an denen die Bahn auf einem Bock steht
 def rodelbahn():
-    """Bahn aus Bettlaken: Wanne 5.6 m breit, Holzreifen, liegt auf Wolken"""
-    import traum_common as tc
-    P = [Vector((x, -z, y)) for x, y, z in tc.rodel(8)]; n = len(P); q = [(-2.95, 1.05), (-2.80, 1.10), (-2.55, .62), (-1.9, .18), (-1.0, .02), (0, 0), (1.0, .02), (1.9, .18), (2.55, .62), (2.80, 1.10), (2.95, 1.05)]; F_ = []
+    """Bahn aus Bettlaken: Wanne 5.6 m breit auf Holzreifen; Luecken mit Sternen- und Sonnenstuecken, am Ende eine Schanze auf Holzboecken. Schreibt level/rodel.json"""
+    import traum_common as tc, json
+    from traum_mond import balken
+    PW, L = tc.rodel_fein(); P = [Vector((x, -z, y)) for x, y, z, _ in PW]; n = len(P); dl = L / (n - 1); q = [(-2.95, 1.05), (-2.80, 1.10), (-2.55, .62), (-1.9, .18), (-1.0, .02), (0, 0), (1.0, .02), (1.9, .18), (2.55, .62), (2.80, 1.10), (2.95, 1.05)]; F_ = []
+    json.dump({"laenge": round(L, 2), "bahn": [[round(v, 3) for v in p] for p in PW], "luecken": tc.RODEL_LUECKEN, "boecke": [[round(v, 2) for v in PW[int(round(a / dl))][:3]] for a in BOECKE]}, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "level", "rodel.json"), "w")); print("RODEL", round(L, 1), n)
     for i in range(n):
-        t = (P[min(n - 1, i + 1)] - P[max(0, i - 1)]).normalized(); s = t.cross(Vector((0, 0, 1))).normalized(); u = s.cross(t); a, b = P[max(0, i - 3)], P[min(n - 1, i + 3)]; d1, d2 = (P[i] - a), (b - P[i]); kr = (d1.x * d2.y - d1.y * d2.x) / max(1e-3, d1.length * d2.length) if 2 < i < n - 3 else 0; w = max(-.42, min(.42, kr * -1.3)); F_.append((t, s * C(w) + u * S(w), u * C(w) - s * S(w)))
-    ku = [0] * n; stücke = 6; L = [0]; [L.append(L[-1] + (b - a).length) for a, b in zip(P, P[1:])]; print("RODEL", round(L[-1]))
-    for k in range(stücke):
-        i0, i1 = (n - 1) * k // stücke, (n - 1) * (k + 1) // stücke; v, uv = [], []; m = len(q)
-        for i in range(i0, i1 + 1):
-            for j, (x, z) in enumerate(q): v.append(P[i] + F_[i][1] * x + F_[i][2] * z)
-        N = i1 - i0; fl = [(i * m + j + 1, i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1) for i in range(N) for j in range(m - 1)]; o = obj("ba", v, fl, D("himmel_streif"), True); uv_fest(o, lambda w: (q[w % m][0] + 3, L[i0 + w // m])); me = o.data; bm_fl = [p for p in me.polygons]
-        if sum((p.normal.z) for p in bm_fl) < 0: [p.flip() for p in bm_fl]
-        ps = [o]; ps += [tube("ka", [P[i] + F_[i][1] * s * 2.88 + F_[i][2] * 1.10 for i in range(i0, i1 + 1)], .16, D(("koralle_satin", "gold_satin")[s > 0]), 8) for s in (-1, 1)]
-        for i in range(i0, i1 + 1, 4): ps.append(tube("re", [P[i] + F_[i][1] * x * 1.04 + F_[i][2] * (z * 1.0 - .12) for x, z in q[1:-1]], .11, D("natur"), 7))
-        o = join(ps, "rodel%d" % k); bake_ao(o, dist=1.2, rays=10); wear(o); o.name = "rodel%d-col" % k; export("rodel%d" % k, [o]); bpy.data.objects.remove(o)
-    ps = kissen((0, 0, 0), 2.1, 1.7, .62, D("rot_karo"), D("gold_satin"), 31, 1.1, 20) + sum([quaste((s * 1.0, t * .8, .31), .28, D("gold_satin"), .055) for s in (-1, 1) for t in (-1, 1)], []) + [tube("ha", fein([(-.55, -.62, .58), (-.45, -.80, .80), (.45, -.80, .80), (.55, -.62, .58)], [.04] * 4)[0], .045, D("leder"), 8)]; fertig("rodelkissen", ps, False, (), .8, 14, 0.)
+        t = (P[min(n - 1, i + 1)] - P[max(0, i - 1)]).normalized(); s = t.cross(Vector((0, 0, 1))).normalized(); u = s.cross(t); w = PW[i][3]; F_.append((t, s * C(w) - u * S(w), u * C(w) + s * S(w)))
+    O = lambda i, x, z: P[i] + F_[i][1] * x + F_[i][2] * z; m = len(q); idx = lambda a: int(round(a / dl)); lu = [(idx(a), idx(b), art) for a, b, art in tc.RODEL_LUECKEN]; frei = lambda i: any(a < i < b for a, b, _ in lu)
+    boecke = [i for i in (idx(a) for a in BOECKE)] + [n - 2, n - 5]
+    def wanne(i0, i1, stoff, kante, holz=True):
+        v = [O(i, x, z) for i in range(i0, i1 + 1) for x, z in q]; N = i1 - i0; o = obj("ba", v, [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(N) for j in range(m - 1)], D(stoff), True); uv_fest(o, lambda w: (q[w % m][0] + 3, (i0 + w // m) * dl))
+        if sum(p.normal.z for p in o.data.polygons) < 0: [p.flip() for p in o.data.polygons]
+        r_ = o.copy(); r_.data = o.data.copy(); bpy.context.collection.objects.link(r_); [p.flip() for p in r_.data.polygons]; r_.data.transform(T(0, 0, -.05)); r_.data.materials.clear(); r_.data.materials.append(D("drillich"))
+        ps = [o, r_] + [tube("ka", [O(i, s * 2.88, 1.10) for i in range(i0, i1 + 1)], .16, D(kante[s > 0]), 8) for s in (-1, 1)]
+        if holz:
+            for i in range(i0 + 1, i1, 4): ps.append(tube("re", [O(i, x * 1.04, z - .16) for x, z in q[1:-1]], .11, D("natur"), 7))
+        return ps
+    teile, a = [], 0
+    for g0, g1, _ in lu: teile.append((a, g0)); a = g1
+    teile.append((a, n - 1)); k = 0
+    for a, b in teile:
+        st = max(1, round((b - a) / 55))
+        for j in range(st):
+            i0, i1 = a + (b - a) * j // st, a + (b - a) * (j + 1) // st; ps = wanne(i0, i1, "himmel_streif", ("koralle_satin", "gold_satin"))
+            for i, jj in ((a, j == 0), (b, j == st - 1)):
+                if jj: ps.append(tube("en", [O(i, x, z + (.03 if i else -.13 + .16 * min(1, abs(x) / 2.6) ** 4)) for x, z in q], .15, D("gold_satin"), 9)); ps += sum([quaste(tuple(O(i, s * 2.88, 1.05)), .7, D("gold_satin"), .13) for s in (-1, 1)], [])
+            for i in boecke:                                                                       # Holzboecke: unterwegs auf Wolken, unter der Schanze auf der Wiese
+                if not (i0 <= i < i1 or i == i1 == n - 1): continue
+                wiese = i > n - 8; l, r = O(i, -2.2, -.05), O(i, 2.2, -.05); u = 8.3 if wiese else P[i].z - 5.0; s_ = F_[i][1].copy(); s_.z = 0; s_.normalize(); au = .35 if wiese else .9
+                fl, fr = Vector((l.x, l.y, u)) - s_ * au, Vector((r.x, r.y, u)) + s_ * au; an = lambda a_, b_, w_: tuple(a_.lerp(b_, (w_ - a_.z) / (b_.z - a_.z)))
+                ps += [balken(tuple(l), tuple(fl), .30, lack("creme"), .04), balken(tuple(r), tuple(fr), .30, lack("creme"), .04)]
+                if wiese: ps += [balken(an(l, fl, 9.95), an(r, fr, 9.95), .20, lack("rot"), .03)]
+                else: ps += [balken(an(l, fl, u + 2.6), an(r, fr, u + 2.6), .22, lack("rot"), .03), balken(an(l, fl, u + .7), an(r, fr, u + 2.5), .18, lack("gelb"), .03), balken(an(r, fr, u + .7), an(l, fl, u + 2.5), .18, lack("gelb"), .03)]
+            o = join(ps, "rodel%d" % k); bake_ao(o, dist=1.2, rays=10); wear(o); o.name = "rodel%d-col" % k; export("rodel%d" % k, [o]); bpy.data.objects.remove(o); k += 1
+    print("RODELTEILE", k)
+    for nr, (a, b, art) in enumerate(lu):
+        ps = wanne(a, b, *(("rodel_nacht", ("rodel_nachtkante",) * 2) if art == "nacht" else ("rodel_tag", ("rodel_tagkante",) * 2)), False); o = join(ps, "x"); bake_ao(o, dist=1.2, rays=10); wear(o); o.name = "rodelstueck%d" % nr; export("rodelstueck%d" % nr, [o]); bpy.data.objects.remove(o)
+        ps = []; nm = D("naht_nacht" if art == "nacht" else "naht_tag")
+        for x, z in ((-2.88, 1.10), (0, .02), (2.88, 1.10)):
+            for i in range(a, b): ps.append(tube("nh", [O(i, x, z).lerp(O(i + 1, x, z), f) for f in (.12, .68)], .075, nm, 6))
+        o = join(ps, "y"); o.name = "rodelnaht%d" % nr; export("rodelnaht%d" % nr, [o]); bpy.data.objects.remove(o)
+def rodelzeug():
+    """Kissen zum Rodeln, Startpodest, Landekissen, Wolkenlift, Ringe"""
+    for nr, (st, ko) in enumerate((("rot_karo", "gold_satin"), ("blau_punkt", "creme_satin"))):      # Nilos Kissen mit Griffstange am Lederriemen, Kunos Kissen ohne
+        ps = kissen((0, 0, 0), 1.46, 1.62, .36, D(st), D(ko), 31 + nr, .8, 20, zipfel=.05) + sum([quaste((s * .70, t_ * .78, .20), .26, D(ko), .05) for s in (-1, 1) for t_ in (-1, 1)], [])
+        if nr == 0:
+            g = (0, GRIFF[0], GRIFF[1]); ps += [lathe("gr", [(0, -.21), (.030, -.21), (.036, -.19), (.024, -.15), (.024, .15), (.036, .19), (.030, .21), (0, .21)], lack("gelb"), 14)]; M(ps[-1], T(*g) @ Ry(PI / 2))
+            for s in (-1, 1): ps.append(tube("ri", fein([(s * .165, g[1], g[2]), (s * .20, g[1] - .10, g[2] - .09), (s * .25, -.66, .30), (s * .27, -.745, .20)], [.02] * 4)[0], .019, D("leder"), 7))
+        fertig("rodelkissen" if nr == 0 else "rodelkissen1", ps, False, (), .8, 14, 0.)
+    from traum_ufer import schild, tt_glocke, brett                                                      # Startpodest: vorn (-y) geht es hinaus auf die Bahn, hinten drei Stufen
+    ps = [brett((0, 1.45, .64), (6.6, 2.9, 1.24), D("himmel_streif"), .05), brett((0, 1.45, 1.235), (6.8, 3.1, .09), lack("natur"), .03)]
+    for i, z in enumerate((.92, .61, .30)): ps += [brett((0, 3.18 + .46 * i, z / 2), (3.2, .48, z), lack("creme"), .03), brett((0, 3.18 + .46 * i, z + .02), (3.3, .54, .06), lack("natur"), .02)]
+    for s in (-1, 1): ps += pfosten_((s * 3.12, .25, 1.27), 4.7, .17, lack("rot" if s < 0 else "blau"), D("gold_satin")) + pfosten_((s * 3.12, 2.75, 1.27), 1.35, .11, lack("creme"), D("gold_satin")) + [tube("gl", [(s * 3.12, .25 + 2.5 * k / 10, 2.3 - .22 * (1 - (k / 5 - 1) ** 2)) for k in range(11)], .055, D("koralle_satin"), 8)]
+    ps += schild("Kissenrennen", 4.7, 1.0, (0, .25, 4.95), "blau", "creme", "Pacifico", .84) + schild("Kissenrennen", 4.7, 1.0, (0, .35, 4.95), "blau", "creme", "Pacifico", .84, PI) + [tube("st", [(s * 3.12, .25, 5.2), (s * 2.30, .25, 5.2)], .035, BR(), 8) for s in (-1, 1)] + tt_glocke((2.35, .9, 1.27))
+    for k in range(13): x = -2.9 + 5.8 * k / 12; z = 4.05 - .45 * (1 - ((x) / 2.9) ** 2); ps.append(obj("wi", [(x - .17, .24, z), (x + .17, .24, z), (x, .22, z - .42), (x - .17, .27, z), (x + .17, .27, z), (x, .25, z - .42)], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], D(("rosa_punkt", "gelb_karo", "mint_streif", "himmel_stern")[k % 4])))
+    ps.append(tube("le", [(x, .255, 4.05 - .45 * (1 - (x / 2.9) ** 2)) for x in np.linspace(-3.05, 3.05, 24)], .022, D("creme_satin"), 6)); fertig("rodeltor", ps, True, (), 1.2, 12)
+    ps = kissen((0, 0, 0), 7.6, 6.8, 1.75, D("mint_punkt"), D("gold_satin"), 41, 1.0, 30, zipfel=.07) + kissen((-4.2, .9, -.1), 2.9, 2.5, .95, D("rosa_streif"), D("creme_satin"), 42, 1.1, 16, T(0, 0, 0) @ Rz(.5) @ Ry(.28)) + kissen((4.1, -.8, -.1), 3.1, 2.6, .90, D("himmel_stern"), D("gold_satin"), 43, 1.1, 16, Rz(-.7) @ Ry(-.25)) + kissen((.9, 3.9, -.05), 2.7, 2.3, .85, D("gelb_karo"), D("rot_satin"), 44, 1.1, 16, Rz(.2) @ Rx(.22))
+    for p in [ps[0]]:
+        for v in p.data.vertices: r = math.hypot(v.co.x, v.co.y); v.co.z -= .42 * math.exp(-(r / 1.9) ** 2) * (1 if v.co.z > .9 else 0)
+    ps += sum([quaste((s * 3.62, t_ * 3.24, .9), .55, D("gold_satin"), .10) for s in (-1, 1) for t_ in (-1, 1)], []); fertig("landekissen", ps, True, (), 1.2, 14)
+    ps = [sphere("wk", (x, y_, z), r, mat("wolke_platte"), 18, 12) for x, y_, z, r in ((-.75, 0, .30, .48), (.75, .05, .30, .50), (0, -.35, .28, .52), (0, .45, .32, .50), (-.35, .1, .42, .50), (.40, 0, .42, .48))]; fertig("rodelwolke", ps, False, (), .6, 10, 0.)
     ps = [torus("ri", (0, 0, 0), 1.75, .13, D("gold_satin"), 44, 10), torus("r2", (0, 0, 0), 1.58, .045, D("leucht"), 44, 8)] + [M(stern(.24, .11, 0, .07, D("leucht")), Rz(a) @ T(0, 1.98, 0)) for a in np.arange(5) * math.tau / 5]; [M(p, Rx(PI / 2)) for p in ps]; fertig("traumring", ps, False, (), .6, 10, None)
 def kampf():
     """Was im Kampf dazugehoert: Kissenrollen als Bettkante, die Welle in der Decke, Stehlampen, grosse Kissen, eine Daune"""

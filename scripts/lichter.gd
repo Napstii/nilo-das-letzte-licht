@@ -128,8 +128,8 @@ const L := {"insel": [], "suess": [
 	{"id": "alb4", "g": "Albtraum-Ecke", "name": "Der Prüfungstraum", "tipp": "Setz dich in die Schulbank. Es kommen Fragen dran, die du alle beantworten kannst."},
 	{"id": "bett1", "g": "Himmelbett", "name": "Königin Daunela", "mit": "schirm", "tipp": "Oben im Himmelbett. Die Wachen lassen dich mit vierzehn Lichtern hinauf."},
 	{"id": "bett2", "g": "Himmelbett", "name": "Auf dem Baldachin", "mit": "alle", "tipp": "Ganz oben auf dem Baldachin. Der Weg fängt am Nachttisch neben dem Bett an, und du brauchst alle vier Aufsätze."},
-	{"id": "rodel1", "g": "Himmelbett", "name": "Kissenrodeln", "tipp": "Neben dem Himmelbett liegt ein Kissen auf der Rutschbahn. Setz dich drauf und fahr durch die Ringe."},
-	{"id": "rodel2", "g": "Himmelbett", "name": "Die Meisterzeit", "tipp": "Kuno hält einen Rekord auf der Rutschbahn. Unterbiete ihn."},
+	{"id": "rodel1", "g": "Himmelbett", "name": "Kissenrodeln", "mit": "schirm", "tipp": "Neben dem Himmelbett wartet Kuno an der Rutschbahn. Setz dich auf das freie Kissen und sei vor ihm unten. Die Ringe machen dich schneller."},
+	{"id": "rodel2", "g": "Himmelbett", "name": "Die Meisterzeit", "mit": "schirm", "tipp": "Auf der Rutschbahn gilt eine Meisterzeit von 35 Sekunden. Nimm möglichst jeden Ring mit und bleib innen in den Kurven."},
 ]}
 ## Aufgabe (Angabe quelle am Licht) -> Licht, das daran haengt. Der Test aufgaben_… vergleicht das mit den Szenen
 const QUELLE := {

@@ -13,6 +13,7 @@ func _ready() -> void:
 	if part.begins_with("zirkus") or part == "aufgaben_zirkus": Game.world = "zirkus"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand"]; Game.aufsatz = "hand"
 	if part.begins_with("cyber") or part == "aufgaben_cyber": Game.world = "cyber"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit"]; Game.aufsatz = "zeit"
 	if part.begins_with("traum") or part == "aufgaben_traum": Game.world = "traum"; Game.entry = "test"; Game.n0l1 = true; Game.aufsaetze = ["kugeln", "hand", "zeit", "schirm"]; Game.aufsatz = "schirm"
+	if _foto.size() > 1: get_viewport().disable_3d = true      # sonst kostet jedes Bild bis zum ersten Foto eine Sekunde
 	l = (load(Game.WELTEN[Game.world].scene) as PackedScene).instantiate(); add_child(l); p = l.player
 	if part.begins_with("weg") or part.begins_with("suess_weg") or part.begins_with("zirkus_weg") or part.begins_with("zirkus_ring") or part.begins_with("cyber_weg") or part.begins_with("traum_"): for g in get_tree().get_nodes_in_group("hittable"): if g is Grummel: g.queue_free()
 	if part.begins_with("cyber_weg"): for g in l.get_children(): if g is Laserauge: g.queue_free()
@@ -32,8 +33,9 @@ func _melde(t: String) -> void: if not _gemeldet.has(t): _gemeldet[t] = true; ch
 var _foto: PackedStringArray = OS.get_environment("FOTO").split(",", false)
 var _foto_n := 0
 func _knips() -> void:
-	_foto_n += 1; if _foto_n % int(_foto[1]) != 0 or (_foto.size() > 2 and _foto_n < int(_foto[2])) or (_foto.size() > 3 and _foto_n > int(_foto[3])): return
-	get_viewport().disable_3d = false; for i in 2: RenderingServer.force_draw(false)
+	_foto_n += 1; if _foto.size() > 3 and _foto_n > int(_foto[3]): get_tree().quit(); return
+	if _foto_n % int(_foto[1]) != 0 or (_foto.size() > 2 and _foto_n < int(_foto[2])) or (_foto.size() > 3 and _foto_n > int(_foto[3])): return
+	RenderingServer.render_loop_enabled = false; get_viewport().disable_3d = false; for i in 2: RenderingServer.force_draw(false)      # zwischen den Fotos wird nichts gezeichnet; braucht --fixed-fps
 	get_viewport().get_texture().get_image().save_png("%s_%05d.png" % [_foto[0], _foto_n]); get_viewport().disable_3d = true
 func _wache() -> void:
 	if _foto.size() > 1: _knips()
@@ -2553,3 +2555,68 @@ func _mondspur(m: Mondlauf, w: float, px: float, ri: float) -> float:
 					for h: Array in hin: if s > float(h[0]) and s < float(h[1]) and absf(x - float(h[2])) < float(h[3]): kosten += 2.0
 				if kosten < best: best = kosten; ziel = xa
 	return ziel
+## Faehrt das Kissenrennen. wie: 2 = gut, 1 = nur lenken und huepfen ohne Ringe, 0 = Haende weg vom Knopf (nur Schirm)
+func _rodle(wie: int, stopp := 9999.0) -> void:
+	var r := l.get_node("Rodelbahn") as Rodelbahn; var br := {"schaf": 0.95, "garn": 0.98, "wut": 1.0, "wand": 1.18}; var tief := 0
+	for i in 60 * 110:
+		await _f(1); if r.z == Rodelbahn.Z.FLUG or r.z == Rodelbahn.Z.UNTEN or r.z == Rodelbahn.Z.WARTET: break
+		if r.s > stopp: break
+		if r.z != Rodelbahn.Z.FAHRT or r._zu: continue
+		var v := maxf(r.v, 4.0); var will := 0.0; var naechst := 999.0
+		if wie == 2:
+			for d in r._dinge: if d.art == "ring" and d.aus == 0.0 and d.s > r.s and d.s - r.s < minf(26.0, naechst): naechst = d.s - r.s; will = d.x
+		# Hindernisse voraus: eine freie Spur suchen, sonst huepfen
+		if wie > 0:
+			var best := 99.0; var spur := will; var springt := false; var nah := 99.0
+			for k in 15:
+				var x := -2.1 + 0.3 * k; var frei := true
+				for d in r._dinge:
+					var weg := d.s - r.s; if d.art == "ring" or d.aus > 0.0 or weg < -0.4 or weg > 13.0: continue
+					var w := r.lage(d, r._uhr + weg / v); if d.art == "wut" and w.y > r.h + 1.6: continue
+					if absf(w.x - x) < float(br[d.art]) + 0.25: frei = false; nah = minf(nah, weg)
+				if frei and absf(x - will) < best: best = absf(x - will); spur = x; springt = true
+			if springt: will = spur
+			elif nah > v * 0.24 and nah < v * 0.42 and r.h <= 0.0: press("jump")
+			else: rel("jump")
+			for d in r._dinge:
+				if wie != 2 or d.art != "ring" or d.h < 1.0 or d.aus != 0.0: continue
+				var weg := d.s - r.s; if weg > v * 0.28 and weg < v * 0.38 and r.h <= 0.0: press("jump")
+			if r.h > 0.2: rel("jump")
+		Game.move_touch = Vector2(clampf((will - r.x) * 1.6 - r._vx * 0.18, -1.0, 1.0), 0.0) if wie > 0 else Vector2.ZERO
+		var nacht := false; for g: Array in r._luecken: if g[2] == "nacht" and r.s > float(g[0]) - v * 0.45 and r.s < float(g[1]) - 0.5: nacht = true
+		rel("gadget"); if nacht != p.schirm.offen and i % 4 == 0: press("gadget")
+		if r.stuerze > tief: tief = r.stuerze; print("      sturz bei ", snappedf(r.s, 0.1))
+	stop(); rel("jump"); rel("gadget")
+func _an_den_start() -> void: var r := l.get_node("Rodelbahn") as Rodelbahn; await put(r.oben.x, r.oben.y + 0.1, r.oben.z, 2.39); await go(r._k.global_position.x, r._k.global_position.z, 0.5, 3.0)
+func _auf_die_wolke(r: Rodelbahn) -> void:
+	var w := r._wolke.global_position; await go(w.x + 2.6, w.z - 1.0, 0.4, 6.0); stop(); await _f(20); press("jump")
+	for i in 70:
+		if steer(w.x, w.z, 0.7) < 0.25 or (i > 10 and p.is_on_floor()): break
+		if i == 14: rel("jump")
+		await _f(1)
+	stop(); rel("jump")
+func traum_auf29() -> void:
+	var r := l.get_node("Rodelbahn") as Rodelbahn; var m := l.get_node("Licht_rodel1") as Licht; var me := l.get_node("Licht_rodel2") as Licht; Game.aufsatz = "hand"
+	await _an_den_start(); check("Auf dem Kissen geht es los", r.z == Rodelbahn.Z.ZAEHLT and p.st == Nilo.S.LOCK and Game.aufsatz == "schirm", str(r.z)); check("Kuno sitzt auf", r._kn.visible and not r._kuno().visible)
+	await _rodle(1); var t1 := r.zeit; check("Gemuetlich gefahren: unten angekommen", r.z == Rodelbahn.Z.FLUG, "zeit %.2f kuno %.2f ringe %d stuerze %d" % [r.zeit, r.kuno_zeit, r.ringe, r.stuerze])
+	for i in 400: await _f(1); if r.z == Rodelbahn.Z.UNTEN: break
+	await _f(30); check("Abgestiegen, alles wieder normal", p.st == Nilo.S.NORMAL and p.is_on_floor() and Game.aufsatz == "hand" and not Game.cam.fest.is_valid() and p.visual.rotation.x == 0.0, str([p.st, p.global_position, Game.aufsatz]))
+	await _auf_die_wolke(r)
+	stop(); for i in 240: await _f(1); if r.z == Rodelbahn.Z.WARTET: break
+	await _f(40); check("Die Wolke bringt einen wieder hinauf", p.global_position.distance_to(r.oben) < 1.5 and r._kuno().visible and r._kuno().global_position.y > 26.0, str(p.global_position))
+	await go(r._k.global_position.x, r._k.global_position.z, 0.5, 3.0); await _rodle(2); check("Mit Ringen vor Kuno unten", r.kuno_zeit <= 0.0, "zeit %.2f kuno bei %.0f ringe %d stuerze %d (vorher %.2f)" % [r.zeit, r.kuno_s, r.ringe, r.stuerze, t1])
+	for i in 400: await _f(1); if r.z == Rodelbahn.Z.UNTEN: break
+	await _f(120); check("Das Licht ist da", Game.erledigt("traum", "rodel1")); print("      Meisterzeit ", Rodelbahn.MEISTER, " geschafft ", Game.erledigt("traum", "rodel2")); if is_instance_valid(m): await _hol("rodel1")
+func traum_auf30() -> void:
+	var r := l.get_node("Rodelbahn") as Rodelbahn; Game.aufsatz = "zeit"
+	# Ueber die Karte weg, sterben, Haende in den Schoss
+	await _an_den_start(); await _rodle(1, 60.0); p.teleport(Vector3(2, 27, -101), 0.0); await _f(20); check("Weggereist: alles abgebaut", r.z == Rodelbahn.Z.WARTET and p.st == Nilo.S.NORMAL and not Game.cam.fest.is_valid() and Game.aufsatz == "zeit" and r._kuno().visible and not Game.hud._uhr.visible, str([r.z, p.st, Game.aufsatz]))
+	await _an_den_start(); check("Gleich noch mal geht", r.z == Rodelbahn.Z.ZAEHLT); await _rodle(0); check("Ohne Lenken verliert man deutlich", r.kuno_zeit > 0.0 and r.zeit > r.kuno_zeit + 2.0, "zeit %.2f kuno %.2f stuerze %d" % [r.zeit, r.kuno_zeit, r.stuerze]); for i in 400: await _f(1); if r.z == Rodelbahn.Z.UNTEN: break
+	await _f(20); check("Kuno steht unten", r._kuno().visible and r._kuno().global_position.distance_to(r.kuno_unten) < 0.5)
+	await put(2, 27, -101, 0.0); await _f(10); check("Weit weg: er ist wieder oben", r.z == Rodelbahn.Z.WARTET and r._kuno().global_position.y > 26.0)
+	# Zu Fuss hinunter rutscht man weg, hinauf erst recht
+	var o := r.ort(20.0); await put(o.x, o.y + 0.6, o.z, 2.4); await _f(70); var a := r._c.get_closest_offset(p.global_position); check("Zu Fuss rutscht man weg", a > 26.0, "%.1f" % a)
+	var e := r.ort(430.0); await put(e.x, e.y + 0.6, e.z, 2.4); var weit := 999.0
+	for i in 420: var b := r._c.get_closest_offset(p.global_position); weit = minf(weit, b); var hin := r.ort(b - 6.0); steer(hin.x, hin.z); press("pound") if i % 40 < 2 else rel("pound"); press("jump") if i % 40 in [3, 4, 5, 6, 7, 8] else rel("jump"); await _f(1)
+	rel("jump"); rel("pound"); stop(); check("Von unten kommt man die Bahn nicht hinauf", weit > 400.0, "hoechstens bis %.0f" % weit)
+func traum_rodel() -> void: await _an_den_start(); await _rodle(2); await _f(330); print("      ", (l.get_node("Rodelbahn") as Rodelbahn).zeit)

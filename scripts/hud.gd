@@ -45,6 +45,7 @@ var _note_wer: Label
 var _zahl: Label
 var _uhr: Label
 var _uhr_t := 0.0
+var _renn: Label
 var _zt: Tween
 var _fund: Control
 var _fahrt: Ladebild
@@ -176,6 +177,10 @@ func zaehler(n: int, soll: int) -> void:
 	if soll <= 0 or n < 0 or n > soll: unsinn.append("%d von %d" % [n, soll]); push_error("Zaehler mit sinnlosen Zahlen: %d von %d" % [n, soll]); return
 	if _zt: _zt.kill()
 	_zahl.text = "%d von %d" % [n, soll]; _zahl.modulate.a = 1.0; _zahl.pivot_offset = Vector2(300, 40); _zahl.scale = Vector2.ONE * 1.35; _zt = create_tween(); _zt.tween_property(_zahl, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _zt.tween_interval(1.1); _zt.tween_property(_zahl, "modulate:a", 0.0, 0.4)
+## Rennen: grosse Zeit oben, darunter eine kleine Zeile. Leer = weg
+func rennen(oben: String, unten: String) -> void:
+	if _renn == null: _renn = _label("", f_big, 30, PAPER); _renn.set_anchors_preset(Control.PRESET_CENTER_TOP); _renn.offset_left = -300; _renn.offset_right = 300; _renn.offset_top = 112; _renn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _outline(_renn, 10); _play_ui.add_child(_renn)
+	_uhr_t = 0.0; _uhr.visible = oben != ""; _uhr.text = oben; _uhr.add_theme_color_override("font_color", PAPER); _renn.visible = unten != ""; _renn.text = unten
 func uhr(sek: float) -> void: _uhr_t = sek; _uhr.visible = sek > 0.0
 func lichtkarte(name_: String, zahl: String) -> void:
 	for x in _fund.get_children(): x.queue_free()

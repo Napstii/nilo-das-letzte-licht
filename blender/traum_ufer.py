@@ -118,21 +118,21 @@ def kleid():
         def f(t): i = int(np.clip(np.searchsorted(d, t) - 1, 0, len(d) - 2)); h = d[i + 1] - d[i]; u = (t - d[i]) / h; return V[i] * (2 * u ** 3 - 3 * u * u + 1) + V[i + 1] * (3 * u * u - 2 * u ** 3) + m[i] * h * (u ** 3 - 2 * u * u + u) + m[i + 1] * h * (u ** 3 - u * u)
         return f
     c, r_ = CS_(d, P), CS_(d, ra); tt_ = np.linspace(0, d[-1], 44); pts = [tuple(c(t)) for t in tt_]; rr = [float(r_(t)) * (1 + .018 * S(t * 60)) for t in tt_]
-    o = schlauch(pts, rr, D("blau_streif"), 36); mod(o, "SOLIDIFY", thickness=.010, offset=-1.); band = lathe("bd", [(.242, -.045), (.268, -.050), (.290, -.030), (.297, .005), (.290, .040), (.268, .058), (.244, .052)], D("creme_strick"), 48, (0, -.012, 1.090)); mz = join([o, band], "muetze")
+    o = schlauch(pts, rr, D("blau_streif"), 36); at = o.data.attributes.new("station", "FLOAT", "POINT")          # wie weit unten am Zipfel der Ring sitzt: die Knochen ziehen nur, was wirklich dazugehoert
+    for i, v in enumerate(at.data): v.value = (len(pts) - 1 if i == len(pts) * 36 + 1 else 0 if i == len(pts) * 36 else i // 36) * d[-1] / (len(pts) - 1)
+    mod(o, "SOLIDIFY", thickness=.010, offset=-1.); band = lathe("bd", [(.242, -.045), (.268, -.050), (.290, -.030), (.297, .005), (.290, .040), (.268, .058), (.244, .052)], D("creme_strick"), 48, (0, -.012, 1.090)); mz = join([o, band], "muetze")
     B = sphere("bo", (0, .464, .800), .078, D("gelb_strick"), 20, 14); displace(B, .014, 60., 3); q = random.Random(4); fs = [B]
     for j in range(150): y_ = 1 - 2 * (j + .5) / 150; a = j * 2.39996; w = math.sqrt(1 - y_ * y_); e = Vector((C(a) * w, S(a) * w, y_)); m = Vector((0, .464, .800)); fs.append(tube("f", [tuple(m + e * .058), tuple(m + e * .078 * q.uniform(1.06, 1.24))], [.013, .005], D("gelb_strick"), 5))
     B = join(fs, "bommel"); o = join([mz, B], "schlafmuetze"); bake_ao(o, rays=14, dist=.12); wear(o)
     kn = [4, 5, 6, 7, 8, 9, 10]; bo_ = {"fest": ((0, 0, 1.0), (0, 0, 1.1), None)}
     for i in range(6): bo_["z%d" % i] = (pf[kn[i]], pf[kn[i + 1]] if i < 5 else (0, .464, .800), "fest" if i == 0 else "z%d" % (i - 1))
-    K_ = [Vector(pf[k]) for k in kn]
+    st_ = [x.value for x in o.data.attributes["station"].data]; lauf_ = iter(range(len(st_))); dk = [float(d[k]) for k in kn]
     def gew(co):
-        if co.y < .10 or (co.z > 1.20 and co.y < .135): return {"fest": 1.}
-        best, wo = 9, 0.
-        for i in range(6):
-            a, b = K_[i], K_[i + 1]; e = b - a; t = max(0., min(1., (co - a).dot(e) / e.dot(e))); l = (co - a - e * t).length
-            if l < best: best, wo = l, i + t
-        if wo <= 0.02: return {"fest": 1.}
-        i = min(5, int(wo)); f = wo - i; g_ = max(0., f - .5) if i < 5 else 0.; v = max(0., .5 - f); W_ = {"z%d" % i: 1. - g_ - v}
+        s = st_[next(lauf_)]
+        if co.z < .92 and co.y > .36 and s == 0: return {"z5": 1.}                                     # Bommel
+        if s <= dk[0] - .05: return {"fest": 1.}
+        if s < dk[0]: k = (s - dk[0] + .05) / .05 * .5; return {"fest": 1. - k, "z0": k}
+        i = max(j for j in range(6) if dk[j] <= s + 1e-6); f = (s - dk[i]) / (dk[i + 1] - dk[i]); g_ = max(0., f - .5) if i < 5 else 0.; v = max(0., .5 - f); W_ = {"z%d" % i: 1. - g_ - v}
         if g_ > 0: W_["z%d" % (i + 1)] = g_
         if v > 0: W_["z%d" % (i - 1) if i else "fest"] = W_.get("z%d" % (i - 1) if i else "fest", 0) + v
         return W_

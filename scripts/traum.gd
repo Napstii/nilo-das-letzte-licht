@@ -38,12 +38,19 @@ func nass(_p: Vector3) -> String: return "wolke"
 func spiegel(p: Vector3) -> float: return 1.0 if p.y > -60.0 else p.y
 func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
 
+static func komma(cs: int) -> String: return ("%.2f" % (cs / 100.0)).replace(".", ",")
+## Stoppuhr beim Rodeln: 0:07,3
+static func zeit_text(t: float) -> String: return "%d:%02d,%d" % [int(t / 60.0), int(t) % 60, int(t * 10.0) % 10]
 # ---------------------------------------------------------------- Gespraeche
 func rede(v: Volk) -> String:
 	var n := Game.light_count(welt); var fehlt := TOR - n
 	match v.rolle:
 		"wache0": return "Halt! Hier geht es zur Königin.\nKomm wieder, wenn es nicht mehr so grell ist!" if not Game.flags.has("bettor") else "Chrrr ... keiner kommt hier ... chrrr ..."
 		"wache1": return ("Ab vierzehn Lichtern hängen wir die Kordel aus.\n%s noch." % ("Eins fehlt dir" if fehlt == 1 else "%s fehlen dir" % wort(fehlt).capitalize())) if not Game.flags.has("bettor") else "Chrrr ... Losungswort ... chrrr ..."
+		"kuno":
+			var z := float(Game.flags.get("rodel_zeit", 0.0)); if Game.has_light(welt, "rodel2"): return "%s Sekunden! Ich hab extra noch mal nachgerechnet.\nDu stehst jetzt ganz oben auf der Liste." % komma(roundi(z * 100.0))
+			if Game.has_light(welt, "rodel1"): return "Mein Rekord steht bei %s Sekunden.\nDu hast bis jetzt %s geschafft. Noch eine Runde?" % [komma(roundi(Rodelbahn.MEISTER * 100.0)), komma(roundi(z * 100.0))]
+			return "Ich muss sowieso die ganze Nacht wach bleiben,\nalso rodel ich. Setz dich auf das rote Kissen, dann fahren wir um die Wette!" if z <= 0.0 else "Willst du noch mal? Das rote Kissen\nliegt schon wieder oben."
 	return v.text
 # ---------------------------------------------------------------- Hinweise
 func _merk(t: String, sek := 3.5) -> void:
@@ -75,6 +82,12 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"test_durch": _merk("Durchgefallen! Setz dich wieder auf die Bank,\ndann gibt es neue Fragen.", 4.5)
 		"test_eins": _merk("Alle neun geschafft" + (", und das ohne einen Fehler!" if a == 0 else (" mit nur einem Fehler!" if a == 1 else "! Zwei Fehler sind erlaubt.")), 4.5)
 		"rueckfeder": if not Game.flags.has("rueckfeder_text"): Game.flags["rueckfeder_text"] = true; _merk("Unten ist eine Feder herausgesprungen. Falls du runterfällst,\nbist du damit gleich wieder hier oben.", 4.5)
+		"rodel_schirm": _merk("@Kuno@Ohne Nachtschirm lass ich dich nicht auf die Bahn.\nDa fehlen drei Stücke, die gibt es nur nachts.", 4.0)
+		"rodel_los": _merk("Lenk nach links und rechts, zum Hüpfen drück {jump}.\nDunkle Nähte halten nur bei Nacht, gelbe nur bei Licht!", 5.0)
+		"rodel_luecke": _merk("Über die dunklen Nähte kommst du nur mit offenem Nachtschirm.", 3.0)
+		"rodel_luecke_tag": _merk("Die gelben Nähte halten nur bei Licht. Klapp den Schirm vorher zu!", 3.0)
+		"rodel_sieg": _merk("@Kuno@%s Sekunden, und du warst vor mir unten!\n%s" % [komma(a), "Und mein Rekord ist auch futsch. Ich glaub, ich spinne!" if b <= 0 else "Mein Rekord hält aber noch. Da fehlen dir %s Sekunden." % komma(b)], 6.0)
+		"rodel_verloren": _merk("@Kuno@Erster! Du hast %s Sekunden gebraucht.\nFahr durch mehr Ringe, dann wirst du schneller." % komma(a), 6.0)
 		"murmel_los": _merk("Die Murmel rollt dir unter den Füßen weg.\nLauf gegen und spring rechtzeitig über die Balken!", 4.5)
 		"wecker_noch": _merk("Der ist aus. " + ("Jetzt fehlt nur noch einer." if a == 1 else "Zwei laufen noch herum.") if a > 0 else "Alle drei Wecker sind aus. Endlich Ruhe!", 3.5)
 		"brumm_los": _merk("Brummbert ist wach! Lock ihn in einen Klotzturm.\nWenn ihm schwindlig ist, spring ihm auf den Knopf.", 5.0)

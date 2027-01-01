@@ -6,6 +6,7 @@ uniform float art = 0.0;          // 0 uni, 1 Punkte, 2 Streifen, 3 Karo, 4 Blue
 uniform vec3 a : source_color = vec3(0.5); uniform vec3 b : source_color = vec3(0.9); uniform float mass = 0.3; uniform float glanz = 0.0; uniform sampler2D noise_t : filter_linear_mipmap;
 uniform float nachtglanz = 0.0;     // leuchtet unter dem Nachtschirm nach
 global uniform vec4 nacht;
+uniform float nur_nacht = 0.0;      // Rodelbahn: 1 = nur unter dem Nachtschirm da, -1 = nur ausserhalb
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -28,5 +29,6 @@ void fragment() {
 	RIM = 0.10; RIM_TINT = 0.8;
 #endif
 	if (nachtglanz > 0.0) EMISSION = c * nachtglanz * (1.0 - smoothstep(nacht.w - 0.9, nacht.w, distance(wp, nacht.xyz)));
+	if (nur_nacht != 0.0) { float saum = (nacht.w - distance(wp, nacht.xyz)) * nur_nacht - 0.35 + 0.22 * sin(wp.x * 5.0 + wp.z * 3.0) * sin(wp.z * 6.0 + wp.y * 4.0); if (saum < 0.0) discard; EMISSION += vec3(1.0, 0.72, 0.30) * 2.2 * (1.0 - smoothstep(0.0, 0.28, saum)) * step(0.6, nacht.w) + c * 0.35 * step(0.0, nur_nacht); }
 	if (!IN_SHADOW_PASS && im_weg_fest(wp, FRAGCOORD.xy, CAMERA_POSITION_WORLD)) discard;
 }

@@ -31,7 +31,7 @@ func ufer() -> void:
 	# Strasse vom Boot zum Markt, Betten als Haeuser
 	voll("traumhaus0", -13.0, 99.0, 90); voll("traumhaus1", -14.4, 88.4, 62); voll("traumhaus2", 12.4, 71.6, -90); voll("traumhaus0", -28.4, 84.6, 165); voll("traumhaus1", -8.8, 71.0, 90); voll("traumhaus2", 33.6, 85.6, 185)
 	ent(s(Laden.new(), {"bude": "laden_traum", "form": 20, "wer": "Oma Plumeau", "hut": "schlafmuetze", "hut_y": 1.127, "topf": "flickenkorb", "theke": Vector3(0.0, 1.17, 1.33), "platz": Vector3(-0.9, 0.29, 0.15), "staender": "muetzenstaender", "lampe": Vector3(0, 2.75, 0.4), "hell": 3.2, "matte_modell": "matte_traum"}), "Laden", g(11.4, 86.4), -52)
-	voll("bettbank", -3.6, 101.4, 90); voll("bettbank", 4.6, 98.6, -90); voll("bettbank", 6.0, 78.6, -100); voll("bettbank", 29.0, 73.6, 200); voll("wegweiser_ufer", 4.4, 93.8, 0)
+	voll("bettbank", -3.6, 101.4, 90); voll("bettbank", 4.6, 98.6, -90); voll("bettbank", 6.0, 78.6, -100); voll("bettbank", 36.4, 76.0, 250); voll("wegweiser_ufer", 4.4, 93.8, 0)
 	for q: Array in [[3.6, 113.4], [-4.4, 106.4], [5.4, 90.2], [-4.6, 93.0], [5.0, 74.4], [-2.6, 62.0], [4.4, 50.0], [-15.6, 78.0], [-29.0, 71.8], [20.0, 90.6], [36.0, 80.4], [-24.8, 94.6]]: lampe(q[0], q[1], rng.randf() * 360)
 	laterne("Ankunft", "Kissenufer", g(-3.4, 112.6), PI * 0.5); laterne("Nachtbruecke", "Westufer", g(-41.0, 98.4), -PI * 0.5); laterne("Nadel", "Nähstube", g(14.4, 50.0), PI)
 	volk("Koernchen", 19, "Herr Körnchen", "koernchen", 2.6, 110.4, 200)
@@ -96,11 +96,11 @@ func schafweide() -> void:
 		ent(s(Wachwolke.new(), extra), "Wachwolke", p, rad_to_deg(an)); w.append([p.x, p.y, p.z, "takt"])
 	w.append(wolke(mi.x, 13.0 + 1.55 * (n + 1), mi.y, 0, true)); weg("schaf3", w); licht("schaf3", Vector3(mi.x, 13.0 + 1.55 * (n + 1) + 1.3, mi.y))
 	# Herde, Zaeune, Wolle
-	for q: Array in [[84.0, 38.0], [89.6, 34.0], [118.0, 46.6], [122.6, 42.0], [96.0, 20.0], [92.0, 24.6], [126.0, 64.0], [113.0, 30.0]]: ent(s(Weideschaf.new(), {"dunkel": rng.randf() < 0.3}), "Weideschaf", g(q[0], q[1], 0.05), rng.randf() * 360)
+	for q: Array in [[76.0, 36.6], [79.4, 30.0], [118.0, 46.6], [122.6, 42.0], [88.6, 12.0], [102.0, 37.0], [126.0, 64.0], [113.0, 30.0]]: ent(s(Weideschaf.new(), {"dunkel": rng.randf() < 0.3}), "Weideschaf", g(q[0], q[1], 0.05), rng.randf() * 360)
 	for i in 7: voll("wollzaun", 74.0 + i * 2.25, 41.6 - i * 0.55, 13.6)
-	for q: Array in [["wollknaeuel0", 118.0, 53.0, 20], ["wollknaeuel1", 84.6, 15.0, 0], ["wollknaeuel2", 76.0, 62.0, 0], ["garnrolle1", 120.0, 69.0, 40], ["garnrolle0", 102.0, 12.4, 200], ["nadelkissen", 130.0, 36.0, 0], ["kissen1", 73.0, 31.0, 30], ["bettbank", 99.0, 49.6, 180], ["traumhaus1", 88.0, 56.0, 20]]: voll(q[0], q[1], q[2], q[3])
-	for q: Array in [[84.0, 50.6], [103.0, 46.4], [121.0, 49.0], [109.6, 33.0], [101.8, 17.0], [112.0, 72.0]]: lampe(q[0], q[1], rng.randf() * 360)
-	gegner_("bettwanze", 100.0, 28.0); gegner_("bettwanze", 127.0, 50.0); gegner_("wutkissen", 84.0, 26.0); gegner_("wutkissen", 118.0, 24.0); gegner_("klingler", 112.0, 52.0)
+	for q: Array in [["wollknaeuel0", 118.0, 53.0, 20], ["wollknaeuel1", 84.6, 15.0, 0], ["wollknaeuel2", 76.0, 62.0, 0], ["garnrolle1", 120.0, 69.0, 40], ["garnrolle0", 98.0, 41.0, 200], ["nadelkissen", 130.0, 36.0, 0], ["kissen1", 73.0, 31.0, 30], ["bettbank", 99.0, 49.6, 180], ["traumhaus1", 88.0, 56.0, 20]]: voll(q[0], q[1], q[2], q[3])
+	for q: Array in [[84.0, 50.6], [103.0, 46.4], [121.0, 49.0], [109.6, 33.0], [105.4, 22.0], [112.0, 72.0]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("bettwanze", 111.0, 41.0); gegner_("bettwanze", 127.0, 50.0); gegner_("wutkissen", 75.6, 23.0); gegner_("wutkissen", 118.0, 24.0); gegner_("klingler", 112.0, 52.0)
 	kiste(70.6, 44.0); kiste(132.6, 62.0); line(Vector2(80, 49.6), Vector2(94, 45.4), 5); line(Vector2(106.7, 36), Vector2(106.0, 14), 6)
 func gegner_(art: String, x: float, z: float) -> void: ent({"bettwanze": Bettwanze, "wutkissen": Wutkissen, "klingler": Klingler, "albtraeumchen": Albtraeumchen}[art].new(), art.capitalize(), g(x, z, 0.1))
 
@@ -207,7 +207,15 @@ func himmelbett() -> void:
 	for q: Array in [[-15.0, 17.0, 0], [15.0, 17.0, 180], [-15.0, -17.0, 0], [15.0, -17.0, 180]]: glb("vorhang", o + Vector3(q[0], 8.6, q[1]), q[2])
 	for q: Array in [[0, -13.7, 3.4, 90], [0, -13.7, 11.6, 90], [0, 13.7, 3.4, 90], [0, 13.7, 11.6, 90], [0, -9.1, 15.7, 0], [1, -1.5, 15.7, 0], [1, 5.6, 15.7, 0]]: glatt(glb("bettrolle%d" % q[0], m + Vector3(q[1], -0.04, q[2]), q[3]))
 	laterne("Himmelbett", "Himmelbett", g(5.0, -101.0), 0.0); laterne("Bettkante", "Bettkante", m + Vector3(12.7, 0.0, 14.9), PI)
-	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z)); obendrauf(o)
+	ent(Daunela.new(), "Daunela", m); licht("bett1", m + Vector3(-4.2, 1.5, 4.0), "daunela"); belegt.append(Vector3(BETT.x, 21.0, BETT.z)); obendrauf(o); kissenrennen()
+## rodel1, rodel2: vom Podest neben dem Bett bis auf das grosse Kissen auf der Schafweide
+func kissenrennen() -> void:
+	var a := Vector3(29, 26, -119); var yw := rad_to_deg(atan2(1.02, -1.10)); var b := Basis(Vector3.UP, deg_to_rad(yw)); glatt(glb("rodeltor", a, yw)); for q: Vector3 in [Vector3(0, 0, -1.5), Vector3(0, 0, -4.5)]: var c := a + b * q; belegt.append(Vector3(c.x, 4.2, c.z))
+	var k := a + b * Vector3(-2.0, 1.28, -1.9); ent(s(Volk.new(), {"form": 21, "wer": "Kuno", "rolle": "kuno"}), "Kuno", k, yw + 150); var l := a + b * Vector3(3.4, 0, -4.6); laterne("Rodelbahn", "Kissenrennen", g(l.x, l.z), deg_to_rad(yw + 180))
+	var la := g(94.6, 27.4); glatt(glb("landekissen", la, -18)); belegt.append(Vector3(la.x, 5.6, la.z)); belegt.append(Vector3(101.5, 4.6, 7.0))      # auf der Schafweide, hinter der Schanze
+	var rj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://level/rodel.json")); for q: Array in rj.boecke: glb("wolkentritt1", Vector3(q[0], q[1] - 5.02, q[2]), rng.randf() * 360, 1.9)
+	ent(s(Rodelbahn.new(), {"landung": la + Vector3.UP * 1.28, "aus": g(89.4, 29.0), "kuno_unten": g(88.0, 26.2), "lift": g(85.0, 33.0), "oben": a + b * Vector3(0.4, 1.34, -1.7)}), "Rodelbahn", Vector3.ZERO)
+	licht("rodel1", g(89.6, 34.6, 1.3), "rodel"); licht("rodel2", g(93.0, 35.4, 1.3), "rodel_meister")
 func punkt_(p: Vector3) -> Array: return [p.x, p.y, p.z, "takt"]
 ## bett2: Nachttisch, Laeufer, Sausekissen, Ring und Sternplatten bis aufs Dach
 func obendrauf(o: Vector3) -> void:

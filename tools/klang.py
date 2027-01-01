@@ -259,7 +259,7 @@ def alb():
     save("richtig", raum(mix(spiel(10, [(0, .5, 79, 90), (.11, .9, 84, 100)], .8, aus=.9), q("orch", "Triangle6-HitM_v1_rr1_Sum", .6, 1.2, .2, .11)), .6, .10), wie="bereit")
     save("falsch", raum(mix(q("orch", "Claves1_Hit_v3_rr1_Sum", .1, .62, .7), q("floete", "Wobble Fall", .55, .9, .55, .04, hi=2600), q("orch", "BDrumNewhit_v7_rr1_Sum", .3, 1.1, .5, .05)), .5, .08), wie="hoppla")
     reihe("diele", lambda i: raum(mix(q("rpg", f"creak{i + 1}", .32, [1.5, 1.35, 1.6][i], .8, an=.02, aus=.1), q("imp", f"impactWood_light_00{i}", .07, .9, .5)), .3, .06), n=3, wie="crate", dazu=-4)
-    daunela(); tisch()
+    daunela(); tisch(); rodel()
 def tisch():
     """Auf den Baldachin: Gardinenringe sausen ueber die Stange, der Laeufer rollt sich aus und wieder ein"""
     rg = lambda t, a, k, r: mix(*[q("imp", f"impactMetal_light_00{i % 5}", .05, r * (1.5 + .11 * (i % 4)), a * (.5 + .5 * np.sin(np.pi * (i + .5) / k)), t + .034 * i) for i in range(k)])
@@ -267,6 +267,13 @@ def tisch():
     save("laeufer_auf", raum(mix(*[q("imp", f"impactSoft_medium_00{i % 5}", .12, 1.15 - .05 * i, .35 + .06 * i, .085 * i) for i in range(8)], q("rpg", "cloth4", .6, .62, .9), q("m", "WHSH_WhooshMedium_OS_01", None, .8, .5, .05)), .5, .08), wie="slam", dazu=-3)
     save("laeufer_plumps", raum(mix(q("imp", "impactSoft_heavy_001", .35, .72, 1.), q("rpg", "cloth2", .35, .8, .7, .02), q("imp", "impactWood_heavy_000", .12, .8, .25)), .5, .08), wie="slam", dazu=-2)
     save("laeufer_zu", raum(mix(*[q("imp", f"impactSoft_medium_00{i % 5}", .10, .85 + .05 * i, .5 - .03 * i, .125 * i) for i in range(10)], q("rpg", "cloth3", .8, .55, .8), q("rpg", "cloth1", .5, .7, .6, .7)), .5, .08), wie="slam", dazu=-5)
+def rodel():
+    """Kissenrennen: das Kissen saust ueber Satin, Plumps an der Wand, Schwung durch den Ring, Landung im Kissenberg, Startglocke"""
+    st = np.concatenate([q("rpg", f"cloth{1 + i % 4}", .55, .70 + .05 * i, 1., an=.10, aus=.18) for i in range(7)]); wi = filt(np.random.default_rng(4).normal(0, .25, int(2.9 * SR)), (260, 1500), "band"); n = int(2.4 * SR); ue = int(.25 * SR); x = .55 * st[:n + ue] / (np.abs(st).max() + 1e-6) + .55 * wi[:n + ue] * (1 + .25 * np.sin(2 * np.pi * np.arange(n + ue) / SR * 1.25)); k = np.linspace(0, 1, ue); x[:ue] = x[:ue] * np.sqrt(k) + x[n:n + ue] * np.sqrt(1 - k); save("rodeln", x[:n], 1.5)
+    reihe("rodel_bums", lambda i: raum(mix(q("imp", f"impactSoft_medium_00{i}", .20, .80, 1.), q("rpg", f"cloth{i + 1}", .30, 1.1, .6, .01)), .4, .07), n=3, wie="slam", dazu=-5)
+    save("rodel_ring", mix(q("m", "WHSH_WhooshMedium_OS_01", None, 1.35, .9), q("rpg", "cloth2", .25, 1.5, .4)), wie="whoosh")
+    reihe("rodel_hopp", lambda i: mix(q("imp", f"impactSoft_medium_00{i + 2}", .12, 1.25, .6), q("m", "WHSH_WhooshMedium_OS_01", None, 1.55 - .1 * i, .5, .02), q("rpg", f"cloth{i + 3}", .25, 1.25, .5, .03)), n=2, wie="whoosh")
+    save("rodel_plumps", raum(mix(q("imp", "impactSoft_heavy_000", .45, .62, 1.), q("imp", "impactSoft_heavy_002", .35, .78, .6, .05), q("rpg", "cloth1", .6, .62, .9, .02), q("rpg", "cloth4", .7, .8, .5, .22)), .6, .10), wie="slam")
 def _stimme(d, hz, form, hell=2400, luft=.25, gut=4., q_=None):
     """Eine Stimme aus einer gesungenen Aufnahme, Ton fuer Ton neu zusammengesetzt; hz(k) = Tonhoehe, k laeuft von 0 bis 1"""
     n = int(d * SR); t = np.arange(n) / SR; k = t / d; oo = roh("tier", "ooh"); o = np.where(np.abs(oo) > .1)[0]; kern = oo[o[0] + 1500:o[0] + 1500 + int(.16 * SR)]; kern = kern * np.hanning(len(kern)); hopp = len(kern) // 4; s = np.zeros(n + 3 * len(kern)); h = hz(k)

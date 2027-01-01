@@ -21,7 +21,9 @@ PATHS = {"ufer": [[(0.0, 139.6), (1.2, 122.5), (-3.7, 107.9), (0.0, 93.3), (2.4,
 # Kissenbruecken: Name -> ((Insel, (x, z)), (Insel, (x, z)), Pfostenfarbe, Stoffe oder None)
 BRK = {"bruecke_kind": (("ufer", (-43.3, 69.5)), ("kind", (-67.8, 49.7)), "blau", None), "bruecke_schaf": (("ufer", (43.9, 77.4)), ("schaf", (70.1, 51.0)), "gruen", None), "bruecke_treppe": (("ufer", (0.0, 41.4)), ("treppe", (0.0, -0.2)), "rosa", ("lila_streif", "creme_blume", "rosa_satin")), "bruecke_mond": (("schaf", (104.3, 4.0)), ("mond", (104.3, -39.6)), "gelb", ("nacht_stern", "himmel_punkt", "grau_strick")), "bruecke_alb": (("kind", (-106.6, -2.5)), ("alb", (-106.7, -43.0)), "dunkel", ("lila_satin", "nacht", "grau_streif")), "bruecke_osten": (("treppe", (31.0, -37.5)), ("mond", (70.8, -62.1)), "gelb", ("blau_stern", "lila_satin", "himmel_karo")), "bruecke_westen": (("treppe", (-31.0, -37.5)), ("alb", (-70.6, -64.4)), "dunkel", ("grau_karo", "lila_streif", "nacht"))}
 # Rodelbahn: Stuetzpunkte (x, z, y), einmal hinten um das Himmelbett herum, unter der Himmelstreppe durch bis ans Kissenufer
-RODEL = [(29, -119, 27.3), (39, -130, 27.0), (51, -146, 26.0), (44, -168, 24.6), (18, -178, 23.4), (-12, -178, 22.4), (-39, -171, 21.4), (-54, -152, 20.2), (-51, -126, 19.0), (-56, -105, 17.8), (-43, -87, 16.6), (-21, -81, 15.6), (2, -78, 14.6), (26, -83, 13.4), (45, -74, 12.0), (52, -53, 10.6), (45, -32, 10.0), (55, -14, 9.4), (51, 7, 8.6), (38, 21, 7.8), (33, 37, 7.1), (29, 50, 6.5), (24, 61, 6.3)]
+RODEL = [(29, -119, 27.3), (39, -130, 27.0), (51, -146, 25.8), (44, -168, 24.6), (18, -178, 23.5), (-12, -178, 22.5), (-39, -171, 21.5), (-54, -152, 20.4), (-51, -126, 19.3), (-56, -105, 18.2), (-43, -87, 17.1), (-21, -81, 16.2), (2, -78, 15.4), (27, -80.5, 14.8), (46, -73, 14.2), (54, -56, 13.7), (51, -37, 13.2), (58, -19, 12.7), (74, -13, 12.2), (90, -18, 11.7), (102, -12, 11.2), (104, 1, 11.4), (101, 9, 12.7)]
+# Luecken in der Bahn (Meter von oben): nachts liegt dort ein Sternenstueck, bei Tag ein Sonnenstueck
+RODEL_LUECKEN = [(150., 169., "nacht"), (222., 241., "nacht"), (252., 271., "tag"), (385., 404., "nacht")]
 def rodel(n=6):
     """glatte Bahn: Liste (x, y, z), je Stuetzpunkt n Schritte"""
     P = [np.array((x, y, z), float) for x, z, y in RODEL]; P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]; o = []
@@ -29,6 +31,10 @@ def rodel(n=6):
         a, b, c, d = P[i - 1:i + 3]
         for k in range(n): t = k / n; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return o + [P[-2]]
+def rodel_fein(schritt=1.5):
+    """gleichmaessige Punkte mit Kurvenneigung: Liste (x, y, z, neigung), Laenge"""
+    P = np.array(rodel(40)); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); n = int(round(d[-1] / schritt)); s = np.linspace(0, d[-1], n + 1); Q = np.stack([np.interp(s, d, P[:, k]) for k in range(3)], 1); t = np.gradient(Q[:, [0, 2]], axis=0); w = np.unwrap(np.arctan2(t[:, 1], t[:, 0])); k = np.gradient(w) / (d[-1] / n); g = np.hanning(15); g /= g.sum(); k = np.convolve(np.pad(k, 7, mode="edge"), g, mode="valid")
+    return [(x, y, z, max(-.46, min(.46, kr * 11.))) for (x, y, z), kr in zip(Q.tolist(), k.tolist())], float(d[-1])
 PB = 1.05                                                       # halbe Breite der Satinbaender
 def st(a, b, x): t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 _G = [np.random.default_rng(100 + i).random((64, 64)) for i in range(4)]

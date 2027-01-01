@@ -10,11 +10,15 @@ def hand(arm, n):
     b = arm.pose.bones["hand" + n]; return (b.head + (b.tail - b.head) * .85).copy()
 def pose(arm, p): set_pose(arm, p); bpy.context.view_layer.update()
 def eyes(k, w=1.): return {"eye.L": {"s": (w, 1, k)}, "eye.R": {"s": (w, 1, k)}}
+def zeig(arm, name):
+    """legt die fertige Bewegung wieder auf, damit frame_set sie auch wirklich abspielt"""
+    a = bpy.data.actions[name]; arm.animation_data.action = a
+    if hasattr(arm.animation_data, "action_slot") and a.slots: arm.animation_data.action_slot = a.slots[0]
 def look(x, z=0): return {"eye.L": {"l": (x, 0, z)}, "eye.R": {"l": (x, 0, z)}}
 def both(k, x, z, w=1.): return {"eye.L": {"s": (w, 1, k), "l": (x, 0, z)}, "eye.R": {"s": (w, 1, k), "l": (x, 0, z)}}
 def ha(l=None, r=None): return {**({"@HL": {"l": l}} if l else {}), **({"@HR": {"l": r}} if r else {}), "@hk": (1 if l else 0, 1 if r else 0, 0)}
 def bew(arm, N, sit):
-    durchs(arm, N); schoko(arm, N); clown(arm, N); pixel(arm, sit)
+    durchs(arm, N); schoko(arm, N); clown(arm, N); pixel(arm, sit); rodeln(arm, sit); flicken(arm, N)
 # ---------------------------------------------------------------- Auge ans Glas: vorbeugen, ein Auge zu, beide Haende an der Griffstange
 def durchs(arm, N):
     HL, HR = Vector((.23, -.150, .515)), Vector((-.10, -.262, .515))
@@ -96,6 +100,37 @@ def ausgeben():
     for bau in EXTRA:
         for a in list(bpy.data.actions): bpy.data.actions.remove(a)
         n, t = bau(); export(n, t, True)
+# ---------------------------------------------------------------- Rodeln: sitzt auf dem Kissen und haelt sich am Griff fest; in der Luft reisst er die Arme hoch
+def rodeln(arm, sit):
+    b = {**sit, "thigh.L": (-80, -20, 0), "thigh.R": (-80, 20, 0), "shin.L": (20, 0, 0), "shin.R": (20, 0, 0), "foot.L": (-16, 0, 8), "foot.R": (-16, 0, -8)}
+    zu = lambda k: {**b, "spine": (10 + 2 * S(k), 0, 0), "head": (-10 - 2.5 * S(k - .7), 0, 0), **eyes(.9 + .1 * S(k), 1.05), "mouth": {"s": (1.35, 1, 1.35)}, "@HL": {"l": (.105, -.285, .395 + .006 * S(k))}, "@HR": {"l": (-.105, -.285, .395 + .006 * S(k))}, "@hk": (1, 1, 0)}
+    act(arm, "rodel-loop", .8, [(0, zu(0)), (.2, zu(PI / 2)), (.4, zu(PI)), (.6, zu(1.5 * PI)), (.8, zu(0))], hold=0); zeig(arm, "rodel-loop"); bpy.context.scene.frame_set(3); bpy.context.view_layer.update(); print("RODELHAND", [round(v, 3) for v in hand(arm, ".L")]); arm.animation_data.action = None
+    ho = lambda k: {**b, "thigh.L": (-70, -24, 0), "thigh.R": (-70, 24, 0), "spine": (-8, 0, 5 * S(k)), "head": (-16, 0, -5 * S(k)), "arm.L": (-150 + 10 * S(k), -34, 0), "arm.R": (-150 - 10 * S(k), 34, 0), "fore.L": (-14, 0, 0), "fore.R": (-14, 0, 0), "eye.L": {"s": (1.15, 1, .35)}, "eye.R": {"s": (1.15, 1, .35)}, "mouth": {"s": (1.5, 1, 1.9)}}
+    act(arm, "rodel_hoch-loop", .5, [(0, ho(0)), (.125, ho(PI / 2)), (.25, ho(PI)), (.375, ho(1.5 * PI)), (.5, ho(0))], hold=0)
+# ---------------------------------------------------------------- Flickendecke: schuettelt ein kleines Kissen auf, legt den Kopf drauf und nickt im Stehen ein
+NICK = 12.6
+def flicken(arm, N):
+    def k_(z=0., y=0., w=.150, x=0., schraeg=0., **o): return {"spine": (2, 0, 0), "head": (6, 0, 0), **ha((w + x, -.262 + y, .50 + z + schraeg), (-w + x, -.262 + y, .50 + z - schraeg)), **o}
+    an = lambda i: k_(.10 if i % 2 == 0 else -.03, -.03, .135 if i % 2 == 0 else .165, spine=(-3 if i % 2 == 0 else 8, 0, 0), head=(2 if i % 2 == 0 else 14, 0, 0), **eyes(.5 if i % 2 else 1.05), body={"l": (0, 0, .004 if i % 2 == 0 else -.03)}, mouth={"s": (1.2, 1, .8)})
+    def ein(k, w=0.): return k_(.165 - .03 * k, .035, .145, .03, .035, spine=(3 + 9 * k, 0, 4 + 60 * w), head=(12 + 14 * k, 19 + 5 * k, 10 + 50 * w), body={"l": (w * .3, 0, -.012 - .05 * k), "r": (3 * k, 2 * w * 40, 0)}, mouth={"s": (.9, 1, .9 + .5 * k)}, **eyes(.10, 1.15))
+    weit = k_(.02, -.02, .155, spine=(-5, 0, 0), head=(-10, 0, 0), body={"l": (0, 0, .03)}, mouth={"s": (.7, 1, 2.2)}, **{**eyes(1.3, 1.1), "@L": (0, .115, 14), "@R": (0, .115, 14)})
+    ks = [(0, k_()), (.8, k_(head=(20, 0, 0), spine=(5, 0, 0), **both(1.05, 0, -.013))), (1.5, k_(head=(20, 0, 3), spine=(5, 0, 0), **both(1.05, 0, -.013)))]
+    ks += [(1.85 + .24 * i, an(i)) for i in range(7)] + [(3.75, k_(head=(8, 0, 0), mouth={"s": (1.5, 1, 1.3)}, **eyes(.35, 1.15))), (4.5, ein(0)), (5.6, ein(.35, .012)), (6.9, ein(.55, -.014)), (8.2, ein(.85, .012)), (9.1, ein(1., -.006)), (9.45, ein(1.25)), (9.62, weit, e_out), (9.95, k_(.0, 0, .15, spine=(2, 0, 0), head=(0, 0, 0), **eyes(1.2)))]
+    ks += [(10.45, k_(head=(-2, 0, 34), spine=(2, 0, 8), **both(1.1, .012, 0))), (10.95, k_(head=(-2, 0, 34), spine=(2, 0, 8), **both(1.1, .012, 0))), (11.4, k_(head=(-2, 0, -32), spine=(2, 0, -8), **both(1.1, -.012, 0))), (11.9, k_(head=(-2, 0, -32), spine=(2, 0, -8), **both(1.1, -.012, 0))), (NICK, k_())]
+    act(arm, "warte_flicken-loop", NICK, ks, N, blinks=(.5, 3.9, 10.7, 12.2), hold=.4); zeig(arm, "warte_flicken-loop"); n = round(NICK * 30); B = []
+    for f in range(n + 1): bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); B.append((hand(arm, ".L"), hand(arm, ".R")))
+    arm.animation_data.action = None; EXTRA.append(lambda: kuschel(B, n))
+def kuschel(B, n):
+    import traum_stoff as ts
+    P = ts.kissen((0, 0, -.055), .285, .205, .110, mat("d_rosa_punkt"), mat("d_gold_satin"), 3, .8, 16)
+    V = [v.co.copy() for v in P[0].data.vertices]; ts.uv_fest(P[0], lambda i: (V[i].x * 3.4 + .1, V[i].y * 3.4 + .1))      # kleines Kissen, kleines Muster
+    for s in (-1, 1):
+        for t in (-1, 1): P.append(sphere("zb", (s * .134, t * .096, 0), .013, mat("d_gold_satin"), 10, 8))
+    for o in P: o.data.transform(Matrix.Rotation(PI / 2, 4, "X")); weight(o, "g")
+    o = join(P, "Kuschelkissen"); bake_ao(o, rays=16, dist=.08); wear(o); r = rig("KissenRig", {"g": ((0, 0, 0), (0, 0, .05), None)}); bind(o, r)
+    def f(u):
+        L, R = B[min(n, round(u * n))]; m = (L + R) * .5 + Vector((0, .012, .012)); x = (L - R); w = x.length; x.normalize(); y = Vector((0, 1, .12)); y = (y - x * y.dot(x)).normalized(); z = x.cross(y); M_ = Matrix((x, y, z)).transposed(); q = max(.88, min(1.1, w / .30)); return {"g": {"l": tuple(m), "r": tuple(math.degrees(a) for a in M_.to_euler("XYZ")), "s": (q, 1 / q, 1 / q)}}
+    action(r, "lauf-loop", NICK, f); return "kuschelkissen", [r, o]
 # ---------------------------------------------------------------- Pixel: sitzt am Boden und spielt auf einem kleinen Geraet
 SPIEL = 9.0
 def pixel(arm, sit):
@@ -106,10 +141,10 @@ def pixel(arm, sit):
     hoch = lambda z, s: k_(s, z, 16, **ju)
     ks += [(6.5, hoch(.205, 0), e_over), (6.75, hoch(.16, .3)), (7.0, hoch(.21, -.3)), (7.25, hoch(.16, .3)), (7.5, hoch(.205, 0)), (8.2, k_(0, .02, 3, mouth={"s": (1.4, 1, 1.3)})), (9.0, k_(0, 0))]
     fuss = lambda t, p: {**p, "foot.L": {"r": (p["foot.L"]["r"][0] + 8 * S(tw_(t / 1.5)), 0, 10)}, "foot.R": {"r": (p["foot.R"]["r"][0] - 8 * S(tw_(t / 1.5)), 0, -14)}}
-    act(arm, "warte_pixel-loop", SPIEL, ks, blinks=(1.0, 3.0, 4.7, 8.4), hold=.4, over=fuss); a = arm.animation_data.action
+    act(arm, "warte_pixel-loop", SPIEL, ks, blinks=(1.0, 3.0, 4.7, 8.4), hold=.4, over=fuss); zeig(arm, "warte_pixel-loop")
     n = round(SPIEL * 30); B = []
     for f in range(n + 1): bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); L, R = hand(arm, ".L"), hand(arm, ".R"); h = arm.pose.bones["head"]; B.append((L, R, (h.matrix @ h.bone.matrix_local.inverted()) @ Vector((0, -.26, .93))))
-    EXTRA.append(lambda: geraet(B, n))
+    arm.animation_data.action = None; EXTRA.append(lambda: geraet(B, n))
 def geraet(B, n):
     w, tk, pk, dk, sw = mat("y_weiss"), mat("y_tuerkis"), mat("y_pink"), mat("y_dunkel"), mat("t_black", (.03, .03, .04), 0, .5); P = []
     k = box("gh", (0, 0, 0), (.196, .030, .118), w, .012, 3); P.append(k); P.append(box("gr", (0, .0165, 0), (.170, .006, .092), tk, .004, 2))
