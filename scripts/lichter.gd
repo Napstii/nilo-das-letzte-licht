@@ -102,7 +102,7 @@ const L := {"insel": [], "suess": [
 	{"id": "ufer3", "g": "Kissenufer", "name": "Kissenschlacht", "tipp": "Lotte und Lina warten auf dem großen Bett im Osten auf jemanden, der mitmacht."},
 	{"id": "ufer4", "g": "Kissenufer", "name": "Kissenschlacht gegen alle", "tipp": "Wenn du Lotte und Lina geschlagen hast, wollen alle anderen auch mal."},
 	{"id": "ufer5", "g": "Kissenufer", "name": "Der Nadelritt", "tipp": "Am Südufer steckt eine riesige Nadel in der Decke. Stell dich drauf und halt dich fest."},
-	{"id": "schaf1", "g": "Schafweide", "name": "Schafe zählen", "tipp": "Setz dich an der Zählbude auf den Hocker und zähl mit."},
+	{"id": "schaf1", "g": "Schafweide", "name": "Schafe zählen", "tipp": "Stampf in der Zählbude auf den Knopf und zähl die Schafe, die über den Zaun springen."},
 	{"id": "schaf2", "g": "Schafweide", "name": "Schäfchenritt", "tipp": "Die Schafe springen über die Schlucht auf die kleine Insel im Osten. Spring auf ihre Rücken und reit mit."},
 	{"id": "schaf3", "g": "Schafweide", "name": "Die Wachwolken", "mit": "schirm", "tipp": "Hoch über der Weide. Wachwolken schütteln dich ab, solange sie die Augen offen haben. Im Dunkeln schlafen sie."},
 	{"id": "schaf4", "g": "Schafweide", "name": "Alle achtundvierzig", "tipp": "Nummer 48 hat noch eine schwerere Runde für dich, wenn du dich beim ersten Mal nicht verzählt hast."},
@@ -136,7 +136,7 @@ const QUELLE := {
 	"suess": {"buddel": "strand2", "zimt": "dorf2", "kinder": "dorf3", "kirschen": "wald2", "vier": "wald3", "ringe": "gelee2", "kerzen": "torte1", "beisser_gross": "torte2"},
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
 	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
-	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4"},
+	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6"},
 }
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)

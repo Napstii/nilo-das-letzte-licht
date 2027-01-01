@@ -31,8 +31,29 @@ func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.
 func _merk(t: String, sek := 3.5) -> void:
 	if t == "": return
 	Game.hint.emit(t); await get_tree().create_timer(sek, false).timeout; if Game.hud._note_raw == t: Game.hint.emit("")
-func merk_text(was: String, a := 0, _b := 0) -> void:
+const ZAEHL := {"alle": ["Zähl alle Schafe, die über den Zaun springen.\nWer vorher umdreht, zählt nicht mit.", "sind gesprungen"], "schwarz": ["Und jetzt zähl nur die schwarzen Schafe.", "schwarze waren dabei"], "muetze": ["Diesmal zählst du die Schafe mit Mütze.\nAber sie kommen von beiden Seiten!", "hatten eine Mütze auf"]}
+func merk_text(was: String, a := 0, b := 0) -> void:
 	match was:
+		"schaf_ansage": _merk("@Nummer 48@" + ("Jetzt kommen alle! Zähl gleichzeitig die schwarzen\nund die mit Mütze. Ich frag dich nach beidem." if a == 1 else ZAEHL[["alle", "schwarz", "muetze"][b]][0]), 3.3)
+		"schaf_frage_alle": _merk("@Nummer 48@Und, wie viele sind gesprungen?\nHüpf auf das Schaf mit der richtigen Zahl.", 7.0)
+		"schaf_frage_schwarz": _merk("@Nummer 48@Wie viele schwarze waren dabei?\nHüpf auf das Schaf mit der richtigen Zahl.", 7.0)
+		"schaf_frage_muetze": _merk("@Nummer 48@Und wie viele hatten eine Mütze auf?\nHüpf auf das Schaf mit der richtigen Zahl.", 7.0)
+		"schaf_falsch_alle": _merk("@Nummer 48@Leider falsch, es waren %d.\nVersuchen wir die Runde noch mal." % a, 2.5)
+		"schaf_falsch_schwarz": _merk("@Nummer 48@Nein, %d schwarze waren es.\nWir machen die Runde noch mal." % a, 2.5)
+		"schaf_falsch_muetze": _merk("@Nummer 48@Knapp daneben, %d hatten eine Mütze.\nNoch mal von vorn." % a, 2.5)
+		"schaf_richtig": _merk("@Nummer 48@Stimmt genau!" + (" Und jetzt das andere." if a == 0 else "\nDie nächste Runde wird schwieriger."), 2.5)
+		"schaf_fertig": _merk("@Nummer 48@" + ("Alles richtig! Ich bin dabei dreimal eingenickt." if a == 0 else "Beides richtig, bei achtundvierzig Schafen!\nDas schaffe nicht mal ich."), 4.5)
+		"schaf_zurueck": _merk("Stell dich wieder in die Zählbude,\ndann geht es weiter.", 5.0)
+		"schaf_weg": _merk("Von hier aus kannst du nicht zählen.\nStampf in der Bude wieder auf den Knopf.", 4.0)
+		"murmel_los": _merk("Die Murmel rollt dir unter den Füßen weg.\nLauf gegen und spring rechtzeitig über die Balken!", 4.5)
+		"wecker_noch": _merk("Der ist aus. " + ("Jetzt fehlt nur noch einer." if a == 1 else "Zwei laufen noch herum.") if a > 0 else "Alle drei Wecker sind aus. Endlich Ruhe!", 3.5)
+		"brumm_los": _merk("Brummbert ist wach! Lock ihn in einen Klotzturm.\nWenn ihm schwindlig ist, spring ihm auf den Knopf.", 5.0)
+		"brumm_treffer": _merk("Treffer! " + ("Noch zweimal. Jetzt hat er Kinder dabei." if a == 2 else "Einmal noch, aber jetzt ist er richtig sauer!"), 3.5)
+		"brumm_wackelt": _merk("Er wackelt schon! Noch ein Turm, dann ist ihm schwindlig.", 3.0)
+		"brumm_sieg": _merk("Brummbert hat ausgebrummt.", 4.0)
+		"brumm_weg": _merk("Brummbert hat sich wieder hingelegt.\nEin Sprung auf den Knopf weckt ihn auf.", 4.0)
+		"buch_nass": _merk("Die Seite ist ganz nass, da kannst du nicht stehen.\nBleib auf den Wellen und den Schiffen.", 3.0)
+		"buch_ende": _merk("Zehn, neun, acht ... ach egal, sie fliegt schon!", 3.5)
 		"schlacht_los": _merk("Lauf über ein Kissen, dann hebst du es auf.\nMit {throw} wirfst du es. Die roten Ringe zeigen dir,\nwo gleich eins von denen landet." if a == 0 else "Jetzt werfen fünf auf einmal!\nDu darfst nur viermal getroffen werden.", 6.0)
 		"schlacht_treffer": _merk("Getroffen! %s" % ("Noch einmal, dann bist du raus." if a == 1 else "Das darf dir noch %s Mal passieren." % wort(a)), 2.5)
 		"schlacht_aus": _merk("Du bist raus! Stampf auf den Knopf,\ndann fängt eine neue Runde an.", 4.5)

@@ -99,6 +99,10 @@ def bude():
     reset(); ps = []
     for x in (-3.0, -1.0, 1.0, 3.0): ps.append(lathe("zs", [(0, 0), (.13, 0), (.14, 1.5), (.09, 1.6), (.19, 1.72), (.15, 1.90), (0, 1.96)], lack(("rosa", "blau", "gelb", "gruen")[int((x + 3) / 2)]), 16, (x, 0, 0)))
     ps += [brett((0, 0, z), (6.2, .09, .22), D("weisslack"), .03) for z in (.55, 1.12)]; fertig("sprungzaun", ps, True)
+def tafel():
+    """kleine Schiefertafel, die ein Schaf um den Hals traegt"""
+    ps = [brett((0, 0, .27), (.62, .03, .44), D("schatten"), .004)] + [brett((0, 0, z), (.74, .06, .07), NATUR(), .012) for z in (.05, .49)] + [brett((s * .335, 0, .27), (.07, .06, .50), NATUR(), .012) for s in (-1, 1)]
+    ps += [tube("ba", [(s * .30, 0, .51), (s * .24, .10, .66), (s * .14, .30, .80)], .013, D("rosa_satin"), 6) for s in (-1, 1)] + [sphere("ni", (s * .335, -.032, z), .014, BR(), 8, 6) for s in (-1, 1) for z in (.05, .49)]; fertig("zahltafel", ps, False)
 def tt_glocke(p):
     x, y_, z = p; return [lathe("gp", [(0, 0), (.16, 0), (.14, .05), (.035, .08), (.03, 1.0), (0, 1.0)], BR(), 16, p), tube("ga", [(x, y_, z + 1.0), (x, y_, z + 1.12), (x - .18, y_, z + 1.16), (x - .30, y_, z + 1.06)], .022, BR(), 8), lathe("gl", [(.02, .02), (.06, 0), (.10, -.10), (.17, -.20), (.16, -.20), (.05, -.02)], BR(), 20, (x - .30, y_, z + 1.05)), sphere("gk", (x - .30, y_, z + .84), .035, BR(), 8, 6)]
 def klammern():

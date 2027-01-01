@@ -1472,9 +1472,16 @@ func _eile(n: String, w: Array, nacht := false) -> void:
 		var a: Array = w[0]; var b: Array = w[1]; await put(a[0], a[1] + 0.1, a[2], atan2(b[0] - a[0], b[2] - a[2])); var gut := true; await _f(100)
 		for i in range(1, w.size()):
 			var q: Array = w[i]; var weit := Vector2(q[0] - p.global_position.x, q[2] - p.global_position.z).length(); var hoch: float = q[1] - p.global_position.y; var takt: bool = q.size() > 3 and q[3] == "takt"
-			if nacht and takt and p.schirm.offen and p.schirm.rest < 1.8: p.schirm.zu()
-			if nacht and takt and not p.schirm.offen: await _bis(func() -> bool: return float(Game.kalt.get("schirm", 0.0)) <= 0.0, 200); p.schirm.los(); await _f(20)
-			if not await leap(q[0], q[2], weit > 4.6 or hoch > 1.7) or absf(p.global_position.y - q[1]) > 1.0: gut = false; print("    %s: Schritt %d weit %.1f hoch %.1f, steht bei %s" % [n, i, weit, hoch, p.global_position.snapped(Vector3.ONE * 0.1)]); break
+			var ww: Node3D = null
+			for n2 in l.get_children(): if n2 is Wachwolke and takt and n2._o.distance_to(Vector3(q[0], q[1], q[2])) < 0.5: ww = n2
+			var faehrt: bool = ww != null and ww.travel != Vector3.ZERO
+			if nacht and takt and p.schirm.offen and (p.schirm.rest < 1.8 or faehrt): p.schirm.zu()
+			if nacht and takt and not p.schirm.offen: await _bis(func() -> bool: return float(Game.kalt.get("schirm", 0.0)) <= 0.0, 200)
+			if faehrt:          # erst wenn die Wolke in Reichweite ist, wird es dunkel
+				await _bis(func() -> bool: var dd := ww.global_position - p.global_position; return dd.y < 1.7 and Vector2(dd.x, dd.z).length() < 5.6, 600)
+			if nacht and takt and not p.schirm.offen: p.schirm.los(); await _f(20)
+			if ww: weit = Vector2(ww.global_position.x - p.global_position.x, ww.global_position.z - p.global_position.z).length(); hoch = ww.global_position.y - p.global_position.y
+			if not await leap(q[0], q[2], weit > 4.6 or hoch > 1.7, false, ww) or absf(p.global_position.y - (ww.global_position.y if ww else float(q[1]))) > 1.0: gut = false; print("    %s: Schritt %d weit %.1f hoch %.1f, steht bei %s" % [n, i, weit, hoch, p.global_position.snapped(Vector3.ONE * 0.1)]); break
 		if gut: check(n, true, "Versuch %d" % (versuch + 1)); return
 	check(n, false)
 func traum_auf1() -> void:
@@ -1516,6 +1523,143 @@ func traum_auf3() -> void:
 		print("    Nadelritt abgefallen bei %.0f m, %s" % [n._s, p.global_position.snapped(Vector3.ONE * 0.1)])
 	check("Nadelritt bis zum Ende", gut); var li := _leuchte("ufer5").global_position; await leap(li.x, li.z, true); await _f(20); check("ufer5 vom Nadelende erreicht", Game.has_light("traum", "ufer5"), str(p.global_position))
 
+func traum_auf4() -> void:
+	var z := l.get_node("Schafzaehlen") as Schafzaehlen; var k := z._k.global_position; var falsch := false
+	for st in 2:
+		_stand.clear(); await _stampf(k.x, k.y, k.z); await _bis(func() -> bool: return z.z != Schafzaehlen.Z.AUS, 60); check("Schafe zaehlen %d startet" % (st + 1), z.z == Schafzaehlen.Z.ANSAGE); var wahl := 0
+		for i in 60 * 400:
+			if z.z == Schafzaehlen.Z.AUS: break
+			if z.z == Schafzaehlen.Z.FRAGE and z._t > 1.0:
+				var soll: int = z.zahl[z._frage]; if st == 0 and wahl == 1 and not falsch: falsch = true; soll += 1 if z._tafeln.any(func(q: Node3D) -> bool: return q.get_meta("zahl") == soll + 1) else -1      # einmal absichtlich danebenliegen
+				var s: Node3D = z._tafeln.filter(func(q: Node3D) -> bool: return q.get_meta("zahl") == soll)[0]; wahl += 1; print("    Runde ", z.runde + 1, " ", z._frage, " ", z.zahl, " waehlt ", soll); await put(s.global_position.x, s.global_position.y + 3.0, s.global_position.z); await _f(40)
+			elif z.z == Schafzaehlen.Z.WARTE and z._tafeln.is_empty(): var q := z.to_global(Vector3(0.3, 1.0, -0.2)); await put(q.x, q.y, q.z); await _f(20)
+			await _f(1)
+		check("Schafe zaehlen %d geschafft" % (st + 1), z.gewonnen(st), "%d Antworten" % wahl); await _f(60); await _hol(["schaf1", "schaf4"][st])
+	await _stampf(k.x, k.y, k.z); await _f(20); await put(l.start.x, l.start.y, l.start.z); await _f(30); check("Weglaufen beendet die Runde und gibt die Kamera frei", z.z == Schafzaehlen.Z.AUS and not Game.cam.fest.is_valid())
+func traum_auf5() -> void:
+	var w: Dictionary = l.get_meta("wege"); var r: Array = l.get_children().filter(func(n: Node) -> bool: return n is Schafreihe); var gut := false
+	for v in 8:
+		var u: Vector3 = (r[1].global_position - r[0].global_position).normalized(); var a: Vector3 = r[0].global_position - u * 4.4; await put(a.x, 9.3, a.z); var wo := 0
+		for i in 4:
+			var ry: Schafreihe = r[i]; var b: AnimatableBody3D = null
+			for t in 900:
+				var l0 := ry.to_local(p.global_position); b = null
+				for q in ry._s: if not q.get_meta("dunkel") and absf(q.position.x) < 9.0 and absf(q.position.x - l0.x - ry.tempo * -0.5) < 1.2: b = q
+				if b and p.is_on_floor(): break
+				await _f(1)
+			if b == null: break
+			if not await leap(b.global_position.x, b.global_position.z, false, false, b): break
+			wo = i + 1
+		if wo == 4:
+			for t in 300: await _f(1); if p.global_position.distance_to(_leuchte("schaf2").global_position) < 13.0 and p.is_on_floor(): break
+			var li := _leuchte("schaf2").global_position; var hin := p.global_position + (li - p.global_position) * Vector3(1, 0, 1) * 0.5; gut = await leap(hin.x, hin.z, true) and p.global_position.y > 11.0
+		if gut: print("    Versuch ", v + 1); break
+		print("    Schaefchenritt: bis Reihe ", wo, " ", p.global_position.snappedf(0.1)); await _f(60)
+	check("Schaefchenritt", gut); await _hol("schaf2"); await _eile("Wachwolken", w["schaf3"], true); await _hol("schaf3")
+func traum_auf6() -> void:
+	var m := l.get_node("Mobile") as Mobile; var gut := false; var weit := 0
+	for v in 4:
+		var n := m._f[0]; var d := (n.b.global_position - m.global_position) * Vector3(1, 0, 1); var s := n.b.global_position + d.normalized() * 3.4; await put(s.x, m.global_position.y + 0.1, s.z); await _f(5); gut = true
+		for i in m._f.size() + 1:
+			var ziel: Node3D = m._f[i].b if i < m._f.size() else m._mond
+			for t in 900:
+				if i == 0 or Vector2(ziel.global_position.x - p.global_position.x, ziel.global_position.z - p.global_position.z).length() < (6.6 if i < 9 else 6.0): break
+				await _f(1)
+			if not await leap(ziel.global_position.x, ziel.global_position.z, true, false, ziel) or absf(p.global_position.y - ziel.global_position.y) > 0.9: gut = false; weit = maxi(weit, i); print("    Mobile: Figur ", i, " verfehlt, steht bei ", p.global_position.snappedf(0.1)); break
+		if gut: break
+	check("Mobile bis zum Mond", gut, "bis %d" % weit); await _hol("kind1")
+## Kurzer Huepfer, die Taste nur n Bilder lang
+func _hops(x: float, z: float, n: int) -> bool:
+	press("jump")
+	for i in 90:
+		if i == n: rel("jump")
+		var d := steer(x, z); if d < 1.1 and not p.is_on_floor(): steer(x, z, d * 0.6)
+		await _f(1); if i > 4 and p.is_on_floor(): break
+	rel("jump"); return p.is_on_floor() and Vector2(p.global_position.x - x, p.global_position.z - z).length() < 1.7
+func traum_auf7() -> void:
+	var w: Array = l.get_meta("wege")["kind2"]; var d := l.get_node("Dominolauf") as Dominolauf; var gut := false
+	for v in 5:
+		await put(w[0][0], w[0][1] + 0.1, w[0][2], PI / 2); await _bis(func() -> bool: return d._z == 0, 900); await _f(20); gut = true; var t0 := Engine.get_physics_frames()
+		for i in range(1, w.size()):
+			if not await _hops(w[i][0], w[i][2], 24 if Vector2(w[i][0] - p.global_position.x, w[i][2] - p.global_position.z).length() > 3.9 else 14 if float(w[i][1]) > p.global_position.y + 0.5 or Vector2(w[i][0] - p.global_position.x, w[i][2] - p.global_position.z).length() > 3.9 and true else 5) or absf(p.global_position.y - float(w[i][1])) > 0.9: gut = false; print("    Domino ", i, " verfehlt, gefallen bis ", d._vorn, " bei ", p.global_position.snappedf(0.1)); break
+		if gut: print("    Dominolauf in ", (Engine.get_physics_frames() - t0) / 60.0, " s, gefallen ", d._vorn, " von ", d._s.size()); break
+	check("Dominolauf", gut); await _hol("kind2"); await put(-80, 9.3, 45); await _bis(func() -> bool: return d._z == 0, 1500); check("Dominosteine stehen wieder", d._s.all(func(q: Dominolauf.Stein) -> bool: return q.k == 0.0))
+func traum_auf8() -> void:
+	var w: Dictionary = l.get_meta("wege"); var m := l.get_node("Murmelritt") as Murmelritt; await _eile("Klotztreppe zur Murmel", w["kind3"]); var gut := false
+	for v in 7:
+		await _bis(func() -> bool: return m._z == 0, 900); var o := m._b.global_position; await put(o.x, o.y + 1.8, o.z); var t0 := Engine.get_physics_frames(); var sprung := 0
+		for i in 60 * 40:
+			var b := m._b.global_position + m.richt(m._s) * 0.25; var d := steer(b.x, b.z); if d < 1.0: steer(b.x, b.z, d)
+			if sprung > 0: sprung -= 1; if sprung == 0: rel("jump")
+			if p.is_on_floor() and sprung == 0 and m._z == 1:
+				for h: Array in m.hindernisse:
+					var bis: float = h[0] * m.lang() - m._s; var zeit := bis / maxf(m._v, 1.0)
+					if h[1] == "balken" and zeit > 0.10 and zeit < 0.27: press("jump"); sprung = 14; break
+					if h[1] == "pendel" and zeit > 0.15 and zeit < 0.33:
+						var q: Array = m._pendel.filter(func(x: Array) -> bool: return absf(x[1] - h[0] * m.lang()) < 0.1)[0]; if absf(m.pendelwinkel(q, m._uhr + zeit)) < 0.50: press("jump"); sprung = 20; break
+			await _f(1); if m._z > 1: break
+		rel("jump"); stop(); gut = m._s >= m.lang() - 0.5 or Game.geloest("murmel"); print("    Murmelritt bis ", snappedf(m._s / m.lang(), 0.01), " in ", (Engine.get_physics_frames() - t0) / 60, " s"); if gut: break
+		await _f(200)
+	check("Murmelritt bis ins Ziel", gut); await _f(60); await _hol("kind3")
+func traum_auf9() -> void:
+	var m := l.get_node("Weckerflucht") as Weckerflucht; await put(-104, 9.4, 38); var vorher := m._w[0].m.global_position; var nachts := 0; var fest := 0; var vor := Vector3.ZERO
+	for i in 60 * 120:
+		if m.noch() == 0: break
+		var best: Weckerflucht.Wecker = null; var bd := 999.0
+		for w in m._w: if not w.da: var d := p.global_position.distance_to(w.m.global_position) - (30.0 if w.schlaeft else 0.0); if d < bd: bd = d; best = w
+		var z := best.m.global_position; var dd := p.global_position.distance_to(z); steer(z.x, z.z); if dd < 7.5 and not p.schirm.offen and float(Game.kalt.get("schirm", 0.0)) <= 0.0: p.schirm.los(); nachts += 1
+		if i % 90 == 0 and p.is_on_floor() and Vector2(p.velocity.x, p.velocity.z).length() < 1.5: press("jump")
+		if i % 50 == 0: fest = fest + 1 if p.global_position.distance_to(vor) < 1.2 else maxi(0, fest - 1); vor = p.global_position
+		if fest > 1: var q := (z - p.global_position).cross(Vector3.UP).normalized() * 4.0; steer(p.global_position.x + q.x, p.global_position.z + q.z)      # haengt an einem Turm: seitlich vorbei
+		await _f(1); rel("jump")
+	stop(); check("Drei Wecker ausgeschaltet", m.noch() == 0, "%d mal Nacht, %d uebrig" % [nachts, m.noch()]); await _f(90); check("Die Wecker stehen bei Kuno", range(3).all(func(i: int) -> bool: return m._w[i].m.global_position.distance_to(m.regal[i]) < 0.2)); await _hol("kind4")
+func traum_auf10() -> void:
+	var b := l.get_node("Brummbert") as Brummbert; var siege := false
+	for v in 4:
+		p.hp = Game.hp_max(); await put(b.kopf().x, b.kopf().y + 2.2, b.kopf().z); await _bis(func() -> bool: return b.z != Brummbert.Z.SCHLAF, 60); if b.z == Brummbert.Z.SCHLAF: check("Brummbert wacht auf", false); return
+		var t0 := Engine.get_physics_frames()
+		for i in 60 * 150:
+			if not b.laeuft(): break
+			var bo := b.to_global(b._pos)
+			if b.z == Brummbert.Z.WIRR and b._t > 0.5:
+				var k := b.kopf(); var d := steer(k.x, k.z); if d < 1.4: steer(k.x, k.z, d * 0.6)
+				if p.is_on_floor() and d < 3.4: press("jump")
+				elif p.velocity.y < 0.5: rel("jump")
+			else:
+				# hinter den naechsten stehenden Turm stellen
+				var best: Brummbert.Turm = null; var bd := 99.0
+				for t in b._tuerme: if t.steht: var q := p.global_position.distance_to(b.to_global(t.o)); if q < bd: bd = q; best = t
+				if best:
+					var to := b.to_global(best.o); var z := to + ((to - bo) * Vector3(1, 0, 1)).normalized() * 2.1; var d := steer(z.x, z.z); if d < 0.6: steer(z.x, z.z, d)
+				var hops := b._kinder.any(func(q: Array) -> bool: return (q[0] as Node3D).global_position.distance_to(p.global_position) < 2.4) or b._wellen.any(func(q: Array) -> bool: return absf(Vector2(p.global_position.x - b.to_global(q[0]).x, p.global_position.z - b.to_global(q[0]).z).length() - q[1]) < 2.0)
+				if hops and p.is_on_floor(): press("jump")
+				elif p.velocity.y < 1.0: rel("jump")
+			await _f(1)
+		rel("jump"); stop(); siege = b.z == Brummbert.Z.ZU_ENDE; print("    Brummbert: ", "gewonnen" if siege else "verloren", " nach ", (Engine.get_physics_frames() - t0) / 60, " s, Herzen ", p.hp); if siege: break
+		await _f(200)
+	check("Brummbert besiegt", siege); await _f(60); await _hol("kind5")
+func traum_auf11() -> void:
+	var b := l.get_node("Aufklappbuch") as Aufklappbuch
+	for s in 4:
+		check("Buch Seite %d" % (s + 1), b.seite == s and b._um < 0.0); var reihe: Array = [[1, 2, 3, 4], [1, 2, 3, 4, 6, 5], [1, 2, 3, 4, 5], [2, 3, 4, 5]][s]; var gut := false; var schon := 0
+		for v in 8:
+			var a := b.vorn(); await put(a.x, a.y + 0.2, a.z, PI); gut = true
+			for i: int in reihe:
+				var t := b._teile[i]; var oben := 0.0
+				for c in t.n.get_children(): if c is CollisionShape3D and (c as CollisionShape3D).shape is ConcavePolygonShape3D: for q: Vector3 in ((c as CollisionShape3D).shape as ConcavePolygonShape3D).get_faces(): oben = maxf(oben, (c.transform * q).y)
+				if s == 2 and i == 2: oben = 1.25
+				if s == 3 and i == 0: oben = 1.5
+				var bereit := func() -> bool:
+					var q0: Array = b.lage(t, b._t); var q1: Array = b.lage(t, b._t + 0.75); var q2: Array = b.lage(t, b._t + 1.0); var o: Vector3 = b.to_global(t.o + (q1[1] as Vector3)) + Vector3.UP * oben; var dd := o - p.global_position; return q0[0] < 0.1 and q1[0] < 0.02 and q2[0] < 0.1 and dd.y < 2.1 and Vector2(dd.x, dd.z).length() < 5.6
+				if i == reihe[0]: var st: Vector3 = b.to_global(t.o) ; await go(st.x, st.z - 3.0, 0.5, 3.0)
+				await _bis(bereit, 700); if not p.is_on_floor(): gut = false; break
+				var da := await leap(t.n.global_position.x, t.n.global_position.z, true, false, t.n); if b._um >= 0.0 or b._rakete >= 0.0 or b.seite > s: break      # schon an der Lasche
+				if not da or p.global_position.y < t.n.global_position.y + oben - 1.0: gut = false; print("    Buch ", s + 1, " Teil ", i, " verfehlt, steht bei ", b.to_local(p.global_position).snappedf(0.1)); break
+			if gut: break
+		check("Buch Seite %d geschafft" % (s + 1), gut); var la := b._lasche.global_position; if s < 3 and b._um < 0.0 and b.seite == s: await _bis(func() -> bool: var q := b._lasche.global_position; steer(q.x, q.z, 0.5); return b._um >= 0.0, 240); stop()
+		if s == 3: await leap(la.x, la.z, true)
+		if s < 3: check("Seite %d blaettert um" % (s + 1), b._um >= 0.0 or b.seite == s + 1); await _bis(func() -> bool: return b._um < 0.0, 400)
+	await _f(200); check("Papprakete fliegt", b._rakete > 1.0); await _hol("kind6")
 # ---------------------------------------------------------------- Jede Aufgabe: Zwischenstaende, Gespraeche, geloest und noch einmal geladen
 func aufgaben_suess() -> void: await _aufgaben()
 func aufgaben_zirkus() -> void: await _aufgaben()

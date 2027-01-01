@@ -9,7 +9,7 @@ func build() -> void:
 	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear()
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
-	ballen(); ufer()
+	ballen(); ufer(); schafweide(); kinderzimmer()
 	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
@@ -34,10 +34,10 @@ func ufer() -> void:
 	voll("bettbank", -3.6, 101.4, 90); voll("bettbank", 4.6, 98.6, -90); voll("bettbank", 6.0, 78.6, -100); voll("bettbank", 29.0, 73.6, 200); voll("wegweiser_ufer", 4.4, 93.8, 0)
 	for q: Array in [[3.6, 113.4], [-4.4, 106.4], [5.4, 90.2], [-4.6, 93.0], [5.0, 74.4], [-2.6, 62.0], [4.4, 50.0], [-15.6, 78.0], [-29.0, 71.8], [20.0, 90.6], [36.0, 80.4], [-24.8, 94.6]]: lampe(q[0], q[1], rng.randf() * 360)
 	laterne("Ankunft", "Kissenufer", g(-3.4, 112.6), PI * 0.5); laterne("Nachtbruecke", "Westufer", g(-41.0, 98.4), -PI * 0.5); laterne("Nadel", "Nähstube", g(14.4, 50.0), PI)
-	volk("Koernchen", 19, "Herr Körnchen", "koernchen", 2.6, 110.4, 200); volk("Nr48", 18, "Nummer 48", "nr48", -2.8, 120.6, 60); volk("Kuno", 21, "Kuno Wecker", "kuno", -5.2, 84.8, 50)
+	volk("Koernchen", 19, "Herr Körnchen", "koernchen", 2.6, 110.4, 200)
 	volk("Lotte", 23, "Lotte", "lotte", 9.4, 98.6, -60, 0.9); volk("Lina", 24, "Lina", "lina", 9.0, 100.4, -110, 0.9)
 	# Kiste des Sandmanns auf der Matratze im Westen
-	glatt(glb("sandkiste", g(-32.4, 101.0), 100)); ent(s(AufsatzFund.new(), {"id": "schirm"}), "Fund", g(-30.4, 101.2, 0.6))
+	glatt(glb("sandkiste", g(-32.4, 101.0), 100)); ent(s(AufsatzFund.new(), {"id": "schirm"}), "Fund", g(-32.4, 101.0, 0.55))
 	for q: Array in [["kissen2", -35.6, 97.0, 30], ["garnrolle1", -36.4, 104.6, 70], ["nadelkissen", -27.0, 106.0, 0]]: voll(q[0], q[1], q[2], q[3])
 	# 1 Kissenberg: um den Stapel herum hinauf, die Kissen halten nur kurz
 	var t := g(-17.0, 57.0); glatt(glb("erbsenturm", t, 20)); var w: Array = [[t.x + 4.0, t.y, t.z + 4.0]]; var n := 9
@@ -71,3 +71,65 @@ func naht() -> void:
 		else: var kb := StaticBody3D.new(); kb.add_to_group("glatt", true); ent(kb, "Leinenkoerper", Vector3(m.x, oben - 0.3, m.z), yaw); kasten(kb, Vector3(4.4, 0.75, 0.14), Vector3.ZERO); for i in 5: glb("klammer%d" % (i % 3), Vector3(m.x, oben + 0.02, m.z) + r * (-1.4 + i * 0.7), yaw)
 	var t := g(31.4, 53.6); for i in 4: glatt(glb("garnrolle%d" % (i % 3), t + Vector3.UP * i * 3.0, i * 95.0, 1.5))
 	licht("ufer5", t + Vector3.UP * 13.4)
+
+# ---------------------------------------------------------------- Schafweide
+func schafweide() -> void:
+	laterne("Weide", "Schafweide", g(77.4, 54.6), PI * 0.5); laterne("Zaehlbude", "Zählbude", g(90.6, 71.0), PI); laterne("Schlucht", "Schafschlucht", g(135.4, 56.6), PI * 0.5); laterne("Wachwolken", "Hohe Matratze", g(129.0, 20.0), PI)
+	# 1, 4 Schafe zaehlen
+	ent(Schafzaehlen.new(), "Schafzaehlen", g(97.0, 71.6), 180); licht("schaf1", g(93.4, 67.4, 1.5), "schafe"); licht("schaf4", g(100.6, 67.4, 1.5), "schafe_alle"); volk("Nr48", 18, "Nummer 48", "nr48", 101.6, 72.4, 200)
+	# 2 Schaefchenritt: vier Reihen quer durch die Schlucht
+	var a := Vector2(141.0, 59.2); var u := (Vector2(165, 73) - Vector2(106.7, 39.4)).normalized(); var w: Array = [[a.x, 9.0, a.y]]
+	for i in 4:
+		var q: Vector2 = a + u * (3.9 + i * 3.45); var yy: float = [7.3, 8.1, 8.9, 9.6][i]; var n := ent(s(Schafreihe.new(), {"tempo": [3.0, -3.8, 4.4, -5.0][i], "abstand": [8.0, 8.0, 12.0, 12.0][i], "schwarz": [0, 0, 3, 2][i], "weite": [12.0, 12.0, 18.0, 18.0][i]}), "Schafreihe", Vector3(q.x, yy, q.y), rad_to_deg(atan2(u.x, u.y)))
+		for k in range(-4, 5): if absf(k * 4.0) <= (12.5 if i < 2 else 16.5): var t := n.transform * Vector3(k * 4.0, 0, 0); st("ballen%d" % (absi(k) % 3), t.x, yy - 1.05, t.z, k * 70.0, 1.35)
+		w.append([q.x, yy + 1.8, q.y, "takt"])
+	licht("schaf2", g(167.0, 75.0, 1.4)); voll("kissen3", 161.6, 78.0, 40); voll("wollknaeuel0", 171.0, 69.0, 0); lampe(168.6, 79.4)
+	# 3 Wachwolken: hinauf in einer weiten Runde
+	var mi := Vector2(113.6, 13.0); w = [[126.0, 13.0, 14.0]]; var n := 12; var an := deg_to_rad(80.0)
+	for i in n:
+		var r := 11.0 - i * 0.48; an += 2.0 * asin(2.75 / r); var p := Vector3(mi.x + sin(an) * r, 13.0 + 1.55 * (i + 1), mi.y + cos(an) * r); var art := i % 12
+		if art in [3, 7]: w.append(wolke(p.x, p.y, p.z, i * 50.0, true)); continue
+		if art == 6: w.append(nplatte(STERN, p, i * 40.0)); continue
+		var extra := {}; if art == 4: extra = {"travel": Vector3(0, 1.8, 0), "period": 5.0}
+		if art == 8: extra = {"travel": Vector3(sin(an), 0, cos(an)) * 2.4, "period": 5.5}
+		if art in [5, 9, 10]: extra = {"gross": 0.8}
+		ent(s(Wachwolke.new(), extra), "Wachwolke", p, rad_to_deg(an)); w.append([p.x, p.y, p.z, "takt"])
+	w.append(wolke(mi.x, 13.0 + 1.55 * (n + 1), mi.y, 0, true)); weg("schaf3", w); licht("schaf3", Vector3(mi.x, 13.0 + 1.55 * (n + 1) + 1.3, mi.y))
+	# Herde, Zaeune, Wolle
+	for q: Array in [[84.0, 38.0], [89.6, 34.0], [118.0, 46.6], [122.6, 42.0], [96.0, 20.0], [92.0, 24.6], [126.0, 64.0], [113.0, 30.0]]: ent(s(Weideschaf.new(), {"dunkel": rng.randf() < 0.3}), "Weideschaf", g(q[0], q[1], 0.05), rng.randf() * 360)
+	for i in 7: voll("wollzaun", 74.0 + i * 2.25, 41.6 - i * 0.55, 13.6)
+	for q: Array in [["wollknaeuel0", 118.0, 53.0, 20], ["wollknaeuel1", 84.6, 15.0, 0], ["wollknaeuel2", 76.0, 62.0, 0], ["garnrolle1", 120.0, 69.0, 40], ["garnrolle0", 102.0, 12.4, 200], ["nadelkissen", 130.0, 36.0, 0], ["kissen1", 73.0, 31.0, 30], ["bettbank", 99.0, 49.6, 180], ["traumhaus1", 88.0, 56.0, 20]]: voll(q[0], q[1], q[2], q[3])
+	for q: Array in [[84.0, 50.6], [103.0, 46.4], [121.0, 49.0], [109.6, 33.0], [101.8, 17.0], [112.0, 72.0]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("bettwanze", 100.0, 28.0); gegner_("bettwanze", 127.0, 50.0); gegner_("wutkissen", 84.0, 26.0); gegner_("wutkissen", 118.0, 24.0); gegner_("klingler", 112.0, 52.0)
+	kiste(70.6, 44.0); kiste(132.6, 62.0); line(Vector2(80, 49.6), Vector2(94, 45.4), 5); line(Vector2(106.7, 36), Vector2(106.0, 14), 6)
+func gegner_(art: String, x: float, z: float) -> void: ent({"bettwanze": Bettwanze, "wutkissen": Wutkissen, "klingler": Klingler, "albtraeumchen": Albtraeumchen}[art].new(), art.capitalize(), g(x, z, 0.1))
+
+# ---------------------------------------------------------------- Kinderzimmer
+func klotzstapel(x: float, z: float, n: int, sc := 1.25) -> Array:
+	var o := g(x, z); var F := ["klotz_rot", "klotz_blau", "klotz_gelb", "klotz_gruen"]
+	for i in n: glb(F[(i + absi(int(x))) % 4], o + Vector3.UP * i * 1.6 * sc, rng.randf_range(-7, 7) + 90 * rng.randi_range(0, 3), sc).name = "Klotz"
+	var b := StaticBody3D.new(); b.add_to_group("glatt", true); ent(b, "Klotzkoerper", o); kasten(b, Vector3(1.56 * sc, 1.6 * sc * n, 1.56 * sc), Vector3(0, 0.8 * sc * n, 0)); return [x, o.y + 1.6 * sc * n, z]
+func kinderzimmer() -> void:
+	laterne("Kinderzimmer", "Kinderzimmer", g(-77.0, 42.6), -PI * 0.5); laterne("Domino", "Dominosteine", g(-132.6, 43.4), PI * 0.5); laterne("Murmel", "Murmelbahn", g(-83.4, 20.0), 0.0); laterne("Mobile", "Mobile", g(-114.0, 9.4), PI)
+	voll("kindwand1", -139.4, 15.4, 90); voll("kindwand0", -139.4, 31.4, 90); voll("kindwand0", -130.9, 7.0, 0)
+	# 1 Mobile
+	var m := Vector2(-122.5, 22.0); ent(Mobile.new(), "Mobile", g(m.x, m.y), 45); licht("kind1", g(m.x, m.y, 21.9 + 1.35))
+	# 2 Dominolauf
+	var P: Array[Vector2] = []; var k := Curve2D.new(); k.add_point(Vector2(-127.0, 39.6)); k.add_point(Vector2(-96.0, 39.6), Vector2.ZERO, Vector2(4.4, 0)); k.add_point(Vector2(-88.0, 31.6), Vector2(0, 4.4)); k.add_point(Vector2(-88.0, 15.0), Vector2.ZERO, Vector2(0, -3.9)); k.add_point(Vector2(-95.0, 8.0), Vector2(3.9, 0)); k.add_point(Vector2(-101.0, 8.0))
+	var st_: Array = []; var H := [4, 4, 5, 5, 6, 6, 5, 5, 6, 5, 6, 6, 5, 6, 6, 5, 6, 5, 6, 6, 5, 6, 6, 6, 6, 6, 6]; var s_ := 0.0; var i := 0; var w: Array = []
+	while s_ < k.get_baked_length() and i < H.size(): var q := k.sample_baked(s_); st_.append([q.x, q.y, H[i]]); w.append([q.x, 9.0 + H[i], q.y, "takt"]); s_ += 4.3 if i in [9, 15, 20] else 3.1; i += 1
+	var bo_ := g(-100.0, 39.6).y; ent(s(Dominolauf.new(), {"steine": st_, "boden": bo_}), "Dominolauf", Vector3.ZERO); var e: Array = st_[-1]; w.push_front(klotzstapel(-129.9, 39.6, 1, 1.5)); voll("klotzturm0", e[0] - 3.3, e[1], 90, 1.1); licht("kind2", g(e[0] - 3.3, e[1], 6.11 + 1.3)); w.append([e[0] - 3.3, 9.0 + 6.11, e[1]]); wege["kind2"] = w; print("Domino ", st_.size())
+	# 3 Murmelbahn
+	ent(Murmelritt.new(), "Murmelritt", Vector3.ZERO); w = [[-88.6, 9.0, 12.0]]; for q: Array in [[-85.4, 12.4, 1], [-82.0, 13.6, 2], [-79.6, 11.0, 3], [-77.4, 8.4, 4]]: w.append(klotzstapel(q[0], q[1], q[2]))
+	weg("kind3", w); licht("kind3", g(-76.6, 35.4, 1.4), "murmel"); glatt(glb("spielkiste", g(-97.0, 53.4), 190))
+	# 4 Wecker auf der Flucht
+	volk("Kuno", 21, "Kuno Wecker", "kuno", -80.4, 48.4, 40); ent(s(Weckerflucht.new(), {"mitte": g(-104.0, 27.0), "radius": Vector2(31, 23), "regal": [g(-83.4, 50.6, 0.0), g(-85.2, 51.2, 0.0), g(-87.0, 51.6, 0.0)]}), "Weckerflucht", g(-104.0, 27.0)); licht("kind4", g(-79.4, 45.0, 1.4), "wecker")
+	# 5 Brummbert
+	ent(Brummbert.new(), "Brummbert", g(-101.0, 24.5)); licht("kind5", g(-101.0, 24.5, 1.5), "brumm")
+	# 6 Aufklappbuch
+	ent(Aufklappbuch.new(), "Aufklappbuch", g(-112.0, 56.6), 180); licht("kind6", g(-112.0, 47.4, 1.5), "buch")
+	ent(Holzbahn.new(), "Holzbahn", g(-78.5, 23.5, 0.02))
+	voll("klotzbruecke", -72.6, 46.2, 52, 2.0); voll("stapelringe", -135.6, 46.0, 0); voll("stoffball", -91.4, 50.0, 30); voll("klotzturm1", -134.6, 23.0, 15, 1.1); voll("klotzturm2", -117.0, 5.0, -20, 1.2); voll("klotzturm2", -71.6, 19.0, 40); voll("buntstift0", -134.6, 27.0, 24); voll("buntstift1", -135.4, 33.6, 8); voll("buntstift2", -92.0, 1.4, 8)
+	for q: Array in [[-91.0, 41.6], [-134.0, 11.0], [-75.0, 31.0], [-108.0, 3.6], [-124.0, 48.6], [-84.0, 38.6]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("bettwanze", -116.0, 38.0); gegner_("bettwanze", -94.0, 13.6); gegner_("wutkissen", -120.0, 45.0); gegner_("wutkissen", -82.0, 34.0); kiste(-136.4, 20.0); kiste(-90.6, 46.8); kiste(-119.0, 9.0)
+	line(Vector2(-74, 44), Vector2(-90, 40), 5); line(Vector2(-112, 40), Vector2(-104, 38), 4)
