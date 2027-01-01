@@ -160,7 +160,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func zeig_ziel() -> void:
 	if state != State.PLAY or player == null or player._dead: return
 	var alle: Array[Dictionary] = []; var o := player.global_position                 # erst die gemerkten Tipps, der naechste zuerst, dann das Ziel der Geschichte; jeder weitere Druck geht eins weiter
-	for b: Licht in (level as Welt).lichter(): if gemerkt.has(world + ":" + b.id) and not has_light(world, b.id): var i := Lichter.info(world, b.id); alle.append({"text": i.tipp, "wo": i.g, "ort": b.global_position, "titel": "Gemerkter Tipp", "weit": o.distance_to(b.global_position)})
+	for b: Licht in (level as Welt).lichter(): if gemerkt.has(world + ":" + b.id) and not has_light(world, b.id): var i := Lichter.info(world, b.id); alle.append({"text": i.tipp, "wo": i.g, "ort": b.ort(), "titel": "Gemerkter Tipp", "weit": o.distance_to(b.ort())})
 	alle.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.weit < b.weit); var z := Ziele.jetzt(); if not z.is_empty(): alle.append(z)
 	if alle.is_empty(): return
 	var t := Time.get_ticks_msec(); _weiser = (_weiser + 1) % alle.size() if t - _weiser_t < 9000 else 0; _weiser_t = t; z = alle[_weiser]; var tipp := z.has("titel")

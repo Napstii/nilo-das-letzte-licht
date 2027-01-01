@@ -52,7 +52,7 @@ func _male() -> void:
 	var ld := l.get_node_or_null("Laden") as Node3D; if ld: _hut(punkt(ld.global_position))
 	var bo := l.get_node_or_null("Abreise") as Node3D; if bo: _boot(punkt(bo.global_position))
 	for q: Vector3 in RoteOrte.letzte(): if _drin(punkt(q)): Karte.muenze(_oben, punkt(q), 0.5)
-	for b: Licht in l.lichter(): if Game.gemerkt.has(Game.world + ":" + b.id) and not Game.has_light(Game.world, b.id): _marke(b.global_position, "?")
+	for b: Licht in l.lichter(): if Game.gemerkt.has(Game.world + ":" + b.id) and not Game.has_light(Game.world, b.id): _marke(b.ort(), "?")
 	if _hilfe > 0.0: _marke(_hilfe_ort, "!")
 	_norden(); _nilo()
 func _drin(p: Vector2, rand := 9.0) -> bool: return p.length() < R - rand

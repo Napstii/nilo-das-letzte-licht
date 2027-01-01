@@ -11,7 +11,7 @@ static func jetzt() -> Dictionary:
 		"suess": z = _suess(l)
 		"zirkus": z = _zirkus(l as Zirkus)
 		"cyber": z = _cyber(l)
-	if not z.is_empty(): for b: Licht in l.lichter(): if b.global_position.distance_to(z.ort) < 0.1 and not Game.has_light(l.welt, b.id): var i := Lichter.info(l.welt, b.id); z.wo = "Das nächste ist hier: " + (i.g as String)
+	if not z.is_empty(): for b: Licht in l.lichter(): if b.ort().distance_to(z.ort) < 0.1 and not Game.has_light(l.welt, b.id): var i := Lichter.info(l.welt, b.id); z.wo = "Das nächste ist hier: " + (i.g as String)
 	return z
 ## Satz und, wenn es um Lichter geht, die Gegend dazu
 static func lang() -> String: var z := jetzt(); return z.get("text", "") + ("\n" + z.wo if z.has("wo") else "")
@@ -27,7 +27,7 @@ static func licht(l: Welt, gesperrt: Array = [], schwer: Array = []) -> Vector3:
 	var best := INF; var ort := WEIT; var o := l.player.global_position
 	for b: Licht in l.lichter():
 		if Game.has_light(l.welt, b.id) or b.id in gesperrt: continue
-		var d := b.global_position.distance_to(o) + (400.0 if b.id in schwer else 0.0) - (60.0 if b.da and b.quelle != "" else 0.0); if d < best: best = d; ort = b.global_position
+		var d := b.ort().distance_to(o) + (400.0 if b.id in schwer else 0.0) - (60.0 if b.da and b.quelle != "" else 0.0); if d < best: best = d; ort = b.ort()
 	return ort
 
 static func _insel(l: Level) -> Dictionary:

@@ -208,11 +208,11 @@ func _male() -> void:
 		var p := punkt(q.global_position); if not q.lit: continue
 		_marken.draw_line(p, p + Vector2(0, -16), Hud.INK, 4.0, true); _marken.draw_circle(p + Vector2(0, -21), 9, Hud.INK, true, -1, true); _marken.draw_circle(p + Vector2(0, -21), 6, Color(1.0, 0.70, 0.28), true, -1, true)
 	for b: Node in Game.level.lichter():
-		var l := b as Licht; var hat := Game.has_light(Game.world, l.id); var p := punkt(l.global_position); if hat: birne(_marken, p, 1.0, true)
+		var l := b as Licht; var hat := Game.has_light(Game.world, l.id); var p := punkt(l.ort()); if hat: birne(_marken, p, 1.0, true)
 		elif Game.world + ":" + l.id in Game.gemerkt: var r := 19.0 + (3.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_circle(p, r + 3.0, Hud.INK, true, -1, true); _marken.draw_circle(p, r, Color(0.90, 0.24, 0.12), true, -1, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Hud.PAPER)
 		elif Game.hat_tipp(Game.world, l.id): var r := 20.0 + (4.0 * sin(_t * 6.0) if _frisch == l.id else 0.0); _marken.draw_arc(p, r, 0.3, TAU + 0.1, 40, Color(0.72, 0.12, 0.06), 4.0, true); _marken.draw_string(hud.f_big, p + Vector2(-7, 11), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.72, 0.12, 0.06))
 	if _licht != "" and _licht != _frisch:
-		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (Game.hat_tipp(Game.world, _licht) or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).global_position), 27.0, 1.0)
+		for b: Node in Game.level.lichter(): if (b as Licht).id == _licht and (Game.hat_tipp(Game.world, _licht) or Game.has_light(Game.world, _licht)): _kringel(punkt((b as Licht).ort()), 27.0, 1.0)
 	for f: Vector3 in Game.level.fundorte: birne(_marken, punkt(f), 1.0, true)
 	var n := Game.player; if n == null: return
 	var ld := Game.level.get_node_or_null("Laden") as Node3D

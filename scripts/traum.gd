@@ -22,9 +22,12 @@ func _abend(v: float) -> void:
 	abend = v; RenderingServer.global_shader_parameter_set("abend", v); if v <= 1.0: look.misch("traum", "traum_abend", v)
 	else: look.misch("traum_abend", "traum_nacht", v - 1.0)
 
-func tief(p: Vector3) -> float: return -99999.0 if p.y < -60.0 else 0.0
+var zimmer: Traumraum                 ## hier ist Nilo gerade drin
+func tief(p: Vector3) -> float:
+	if p.y > -60.0: return 0.0
+	return zimmer.tiefe() if zimmer else -99999.0
 func nass(_p: Vector3) -> String: return "wolke"
-func spiegel(_p: Vector3) -> float: return 1.0
+func spiegel(p: Vector3) -> float: return 1.0 if p.y > -60.0 else p.y
 func licht_gefunden(b: Licht, mesh: Node3D) -> void: super(b, mesh); stand(Game.light_count(welt), 0.0 if fast else 3.0)
 
 # ---------------------------------------------------------------- Hinweise
@@ -52,6 +55,9 @@ func merk_text(was: String, a := 0, b := 0) -> void:
 		"brumm_wackelt": _merk("Er wackelt schon! Noch ein Turm, dann ist ihm schwindlig.", 3.0)
 		"brumm_sieg": _merk("Brummbert hat ausgebrummt.", 4.0)
 		"brumm_weg": _merk("Brummbert hat sich wieder hingelegt.\nEin Sprung auf den Knopf weckt ihn auf.", 4.0)
+		"treppe_null": _merk("Da hat etwas nicht gestimmt.\nJetzt bist du wieder ganz unten.", 3.5)
+		"treppe_noch": _merk("Noch einmal richtig, dann bist du oben!", 3.0)
+		"metronom_aus": _merk("Das Metronom ist stehen geblieben.\nStampf noch mal auf den Knopf.", 3.5)
 		"buch_nass": _merk("Die Seite ist ganz nass, da kannst du nicht stehen.\nBleib auf den Wellen und den Schiffen.", 3.0)
 		"buch_ende": _merk("Zehn, neun, acht ... ach egal, sie fliegt schon!", 3.5)
 		"schlacht_los": _merk("Lauf über ein Kissen, dann hebst du es auf.\nMit {throw} wirfst du es. Die roten Ringe zeigen dir,\nwo gleich eins von denen landet." if a == 0 else "Jetzt werfen fünf auf einmal!\nDu darfst nur viermal getroffen werden.", 6.0)

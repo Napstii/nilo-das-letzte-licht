@@ -48,7 +48,7 @@ func laternen() -> Array: return get_tree().get_nodes_in_group("laternen")
 # ---------------------------------------------------------------- Lichter
 func lichter() -> Array: return get_tree().get_nodes_in_group("lichter")
 func licht_gefunden(b: Licht, mesh: Node3D) -> void:
-	fundorte.append(b.global_position); Game.add_light(welt, b.id); var i: Dictionary = Lichter.info(welt, b.id)
+	fundorte.append(b.ort()); Game.add_light(welt, b.id); var i: Dictionary = Lichter.info(welt, b.id)
 	if fast: mesh.queue_free(); return
 	(story as Regie).licht(mesh, i.name, licht_zahl())
 func licht_zahl() -> String: var n := Game.light_count(welt); var soll := Lichter.noetig(welt); return "%d von %d für den Leuchtturm" % [n, soll] if n <= soll else "%d von %d" % [n, Lichter.zahl(welt)]

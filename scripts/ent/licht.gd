@@ -4,7 +4,9 @@ extends Area3D
 
 @export var id := ""
 @export var quelle := ""
+@export var tuer := Vector3.INF     ## haengt es in einem Traumzimmer, zeigen Karte und Funke auf die Tuer davor
 var da := true
+func ort() -> Vector3: return tuer if tuer != Vector3.INF else global_position
 var _m: Node3D
 var _t := 0.0
 var _glow: MeshInstance3D

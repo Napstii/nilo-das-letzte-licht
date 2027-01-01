@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("freisicht", Vector4(global_position.x, global_position.y, global_position.z, 1.0 if current else 0.0))
 	if target == null or not (current or live): return
 	if fest.is_valid():
-		var f: Array = fest.call(); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma * 0.4; var t := Time.get_ticks_msec() * 0.001; fov = f[2]; look_at_from_position(f[0] + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s, f[1]); var v := (f[1] as Vector3) - (f[0] as Vector3); yaw = atan2(-v.x, -v.z); _focus = target.global_position; return
+		var f: Array = fest.call(); _trauma = maxf(0.0, _trauma - dt * 1.7); var s := _trauma * _trauma * 0.4; var t := Time.get_ticks_msec() * 0.001; fov = f[2]; look_at_from_position(f[0] + Vector3(sin(t * 57.0), sin(t * 49.0 + 2.0), 0) * s, f[1]); if f.size() > 3: rotate_object_local(Vector3.BACK, f[3])
+		var v := (f[1] as Vector3) - (f[0] as Vector3); yaw = atan2(-v.x, -v.z); _focus = target.global_position; return
 	var c := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if c.length() > 0.1 and Game.state == Game.State.PLAY: drag(c * pow(minf(c.length(), 1.0), 0.7) * dt * 700.0)      # fein in der Mitte, schnell am Rand
 	_manual = maxf(0.0, _manual - dt); _zielen(dt); var zk := smoothstep(0.0, 1.0, ziel_k)

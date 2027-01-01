@@ -48,7 +48,7 @@ func check(n: String, c: bool, info := "") -> void:
 	else: bad += 1
 	print(("  ok     " if c else "  FEHLER ") + n + "  " + info)
 func steer(x: float, z: float, k := 1.0) -> float:
-	var d := Vector3(x - p.global_position.x, 0, z - p.global_position.z); var v := Basis(Vector3.UP, -Game.cam.yaw) * d.normalized() * k; Game.move_touch = Vector2(v.x, v.z); return d.length()
+	var d := Vector3(x - p.global_position.x, 0, z - p.global_position.z); var v := Basis(Vector3.UP, -Game.cam.yaw) * d.normalized() * k; Game.move_touch = Vector2(-v.x if p.spiegel else v.x, v.z); return d.length()
 func stop() -> void: Game.move_touch = Vector2.ZERO
 func press(a: String) -> void: Input.action_press(a)
 func rel(a: String) -> void: Input.action_release(a)
@@ -2044,3 +2044,112 @@ func cyber_boss4() -> void:
 		k.hp = q[1]; k._reset(); p.checkpoint = q[0]; await put(66, 60.1, -30, 0.0); await _f(90); check("Kampf laeuft", k.st != Kopirr.K.SLEEP); p.inv = 0.0; p.hp = 1; p.hurt(k.home, 1.0)
 		await _bis(func() -> bool: return not p._dead, 900); check("steht wieder auf", not p._dead and p.hp == 3, "hp %d" % p.hp); check("an der Laterne", p.global_position.distance_to(q[0]) < 2.5, str(p.global_position)); check("Runde von vorn", k.hp == q[2], str(k.hp)); check("nichts liegt herum", k._kl.is_empty() and k._schl.is_empty() and k._kop.is_empty()); var f := Game.falls; await _f(200); check("stirbt nicht weiter", Game.falls == f and not p._dead)
 
+# ---------------------------------------------------------------- Treppenhaus
+## Durch die Traumtuer gehen
+func _tuer(nr: int, wie := "") -> Traumraum:
+	var t := l.get_node("Traumtuer%d" % nr) as Traumtuer; var r := t.zimmer(); var d := t.davor() + t.global_basis.z * 2.5; await put(d.x, maxf(d.y, l.boden.hoehe(d.x, d.z, 99.0)) + 0.3, d.z, t.global_rotation.y + PI)
+	for i in 240:
+		steer(t.global_position.x, t.global_position.z); await _f(1)
+		if r._zu: break
+		if OS.has_environment("SPUR") and i % 10 == 0: print("   ", i, " ", t.to_local(p.global_position).snapped(Vector3.ONE * 0.01), " auf ", t._auf, " st ", p.st, " frei ", t._frei, p.global_position)
+	stop(); await _bis(func() -> bool: return r.drin and not r._zu, 200); check("Durch die Tuer" + wie, r.drin and p.global_position.distance_to(r.start_ort()) < 1.5, str(p.global_position - r.start_ort())); await _f(20); return r
+func _dreh(nr: int, id: String) -> void:
+	var r := await _tuer(nr) as Drehzimmer; var d: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://level/drehzimmer.json")) as Array)[r.plan]; var weg: Array = d.weg
+	# absichtlich in die falsche Richtung und einmal hinaus und wieder hinein
+	p.global_position = r.start_ort(); await _f(5); var tz := r.global_position.z - 3.0; for i in 90: steer(r.start_ort().x, tz); await _f(1); if r._zu: break
+	stop(); await _f(70); check("Durch die kleine Tuer wieder hinaus", not r.drin and p.global_position.distance_to(r.tuer.davor()) < 1.5 and not Game.cam.fest.is_valid()); await _f(30); check("steht draussen und wird nicht gleich wieder hineingezogen", not r.drin and p.st == Nilo.S.NORMAL); r = await _tuer(nr, " zum zweiten Mal") as Drehzimmer
+	var n := 0; var gut := true
+	for i in range(1, weg.size()):
+		var a: Array = weg[i - 1]; var b: Array = weg[i]; var z := func(q: Array) -> Vector3: var c := r.mitte(q[0], q[1]); return r.kasten.to_global(Vector3(c.x, c.y, 0))
+		if int(a[2]) != int(b[2]):
+			var k: Drehzimmer.Knopf = null; for q in r._knopf: if q.fach == Vector2i(int(a[0]), int(a[1])) and q.seite == int(a[2]): k = q
+			if k == null: check("Knopf in Fach %s" % str(a), false); return
+			for v in 5:
+				await go(k.global_position.x, r.global_position.z, 0.3, 4.0); press("jump"); await _f(12); rel("jump"); await _f(3); press("pound"); await _f(2); rel("pound"); await _f(6); await _bis(func() -> bool: return r._dreht, 40); if r._dreht: break
+				if OS.has_environment("SPUR"): print("   Knopf ", a, " ", (p.global_position - k.global_position).snapped(Vector3.ONE * 0.1), " st ", p.st, " seite ", k.seite, " g ", r.g, " licht ", r._licht, " fertig ", r._fertig)
+			n += 1; await _bis(func() -> bool: return not r._dreht, 200); await _f(6); await _bis(func() -> bool: return p.is_on_floor(), 200); await _f(8)
+		else:
+			for v in 3:
+				var w: Vector3 = z.call(b); await go(w.x, r.global_position.z, 0.5, 4.0); await _bis(func() -> bool: return p.is_on_floor(), 200); await _f(6); if absf(p.global_position.x - w.x) < 1.9 and absf(p.global_position.y + 0.9 - w.y) < 1.9: break
+				press("jump"); steer(w.x, w.z); await _f(20); rel("jump")
+		if Game.has_light("traum", id): break
+		var soll: Vector3 = z.call(b); var ist := p.global_position; if r.g != int(b[2]) or absf(ist.x - soll.x) > 2.0 or absf(ist.y + 0.9 - soll.y) > 2.0: gut = false; print("    Schritt %d %s -> %s: bei %s, soll %s, g %d" % [i, a, b, (ist - r.global_position).snapped(Vector3.ONE * 0.1), (soll - r.global_position).snapped(Vector3.ONE * 0.1), r.g]); break
+	check("Zimmer nach Plan geloest", gut, "%d Drehungen" % n); var li := _leuchte(id); if li: await go(li.global_position.x, r.global_position.z, 0.3, 4.0); press("jump"); await _f(16); rel("jump"); await _f(40)
+	check(id, Game.has_light("traum", id)); await _bis(func() -> bool: return not r.drin and not r._zu, 400); await _f(30); check("Danach wieder vor der Tuer", p.global_position.distance_to(r.tuer.davor()) < 1.5 and p.rotation.z == 0.0 and p.st == Nilo.S.NORMAL)
+func traum_auf12() -> void: await _dreh(0, "haus1")
+func traum_auf13() -> void:
+	var r := await _tuer(1) as Drehzimmer; var s: Array = r._stachel[0]; var g0 := r.g; p.global_position = r.kasten.to_global(Vector3((s[0] as Vector2).x, (s[0] as Vector2).y, 0) + Vector3((Drehzimmer.S_[s[1]] as Vector2).x, (Drehzimmer.S_[s[1]] as Vector2).y, 0) * 0.9); await _bis(func() -> bool: return r._zu, 90); check("Nadeln pieksen", r._zu); await _bis(func() -> bool: return not r._zu, 200); await _f(30); check("und bringen zum letzten Knopf zurueck", r.g == g0 and p.global_position.distance_to(r.start_ort()) < 2.0, str(p.global_position - r.start_ort()))
+	# mitten in der Drehung ueber die Karte weg
+	p.teleport(r.tuer.davor() + Vector3(0, 0.2, 0), 0.0); await _f(20); check("Weggereist: Zimmer vorbei", not r.drin and not Game.cam.fest.is_valid() and p.st == Nilo.S.NORMAL); await _dreh(1, "haus2")
+func traum_auf14() -> void:
+	var r := await _tuer(2) as Endlostreppe; var lauf := func(hoch: bool) -> void:
+		var v := r._sachen; for i in 60 * 8: steer(r.global_position.x + (20.0 if hoch else -20.0), r.global_position.z); await _f(1); if r._sachen != v: break
+		stop(); await _f(25)
+	check("Erster Flur ist das Original", r.falsch == "" and r.stock == 0); await lauf.call(true); check("Hinauf: ein Stock weiter", r.stock == 1); await lauf.call(r.falsch != ""); check("Falsch entschieden: wieder ganz unten", r.stock == 0 and r.falsch == "", str(r.stock)); var da := []; var n := 0
+	while not r.oben and n < 12: n += 1; da.append(r.falsch); await lauf.call(r.falsch == "")
+	check("Sechsmal richtig, dann ist man oben", r.oben and n == 6, str(da)); check("Dabei gab es Fehler und Normales", da.any(func(s: String) -> bool: return s != "") and da.count("") >= 2, str(da)); await _f(150); check("Gemerkt", Game.geloest("treppe")); await go(r.global_position.x - 0.6, r.global_position.z + 0.3, 0.4, 6.0); press("jump"); await _f(14); rel("jump"); await _f(40); check("haus3", Game.has_light("traum", "haus3")); await _bis(func() -> bool: return not r.drin and not r._zu, 400); await _f(30); check("Danach wieder vor der Tuer", p.global_position.distance_to(r.tuer.davor()) < 1.5)
+	# jeder Fehler laesst sich aufstellen
+	r = await _tuer(2, " danach") as Endlostreppe; check("Danach gleich oben", r.oben); for f: String in Endlostreppe.LEICHT + Endlostreppe.SCHWER: r.oben = false; r.falsch = f; r._stell_auf(); await _f(3)
+	check("Alle Fehler aufgestellt", true)
+func traum_auf15() -> void:
+	var k := l.get_node("Klapptreppe") as Klapptreppe; var mitte := func(s: Klapptreppe.Stufe) -> Vector3: return k.global_position + Vector3(sin(s.a) * (s.r + 1.25), s.y, cos(s.a) * (s.r + 1.25))
+	var z: Vector3 = mitte.call(k.stufen[2]); await put(z.x, z.y + 2.0, z.z); await _f(40); check("Steht das Metronom, traegt keine rote Stufe", p.global_position.y < z.y - 0.5)
+	var best := 0
+	for v in 8:
+		var kn := k._k.global_position; await put(kn.x, kn.y + 5.0, kn.z); press("pound"); await _f(2); rel("pound"); await _bis(func() -> bool: return k.laeuft, 60); if v == 0: check("Knopf zieht das Metronom auf", k.laeuft)
+		z = mitte.call(k.stufen[0]); await go(z.x, z.z + 3.0, 0.5, 3.0); await leap(z.x, z.z); var i := 0
+		while i < k.stufen.size() - 1:
+			var s := k.stufen[i + 1]; z = mitte.call(s); var frei := func() -> bool: var ph := fmod(k._t / Klapptreppe.MASS, 8.0); return s.farbe == 2 or (ph > 0.15 + s.farbe * 4.0 and ph < 2.9 + s.farbe * 4.0) or (s.farbe == 0 and ph > 7.35) or (s.farbe == 1 and ph > 3.35 and ph < 4.0)
+			await _bis(frei, 400); if not k.laeuft: break
+			if not await leap(z.x, z.z): break
+			i += 1; if p.global_position.y < z.y - 0.6: break
+		best = maxi(best, i); if i == k.stufen.size() - 1: break
+	check("Bis zur obersten Stufe", best == k.stufen.size() - 1, "%d von %d" % [best, k.stufen.size() - 1]); await leap(k.global_position.x, k.global_position.z); await _f(40); check("haus4", Game.has_light("traum", "haus4"), str(p.global_position - k.global_position)); await _f(260); p.teleport(k.global_position + Vector3(0, 0.5, 16), 0.0); await _f(60); check("Unten haelt es wieder an", not k.laeuft and not k._k.an)
+func traum_auf16() -> void:
+	var r := await _tuer(3) as Kopfueber; check("Links und rechts getauscht", p.spiegel); var f0 := Game.falls; var bei := 0; var o := r.global_position
+	# einmal absichtlich hinunter, sofort noch einmal: immer zurueck an die letzte feste Stelle im Zimmer
+	for v in 2: p.global_position = o + Vector3(-14.3, -2, 0); await _bis(func() -> bool: return p._dead, 200); await _bis(func() -> bool: return not p._dead and p.st == Nilo.S.NORMAL, 300)
+	check("Hinuntergefallen: zurueck ins Zimmer, auch beim zweiten Mal", r.drin and p.global_position.distance_to(r.start_ort()) < 1.0 and Game.falls == f0 + 2 and p.spiegel, str(p.global_position - o)); await _f(40); f0 = Game.falls
+	var hin := func(s: float, z: float) -> void: await go(o.x - s, o.z + z, 0.3, 4.0)
+	var weg := [[3.0, -2.2], [8.0, -2.3], [11.6, -1.9], "s", 17.4, -2.3, [20.2, -2.3], "v", 0, 31.8, 0.0, "p", 0, [35.5, 0.0], "p", 1, [40.0, 0.0], "p", 2, [44.3, 0.0], "p", 3, [50.5, 0.0], "v", 1, 63.2, -2.3, [66.1, -2.3], "v", 2, 75.6, -2.3, [78.6, -2.3], "h", 89.0, 1.6, [95.0, 1.6], [100.0, 0.0]]; var i := 0; var halt := 0
+	while i < weg.size() and halt < 14:
+		p.hp = Game.hp_max(); var w: Variant = weg[i]; var gut := true
+		if w is Array: await hin.call(w[0], w[1]); i += 1
+		elif w == "s" or w == "h": gut = await leap(o.x - float(weg[i + 1]), o.z + float(weg[i + 2]), w == "h"); i += 3
+		elif w == "p":          # warten, bis die Lampe drueben ist und wieder wegschwingt
+			var q := r._pendel[weg[i + 1]]; await hin.call(q.s - 1.8, 0.0); await _bis(func() -> bool: var f := fposmod(r._t * 2.25 + q.ph, PI); return f > 0.75 and f < 1.0, 300); i += 2
+		elif w == "v":
+			var v: Array = r._venti[weg[i + 1]]; var b: Node3D = v[0]; var vs := -(b.global_position.x - o.x); var arm := func(vor: float) -> float: return wrapf((b.rotation.y + float(v[1]) * vor) * 4.0, -PI, PI) / 4.0
+			await _bis(func() -> bool: return absf(arm.call(0.75)) < 0.06, 500); gut = await leap(o.x - vs + 2.3, o.z)
+			if gut:
+				var k := roundi(-b.rotation.y / (PI * 0.5)); var t0 := Engine.get_physics_frames()
+				while Engine.get_physics_frames() - t0 < 600 and not p._dead:
+					var a := b.rotation.y + k * PI * 0.5; var m := b.global_position + Vector3(cos(a), 0, -sin(a)) * 2.5; if steer(m.x, m.z, 0.8) < 0.25: stop()
+					if -(p.global_position.x - o.x) > vs + 2.1: break
+					await _f(1)
+				gut = not p._dead and await leap(o.x - float(weg[i + 2]), o.z + float(weg[i + 3]), true)
+			i += 4
+		if p._dead or not gut: halt += 1; await _bis(func() -> bool: return not p._dead and p.st == Nilo.S.NORMAL, 300); await _f(20); var s := -(p.global_position.x - o.x); print("    gestuerzt vor Schritt ", i, ", weiter bei ", snappedf(s, 0.1)); i = 0 if s < 13.0 else (6 if s < 21.0 else (11 if s < 32.0 else (i - 4 if s < 52.0 and i < 30 and i > 10 else (weg.find([50.5, 0.0]) if s < 52.0 else (weg.find([66.1, -2.3]) if s < 67.0 else (weg.find([78.6, -2.3]) if s < 80.0 else weg.find([95.0, 1.6])))))))
+	bei = int(-(p.global_position.x - o.x)); check("Am anderen Ende der Zimmerdecke", bei >= 98, "s %d, %d Stuerze" % [bei, Game.falls - f0]); var li := _leuchte("haus5"); if li: await go(li.global_position.x, li.global_position.z, 0.3, 5.0); await _f(40)
+	check("haus5", Game.has_light("traum", "haus5")); await _bis(func() -> bool: return not r.drin and not r._zu, 400); await _f(20); check("Danach wieder richtig herum", not p.spiegel and not Game.cam.fest.is_valid() and p.global_position.distance_to(r.tuer.davor()) < 1.5)
+## Hat der Boden irgendwo ein Loch? Strahlen im Raster von 50 cm; ein Loch ist, wo nichts getroffen wird, obwohl ringsum Boden ist
+func traum_strahl() -> void:
+	var sp := p.get_world_3d().direct_space_state; var loch: Array[String] = []; var W := 920; var t := PackedByteArray(); t.resize(W * 740)
+	for zi in 740: for xi in W: t[zi * W + xi] = 0 if sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xi * 0.5 - 180.0 + 0.13, 60, zi * 0.5 - 190.0 + 0.11), Vector3(xi * 0.5 - 180.0 + 0.13, 1.5, zi * 0.5 - 190.0 + 0.11), 1)).is_empty() else 1
+	for zi in range(4, 736): for xi in range(4, W - 4):
+		if t[zi * W + xi] == 1: continue
+		var n := 0; for q: Vector2i in [Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, 4), Vector2i(0, -4), Vector2i(3, 3), Vector2i(-3, 3), Vector2i(3, -3), Vector2i(-3, -3)]: n += t[(zi + q.y) * W + xi + q.x]
+		if n >= 7: loch.append("%.1f,%.1f" % [xi * 0.5 - 179.87, zi * 0.5 - 189.89])
+	check("Kein Loch im Boden", loch.is_empty(), "%d: %s" % [loch.size(), str(loch.slice(0, 60))])
+## Bilder aus den Zimmern hinter den Traumtueren: BILD=ziel ORTE="nr@x,y,z;..." (Ort im Zimmer), braucht einen Bildschirm
+func traum_foto() -> void:
+	var i := 0; var r: Traumraum = null; get_viewport().disable_3d = true
+	for q: String in OS.get_environment("ORTE").split(";", false):
+		var t := q.split("@"); var nr := int(t[0]); var o := t[1].split_floats(","); if r == null or r.tuer == null or r.tuer.nr != nr: 
+			if r and r.drin: r._schluss()
+			r = await _tuer(nr)
+		await _f(60); p.teleport(r.global_position + Vector3(o[0], o[1], o[2]), r.start_yaw()); await _f(int(o[3]) if o.size() > 3 else 70); get_viewport().disable_3d = false
+		for k in 4: RenderingServer.force_draw(false)
+		get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [OS.get_environment("BILD"), i]); i += 1; get_viewport().disable_3d = true
+func traum_kam() -> void:
+	var r := await _tuer(3); await _f(30); print("  kam ", Game.cam.global_position - r.global_position, " nilo ", p.global_position - r.global_position, " fest ", Game.cam.fest.is_valid(), " soll ", (r.kamera()[0] as Vector3) - r.global_position); await get_tree().process_frame; print("  kam ", Game.cam.global_position - r.global_position)

@@ -9,7 +9,7 @@ func build() -> void:
 	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear()
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
-	ballen(); ufer(); schafweide(); kinderzimmer()
+	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus()
 	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
@@ -133,3 +133,15 @@ func kinderzimmer() -> void:
 	for q: Array in [[-91.0, 41.6], [-134.0, 11.0], [-75.0, 31.0], [-108.0, 3.6], [-124.0, 48.6], [-84.0, 38.6]]: lampe(q[0], q[1], rng.randf() * 360)
 	gegner_("bettwanze", -116.0, 38.0); gegner_("bettwanze", -94.0, 13.6); gegner_("wutkissen", -120.0, 45.0); gegner_("wutkissen", -82.0, 34.0); kiste(-136.4, 20.0); kiste(-90.6, 46.8); kiste(-119.0, 9.0)
 	line(Vector2(-74, 44), Vector2(-90, 40), 5); line(Vector2(-112, 40), Vector2(-104, 38), 4)
+
+# ---------------------------------------------------------------- Treppenhaus
+## Vier Tueren, die einfach so dastehen, zwei verdrehte Treppentuerme und in der Mitte das Metronom. Die Zimmer dahinter liegen tief unter der Welt
+func treppenhaus() -> void:
+	laterne("Treppenhaus", "Treppenhaus", g(4.2, -3.6), 0.0); laterne("Metronom", "Metronom", g(6.6, -23.6), 0.0)
+	var mz := -36.5; var gr := g(0.0, mz).y; ent(Klapptreppe.new(), "Klapptreppe", Vector3(0, gr, mz)); licht("haus4", Vector3(0, gr + 24.0 + 1.3, mz))
+	var R := [["Drehzimmer", Drehzimmer, "haus1", 0, -24.6, -27.4, 68.0, Vector3(-500, -300, 0)], ["Nadelzimmer", Drehzimmer, "haus2", 1, 23.4, -50.6, -62.0, Vector3(-500, -300, 200)], ["Endlostreppe", Endlostreppe, "haus3", 2, 24.6, -27.4, -68.0, Vector3(-500, -300, 400)], ["Kopfueber", Kopfueber, "haus5", 3, -23.4, -50.6, 62.0, Vector3(-400, -300, 600)]]
+	for q: Array in R:
+		var z: Node3D = q[1].new(); if q[2] in ["haus1", "haus2"]: s(z, {"plan": 0 if q[2] == "haus1" else 1})
+		ent(s(z, {"gruppe": q[2]}), q[0], q[7]); var o := g(q[4], q[5]); ent(s(Traumtuer.new(), {"nr": q[3], "raum": q[0]}), "Traumtuer%d" % q[3], o, q[6]); var wo: Vector3 = q[7]
+		var l: Vector3 = {"haus1": Vector3(-2, 6, 0), "haus2": Vector3(4, 4, 0), "haus3": Vector3(-0.6, 1.4, 0.3), "haus5": Vector3(-100.5, 1.5, 0.2)}[q[2]]; licht(q[2], wo + l, "treppe" if q[2] == "haus3" else ""); var b: Node = lvl.get_child(lvl.get_child_count() - 1); s(b, {"tuer": o + Vector3.UP * 1.6})
+	voll("treppenturm0", -15.5, -14.0, 0, 0.85); voll("treppenturm1", 15.5, -14.0, 0, 0.85)

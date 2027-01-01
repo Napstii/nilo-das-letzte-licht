@@ -112,11 +112,11 @@ const L := {"insel": [], "suess": [
 	{"id": "kind4", "g": "Kinderzimmer", "name": "Drei Wecker auf der Flucht", "mit": "schirm", "tipp": "Drei Wecker rennen durchs Kinderzimmer. Wenn es dunkel wird, schlafen sie ein, dann kannst du sie abstellen."},
 	{"id": "kind5", "g": "Kinderzimmer", "name": "Brummbert", "tipp": "Der dicke Brummkreisel hinter den Bauklötzen lässt niemanden vorbei. Lock ihn gegen die Klötze."},
 	{"id": "kind6", "g": "Kinderzimmer", "name": "Das Aufklappbuch", "tipp": "In dem großen Buch steht auf jeder Seite etwas auf. Stampf auf die Eselsohren zum Umblättern."},
-	{"id": "haus1", "g": "Treppenhaus", "name": "Das Drehzimmer", "tipp": "Hinter der blauen Tür dreht sich das ganze Zimmer. Lauf mit, bis die Decke unten ist."},
-	{"id": "haus2", "g": "Treppenhaus", "name": "Die hinterste Kammer", "tipp": "Das Drehzimmer geht hinten weiter, und da dreht es sich in beide Richtungen."},
-	{"id": "haus3", "g": "Treppenhaus", "name": "Die Treppe ohne Ende", "tipp": "Hinter der grünen Tür läuft man ewig nach oben. Schau dir die Bilder an der Wand gut an."},
-	{"id": "haus4", "g": "Treppenhaus", "name": "Die Klapptreppen", "tipp": "Hinter der roten Tür klappen die Stufen im Takt weg. Einmal zuhören, dann loslaufen."},
-	{"id": "haus5", "g": "Treppenhaus", "name": "Kopfüber", "tipp": "Hinter der gelben Tür steht alles auf dem Kopf. Lauf über die Decke bis zum Bett."},
+	{"id": "haus1", "g": "Treppenhaus", "name": "Das Drehzimmer", "tipp": "Hinter der blauen Tür. Stampf auf die Pfeilknöpfe, dann dreht sich das Zimmer und die Wand wird zum Boden."},
+	{"id": "haus2", "g": "Treppenhaus", "name": "Das Nadelzimmer", "tipp": "Hinter der grünen Tür ist noch ein Drehzimmer, ein größeres mit Nadelkissen. Überleg vor jedem Knopf, wohin du fällst."},
+	{"id": "haus3", "g": "Treppenhaus", "name": "Die Treppe ohne Ende", "tipp": "Hinter der roten Tür. Ist im Flur alles wie am Anfang, geh hinauf. Hat sich etwas verändert, geh hinunter."},
+	{"id": "haus4", "g": "Treppenhaus", "name": "Im Takt nach oben", "tipp": "Ganz oben auf dem großen Metronom. Nach vier Schlägen klappen die Stufen um, erst die roten, dann die blauen."},
+	{"id": "haus5", "g": "Treppenhaus", "name": "Kopfüber", "tipp": "Hinter der gelben Tür läufst du an der Zimmerdecke entlang. Pass auf die schwingenden Lampen auf."},
 	{"id": "mond1", "g": "Mondwerft", "name": "Hinauf zum Mond", "mit": "klatsch", "tipp": "Über die Gerüste und an den Ringen der Klatschhand geht es bis auf den Mond."},
 	{"id": "mond2", "g": "Mondwerft", "name": "Das Haus vom Nikolaus", "tipp": "Verbinde die Sterne auf der Tafel in einem Zug. Über keine Linie darfst du zweimal laufen."},
 	{"id": "mond3", "g": "Mondwerft", "name": "Der große Wal", "tipp": "Anton hat noch ein Sternbild, das er selbst nie hinbekommen hat."},
@@ -136,7 +136,7 @@ const QUELLE := {
 	"suess": {"buddel": "strand2", "zimt": "dorf2", "kinder": "dorf3", "kirschen": "wald2", "vier": "wald3", "ringe": "gelee2", "kerzen": "torte1", "beisser_gross": "torte2"},
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
 	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
-	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6"},
+	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6", "treppe": "haus3"},
 }
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)

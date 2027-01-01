@@ -41,6 +41,7 @@ var _hover := 0.0
 var _hovering := false
 var _t := 0.0
 var _lock_air := 0.0
+var spiegel := false      ## Kamera steht auf dem Kopf: links und rechts tauschen
 var _wall_n := Vector3.ZERO
 var _squash := 0.0
 var _squash_v := 0.0
@@ -167,6 +168,7 @@ func _physics_process(dt: float) -> void:
 	var ctl := st != S.LOCK and st != S.HURT and Game.state == Game.State.PLAY and not _dead
 	var inp := Game.move_input() if ctl else Vector2.ZERO
 	var dir := Vector3.ZERO
+	if spiegel: inp.x = -inp.x
 	if Game.cam and inp.length() > 0.08:
 		var b := Basis(Vector3.UP, Game.cam.yaw); dir = b * Vector3(inp.x, 0, inp.y); dir = dir.limit_length(1.0)
 	_zielen(ctl); _buf = BUFFER if ctl and not kein_sprung and Game.frisch("jump") else maxf(0.0, _buf - dt)
@@ -373,19 +375,19 @@ func heal(n: int) -> void: hp = mini(Game.hp_max(), hp + n); Game.changed.emit()
 
 func _drown() -> void:
 	var wo := global_position; wo.y = Game.level.spiegel(wo); var pix: bool = Game.level.pixelig(wo); Fx.burst(Game.level.nass(global_position), wo, 1.6 if not pix else 2.2); if pix: Fx.burst("pixel", wo + Vector3.UP * 0.7, 2.0); Fx.ring(wo, 2.4, 0.5, Color(1.0, 0.1, 0.7, 0.9)); Sfx.play("pixel")
-	else: Fx.ring(wo - Vector3.UP * 0.05, 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("splash" if Game.level.welt != "cyber" else "whoosh")
+	else: Fx.ring(wo - Vector3.UP * 0.05, 2.2, 0.8, Color(0.9, 0.97, 1.0, 0.8)); Sfx.play("whoosh" if Game.level.welt in ["cyber", "traum"] else "splash")
 	Game.buzz(60, 0.7); Sfx.hover(false)
 	hp -= 0 if Game.unverwundbar else 1; Game.falls += 1; Game.changed.emit(); visual.visible = false; _dead = true; glow_k = 0.0 if hp <= 0 else 1.0
 	var nah := _sicher; var nah_yaw := _sicher_yaw; await _w(0.45); await Game.hud.iris_out(0.35)
 	if hp <= 0: Game.hud.black(1.0, 0.0); Game.hud.iris_in(0.0); visual.visible = true; await _rewound(); return
-	if nah != Vector3.INF: visual.visible = true; teleport(nah + Vector3.UP * 0.05, nah_yaw); Game.changed.emit(); Game.cam.snap(Game.cam.yaw)
+	if nah != Vector3.INF: visual.visible = true; teleport(nah + Vector3.UP * 0.05, nah_yaw); _sicher = nah; _sicher_yaw = nah_yaw; Game.changed.emit(); Game.cam.snap(Game.cam.yaw)
 	else: _home(); Game.cam.snap(checkpoint_yaw + PI)
 	play("shake", 0.0); _anim_hold = 0.95; st = S.LOCK; await _w(0.10); Game.hud.iris_in(0.4); Sfx.play("shake", -5); await _w(0.12)
-	for i in 3: Fx.burst("pixel" if pix else "drops", global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
+	for i in 3: Fx.burst("pixel" if pix else ("wolke" if Game.level.welt == "traum" else "drops"), global_position + Vector3.UP * (0.6 + 0.3 * i), 0.8); await _w(0.12)
 	st = S.NORMAL; inv = 1.2; _dead = false
 ## Fester Boden rundherum, der bleibt, wo er ist? Dann ist das die Stelle fuer die Rueckkehr aus dem Wasser
 func _merken() -> void:
-	if not _ray.is_colliding() or global_position.y < 0.15: return
+	if not _ray.is_colliding() or (global_position.y < 0.15 and global_position.y > -60.0): return          # unter -60 liegen die Zimmer hinter den Traumtueren
 	var c := _ray.get_collider(); if not c is StaticBody3D or c is AnimatableBody3D or c is SpringPad or c is Zeitkeks or c.is_in_group("fluechtig"): return
 	var sp := get_world_3d().direct_space_state
 	for i in 4:
