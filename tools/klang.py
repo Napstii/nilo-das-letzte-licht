@@ -216,6 +216,41 @@ def cyber():
     reihe("kopirr_lach", lk, n=3, wie="lach"); save("kopirr_autsch", raum(mix(grob(q("tier", "hurt_04", None, 1.5, .9), 5, 22), grob(q("imp", "impactGlass_medium_001", .4, .8, .6), 8, 12), q("m", BOING + "2", .5, 1.2, .4)), .5, .1), wie="roar"); save("kopirr_ruf", raum(grob(q("tier", "cute_04", None, .9, .9), 5, 26), .5, .1), wie="roar")
     save("firewall", raum(mix(*[dly(grob(q("imp", "impactGlass_light_00%d" % (k % 3), .16, 1.4 - .05 * k, .7), 6, 16), .06 * k) for k in range(16)], q("a", "machine_01", 1.2, (1.2, .3), .5, hi=3000), q("imp", "impactPunch_heavy_000", .4, .7, .8, 1.0)), .9, .15), wie="tuer", dazu=3)
 
+def vokal(x, form, gut=7.):
+    """Mundraum: Formanten (Hz, Pegel) aus einem Klang herausfiltern"""
+    from scipy.signal import iirpeak, lfilter
+    o = filt(x, 500) * .25
+    for f, g in form: b, a = iirpeak(f, gut, SR); o = o + lfilter(b, a, x) * g
+    return o / max(np.abs(o).max(), 1e-9)
+def zittern(x, f, tiefe, an=.08): t = np.arange(len(x)) / SR; return x * (1 - tiefe * np.minimum(1, t / an) * (.5 + .5 * np.sin(2 * np.pi * f * t + .6 * np.sin(2 * np.pi * 1.7 * t))))
+def maeh(i):
+    """Blechdose mit Zungenstimme, wie sie in Stofftieren steckt: Oboe und Fagott durch ein Blechmaul, mit Zittern"""
+    h = [60, 63, 57][i]; d = [.62, .5, .78][i]; x = mix(spiel(OBOE, [(0, d, h, 96)], .8, aus=.12, bieg=[(0, -1.6), (.06, 0), (d * .6, -.3), (d * .8, -1.2), (d, -2.4)]), spiel(70, [(0, d, h - 12, 100)], .5, aus=.12)); x = vokal(zittern(x, 8.5 + i, .62), [(760, 1.), (1750, .75), (2600, .35)], 5.)
+    return raum(mix(x * .9, q("tier", "breath", .3, 1.6, .10, hi=3500, lo=300), q("rpg", "creak1", .10, 1.9, .10)), .35, .08)
+def traum():
+    """Schlummerland: Spieluhr, Gong, Wecker, Gaehnen, Schirm, Stoff"""
+    save("spieluhr", raum(mix(spiel(10, [(0, 1.1, 79, 96)], .9, aus=1.), spiel(CEL, [(0, .5, 79, 54)], .25, aus=.8), q("mech", "Click Button 2", .02, 2.1, .07)), .9, .12), wie="bereit")
+    save("gong", raum(mix(q("orch", "gong_hit_mf", 3.2, 1.12, .9, aus=.7), q("orch", "gong_smack_light1", .5, 1.3, .2), spiel(GLOCK, [(.02, 1.4, 79, 80), (.02, 1.4, 86, 60)], .28, aus=1.4)), 1.6, .16), wie="glocke")
+    gl = lambda r, t, g: q("imp", "impactBell_heavy_001", .5, r, g, t, aus=.8)
+    save("bell", raum(mix(gl(2.15, 0, .9), gl(2.58, .055, .6), q("mech", "Click Button 1", .03, 1.2, .25)), .5, .08), wie="glocke", dazu=-3)
+    w = lambda i: raum(mix(*[gl((2.15, 2.58)[k % 2] * (1 + .02 * i), .030 + .044 * k, .75 * (1 - .012 * k)) for k in range(18)], *[q("mech", "Ratchet Muted 4", .03, 1.5, .18, .044 * k, e=k % 5) for k in range(18)]), .5, .07)
+    reihe("wecker", w, n=3, wie="alert", dazu=-1)
+    def g_(i):
+        d = [1.25, 1.0, 1.5][i]; r = [1.0, 1.25, .82][i]; n = int(d * SR); t = np.arange(n) / SR; k = t / d; e = np.sin(np.pi * np.minimum(1, k * 1.05)) ** .7; h = 200 * r * (1 + .42 * np.sin(np.pi * np.minimum(1, k * 1.25)) - .30 * k); v = np.cumsum(h) / SR
+        oo = roh("tier", "ooh"); o = np.where(np.abs(oo) > .1)[0]; kern = oo[o[0] + 1500:o[0] + 1500 + int(.22 * SR)]; kern = kern * np.hanning(len(kern)); hopp = len(kern) // 2; s = np.zeros(n + 2 * len(kern))
+        for j in range(0, n, hopp // 2): y = dreh(kern, float(h[min(j, n - 1)] / 330)); s[j:j + len(y)] += y[:len(s) - j]
+        s = vokal(filt(s[:n], 2400) * e, [(640, 1.), (1050, .7), (2400, .15)], 4.); luft = q("tier", "breath", d, .8, 1., hi=3200, lo=350); luft = np.pad(luft, (0, max(0, n - len(luft))))[:n] * e
+        return raum(mix(s * .75, luft * .35, q("r", "spell_fire_05", .2, .5, .03)), .5, .10)
+    reihe("gaehn", g_, n=3, wie="roar", dazu=-5)
+    save("schirm_auf", raum(mix(q("mech", "Spring Loaded Plastic 4", .18, .9, .7), q("rpg", "cloth3", .35, .8, .9, .05), q("m", "SWSH_Swoosh_OS_03", None, .75, .6, .03), q("imp", "impactSoft_medium_001", .2, .8, .6, .12), spiel(CEL, [(.14, .9, 62, 70), (.19, .9, 69, 64), (.24, 1., 74, 60)], .30), q("orch", "BellTree_Stroke1_v1_Sum", .9, .8, .10, .2)), .9, .14), wie="aufsatz")
+    save("schirm_zu", raum(mix(q("rpg", "cloth1", .3, 1.0, .9), q("m", "SWSH_Swoosh_OS_05", None, 1.1, .5), q("mech", "Spring Loaded Plastic 5", .15, 1.1, .7, .16), spiel(CEL, [(.05, .5, 69, 50), (.11, .6, 62, 50)], .2)), .5, .10), wie="wechsel")
+    save("sternplatte", raum(mix(q("imp", "impactSoft_medium_002", .18, 1.1, .7), q("rpg", "cloth4", .16, 1.3, .5), spiel(10, [(.015, .7, 86, 70)], .35, aus=.6)), .5, .10), wie="plopp")
+    reihe("wurf", lambda i: mix(q("m", f"SWSH_Swoosh_OS_0{i + 1}", None, 1.15 - .08 * i, .8), q("rpg", f"cloth{i + 1}", .22, 1.1, .7)), n=3, wie="throw")
+    save("albtraum", raum(mix(filt(q("tier", "howl", 1.1, (1.25, 1.6), .7, an=.15, aus=.5), 2200), q("m", "WHSH_WhooshMedium_OS_02", None, (.5, .9), .6), spiel(44, [(0, .8, 50, 84), (0, .8, 51, 84)], .35, aus=.4)), 1.2, .25), wie="roar", dazu=-3)
+    save("nadel", raum(mix(q("a", "metal_04", .7, 1.9, .5), q("imp", "impactGlass_light_001", .3, 1.5, .25), q("m", "SWSH_Swoosh_OS_04", None, .9, .7), spiel(GLOCK, [(.03, .6, 98, 60)], .2)), .7, .12), wie="aufsatz", dazu=-2)
+    reihe("hoppla", lambda i: mix(q("m", BOING + str(1 + i), .30, [1.35, 1.5, 1.25][i], .55), q("imp", f"footstep_grass_00{i}", .16, 1.1, .6), q("rpg", f"cloth{i + 2}", .15, 1.3, .3)), n=3, wie="bounce", dazu=-5)
+    save("sternschnuppe", raum(mix(q("m", "UIMisc_BelltreeDown_OS_01", 1.5, 1.3, .7, aus=.5), q("floete", "Fast Drop", .7, 1.5, .10, hi=3000), spiel(10, [(i * .07, .4, m, 70) for i, m in enumerate((98, 95, 91, 88, 86, 83, 79))], .35, aus=.7)), 1.1, .18), wie="appear", dazu=-3)
+    reihe("maeh", maeh, n=3, wie="alert")
 def _stereo(n, ab, d):
     f = os.path.join(ROH, "m__" + n + ".ogg")
     if not os.path.exists(f): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ab), "-i", os.environ["AUFN"] + "/meta/corpora/oculus-audio-pack/ogg/" + n + ".ogg", "-t", str(d), "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", f], check=True)
@@ -226,7 +261,7 @@ def kulisse():
     y = _stereo("WINDVege_LightWindTreesBirds_LOOP_01", 8, 31)[:int(30.5 * SR)]; r = np.random.default_rng(5); y = y / np.abs(y).max() * .6
     for t, n, g, w in ((3.5, 1, .5, .25), (12.5, 2, .45, .75), (21.5, 3, .5, .4)): h = q("m", f"AMBForst_ForestBirds_OS_0{n}", None, 1., g, an=.1); i = int(t * SR); y[i:i + len(h), 0] += h * (1 - w); y[i:i + len(h), 1] += h * w
     save("amb_birds", y, 27, 3)
-TEILE = [cyber, kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
+TEILE = [traum, cyber, kulisse, schritte, springen, finden, bedienung, kaputt, n0l1, zirkus]
 def lauf(f): f(); return f.__name__
 if __name__ == "__main__":
     nur = [globals()[n] for n in sys.argv[1:]]

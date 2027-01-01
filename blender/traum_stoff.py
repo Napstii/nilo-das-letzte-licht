@@ -65,7 +65,7 @@ def schlauch(pts, rad, m, segs=24, quer=True):
         if i >= n * segs: return (L[-1] if i > n * segs else 0, 0, 0) if quer else (0, L[-1] if i > n * segs else 0, ro)
         k, j = i // segs, i % segs; return (L[k], j / segs * ro, 0) if quer else (j / segs * ro, L[k], ro)
     return uv_fest(o, uv)
-def bommel(c, r, m, seed=0): o = sphere("bo", c, r, m, *((16, 12) if r > .3 else (9, 6))); displace(o, r * .16, 5. / r * .16, seed); return o
+def bommel(c, r, m, seed=0): o = sphere("bo", c, r, m, *((14, 9) if r > .3 else (8, 5))); displace(o, r * .16, 5. / r * .16, seed); return o
 def quaste(p, l, m, r=.05): x, y, z = p; return [sphere("qk", (x, y, z), r, m, 10, 8), lathe("qf", [(r * .5, 0), (r * 1.25, -l * .5), (r * 1.4, -l), (0, -l * .94)], m, 12, (x, y, z - r * .4)), torus("qr", (x, y, z - r * .8), r * .62, r * .16, BR(), 12, 6)]
 def knauf(p, r, m): return [lathe("kf", [(0, 0), (r * .75, 0), (r * .8, r * .25), (r * .45, r * .5), (r * .5, r * .8), (r, r * 1.5), (r * .92, r * 2.1), (r * .4, r * 2.55), (0, r * 2.6)], m, 18, p)]
 def pfosten_(p, h, r, m, kn=None):

@@ -2153,3 +2153,130 @@ func traum_foto() -> void:
 		get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [OS.get_environment("BILD"), i]); i += 1; get_viewport().disable_3d = true
 func traum_kam() -> void:
 	var r := await _tuer(3); await _f(30); print("  kam ", Game.cam.global_position - r.global_position, " nilo ", p.global_position - r.global_position, " fest ", Game.cam.fest.is_valid(), " soll ", (r.kamera()[0] as Vector3) - r.global_position); await get_tree().process_frame; print("  kam ", Game.cam.global_position - r.global_position)
+# ---------------------------------------------------------------- Mondwerft
+func _klatsch() -> void: Game.n0l1 = true; p.mit_n0l1(); Game.neuer_aufsatz("hand"); p.n0l1.setze("hand"); Game.aufsatz = "hand"
+## in der Luft oder am Boden: zum Ring steuern, zupacken, hinziehen lassen
+func _an_ring(r: Node3D, sek := 2.0) -> bool:
+	for t in int(sek * 60):
+		var d: Vector3 = r.griff() - p.global_position; steer(r.griff().x, r.griff().z)
+		if d.length() < 13.4 and Game.kalt.get("hand", 0.0) <= 0.0 and p.hand.st == Klatschhand.H.DA and p.hand.suche() == r:
+			rel("jump"); press("gadget"); await _f(2); rel("gadget")
+			for k in 90: await _f(1); if p.st == Nilo.S.ZUG: break
+			for k in 90: await _f(1); if p.st != Nilo.S.ZUG: return true
+			return false
+		if not p.is_on_floor() and p.velocity.y < 0.0: press("jump")
+		await _f(1); if p._dead: break
+	rel("jump"); return false
+## mit Schweben zu einer Stelle, bis er steht
+func _gleit(x: float, z: float, folgt: Node3D = null) -> bool:
+	press("jump")
+	for t in 260:
+		if folgt: x = folgt.global_position.x; z = folgt.global_position.z
+		var d := steer(x, z); if d < 0.9: steer(x, z, d * 0.45)
+		if d < 0.45: rel("jump")
+		await _f(1); if p.is_on_floor(): break
+	rel("jump"); stop(); return p.is_on_floor() and Vector2(p.global_position.x - x, p.global_position.z - z).length() < 2.4
+func traum_auf17() -> void:
+	_klatsch(); await _f(5); var w: Array = (l.get_meta("ringe") as Dictionary)["mond1"]; var R: Array = []
+	for i in range(1, w.size()):
+		var best: Node3D = null; for q: Node in get_tree().get_nodes_in_group("greifbar"): if q is Griffring and q.position.distance_to(w[i]) < 0.1: best = q
+		R.append(best)
+	check("Alle fünf Ringe da", R.size() == 5 and not R.has(null)); var b := l.get_node("Malerbrett") as MovingPlatform; var oben_ := false; var mond := l.get_node("Mondlauf") as Mondlauf; var lift := l.get_node("Mondbrett") as Mondbrett
+	check("Das Brett wartet oben auf dem Mond", lift.global_position.y > 46.0)
+	for v in 4:
+		await put(105.0, 18.3, -71.4); await leap(108.3, -71.6); await leap(111.6, -71.2); print("      Geruest 1 ", p.global_position.snapped(Vector3.ONE * 0.1)); if p.global_position.y < 21.0: continue
+		await leap(114.0, -71.9); await leap(118.0, -73.0)
+		print("      Geruest ", p.global_position.snapped(Vector3.ONE * 0.1)); if p.global_position.y < 24.0: continue
+		await go(118.6, -73.0, 0.4, 2.0); if not await _an_ring(R[0]): print("      Ring 0 verfehlt ", p.global_position); continue
+		if not await _an_ring(R[1]): print("      Ring 1 verfehlt ", p.global_position); continue
+		if not await _gleit(0, 0, b): print("      Brett verfehlt ", p.global_position, b.global_position); continue
+		await _f(20); check("Steht auf dem Malerbrett und fährt mit", p.is_on_floor() and p.global_position.y > 30.0, str(p.global_position))
+		press("jump"); await _f(8); if not await _an_ring(R[2]): print("      Ring 2 verfehlt ", p.global_position); continue
+		if not await _an_ring(R[3]): print("      Ring 3 verfehlt ", p.global_position); continue
+		if not await _gleit(90.4, -84.0): print("      Turm verfehlt ", p.global_position); continue
+		print("      Turm ", p.global_position.snapped(Vector3.ONE * 0.1)); press("jump"); await _f(6)
+		if not await _an_ring(R[4]): print("      Ring 4 verfehlt ", p.global_position); continue
+		await _gleit(101.0, -84.0); await _f(10); print("      Mond ", p.global_position.snapped(Vector3.ONE * 0.1)); if p.is_on_floor() and mond.hoch(p.global_position) < 1.0: oben_ = true; break
+	check("Oben auf dem Mond", oben_); if not oben_: return
+	await go(104.0, -84.6, 0.4, 4.0); await go(104.0, -86.0, 0.5, 3.0); await _f(90); check("mond1", Game.has_light("traum", "mond1"), str(p.global_position))
+	await put(104.0, 46.6, -86.6); await _f(30); var auf := p.global_position; check("Steht auf dem Mond, auch nach dem Licht", mond.hoch(auf) < 0.4 and p.is_on_floor(), "%s %.2f" % [auf, mond.hoch(auf)])
+	# mit dem Brett hinunter und wieder hinauf
+	await _bis(func() -> bool: return lift._s > lift.lang() - 0.2 or lift._s < 0.2, 900); await put(lift.global_position.x, lift.global_position.y + 0.3, lift.global_position.z); await _f(20); var von := lift._s; await _bis(func() -> bool: return absf(lift._s - von) > lift.lang() - 0.3, 900); check("Das Brett bringt ihn hinunter", p.is_on_floor() and p.global_position.y < 20.0, str(p.global_position))
+	await put(lift.global_position.x + 4.0, lift.global_position.y + 0.3, lift.global_position.z); await _f(30); await go(lift.global_position.x, lift.global_position.z, 0.3, 4.0); await _f(40); await _bis(func() -> bool: return lift._s > lift.lang() - 0.1, 900); check("und wieder hinauf", p.global_position.y > 46.0 and p.is_on_floor(), str(p.global_position))
+	await go(103.4, -85.0, 0.5, 4.0); await _f(10); check("Vom Brett kommt man auf den Mond", mond.hoch(p.global_position) < 0.5 and p.global_position.y > 45.5, str(p.global_position))
+	await put(104.3, 18.3, -50.0); await _f(60)
+func _sternlauf(k: Sternbild) -> void:
+	for r in k._runden.size():
+		await _bis(func() -> bool: return k.runde == r and k._pause <= 0.0, 400); var weg: Array = k.q().loesung; var s: Vector3 = k.to_global(k.stern(int(weg[0])))
+		await put(s.x, s.y + 0.1, s.z); await _f(4); if r == 0: check("Der Faden haengt am ersten Stern", k.bei == int(weg[0]), str(k.bei))
+		for i in range(1, weg.size()):
+			if k.nachts and i % 4 == 1: p.schirm.rest = 0.0; await _f(2)
+			s = k.to_global(k.stern(int(weg[i]))); await go(s.x, s.z, 0.3, 5.0); await _f(3); if k.weg.size() != i: check("Linie %d in Bild %d" % [i, r], false, "%d gezogen" % k.weg.size()); return
+		print("      Bild %d fertig, %d Linien" % [r, k.weg.size()])
+func _sternkarte(name_: String, gruppe: String, id: String) -> void:
+	p.inv = 99999; var k := l.get_node(name_) as Sternbild; var o := k.global_position; await put(o.x + k.weit + 1.6, o.y + 0.4, o.z); await _f(20)
+	# erst lauter Fehler: keine Linie, doppelt, gegen den Pfeil, weggelaufen
+	if gruppe == "nikolaus":
+		var hin := func(i: int) -> void: var s: Vector3 = k.to_global(k.stern(i)); await go(s.x, s.z, 0.25, 5.0); await _f(4)
+		await hin.call(0); await hin.call(1); check("Eine Linie leuchtet", k.weg.size() == 1); await hin.call(0); check("Dieselbe Linie noch mal reisst den Faden", k.weg.is_empty() and k.bei == -1); await _f(60)
+		await hin.call(2); await hin.call(3); await go(o.x + k.weit + 2.0, o.z, 0.5, 5.0); await _f(10); check("Weglaufen reisst den Faden", k.weg.is_empty() and k.bei == -1); await _f(60)
+		await hin.call(0); await hin.call(2); check("Danach geht es wieder", k.weg.size() == 1, str(k.weg.size())); await go(o.x - k.weit - 2.0, o.z, 0.5, 5.0); await _f(60)
+	else:
+		var a: Vector3 = k.to_global(k.stern(0)); await put(a.x, a.y + 0.1, a.z); await _f(5); a = k.to_global(k.stern(1)); await go(a.x, a.z, 0.25, 5.0); await _f(5); check("Die erste Linie vom Wal", k.weg.size() == 1); a = k.to_global(k.stern(11)); await go(a.x, a.z, 0.25, 5.0); await _f(5); check("Gegen den Pfeil reisst der Faden", k.weg.is_empty() and k.bei == -1); await _f(60)
+	await _sternlauf(k); await _f(30); check("Alle Bilder geschafft", k.fertig and Game.geloest(gruppe)); var b := _leuchte(id); check("Licht liegt bereit", b != null and b.da)
+	Game.save_game(); await _f(3); var neu := Sternbild.new(); neu.gruppe = gruppe; neu.karte = k.karte; neu.weit = k.weit; l.add_child(neu); await _f(3); check("Neu geladen: fertig, Sterne leuchten, Bilder am Himmel", neu.fertig and (neu._sterne[0].find_children("*", "MeshInstance3D", true, false) + [neu._sterne[0]]).any(func(m: Node) -> bool: return m is MeshInstance3D and (m as MeshInstance3D).material_override == Sternbild._gold)); neu.queue_free()
+	await _hol(id)
+func traum_auf18() -> void: await _sternkarte("Sternkarte", "nikolaus", "mond2")
+func traum_auf19() -> void: await _sternkarte("Walkarte", "wal", "mond3")
+func traum_auf20() -> void:
+	p.inv = 99999; var k := l.get_node("Sterngong") as Sternregen; var c := k._mitte(); await put(c.x, c.y + 0.4, c.z); await _f(20); k.hit("spin", p); await _f(5); check("Gong startet den Regen", k.laeuft)
+	# weglaufen bricht ab
+	await put(78.0, 18.4, -66.0); await _f(10); check("Weglaufen bricht ab", not k.laeuft and k._f.is_empty()); var best := 0
+	for v in 4:
+		await put(c.x, c.y + 0.4, c.z); await _f(10); k.hit("spin", p); await _f(2)
+		while k.laeuft:
+			p.hp = Game.hp_max(); var z: Sternregen.Faller = null; for f in k._f: if f.stern and f.liegt <= 0.0 and (z == null or f.dauer - f.t < z.dauer - z.t): z = f
+			var d := steer(z.ziel.x, z.ziel.z) if z else steer(c.x, c.z); if d < 0.5: stop()
+			if z and d > (z.dauer - z.t) * 7.4 + 1.0 and p.st == Nilo.S.NORMAL: press("dash"); await _f(1); rel("dash")
+			await _f(1)
+		best = maxi(best, k.gefangen); print("      gefangen %d, verpasst %d" % [k.gefangen, k.verpasst]); await _f(60); if Game.geloest("regen"): break
+	check("Sechzehn Sternschnuppen gefangen", Game.geloest("regen"), str(best)); await _hol("mond4")
+func traum_auf21() -> void:
+	p.inv = 99999; var m := l.get_node("Mondlauf") as Mondlauf; var o := m.oben(); await _stampf(o.x, o.y, o.z); check("Ohne das erste Licht rollt nichts", not m.laeuft)
+	Game.merke("traum", "mond1"); var li := _leuchte("mond1"); await put(o.x, o.y - 0.1, o.z + 2.2); await _f(70); check("Dauer", true, "%.1f s" % Mondlauf.dauer()); var gut := false
+	for v in 6:
+		await _stampf(o.x, o.y, o.z); await _bis(func() -> bool: return m.laeuft, 80); if v == 0: check("Stampfer setzt den Mond in Gang", m.laeuft)
+		if v == 0: # absichtlich abrutschen
+			await _bis(func() -> bool: return m.om != 0.0, 200); while m.laeuft: steer(o.x + 9.0, o.z); await _f(1)
+			stop(); await _bis(func() -> bool: return p.st == Nilo.S.NORMAL and not m._rueck, 200); await _f(20); check("Abgerutscht: gleich wieder oben", m.hoch(p.global_position) < 0.6 and p.global_position.y > 45.5 and not Game.cam.fest.is_valid(), str(p.global_position)); await _f(40); continue
+		var t0 := Engine.get_physics_frames(); var ri := 1.0; var zx := 0.0; var plan_t := 0
+		while m.laeuft:
+			if m.om != 0.0: ri = signf(m.om)
+			var w := m.winkel(p.global_position); var px := p.global_position.x - o.x; var zaun := 99.0
+			for q: Array in Mondlauf.DINGE:
+				var a := wrapf(float(q[0]) - m.phi - w, -PI, PI) * ri * Mondlauf.R; if a < -0.9 or a > 7.5: continue
+				if q[2] == "mondzaun" and absf(px - float(q[1])) < 2.3 and a > 0.0: zaun = minf(zaun, a)
+			if plan_t <= 0: plan_t = 5; zx = _mondspur(m, w, px, ri)
+			plan_t -= 1; var vor := -ri * 1.2; steer(o.x + px + clampf(zx - px, -1.6, 1.6), o.z + vor)
+			if zaun < 1.9 and p.is_on_floor(): press("jump"); await _f(12); rel("jump"); continue
+			await _f(1)
+		stop(); print("      Lauf %d: %.1f s, Stufe %d" % [v, (Engine.get_physics_frames() - t0) / 60.0, m._stufe]); await _bis(func() -> bool: return p.st == Nilo.S.NORMAL and not m._rueck, 300); await _f(20); if Game.geloest("mondlauf"): gut = true; break
+	check("Einmal ganz durchgelaufen", gut); await _f(20); check("Mond steht wieder gerade, Kamera frei", absf(m.phi) < 0.001 and not Game.cam.fest.is_valid()); await _hol("mond5")
+## Vorausschauen auf dem rollenden Mond: erst in Spur a, ab Entfernung t in Spur b; gewinnt, was am wenigsten anstoesst
+func _mondspur(m: Mondlauf, w: float, px: float, ri: float) -> float:
+	var hin: Array = []; var v := maxf(3.0, absf(m.om) * Mondlauf.R)
+	for q: Array in Mondlauf.DINGE:
+		var a := wrapf(float(q[0]) - m.phi - w, -PI, PI) * ri * Mondlauf.R; var r := float(q[4]) + 0.55
+		if q[2] != "mondzaun" and a > -r and a < 13.0: hin.append([a - r, a + r, float(q[1]), float(q[3]) + 0.55])
+	var best := 1e9; var ziel := px
+	for i in 13:
+		var xa := -4.2 + i * 0.7
+		for j in 13:
+			var xb := -4.2 + j * 0.7
+			for t: float in [3.0, 6.0, 9.0]:
+				var x := px; var kosten := absf(xa - px) * 0.05 + absf(xb) * 0.02 + absf(xa) * 0.04; var s := 0.0
+				while s < 13.0:
+					s += 0.5; x = move_toward(x, xa if s < t else xb, 0.5 / v * 5.0)
+					for h: Array in hin: if s > float(h[0]) and s < float(h[1]) and absf(x - float(h[2])) < float(h[3]): kosten += 2.0
+				if kosten < best: best = kosten; ziel = xa
+	return ziel

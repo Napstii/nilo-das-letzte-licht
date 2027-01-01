@@ -77,7 +77,7 @@ func streu(m: Array, n: int, c: Vector2, rad: float, art: Array, sc: Vector2, ab
 		da += 1
 	if da < n: print("streu %s: nur %d von %d" % [m[0], da, n])
 func pflanzen() -> void:
-	var weit := {"watte0": 170.0, "watte1": 170.0, "lutscher3": 170.0, "lutscher1": 130.0, "lutscher0": 110.0, "streusel": 34.0, "stange_gruen": 70.0, "drop0": 60.0, "drop1": 60.0, "drop2": 60.0, "drop3": 60.0}
+	var weit := {"watte0": 170.0, "watte1": 170.0, "lutscher3": 170.0, "lutscher1": 130.0, "lutscher0": 110.0, "streusel": 34.0, "stange_gruen": 70.0, "drop0": 60.0, "drop1": 60.0, "drop2": 60.0, "drop3": 60.0, "wollgras": 38.0, "haekelblume0": 30.0, "haekelblume1": 30.0, "haekelblume2": 30.0, "haekelblume3": 30.0, "bommelbusch": 80.0}
 	for m: String in deko:
 		var src := (load("res://assets/models/%s.glb" % m) as PackedScene).instantiate()
 		for k: Vector2i in deko[m]:

@@ -119,9 +119,9 @@ const L := {"insel": [], "suess": [
 	{"id": "haus5", "g": "Treppenhaus", "name": "Kopfüber", "tipp": "Hinter der gelben Tür läufst du an der Zimmerdecke entlang. Pass auf die schwingenden Lampen auf."},
 	{"id": "mond1", "g": "Mondwerft", "name": "Hinauf zum Mond", "mit": "klatsch", "tipp": "Über die Gerüste und an den Ringen der Klatschhand geht es bis auf den Mond."},
 	{"id": "mond2", "g": "Mondwerft", "name": "Das Haus vom Nikolaus", "tipp": "Verbinde die Sterne auf der Tafel in einem Zug. Über keine Linie darfst du zweimal laufen."},
-	{"id": "mond3", "g": "Mondwerft", "name": "Der große Wal", "tipp": "Anton hat noch ein Sternbild, das er selbst nie hinbekommen hat."},
-	{"id": "mond4", "g": "Mondwerft", "name": "Sternschnuppen fangen", "tipp": "Stampf auf den Gong. Wo ein Lichtkreis erscheint, landet gleich eine Sternschnuppe."},
-	{"id": "mond5", "g": "Mondwerft", "name": "Mondlauf", "tipp": "Oben auf dem Mond steht ein Hebel. Wenn der Mond losrollt, musst du oben bleiben."},
+	{"id": "mond3", "g": "Mondwerft", "name": "Der große Wal", "mit": "schirm", "tipp": "Die Linien vom großen Wal leuchten nur im Dunkeln. Nicht einmal Anton hat ihn je geschafft."},
+	{"id": "mond4", "g": "Mondwerft", "name": "Sternschnuppen fangen", "tipp": "Hau auf den Sterngong. Wo ein goldener Kreis erscheint, landet gleich eine Sternschnuppe."},
+	{"id": "mond5", "g": "Mondwerft", "name": "Mondlauf", "tipp": "Oben auf dem Mond ist ein Knopf. Wenn der Mond losrollt, musst du oben bleiben."},
 	{"id": "alb1", "g": "Albtraum-Ecke", "name": "Unter dem Bett", "tipp": "Kriech unter das große Bett und bleib in den Lichtflecken."},
 	{"id": "alb2", "g": "Albtraum-Ecke", "name": "Der lange Flur", "tipp": "Der Flur wird länger, wenn du rennst. Überleg mal, wie es andersherum ist."},
 	{"id": "alb3", "g": "Albtraum-Ecke", "name": "Tag und Nacht", "mit": "schirm", "tipp": "Die dunklen Platten gibt es nur bei Nacht, die hellen nur bei Tag. Mach den Schirm im richtigen Moment auf und zu."},
@@ -136,7 +136,7 @@ const QUELLE := {
 	"suess": {"buddel": "strand2", "zimt": "dorf2", "kinder": "dorf3", "kirschen": "wald2", "vier": "wald3", "ringe": "gelee2", "kerzen": "torte1", "beisser_gross": "torte2"},
 	"zirkus": {"pferde": "platz6", "lukas": "platz1", "dosen": "platz2", "enten": "platz3", "orgel": "platz5", "strahl": "haus1", "tueren": "haus2", "kisten": "haus3", "memory": "karten2", "bowling": "wagen1", "farben": "wagen3", "feuer": "trapez4", "kasimir": "zelt1"},
 	"cyber": {"floss": "see2", "weg": "see5", "tafel1": "tafel1", "tafel2": "tafel2", "kopirr": "turm1", "kartei": "db6", "schloss": "db4", "ausreisser": "db3", "kaefer": "db5", "kinder": "see3", "strom": "wald1", "logik": "wald3", "einheiten": "wald4", "kabel": "wald5", "windringe": "wind4", "wort": "taste1", "raetsel": "taste2", "sturm": "taste3", "spiel1": "spiel1", "spiel2": "spiel2", "spiel3": "spiel3", "spiel4": "spiel4"},
-	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6", "treppe": "haus3"},
+	"traum": {"schlacht": "ufer3", "schlacht_alle": "ufer4", "schafe": "schaf1", "schafe_alle": "schaf4", "murmel": "kind3", "wecker": "kind4", "brumm": "kind5", "buch": "kind6", "treppe": "haus3", "nikolaus": "mond2", "wal": "mond3", "regen": "mond4", "mondlauf": "mond5"},
 }
 const NOETIG := {"suess": 10, "zirkus": 12, "cyber": 16, "traum": 20}        ## ab so vielen Lichtern geht die Geschichte weiter, der Rest ist Zugabe
 static func noetig(w: String) -> int: return NOETIG.get(w, 0)

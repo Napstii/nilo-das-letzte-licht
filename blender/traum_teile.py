@@ -96,7 +96,7 @@ def weiche():
     fertig("knopfstapel", ps)
     # Haekelblumen, Wollgras und Farn aus Filz fuer die Wiesen
     for i, (c, m_) in enumerate((("rosa", "gelb"), ("himmel", "creme"), ("koralle", "gelb"), ("lila", "gelb"))):
-        ps = [tube("st", [(0, 0, 0), (.03, 0, .3), (0, .02, .62)], .022, D("gruen"), 6)]; [ps.append(M(sphere("bb", (.17, 0, 0), (.13, .085, .03), D(c + "_strick"), 10, 6), T(0, .02, .64) @ Rz(math.tau * k / 6) @ Ry(-.25))) for k in range(6)]; ps.append(sphere("mi", (0, .02, .66), (.075, .075, .05), D(m_), 10, 8)); ps += [M(sphere("bl", (.14, 0, 0), (.14, .05, .015), D("gruen_strick"), 8, 6), T(.02, 0, .16 + .1 * k) @ Rz(k * 2.6) @ Ry(-.5)) for k in range(2)]; fertig("haekelblume%d" % i, ps, False, dist=.4)
+        ps = [tube("st", [(0, 0, 0), (.03, 0, .3), (0, .02, .62)], .022, D("gruen"), 6)]; [ps.append(M(sphere("bb", (.17, 0, 0), (.13, .085, .03), D(c + "_strick"), 8, 4), T(0, .02, .64) @ Rz(math.tau * k / 6) @ Ry(-.25))) for k in range(6)]; ps.append(sphere("mi", (0, .02, .66), (.075, .075, .05), D(m_), 8, 5)); ps += [M(sphere("bl", (.14, 0, 0), (.14, .05, .015), D("gruen_strick"), 6, 4), T(.02, 0, .16 + .1 * k) @ Rz(k * 2.6) @ Ry(-.5)) for k in range(2)]; fertig("haekelblume%d" % i, ps, False, dist=.4)
     r = random.Random(3); ps = []
     for k in range(9): a = r.uniform(0, 6.28); l = r.uniform(.45, .85); e = (C(a) * l * .42, S(a) * l * .42, l); ps += [tube("hh", [(C(a) * .04, S(a) * .04, 0), (e[0] * .4, e[1] * .4, l * .55), e], .012, D("gruen"), 4), bommel(e, r.uniform(.07, .12), D("wolle"), k)]
     fertig("wollgras", ps, False, dist=.4)

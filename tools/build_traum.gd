@@ -9,7 +9,7 @@ func build() -> void:
 	for i in 4: var gl := glb("gelaende_traum%d" % i, Vector3.ZERO); gl.name = "Gelaende%d" % i; for m: MeshInstance3D in gl.find_children("*", "MeshInstance3D", true, false): ms.append([m, m.position])
 	belegt.clear()
 	bo = Boden.aus(ms, -176, -188, 184, 156); print("boden ", ResourceSaver.save(bo, "res://assets/welt/boden_traum.res", ResourceSaver.FLAG_COMPRESS)); lvl.set("boden", load("res://assets/welt/boden_traum.res"))
-	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus()
+	ballen(); ufer(); schafweide(); kinderzimmer(); treppenhaus(); mond(); bewuchs()
 	ent(Nilo.new(), "Nilo", g(0, 118, 0.05)); glb("boat", Vector3(4, 4.6, 140), 0, 1.6).name = "Boot"
 	lvl.set_meta("wege", wege); lvl.set_meta("ringe", ringe); var ps := PackedScene.new(); var er := ps.pack(lvl); print("pack ", er); print("save ", ResourceSaver.save(ps, "res://scenes/traum.scn", ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 
@@ -145,3 +145,38 @@ func treppenhaus() -> void:
 		ent(s(z, {"gruppe": q[2]}), q[0], q[7]); var o := g(q[4], q[5]); ent(s(Traumtuer.new(), {"nr": q[3], "raum": q[0]}), "Traumtuer%d" % q[3], o, q[6]); var wo: Vector3 = q[7]
 		var l: Vector3 = {"haus1": Vector3(-2, 6, 0), "haus2": Vector3(4, 4, 0), "haus3": Vector3(-0.6, 1.4, 0.3), "haus5": Vector3(-100.5, 1.5, 0.2)}[q[2]]; licht(q[2], wo + l, "treppe" if q[2] == "haus3" else ""); var b: Node = lvl.get_child(lvl.get_child_count() - 1); s(b, {"tuer": o + Vector3.UP * 1.6})
 	voll("treppenturm0", -15.5, -14.0, 0, 0.85); voll("treppenturm1", 15.5, -14.0, 0, 0.85)
+	# Moebel, die eigentlich in ein Treppenhaus gehoeren, nur viel zu gross
+	voll("flur_kommode", -25.6, -15.4, 118, 1.7); glb("flur_blumen", g(-25.6, -15.4, 1.63 * 1.7), 40, 1.7); voll("flur_stuhl", -22.8, -10.6, 150, 1.5); voll("flur_schirme", 25.4, -17.0, 0, 1.7); voll("flur_stuhl", 23.0, -12.0, -140, 1.5); voll("flur_stuhl", 11.6, -56.0, 200, 1.5); voll("flur_schirme", -10.8, -56.6, 0, 1.5)
+	for q: Array in [[5.6, -8.6], [-5.6, -8.6], [28.6, -43.0], [-28.6, -43.0], [7.4, -58.2], [-7.4, -58.2]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("klingler", 0.0, -14.6); gegner_("klingler", 26.0, -35.0); gegner_("wutkissen", -26.6, -35.6); gegner_("bettwanze", -10.0, -6.0); gegner_("bettwanze", 9.6, -6.6)
+	kiste(-28.0, -21.0); kiste(28.4, -22.4); line(Vector2(0, -2.4), Vector2(0, -16.0), 6); line(Vector2(-29.0, -38.4), Vector2(-21.0, -36.4), 4); line(Vector2(29.0, -38.4), Vector2(21.0, -36.4), 4)
+## Mondwerft: Anton flickt Sterne, der grosse Mond haengt zwischen zwei Tuermen
+func mond() -> void:
+	laterne("Mondwerft", "Mondwerft", g(100.6, -43.6), 0.0); laterne("Mondgeruest", "Mondgerüst", g(108.2, -66.4), 0.3)
+	var M := Vector3(104, 37, -84); glatt(glb("mondturm1", Vector3(91.3, 18, -84), 0)); glatt(glb("mondturm0", Vector3(116.7, 20, -84), 180)); belegt.append(Vector3(91.3, 3.4, -84.0)); belegt.append(Vector3(116.7, 3.4, -84.0)); ent(Mondlauf.new(), "Mondlauf", M)
+	licht("mond1", M + Vector3(0, 9.0 + 1.3, -2.6)); licht("mond5", M + Vector3(0, 9.0 + 1.2, 2.4), "mondlauf")
+	# Aufstieg: Kiste, zwei Gerueste, dann von Ring zu Ring
+	klotzstapel(108.3, -71.6, 1)
+	voll("mondgeruest0", 112.8, -71.4, 0); klotz("klotz_gelb", Vector3(114.0, 21.2, -71.9), Vector3(1.6, 1.6, 1.6), 0.8, 8); voll("mondgeruest1", 118.6, -73.2, 0); glb("mondgalgen", Vector3(119.9, 24.4, -72.4), 90)
+	var r := [Vector3(117.1, 28.85, -72.4), Vector3(108.6, 32.4, -72.6), Vector3(95.6, 36.6, -71.6), Vector3(93.0, 40.8, -77.4), Vector3(96.6, 45.4, -84.0)]
+	for i in r.size(): ent(s(Griffring.new(), {"model": "galgenring" if i == 0 else "mondring%d" % (i % 2), "fahrt": [Vector3.ZERO, Vector3(0, 1.6, 0), Vector3(0, 0, -2.4), Vector3.ZERO, Vector3.ZERO][i], "dauer": 4.6}), "Ring", r[i], 90 if i == 0 else 0)
+	ent(s(MovingPlatform.new(), {"model": "malerbrett", "masse": Vector3(3.8, 0.2, 2.1), "runter": -0.10, "travel": Vector3(-3.0, 1.4, 0), "period": 6.4}), "Malerbrett", Vector3(102.2, 31.2, -71.4)); ringe["mond1"] = [Vector3(118.6, 24.4, -73.2)] + r
+	ent(s(Mondbrett.new(), {"wege": [g(100, -96.2, 0.14), Vector3(100, 44.6, -96.2), Vector3(101.6, 46.7, -88.6)] as Array[Vector3]}), "Mondbrett", Vector3.ZERO)
+	# Sternkarten und Gong
+	ent(s(Sternbild.new(), {"bild_ort": Vector3(-2.0, 17.0, -9.0), "bild_abst": 7.6, "bild_gross": 0.62}), "Sternkarte", g(82.0, -79.6)); licht("mond2", g(82.0, -79.6, 1.5), "nikolaus"); belegt.append(Vector3(82.0, 7.6, -79.6))
+	ent(s(Sternbild.new(), {"gruppe": "wal", "karte": "sternkarte1", "weit": 9.6, "nachts": true, "bild_ort": Vector3(5.0, 17.0, -13.0), "bild_yaw": -0.35, "bild_gross": 1.1}), "Walkarte", g(128.8, -62.6)); licht("mond3", g(128.8, -62.6, 1.5), "wal"); belegt.append(Vector3(128.8, 10.0, -62.6))
+	laterne("Walkarte", "Sternkarte", g(118.0, -58.0), -1.2)
+	var go := g(116.0, -49.4); ent(s(Sternregen.new(), {"mitte": Basis(Vector3.UP, deg_to_rad(-52.0)).inverse() * (g(105.6, -56.0) - go)}), "Sterngong", go, -52); licht("mond4", g(105.6, -56.0, 1.4), "regen"); belegt.append(Vector3(116.0, 1.8, -49.4))
+	# Antons Werkstatt auf dem Huegel
+	voll("mondwerkbank", 84.4, -62.0, 8); voll("sternkiste", 90.6, -61.2, -25); voll("mondleine", 82.6, -54.0, 62); voll("mondfernrohr", 91.6, -53.6, 130); volk("Anton", 25, "Anton", "anton", 87.2, -58.8, 20)
+	voll("sternkiste", 125.0, -90.6, 40); voll("mondgeruest0", 126.0, -84.6, 80); voll("mondfernrohr", 121.6, -93.6, 160); voll("mondleine", 90.0, -97.4, -12)
+	for q: Array in [[98.6, -47.4], [112.4, -44.6], [75.0, -66.4], [97.6, -66.0], [108.8, -98.8], [134.6, -76.6], [78.6, -92.0]]: lampe(q[0], q[1], rng.randf() * 360)
+	gegner_("bettwanze", 94.6, -73.0); gegner_("bettwanze", 112.0, -93.4); gegner_("wutkissen", 86.0, -92.6); gegner_("klingler", 122.6, -78.6); gegner_("wutkissen", 131.6, -81.8)
+	kiste(80.4, -66.8); kiste(119.6, -95.4); kiste(136.4, -72.6); line(Vector2(104.3, -41.6), Vector2(104.3, -49.6), 4); line(Vector2(73.5, -62.6), Vector2(79.5, -68.8), 4); arc(M + Vector3(-5.6, 7.6, 0), M + Vector3(5.6, 7.6, 0), 2.4, 7)
+## Gestricktes und Gehaekeltes, das hier waechst
+func bewuchs() -> void:
+	var W := [Boden.WIESE, Boden.SAND]; var H := ["haekelblume0", "haekelblume1", "haekelblume2", "haekelblume3"]
+	for q: Array in [[Vector2(106.7, 39.4), 40.0, 1.0], [Vector2(165, 73), 15.0, 0.16], [Vector2(0, 83.5), 44.0, 0.25], [Vector2(-72, 121), 15.0, 0.10]]:
+		var c: Vector2 = q[0]; var r: float = q[1]; var k: float = q[2]
+		streu(["bommelbusch"], int(26 * k), c, r, W, Vector2(0.8, 1.35), 1.7, 0.0); streu(H, int(150 * k), c, r, W, Vector2(0.8, 1.3), 0.5); streu(["wollgras"], int(520 * k), c, r, W, Vector2(0.75, 1.35), 0.35)
+	pflanzen()
